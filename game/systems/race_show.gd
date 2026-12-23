@@ -69,8 +69,11 @@ func confetti(p: Vector3) -> void:
 func intro(u: float) -> void:
 	shot.current = true; var c := race.c; var x := race.idx(c.start - 4); var d: Vector3 = c.dir[x]; var s := Vector3.UP.cross(d).normalized(); var o := race.at(c.start - 4); var e := smoothstep(0.0, 1.0, u); var a := o + d * lerpf(26, 6.5, minf(e * 1.7, 1.0)) + s * lerpf(-1.8, 1.6, e) + Vector3.UP * lerpf(4.8, 1.0, minf(e * 1.7, 1.0))
 	if e > 0.58: var k := smoothstep(0.58, 1.0, e); a = (o + d * 6.5 + s * 1.1 + Vector3.UP).lerp(race.car.global_position - d * 6.0 + Vector3.UP * 3.0, k) + s * sin(k * PI) * minf(race.c.w[x] * 0.35, 3.0) + Vector3.UP * sin(k * PI) * 2.6
-	shot.look_at_from_position(a, o.lerp(race.car.global_position + d * 2, e) + Vector3.UP * 0.8)
-func orbit(t: float) -> void: shot.current = true; var p := race.car.global_position; var a := race.car.rotation.y + 0.6 + t * 0.5; shot.look_at_from_position(p + Vector3(sin(a), 0, cos(a)) * 5.6 + Vector3.UP * (1.3 + 0.25 * t), p + Vector3.UP * 0.8)
+	shot.look_at_from_position(_clear(race.car.global_position, a), o.lerp(race.car.global_position + d * 2, e) + Vector3.UP * 0.8)
+## Never inside a house: the camera stops short of the first wall between it and the vehicle.
+func _clear(from: Vector3, to: Vector3) -> Vector3:
+	var f := from + Vector3.UP * 1.4; var r := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(f, to, 17)); return to if r.is_empty() else f.lerp(r.position, maxf(0.0, 1.0 - 0.5 / maxf(f.distance_to(r.position), 0.6)))
+func orbit(t: float) -> void: shot.current = true; var p := race.car.global_position; var a := race.car.rotation.y + 0.6 + t * 0.5; shot.look_at_from_position(_clear(p, p + Vector3(sin(a), 0, cos(a)) * 5.6 + Vector3.UP * (1.3 + 0.25 * t)), p + Vector3.UP * 0.8)
 func _process(dt: float) -> void:
 	_t += dt; var eye := get_viewport().get_camera_3d(); if not eye: return
 	for r in people: if r.global_position.distance_squared_to(eye.global_position) < 4900: r.animate(dt)

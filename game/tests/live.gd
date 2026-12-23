@@ -68,14 +68,21 @@ func _race3() -> void: await _race("kochi", "auto", 17.0)
 func _race(id: String, k: String, h: float) -> void:
 	await go(id, h); main.resume(); main.begin_event(k); var R: Race = main.race; while R.state == Race.LOADING: await get_tree().process_frame
 	GameState.hour = h; main.sky.update(); for q in [[0.35, "a"], [0.8, "b"]]: while R._t < 4.2 * q[0] and R.state == Race.INTRO: await get_tree().process_frame
-	await shot("race_intro"); while R.state != Race.RUN: await get_tree().process_frame
+	await shot(k + "_intro", 2); while R.state != Race.RUN: await get_tree().process_frame
 	var v := Race.speeds(R.c, k); var t := 0.0; var i := 0
 	while R.state == Race.RUN and t < 26:
 		t += 1.0 / 60; var c := R.car; var a := R.at(R.i + 1.5 + absf(c.speed) * 0.17) - c.global_position; var e := wrapf(atan2(a.x, a.z) - c.rotation.y, -PI, PI); GameInput.virtual = {"left": clampf(e * 3, 0, 1), "right": clampf(-e * 3, 0, 1), "forward": 1.0 if c.speed < v[R.idx(R.i)] * 0.97 else 0.0, "sprint": 1.0 if t > 6 and t < 9 else 0.0}
-		if t > [7.0, 14.0, 99.0][i]: i += 1; await shot("%s_%d" % [k, i], 4)
+		if t > [99.0, 14.0, 99.0][i]: i += 1; await shot("%s_%d" % [k, i], 4)
 		await get_tree().physics_frame
 	R._done(main); await get_tree().create_timer(2.0).timeout; await shot(k + "_end", 4)
 func _petpics() -> void:
 	await go("nagercoil", 9.2); var W: Pets = main.pets; main.life.leave_place(); await get_tree().create_timer(1.0).timeout; var p: Player = main.player; var f := Vector3(sin(p.heading), 0, cos(p.heading)); var s := f.cross(Vector3.UP); var L := [["dog", 1.6, 0.5, 0, "sit"], ["cow", 3.6, -1.9, 0, ""], ["goat", 2.6, 1.7, 0, "graze"], ["cat", 1.3, -0.5, 0, "sit"], ["dog", 4.2, 0.6, 2, "lie"]]
 	for q in L: var b := W.add_stray(q[0], p.global_position + f * q[1] + s * q[2]); b.wait = 99; b.act = q[4]; b.rotation.y = p.heading + PI + 0.7 * signf(q[2])
 	var k := W.add_stray("parrot", p.global_position + s); k.trust = 1; W.adopt(k); await get_tree().create_timer(4.0).timeout; main.cam.yaw = p.heading + PI + 0.5; main.cam.pitch = -0.22; main.cam.snap(); await shot("pets1"); main.cam.yaw = p.heading - 0.6; main.cam.pitch = -0.1; main.cam._want = 2.0; main.cam.snap(); await shot("pets2")
+
+## Only the finish of a race, among houses.
+func _finish() -> void:
+	await go("munnar", 16.6); main.resume(); main.begin_event("bike"); var R: Race = main.race; while R.state == Race.LOADING: await get_tree().process_frame
+	while R.state == Race.INTRO and R._t < 1.6: await get_tree().process_frame
+	await shot("intro", 2); while R.state != Race.RUN: await get_tree().process_frame
+	await get_tree().create_timer(3.0).timeout; R._done(main); await get_tree().create_timer(2.0).timeout; await shot("finish", 3)
