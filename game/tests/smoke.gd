@@ -117,7 +117,10 @@ func _cost() -> void:
 		Settings.v.traffic = q[0]; Settings.v.npcs = q[1]; main.traffic.fresh = 2.0; await at(road.p + road.d * 20, road.yaw); await secs(7)
 		var top := 0.0; var a := 0.0; var b := 0.0; for i in 120: await get_tree().physics_frame; top = maxf(top, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000); a += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) / 0.12; b += Performance.get_monitor(Performance.TIME_PROCESS) / 0.12
 		printerr("INFO  %d vehicles, %d people: %.2f ms per tick (worst %.0f), %.2f ms per frame" % [main.traffic.cars.size(), main.traffic.people.size(), a, top, b])
+var _safe := false      # people fight back; a blackout would move the player away in the middle of a check
+func _physics_process(_d: float) -> void: if _safe: GameState.health = 100.0
 func _people() -> void:
+	_safe = true
 	# --- who they are and what they do
 	var T: Traffic = main.traffic; var jobs := {}; for b in T.residents: jobs[b.job] = jobs.get(b.job, 0) + 1
 	ok(jobs.size() >= 9, "residents have different jobs", jobs); var plans := {}; for h in [6.5, 10.0, 13.5, 18.5, 21.0]: GameState.hour = h; var k := {}; for b in T.residents: for i in 6: var x: String = b.choose({"tea": [], "stall": [], "shop": [], "bench": [], "temple": [], "bus": [], "vendor": []}, true); k[x] = k.get(x, 0) + 1; plans[x] = plans.get(x, 0) + 1
@@ -131,7 +134,8 @@ func _people() -> void:
 	var n := _nearest(); T.stats.clear(); var o0 := n.brain.opinion; var hits := 0
 	for i in 8: if is_instance_valid(n) and n.state != "down": P.teleport(n.global_position + Vector3(0, 0.1, 0.8), PI); await secs(0.03); P.heading = PI; var h0 := n.brain.health; await tap("punch"); await secs(0.5); hits += int(n.brain.health < h0)
 	await secs(3); ok(hits > 0 and n.brain.opinion < o0 - 0.3, "a punched person remembers", "%d hits, health %d, opinion %.2f" % [hits, n.brain.health, n.brain.opinion]); ok(T.stats.size() >= 2, "bystanders react", T.stats)
-	var m := T.people.filter(func(x): return x.named == "" and x.state != "down"); m[0].struck(m[0].global_position - Vector3(1, 0, 0), 7, null); await secs(1.2); ok(m[0].rig.down > 0.9, "a hit person falls"); m[0]._t = 0.0; await secs(1.6); ok(m[0].rig.down < 0.1, "and gets up again")
+	T.law.clear(); var m := T.people.filter(func(x): return x.named == "" and x.state != "down"); m.sort_custom(func(x, y): return x.global_position.distance_to(P.global_position) < y.global_position.distance_to(P.global_position)); P.teleport(m[0].global_position + Vector3(2, 0.2, 0)); m[0].struck(m[0].global_position - Vector3(1, 0, 0), 7, null); await secs(1.2); ok(m[0].rig.down > 0.9, "a hit person falls"); m[0]._t = 0.0; await secs(1.6); ok(m[0].rig.down < 0.1, "and gets up again")
+	T.law.clear()
 	for i in 20:
 		if T.start_theft(): break
 		await secs(1)
