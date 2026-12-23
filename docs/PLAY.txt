@@ -1,4 +1,4 @@
-INDIAVERSE v0.5.0
+INDIAVERSE v0.6.0
 
 START
 1. Extract the whole zip.
@@ -13,7 +13,7 @@ Do not use it on a laptop with only integrated graphics.
 KEYS
 WASD move, mouse look, Shift sprint, Space jump, C crouch, E talk, buy or sit,
 F get in or out (it brakes for you), or take a vehicle from traffic, left click punch, Q/R dodge,
-B dance, wave, greet, M map, T list of places, G sky view, J races and sea,
+B dance, wave, greet, M map, T list of places, G sky view, J races and sea, L whistle for your pet,
 F2 keyboard or webcam, Esc pause.
 Full list: Controls in the menu.
 
@@ -36,10 +36,19 @@ Full power, wait for "Pull up now", hold S gently. To land: less power, follow t
 
 RACES AND SKYDIVING
 Press J (or Pause > Races, skydiving and the sea). Pick a race or the skydive.
-Race: drive as usual, follow the yellow line on the small map. R puts you back on the road.
+Race: Shift is the boost; it refills when you slide or stay close behind somebody. Space in a bend: slide.
+Drive as usual, follow the yellow line on the small map. R puts you back on the road.
 Skydive: Space jumps out, W dives, S slows, A/D turn. Space again opens the parachute;
 then A/D steer, W goes faster, and hold S just before you touch down. Land on the round mark.
 To stop early: Esc > Leave this event. If you fall from somewhere high, Space opens it too.
+
+PETS
+Walk up to a street animal and press E. Feed it twice and it trusts you; then you can take it home.
+Names and the choice of who walks with you: Esc > Pets.
+
+TEST ROBOT
+Esc > Test robot. It plays by itself and writes down every fault with its position. "Copy the report"
+puts it on the clipboard so that you can paste it to Claude.
 
 THE SEA
 Boats wait at the beaches, lakes and canals. Swim or walk up to one and press F. WASD steers.

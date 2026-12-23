@@ -1,5 +1,10 @@
 # Progress
 
+Done in v0.6
+- [x] Pets, race show with boost and sliding, test robot, browser version
+- [x] Webcam running and reversing
+- [x] Vehicles stay on the built road
+
 Done in v0.5
 - [x] Map of India (M) with marks and travel; Kanniyakumari district street by street
 - [x] World Maker for any spot in India

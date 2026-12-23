@@ -44,7 +44,9 @@ func _ready() -> void:
 	hud.main = self; menu.main = self; add_child(hud); add_child(menu)
 	missions.objective.connect(hud.set_objective); missions.dialogue.connect(hud.set_dialogue); missions.completed.connect(hud.mission_done); GameState.toast.connect(hud.toast)
 	traffic.law.changed.connect(hud.set_stars); if GameState.has_save(): GameState.load_game()
-	maker.finished.connect(menu.built); _load_then(open_menu)
+	maker.finished.connect(menu.built)
+	var link := Web.wish(); if link != "": (GameState.set("position", Vector3.ZERO) if GameState.has_save() else GameState.reset()); GameState.place = link; _load_then(_play)
+	else: _load_then(open_menu)
 	var args := OS.get_cmdline_user_args()
 	for a in args: if a.begins_with("--script="): var s: Node = load("res://tests/%s.gd" % a.get_slice("=", 1)).new(); s.set("main", self); add_child(s)
 
@@ -52,6 +54,11 @@ func _ready() -> void:
 func _load_then(f: Callable) -> void:
 	state = LOADING; _after_load = Callable(); menu.show_loading(true, Place.index()[GameState.place]); get_tree().paused = false; GameInput.enabled = false; hud.hide(); race.stop(); sky_dive.stop(); fly.stop(); end_talk(); way = PackedVector3Array(); life.leave_place(); pets.clear(); player.leave_vehicle(); player.set_physics_process(false)
 	await get_tree().process_frame; await get_tree().process_frame
+	if Web.on() and (not World.P or World.P.id != GameState.place):
+		var bad := await Web.fetch(GameState.place, self, func(f): menu.set_loading(f * 0.7)); if bad != "":
+			menu.trouble(bad); await get_tree().create_timer(4.0).timeout
+			if World.P: GameState.place = World.P.id; GameState.position = Vector3.ZERO
+			_load_then(open_menu); return
 	if not World.P or World.P.id != GameState.place:
 		for v in vehicles: if is_instance_valid(v): v.queue_free()
 		vehicles.clear(); traffic.clear(); world.open(GameState.place); hubs.open(World.P); traffic.settle(World.P); _park(); missions.people_here()
@@ -114,7 +121,14 @@ func _plane_line(p: Aeroplane) -> void:
 		hud.say_prompt("[E]  Fly on to %s        %s" % [to, p.hint]); if GameInput.just("interact"): fly_in = {"k": p.kind}; go_to = GameState.pin; var h: float = Geo.dist(GameState.pin, World.P.latlon(p.global_position)) / (p.d.top * 3.6 * 1.6); life.skip(h); travel(Place.at_latlon(GameState.pin))
 	else: hud.say_prompt(p.hint if p.hint != "" else ("[W] [S] nose   [A] [D] turn   [SHIFT] [CTRL] power" if p.flying else ("[F]  Get out" if absf(p.speed) < 2 else "")))
 	hud.air_plane(p); if (GameInput.just("vehicle") or GameInput.just("interact")) and not p.flying and absf(p.speed) < 6: player.want_out = true
-func _resume_input() -> void: get_tree().paused = false; state = PLAY; GameInput.enabled = true; Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+func _resume_input() -> void: get_tree().paused = false; state = PLAY; GameInput.enabled = true; Input.mouse_mode = Input.MOUSE_MODE_CAPTURED; _held = false
+var _held := false
+## A browser gives the mouse only after a click, and takes it back with Esc without telling the game.
+func _web_mouse() -> void:
+	var c := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	if c: _held = true
+	elif _held: _held = false; pause()
+	elif Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT): Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 func pause() -> void: state = PAUSED; get_tree().paused = true; GameInput.enabled = false; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; menu.open("pause")
 func resume() -> void: menu.close(); _resume_input()
 func save() -> bool: return missions.save()
@@ -131,6 +145,7 @@ func _process(dt: float) -> void:
 			var f := world.loading() if world.focus else 0.0; menu.set_loading(f); if f >= 1 and _t > 0.4 and _after_load.is_valid(): var g := _after_load; _after_load = Callable(); menu.show_loading(false); g.call()
 		MENU: menu_cam.global_transform = Transform3D(Basis.from_euler(Vector3(0.05, _look + 0.22 * sin(_t * 0.05), 0)), _eye + Vector3(0, 0.3 * sin(_t * 0.07), 0))
 		PLAY:
+			if Web.on(): _web_mouse(); if state != PLAY: return
 			GameState.playtime += dt; _autosave += dt; if _autosave > 60 and player.is_on_floor() and not race.active() and not player.air and not fly.on: _autosave = 0; save()
 			var vv := player.vehicle; hud.rush(0.0 if not vv or vv is Aeroplane else clampf((absf(vv.speed) - 20) / 22.0, 0, 1) * 0.8 + vv.boost * 0.6, race.boost if race.state in [Race.RUN, Race.COUNT] else -1.0)
 			if Input.is_action_just_pressed("pause"): pause(); return

@@ -18,6 +18,7 @@ func _ready() -> void:
 func show_loading(on: bool, info := {}) -> void:
 	_load.visible = on; if on: root.hide()
 	if not info.is_empty(): _title.text = info.name; _cap.text = "%s, %s  ·  %.3f° N  %.3f° E" % [info.area, info.state, info.lat, info.lon]
+func trouble(t: String) -> void: _cap.text = t
 func set_loading(f: float) -> void: _bar.size.x = _load.size.x * f
 func close() -> void: root.hide(); page = ""
 func _back() -> void: open(from)
@@ -32,7 +33,8 @@ func open(p: String) -> void:
 		"pause":
 			_head(v, "Paused", World.place_name(main.player.global_position)); _btn(v, "Resume", main.resume); _btn(v, "Travel", open.bind("travel")); _btn(v, "Races, flying, sea", open.bind("events")); if main.race.active() or main.player.air: _btn(v, "Leave this event", func(): main.resume(); main.race.stop(); main.quit_dive())
 			var h1 := HBoxContainer.new(); h1.add_theme_constant_override("separation", 14); v.add_child(h1); for q in [["Map", "map"], ["Pets", "pets"], ["Test robot", "robot"]]: h1.add_child(Style.button(q[0], 23, open.bind(q[1])))
-			_btn(v, "Save game", _save); _btn(v, "Settings", open.bind("settings")); _btn(v, "Controls", open.bind("controls")); _btn(v, "Webcam setup", open.bind("webcam")); _btn(v, "Save and quit to menu", main.to_menu)
+			_btn(v, "Save game", _save); _btn(v, "Settings", open.bind("settings")); _btn(v, "Controls", open.bind("controls")); if not Web.on(): _btn(v, "Webcam setup", open.bind("webcam"))
+			_btn(v, "Save and quit to menu", main.to_menu)
 		"settings": _settings(v)
 		"travel": _travel(v)
 		"map": _map(v)
@@ -50,7 +52,8 @@ func _save() -> void: main.hud.toast("Saved", "Your progress is safe.") if main.
 func _main(v: VBoxContainer) -> void:
 	_gap(v, 26); var t := Style.label("INDIAVERSE", 92, Style.MARI, true, 800); t.add_theme_color_override("font_shadow_color", Style.VERM); t.add_theme_constant_override("shadow_offset_x", 4); t.add_theme_constant_override("shadow_offset_y", 4); v.add_child(t); v.add_child(Style.label("வணக்கம்  ·  നമസ്കാരം  ·  ನಮಸ್ಕಾರ  ·  నమస్కారం  ·  South India", 21, Style.CREAM, false, 600)); _gap(v, 26)
 	var has := GameState.has_save(); if has: _btn(v, "Continue", main.continue_game)
-	_btn(v, "Start game" if not has else "New game", main.new_game); _btn(v, "Travel to a place", open.bind("travel")); _btn(v, "Map of India", open.bind("map")); _btn(v, "Settings", open.bind("settings")); _btn(v, "Controls", open.bind("controls")); _btn(v, "Webcam setup", open.bind("webcam")); _btn(v, "Credits", open.bind("credits")); _btn(v, "Exit", func(): get_tree().quit())
+	_btn(v, "Start game" if not has else "New game", main.new_game); _btn(v, "Travel to a place", open.bind("travel")); _btn(v, "Map of India", open.bind("map")); _btn(v, "Settings", open.bind("settings")); _btn(v, "Controls", open.bind("controls")); if not Web.on(): _btn(v, "Webcam setup", open.bind("webcam"))
+	_btn(v, "Credits", open.bind("credits")); if not Web.on(): _btn(v, "Exit", func(): get_tree().quit())
 	var s := Control.new(); s.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(s); v.add_child(Style.label("v%s prototype   ·   %s" % [ProjectSettings.get_setting("application/config/version"), RenderingServer.get_video_adapter_name()], 14, Style.DIM))
 func _row(v: Control, name_: String, w: Control, note := "") -> void:
 	var h := HBoxContainer.new(); var l := Style.label(name_, 19, Style.CREAM, false, 500); l.custom_minimum_size.x = 300; h.add_child(l); h.add_child(w); if note != "": var n := Style.label("   " + note, 15, Style.DIM); h.add_child(n)
@@ -133,6 +136,7 @@ func _card() -> void:
 	_act("Go to %s (%d km from the pin)" % [Place.index()[near].name, bd], main.travel.bind(near))
 	if rg[0] == "": return
 	_side_text("\nThis spot is not built yet. The World Maker downloads its real map (open data) and builds the streets and houses on this PC."); if main.maker.busy: _side_text("Already building one place. Wait for it to finish."); _progress(); return
+	if Web.on(): _side_text("New places can be built in the Windows version.", 16, Style.MARI); return
 	if not Maker.available(): _side_text("The World Maker add-on is not installed. Unzip INDIAVERSE-WorldMaker next to the game, then come back.", 16, Style.MARI); return
 	var h := HBoxContainer.new(); _side.add_child(h); for i in 3:
 		var b := Style.button(["1.6 km", "2.4 km", "4 km"][i], 16, func(): _size = i; _card()); if i == _size: b.add_theme_stylebox_override("normal", Style.box(Style.VERM, 5, 14))
@@ -161,8 +165,8 @@ func _settings(v: VBoxContainer) -> void:
 	match tab:
 		"Graphics":
 			var ps: Array = Settings.PRESETS.keys(); _pick(v, "Quality preset", ps, ps.find(Settings.v.preset), func(i): Settings.use_preset(ps[i]), "Custom" if Settings.v.preset == "CUSTOM" else "")
-			var hs := [540, 720, 900, 1080, 1440, 2160]; _pick(v, "3D resolution", ["540p", "720p", "900p", "1080p", "1440p", "4K"], hs.find(Settings.v.target_height), func(i): Settings.put("target_height", hs[i]), "capped to your screen")
-			_toggle(v, "Adaptive resolution", "adaptive", "lowers 3D resolution when under 30 FPS"); _pick(v, "Shadows", ["Off", "Low", "Medium", "High"], Settings.v.shadows, func(i): Settings.put("shadows", i)); _pick(v, "Texture detail", ["Low", "Medium", "High"], Settings.v.texture, func(i): Settings.put("texture", i)); _pick(v, "Anti-aliasing", ["Off", "2×", "4×"], Settings.v.msaa, func(i): Settings.put("msaa", i)); _toggle(v, "Glow", "glow"); _toggle(v, "V-Sync", "vsync"); _toggle(v, "Show FPS", "show_fps"); _toggle(v, "Fullscreen", "fullscreen")
+			var hs := [540, 720, 900, 1080, 1440, 2160]; _pick(v, "3D resolution", ["540p", "720p", "900p", "1080p", "1440p", "4K"], hs.find(Settings.v.target_height), func(i): Settings.put("target_height", hs[i]), "4K is drawn in full on any screen")
+			_toggle(v, "Adaptive resolution", "adaptive", "lowers 3D resolution when under 30 FPS"); _pick(v, "Shadows", ["Off", "Low", "Medium", "High", "Ultra"], Settings.v.shadows, func(i): Settings.put("shadows", i)); _pick(v, "Texture detail", ["Low", "Medium", "High"], Settings.v.texture, func(i): Settings.put("texture", i)); _pick(v, "Anti-aliasing", ["Off", "2×", "4×"], Settings.v.msaa, func(i): Settings.put("msaa", i)); _toggle(v, "Glow", "glow"); _toggle(v, "V-Sync", "vsync"); _toggle(v, "Show FPS", "show_fps"); _toggle(v, "Fullscreen", "fullscreen")
 		"World": _slide(v, "View distance", "view_chunks", 1, 5, 1, "%d m", 100); _slide(v, "Detail distance", "detail_range", 40, 260, 10, "%d m"); _slide(v, "Pedestrians", "npcs", 0, 70, 1, "%d"); _slide(v, "Traffic", "traffic", 0, 28, 1, "%d"); _slide(v, "Field of view", "fov", 55, 95, 1, "%d°")
 		_: _pick(v, "Weather", ["Changing", "Dry", "Rain"], Settings.v.weather, func(i): Settings.put("weather", i)); _slide(v, "Mouse sensitivity", "mouse_sens", 0.2, 3.0, 0.05, "%.2f"); _toggle(v, "Invert vertical look", "invert_y"); _toggle(v, "Local languages in the street", "local_talk"); _toggle(v, "People speak aloud", "voices", "" if not Voice.voices().is_empty() else "no English voice is installed in Windows"); _slide(v, "Volume", "volume", 0, 1, 0.05, "%d%%", 100); _slide(v, "Menu music", "music", 0, 1, 0.05, "%d%%", 100)
 	_gap(v, 10); _btn(v, "Back", _back, 20)

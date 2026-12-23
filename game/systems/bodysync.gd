@@ -39,6 +39,7 @@ func tracking() -> bool: return now() - _last < TIMEOUT and confidence >= 0.35
 func linked() -> bool: return now() - _hello < 3.0
 
 func start() -> void:
+	if Web.on(): Settings.v.cam_enabled = false; _status("The webcam controls need the Windows version."); return
 	_want = true; Settings.v.cam_enabled = true
 	if not _udp.is_bound() and _udp.bind(PORT_IN, "127.0.0.1", 1 << 20) != OK:
 		_status("Port %d is busy. Close other copies of INDIAVERSE." % PORT_IN); return

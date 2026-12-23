@@ -13,7 +13,9 @@ static func _tool() -> Array:            # [python, script] or empty when the ad
 	var d := OS.get_executable_path().get_base_dir(); for py in ["world_maker/python/python.exe", "world_maker/python/bin/python3"]: if FileAccess.file_exists(d.path_join(py)): return [d.path_join(py), d.path_join("world_maker/maker.py")]
 	return []
 static func available() -> bool: return not _tool().is_empty()
-func _ready() -> void: process_mode = Node.PROCESS_MODE_ALWAYS; DirAccess.make_dir_recursive_absolute(OUT)
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS; if Web.on(): set_process(false); return
+	DirAccess.make_dir_recursive_absolute(OUT)
 func start(ll: Vector2, title: String, area: String, r := 1200, airport := false) -> bool:
 	var t := _tool(); if busy or t.is_empty(): return false
 	id = "x%d_%d" % [roundi(ll.x * 1e4), roundi(ll.y * 1e4)]; DirAccess.remove_absolute(OUT + id + ".progress")

@@ -1,5 +1,9 @@
 # Known issues and limits
 
+- Browser version: tested only in Chromium on a machine without a graphics card. The first visit downloads about 85 MB, then 3 to 13 MB for each place. Webcam control and the World Maker work only in the Windows version. Phones are not supported yet: there are no touch controls.
+- ULTRA was checked for correct pictures with a software renderer, never for speed on a real graphics card.
+- The test robot reports faults; it does not repair them by itself. It is rule-based, not a language model. In hilly places it still finds a person floating about a metre up now and then, and rarely a vehicle under a low ramp.
+- Pets do not come into shops or on boats and planes; they wait and return to you afterwards.
 - The World Maker was run on Linux and under Wine, not on a real Windows PC. It needs the internet, and villages with little map data come out nearly empty.
 - Houses look South Indian everywhere, also in the north. Landmarks other than the listed ones are plain buildings.
 - Under the city centre of Delhi, Chennai and Hyderabad the metro is underground: you can buy a ticket and ride, but there is no platform to walk on.

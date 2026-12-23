@@ -155,7 +155,7 @@ func _place_lamps(f: Vector3) -> void:
 	if night > 0.05: for q in spots: if q[0] in ["shop", "tea", "stall"] and q[1].distance_squared_to(f) < 1600: all.append(q[1] + Vector3(sin(q[2]), 0, cos(q[2])) * -0.6 + Vector3.UP * 2.3)     # open shops light the street
 	all.sort_custom(func(a, b): return a.distance_squared_to(f) < b.distance_squared_to(f)); var kept: Array[Vector3] = []
 	for p in all: if kept.size() < 10 and not kept.any(func(o): return o.distance_squared_to(p) < 36): kept.append(p)
-	all = kept; var cnt: int = [4, 6, 8, 10][Settings.v.shadows]
+	all = kept; var cnt: int = [4, 6, 8, 10, 10][Settings.v.shadows]
 	for i in _lamps.size(): _lamps[i].visible = i < all.size() and i < cnt; _lamps[i].light_energy = 3.6 * night; if i < all.size(): _lamps[i].position = all[i]
 func _finish_jobs() -> void:
 	for k in _jobs: WorkerThreadPool.wait_for_task_completion(_jobs[k])

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.0
+New: pets. Dogs, cats, goats and parakeets live in the streets, and cows rest beside the road. Feed one until it trusts you, take it home, name it. It follows, sits, stays, fetches, rides along, and a dog chases thieves. L whistles.
+New: races have an opening flight, starting lamps, a cheering crowd behind barriers, garlands over the street, kerbs, confetti and a finish camera. Shift opens the boost. The handbrake in a bend makes the car slide, with smoke and tyre marks.
+New: browser version (build it with tools/package_web.sh). Each place is downloaded when you travel there. A link such as ?place=nagercoil opens straight in that town.
+New: Test robot in the pause menu. It drives, crosses bridges, goes through doors and looks at every vehicle and person near it, and writes a report with the position of each fault.
+New: webcam: run on the spot to run; raise both hands wide to brake and then reverse. Marching now also works in Hybrid mode.
+Better looks on ULTRA: the picture is drawn in full 4K also on a smaller screen, finer shadows, light and reflections, longer view, more people and traffic. This needs a strong graphics card.
+Fixed: vehicles floating above the road or sinking into it: at bridge edges, on steep hills, over canals and under low ramps.
+Fixed: engines stopped on some bridges over water. Sacks blocked the entrance of every shop. People floated when they left the pavement.
+
 ## 0.5.0
 New: the map (M). All India with its towns and villages, and every street of Kanniyakumari district. Click anywhere, mark it and go.
 New: World Maker, an optional add-on that builds any spot in India on your PC from open map data.

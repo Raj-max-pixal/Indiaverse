@@ -14,11 +14,16 @@ func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; var B := "res://assets/pbr/"; sky = Mats.shader(Shaders.SKY, {"day_tex": load(B + "sky_day.jpg"), "eve_tex": load(B + "sky_eve.jpg")})
 	var s := Sky.new(); s.sky_material = sky; s.radiance_size = Sky.RADIANCE_SIZE_128 if not rich() else Sky.RADIANCE_SIZE_256; s.process_mode = Sky.PROCESS_MODE_INCREMENTAL if not rich() else Sky.PROCESS_MODE_QUALITY; env.sky = s; env.background_mode = Environment.BG_SKY; env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX; env.tonemap_exposure = 1.12; env.fog_enabled = true; env.fog_mode = Environment.FOG_MODE_EXPONENTIAL; env.fog_sky_affect = 0.0; env.fog_aerial_perspective = 0.55; env.adjustment_enabled = false; env.glow_intensity = 0.45; env.glow_bloom = 0.02; env.glow_hdr_threshold = 1.2
-	var w := WorldEnvironment.new(); w.environment = env; add_child(w); add_child(sun); sun.directional_shadow_blend_splits = true; sun.shadow_bias = 0.04; sun.shadow_normal_bias = 1.4; sun.light_angular_distance = 0.5; Settings.changed.connect(_opts); _opts(); update()
+	var w := WorldEnvironment.new(); _we = w; w.environment = env; add_child(w); add_child(sun); sun.directional_shadow_blend_splits = true; sun.shadow_bias = 0.04; sun.shadow_normal_bias = 1.4; sun.light_angular_distance = 0.5; Settings.changed.connect(_opts); _opts(); update()
 func _opts() -> void:
-	var q: int = Settings.v.shadows; sun.shadow_enabled = q > 0; sun.directional_shadow_mode = [0, 1, 1, 2][q]; sun.directional_shadow_max_distance = [30, 70, 110, 190][q]; sun.directional_shadow_split_1 = 0.22; env.glow_enabled = Settings.v.glow
-	if rich(): env.ssao_enabled = true; env.ssao_radius = 1.4; env.ssao_intensity = 1.8; env.ssil_enabled = true; env.ssr_enabled = true; env.sdfgi_enabled = q >= 3; env.sdfgi_use_occlusion = true; env.volumetric_fog_enabled = q >= 3; env.volumetric_fog_density = 0.0007; env.volumetric_fog_length = 220
+	var q: int = Settings.v.shadows; sun.shadow_enabled = q > 0; sun.directional_shadow_mode = [0, 1, 1, 2, 2][q]; sun.directional_shadow_max_distance = [30, 70, 110, 190, 320][q]; sun.directional_shadow_split_1 = 0.22; env.glow_enabled = Settings.v.glow
+	if rich(): env.ssao_enabled = true; env.ssao_radius = 1.4; env.ssao_intensity = 1.8; env.ssil_enabled = true; env.ssr_enabled = true; env.sdfgi_enabled = q >= 3; env.sdfgi_use_occlusion = true; env.volumetric_fog_enabled = q >= 3; env.volumetric_fog_density = 0.0009 if q >= 4 else 0.0007; env.volumetric_fog_length = 220; env.volumetric_fog_anisotropy = 0.55; env.ssr_max_steps = 128 if q >= 4 else 64; env.ssr_fade_in = 0.08; env.sdfgi_cascades = 6 if q >= 4 else 4; env.sdfgi_min_cell_size = 0.15; env.sdfgi_bounce_feedback = 0.45; env.ssao_detail = 0.8; _lens(q >= 4)
 	_sky_h = -9
+## A real lens: the far end of the street goes slightly soft.
+var _we: WorldEnvironment
+func _lens(on: bool) -> void:
+	if not on: _we.camera_attributes = null; return
+	var a := CameraAttributesPractical.new(); a.dof_blur_far_enabled = true; a.dof_blur_far_distance = 140.0; a.dof_blur_far_transition = 420.0; a.dof_blur_amount = 0.045; _we.camera_attributes = a
 func _process(dt: float) -> void:
 	if running and not get_tree().paused: GameState.hour = fmod(GameState.hour + dt / 60.0, 24.0)
 	_acc += dt; if _acc > 0.2: _acc = 0; update()

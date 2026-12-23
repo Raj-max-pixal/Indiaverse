@@ -15,7 +15,9 @@ Turns webcam movement into game controls. The game starts and stops it by itself
 | Squat / jump | Crouch / jump |
 | Both fists up | Combat stance |
 | March on the spot | Walk |
-| Hold an invisible wheel | Steer |
+| Run on the spot (faster steps) | Run |
+| Hands forward on an invisible wheel | Drive and steer |
+| Both hands up, wide apart beside the head | Brake, then reverse (tilt still steers) |
 | Turn your head | Turn the camera |
 
 **Privacy:** frames are processed in memory and never written to disk. Data goes only to 127.0.0.1, UDP ports 47800 and 47801. MediaPipe is pinned to 0.10.32 because 1.5.0 opens an internet connection to a Google logging address. A socket trace of 0.10.32 starting all three trackers on Linux showed no internet connection.

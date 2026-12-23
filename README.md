@@ -1,6 +1,6 @@
 # INDIAVERSE
 
-An original third-person open-world game set in India. Version 0.5 has 35 real places, each two to five kilometres wide, built from open map data: most are in South India, plus Delhi, Mumbai and Agra. An optional add-on builds any other spot in India. You can walk, drive, fly, race, skydive, swim, surf, take boats, trains and buses, work, rent a home and use a bank.
+An original third-person open-world game set in India. Version 0.6 has 35 real places, each two to five kilometres wide, built from open map data: most are in South India, plus Delhi, Mumbai and Agra. An optional add-on builds any other spot in India. You can walk, drive, fly, race, skydive, swim, surf, take boats, trains and buses, work, rent a home and use a bank.
 
 Streets, building outlines, water, land use, railways, runways and hills come from map data. House designs, shop names, rooms and people are invented, and most building heights are estimates. See docs/REGIONAL_ACCURACY.md.
 
@@ -8,6 +8,8 @@ Streets, building outlines, water, land use, railways, runways and hills come fr
 - **Edit:** open `game/project.godot` in Godot 4.7.2
 - **Test:** `tests/run_game_tests.sh` and `python tests/test_bodysync.py`
 - **Build for Windows (on Linux):** `tools/package_windows.sh`
+- **Build for the browser:** `tools/package_web.sh`, then serve `build/web`
+- **Test robot:** Esc > Test robot in the game, or `godot --headless --path game -- --script=robot --places=chennai`
 - **Add a place:** world-data/README.md
 
 | Folder | Contents |

@@ -6,7 +6,7 @@ const PRESETS := {
 	"LOW": {"target_height": 900, "shadows": 1, "view_chunks": 1, "detail_range": 65.0, "npcs": 14, "traffic": 7, "texture": 1, "msaa": 0, "glow": false},
 	"MEDIUM": {"target_height": 1080, "shadows": 2, "view_chunks": 2, "detail_range": 100.0, "npcs": 24, "traffic": 12, "texture": 1, "msaa": 1, "glow": true},
 	"HIGH": {"target_height": 1440, "shadows": 3, "view_chunks": 3, "detail_range": 150.0, "npcs": 38, "traffic": 16, "texture": 2, "msaa": 2, "glow": true},
-	"ULTRA": {"target_height": 2160, "shadows": 3, "view_chunks": 4, "detail_range": 220.0, "npcs": 60, "traffic": 22, "texture": 2, "msaa": 2, "glow": true},
+	"ULTRA": {"target_height": 2160, "shadows": 4, "view_chunks": 5, "detail_range": 340.0, "npcs": 80, "traffic": 28, "texture": 2, "msaa": 2, "glow": true},
 }
 var v := {
 	"preset": "LOW", "target_height": 900, "shadows": 1, "view_chunks": 1, "detail_range": 65.0, "npcs": 14, "traffic": 7, "texture": 1, "msaa": 0, "glow": false,
@@ -25,6 +25,7 @@ func _ready() -> void:
 		for k in v:
 			var x = c.get_value("settings", k, v[k])
 			if typeof(x) == typeof(v[k]): v[k] = x
+	elif Web.on(): v.fullscreen = false
 	var args := OS.get_cmdline_user_args(); if "--ultra" in args and not v.preset in ["HIGH", "ULTRA", "CUSTOM"]: v.preset = "ULTRA"; v.merge(PRESETS.ULTRA, true)
 	if args.size() > 0 and args != PackedStringArray(["--ultra"]): persist = false   # tests never touch the player's options
 	apply.call_deferred()
@@ -46,9 +47,10 @@ func apply() -> void:
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if v.vsync else DisplayServer.VSYNC_DISABLED)
 	_scale()
 	w.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][v.msaa]
-	w.mesh_lod_threshold = [6.0, 3.0, 1.5, 1.0][v.shadows]
+	w.mesh_lod_threshold = [6.0, 3.0, 1.5, 1.0, 0.5][v.shadows]
 	w.texture_mipmap_bias = [1.0, 0.0, -0.4][v.texture]
-	RenderingServer.directional_shadow_atlas_set_size([256, 1024, 2048, 4096][v.shadows], true)
+	RenderingServer.directional_shadow_atlas_set_size([256, 1024, 2048, 4096, 8192][v.shadows], v.shadows < 4)
+	if DayNight.rich(): _rich(v.shadows)
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(v.volume, 0.0001)))
 	if persist:
 		var c := ConfigFile.new()
@@ -58,7 +60,14 @@ func apply() -> void:
 
 func _scale() -> void:
 	var h := float(get_window().size.y)
-	get_window().scaling_3d_scale = clampf(float(v.target_height) / maxf(h, 1.0), 0.25, 1.0) * _adapt
+	var w := get_window(); var k := clampf(float(v.target_height) / maxf(h, 1.0), 0.25, 2.0 if v.target_height >= 2160 else 1.0) * _adapt      # 4K is drawn in full and scaled down on a smaller screen
+	w.scaling_3d_scale = k; if not DayNight.rich(): return
+	w.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2 if k < 0.99 else Viewport.SCALING_3D_MODE_BILINEAR; w.use_taa = k >= 0.99 and k < 1.3; w.use_debanding = true
+## Gaming PCs: how finely light, contact shadows and reflections are computed.
+func _rich(q: int) -> void:
+	var R := RenderingServer; var top := q >= 4; R.directional_soft_shadow_filter_set_quality(R.SHADOW_QUALITY_SOFT_ULTRA if top else R.SHADOW_QUALITY_SOFT_HIGH); R.positional_soft_shadow_filter_set_quality(R.SHADOW_QUALITY_SOFT_HIGH if top else R.SHADOW_QUALITY_SOFT_MEDIUM)
+	R.environment_set_ssao_quality(R.ENV_SSAO_QUALITY_ULTRA if top else R.ENV_SSAO_QUALITY_MEDIUM, not top, 0.5, 3, 60, 340); R.environment_set_ssil_quality(R.ENV_SSIL_QUALITY_HIGH if top else R.ENV_SSIL_QUALITY_MEDIUM, not top, 0.5, 4, 50, 300)
+	R.environment_set_sdfgi_ray_count(R.ENV_SDFGI_RAY_COUNT_64 if top else R.ENV_SDFGI_RAY_COUNT_16); R.gi_set_use_half_resolution(not top); R.environment_set_volumetric_fog_volume_size(128 if top else 64, 128 if top else 64); R.camera_attributes_set_dof_blur_quality(R.DOF_BLUR_QUALITY_HIGH if top else R.DOF_BLUR_QUALITY_LOW, true); R.camera_attributes_set_dof_blur_bokeh_shape(R.DOF_BOKEH_CIRCLE)
 
 func _process(dt: float) -> void:
 	# Adaptive resolution: drop the 3D render scale when under 30 FPS, recover above 50.

@@ -50,7 +50,7 @@ static func refresh() -> void:
 		for a in h.get("facilities", []): if not a.t in e.has: e.has.append(a.t)
 		if h.get("runways", []).size() > 0: e["runways"] = h.runways.map(func(r): return [r.a, r.b])
 		_index[f.get_basename()] = e
-static func path_of(id: String, ext: String) -> String: return (MADE if _index.get(id, {}).get("made", false) else DIR) + id + ext
+static func path_of(id: String, ext: String) -> String: return Web.DIR + id + ext if Web.on() and ext != "_map.jpg" else (MADE if _index.get(id, {}).get("made", false) else DIR) + id + ext
 static var _pics := {}
 static func picture(id: String) -> Texture2D:
 	if not _pics.has(id): var f := path_of(id, "_map.jpg"); _pics[id] = ImageTexture.create_from_image(Image.load_from_file(f)) if f.begins_with("user") else load(f)
