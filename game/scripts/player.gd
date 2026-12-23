@@ -111,12 +111,13 @@ func damage(n: float) -> void:
 	if GameState.health <= 0:
 		GameState.health = 100; var fee := mini(GameState.coins, 20); GameState.coins -= fee; leave_vehicle(); teleport(respawn); Sfx.play("fail", -6); GameState.toast.emit("You blacked out", "A passer-by helped you up. ₹%d spent on first aid." % fee)
 
+var want_out := false      # asked to get out: the vehicle brakes first. Set in main.gd, where getting in is read too, so one press does one thing
 func enter_vehicle(v: Vehicle) -> void:
 	if carrying and v.kind == "scooter": GameState.toast.emit("Hands full", "You can't ride the scooter with a parcel. Take the auto."); return
-	vehicle = v; v.driver = self; velocity = Vector3.ZERO; _col.disabled = true; _set_crouch(false); _parcel.visible = false; cam.follow_vehicle(v); Sfx.play("click")
+	vehicle = v; v.driver = self; want_out = false; velocity = Vector3.ZERO; _col.disabled = true; _set_crouch(false); _parcel.visible = false; cam.follow_vehicle(v); Sfx.play("click")
 func leave_vehicle() -> void:
 	if not vehicle: return
-	var v := vehicle; vehicle = null; v.driver = null; _col.disabled = false; rig.visible = true; rig.sit = 0; rig.position = Vector3.ZERO
+	var v := vehicle; vehicle = null; v.driver = null; v.speed = 0; want_out = false; _col.disabled = false; rig.visible = true; rig.sit = 0; rig.position = Vector3.ZERO
 	rig.basis = Basis(Vector3.UP, v.rotation.y); teleport_near(v); cam.follow_player()
 func teleport_near(v: Vehicle) -> void:
 	var sp := get_world_3d().direct_space_state
@@ -129,6 +130,4 @@ func teleport_near(v: Vehicle) -> void:
 func _ride() -> void:
 	global_position = vehicle.global_position; heading = vehicle.rotation.y; rig.visible = vehicle.spec.seat != null
 	if rig.visible: rig.position = vehicle.basis * vehicle.spec.seat; rig.basis = vehicle.basis; rig.sit = 1; rig.speed = 0; rig.airborne = 0; rig.crouch = 0; rig.stance = 0; rig.carry = 0; rig.override_w = 0; rig.lean = 0; rig.animate(get_physics_process_delta_time())
-	if GameInput.just("vehicle") or GameInput.just("interact"):
-		if absf(vehicle.speed) < 4: leave_vehicle()
-		else: GameState.toast.emit("Slow down first", "Brake with S before getting out.")
+	if want_out and absf(vehicle.speed) < 1.5: leave_vehicle()

@@ -1,4 +1,4 @@
-INDIAVERSE v0.2: South India
+INDIAVERSE v0.2.1: South India
 
 START
 1. Extract the whole zip.
@@ -12,7 +12,7 @@ Do not use it on a laptop with only integrated graphics.
 
 KEYS
 WASD move, mouse look, Shift sprint, Space jump, C crouch, E talk, buy or sit,
-F get in or out, or take a vehicle from traffic, left click punch, Q/R dodge,
+F get in or out (it brakes for you), or take a vehicle from traffic, left click punch, Q/R dodge,
 B dance, wave, greet, T travel to another place, M control mode, Esc pause and map.
 Full list: Controls in the menu.
 

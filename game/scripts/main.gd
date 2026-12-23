@@ -95,7 +95,9 @@ func _interact() -> void:
 	if missions.talking():
 		_near = null; hud.set_prompt("Continue")
 		if GameInput.just("interact") or GameInput.just("punch"): missions.advance()
-	elif player.vehicle: hud.set_prompt("")
+	elif player.vehicle:
+		hud.set_prompt("", "Get out" if absf(player.vehicle.speed) < 6 else "")
+		if GameInput.just("vehicle") or GameInput.just("interact"): player.want_out = true
 	else:
 		var best := 2.0; _near = null; var p := player.global_position; var offer := {}
 		for n in get_tree().get_nodes_in_group("interactable"): var d: float = n.global_position.distance_to(p); if d < best and n.prompt() != "": best = d; _near = n

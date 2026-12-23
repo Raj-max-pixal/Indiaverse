@@ -31,6 +31,7 @@ func _ready() -> void:
 	if part in ["all", "missions"]: await _missions()
 	if part in ["all", "body"]: await _body()
 	if part in ["all", "streets"]: await _streets()
+	if part in ["all", "exit"]: await _exit()
 	if part == "cost": await _cost()
 	if part in ["all", "people"]: await _people()
 	if part in ["all", "police"]: await _police()
@@ -111,6 +112,22 @@ func _streets() -> void:
 	var c: TrafficCar = null; for o in T.cars: if not c or o.global_position.distance_to(P.global_position) < c.global_position.distance_to(P.global_position): c = o
 	c.halted = 5; c.speed = 0; await get_tree().physics_frame; P.teleport(c.global_position + c.global_basis.x * (c.size.x / 2 + 0.6) + Vector3.UP * 0.2); await secs(0.2); var who := c.brain; await tap("vehicle"); await secs(0.3); ok(P.vehicle != null and P.vehicle.stolen, "take a vehicle from traffic"); ok(T.people.any(func(o): return o.brain == who), "its driver is thrown out"); if P.vehicle: P.leave_vehicle()
 
+## Real key events, as from a keyboard: one press must do one thing.
+func key(k: Key, t := 0.12) -> void:
+	var e := InputEventKey.new(); e.physical_keycode = k; e.keycode = k; e.pressed = true; Input.parse_input_event(e); await secs(t)
+	e = e.duplicate(); e.pressed = false; Input.parse_input_event(e); await secs(0.1)
+func _exit() -> void:
+	GameInput.virtual = {}; await secs(0.2)
+	for kind in ["auto", "scooter", "car", "bus"]:
+		var v: Vehicle = null; for w in main.vehicles: if w.kind == kind: v = w; break
+		var home := v.global_transform
+		for k in [KEY_F, KEY_E]:
+			var n: String = kind + " with " + OS.get_keycode_string(k); v.speed = 0; v.global_transform = Transform3D(Basis(Vector3.UP, road.yaw), road.p); await at(road.p + v.global_basis.x * (v.size.x / 2 + 0.8), road.yaw); v.global_transform = Transform3D(Basis(Vector3.UP, road.yaw), road.p); await secs(0.2)
+			await key(KEY_F); await secs(0.3); ok(P.vehicle == v, n + ": get in"); await key(k); await secs(0.5); ok(P.vehicle == null and P.rig.visible and P.is_on_floor(), n + ": get out when parked")
+			if P.vehicle: P.leave_vehicle(); await secs(0.3)
+			await key(KEY_F); await secs(0.2); await key(KEY_W, 2.5); var fast := v.speed; await key(k); await secs(4.0); ok(fast > 4 and P.vehicle == null, n + ": get out while moving", "from %.0f km/h, now %.0f" % [fast * 3.6, v.speed * 3.6])
+			if P.vehicle: P.leave_vehicle(); await secs(0.3)
+		v.global_transform = home; v.speed = 0      # clear the road for the next one
 ## Time spent in game code, by part. Not a frame rate: drawing is not included.
 func _cost() -> void:
 	for q in [[0, 0], [14, 0], [0, 24], [12, 24], [7, 14]]:

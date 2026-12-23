@@ -53,7 +53,7 @@ func _physics_process(dt: float) -> void:
 		if not _engine.playing: _engine.play()
 		_engine.pitch_scale = 0.75 + absf(speed) / spec.top * 1.25 + absf(th) * 0.12; _lamp.visible = World.night > 0.35
 		if GameInput.just("horn"): Sfx.play(spec.horn, -6); get_tree().call_group("npc", "scare", global_position, 9.0)
-	var hand := driver != null and GameInput.held("jump")
+	var hand := driver != null and (GameInput.held("jump") or driver.want_out)
 	if hand: speed = move_toward(speed, 0, spec.brake * 1.2 * dt)
 	elif th > 0.05: speed = move_toward(speed, spec.top * th, (spec.acc * (1.15 - absf(speed) / spec.top) if speed >= 0 else spec.brake) * dt)
 	elif th < -0.05: speed = move_toward(speed, -spec.top * 0.28, (spec.brake if speed > 0 else spec.acc) * dt)
