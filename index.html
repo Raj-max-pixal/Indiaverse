@@ -89,6 +89,9 @@ body {
 	text-align: center;
 	z-index: 1;
 }
+		#note { font: 600 18px 'Segoe UI', Roboto, sans-serif; color: #ffb81f; text-align: center; padding: 0 1.5rem; }
+#turn { display: none; }
+@media (orientation: portrait) and (pointer: coarse) { #turn { display: flex; position: fixed; inset: 0; z-index: 9; background: #180e15; color: #ffb81f; font: 700 22px 'Segoe UI', Roboto, sans-serif; align-items: center; justify-content: center; text-align: center; padding: 2rem; } }
 		</style>
 		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
 <link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
@@ -100,6 +103,7 @@ body {
 			Your browser does not support the canvas tag.
 		</canvas>
 
+		<div id="turn">Turn your phone sideways to play INDIAVERSE</div>
 		<noscript>
 			Your browser does not support JavaScript.
 		</noscript>
@@ -119,9 +123,20 @@ body {
 </script>
 <script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":115711892,"index.wasm":38820072},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":115718564,"index.wasm":38820072},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
 const GODOT_THREADS_ENABLED = true;
 const engine = new Engine(GODOT_CONFIG);
+const note = document.createElement('div'); note.id = 'note'; note.textContent = 'INDIAVERSE is starting…'; document.getElementById('status').appendChild(note);
+const phone = /Android|iPhone|iPad|Mobile/.test(navigator.userAgent);
+async function fresh() {
+	try {
+		const r = await navigator.serviceWorker.getRegistration(); if (!r) return;
+		await Promise.race([r.update(), new Promise((k) => setTimeout(k, 4000))]); const w = r.installing || r.waiting; if (!w || sessionStorage.getItem('renewed')) return;
+		note.textContent = 'A new version is ready. Loading it…'; sessionStorage.setItem('renewed', 1);
+		await Promise.race([new Promise((k) => { const f = () => { if (w.state === 'activated') k(); }; w.onstatechange = f; f(); }), new Promise((k) => setTimeout(k, 15000))]); location.reload(); await new Promise(() => {});
+	} catch (e) { console.warn(e); }
+}
+if (phone) document.addEventListener('pointerup', () => { if (!document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().then(() => screen.orientation.lock('landscape')).catch(() => {}); });
 
 (function () {
 	const statusOverlay = document.getElementById('status');
@@ -184,9 +199,10 @@ const engine = new Engine(GODOT_CONFIG);
 		}
 	} else {
 		sessionStorage.removeItem('tries'); setStatusMode('progress');
-		engine.startGame({
+		fresh().then(() => engine.startGame({
 			'onProgress': function (current, total) {
 				if (current > 0 && total > 0) {
+					note.textContent = current < total ? 'Downloading the game: ' + Math.floor(current / total * 100) + '%. Only the first visit takes this long.' : 'Starting the game. This can take a minute, please wait…';
 					statusProgress.value = current;
 					statusProgress.max = total;
 				} else {
@@ -196,7 +212,7 @@ const engine = new Engine(GODOT_CONFIG);
 			},
 		}).then(() => {
 			setStatusMode('hidden');
-		}, displayFailureNotice);
+		}, displayFailureNotice));
 	}
 }());
 		</script>
