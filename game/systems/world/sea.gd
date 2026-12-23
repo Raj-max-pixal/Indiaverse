@@ -39,6 +39,8 @@ static func breaker(p: Vector3, f: Vector2) -> float:
 static func slope(p: Vector3, e := 0.5) -> Vector3: return Vector3(height(p + Vector3(e, 0, 0)) - height(p - Vector3(e, 0, 0)), 0, height(p + Vector3(0, 0, e)) - height(p - Vector3(0, 0, e))) / (2 * e)
 ## Depth of water over the ground at p; 0 or less on dry land.
 static func depth(p: Vector3) -> float: return height(p) - World.P.height(p.x, p.z) if kind > 0 else -999.0
+## How deep p itself stands in water. On a bridge over a river that is nothing.
+static func wade(p: Vector3) -> float: return minf(depth(p), height(p) - p.y) if kind > 0 else -999.0
 
 func open(P: Place) -> void:
 	for m in [plane, _far]: if m: m.queue_free()

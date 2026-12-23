@@ -16,6 +16,8 @@ var weather := Weather.new()
 var life := Life.new()
 var hubs := Hubs.new()
 var maker := Maker.new()
+var pets := Pets.new()
+var robot := Playtester.new()
 var way := PackedVector3Array()          # directions somebody gave you, drawn on the map
 var partner: Npc = null                  # who you are talking with
 var _ask: Array = []                     # the places on offer after "Which way to..."
@@ -37,6 +39,7 @@ func _ready() -> void:
 	player.add_to_group("player"); add_child(player); cam.target = player; player.cam = cam; add_child(cam)
 	missions.player = player; add_child(missions); traffic.player = player; add_child(traffic); for n in [race, sky_dive, fly]: n.player = player; n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
 	life.main = self; life.player = player; for n in [life, hubs]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
+	pets.main = self; pets.player = player; pets.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(pets); robot.main = self; add_child(robot); robot.said.connect(func(t): hud.robot(t)); robot.done.connect(func(): hud.toast("Test robot", robot.line))
 	add_child(maker); player.sky = sky_dive; weather.sky = sky; add_child(weather)
 	hud.main = self; menu.main = self; add_child(hud); add_child(menu)
 	missions.objective.connect(hud.set_objective); missions.dialogue.connect(hud.set_dialogue); missions.completed.connect(hud.mission_done); GameState.toast.connect(hud.toast)
@@ -47,7 +50,7 @@ func _ready() -> void:
 
 ## Opens the saved place if it is not the current one, then runs f when the streets around the player are ready.
 func _load_then(f: Callable) -> void:
-	state = LOADING; _after_load = Callable(); menu.show_loading(true, Place.index()[GameState.place]); get_tree().paused = false; GameInput.enabled = false; hud.hide(); race.stop(); sky_dive.stop(); fly.stop(); end_talk(); way = PackedVector3Array(); life.leave_place(); player.leave_vehicle(); player.set_physics_process(false)
+	state = LOADING; _after_load = Callable(); menu.show_loading(true, Place.index()[GameState.place]); get_tree().paused = false; GameInput.enabled = false; hud.hide(); race.stop(); sky_dive.stop(); fly.stop(); end_talk(); way = PackedVector3Array(); life.leave_place(); pets.clear(); player.leave_vehicle(); player.set_physics_process(false)
 	await get_tree().process_frame; await get_tree().process_frame
 	if not World.P or World.P.id != GameState.place:
 		for v in vehicles: if is_instance_valid(v): v.queue_free()
@@ -97,7 +100,7 @@ func _play() -> void:
 	state = PLAY; player.rig.visible = true; player.set_physics_process(true); world.focus = player; sky.running = true; cam.active = true; cam.cam.current = true; menu.close(); hud.show(); missions.begin(); player.teleport(GameState.position, GameState.yaw); life.wear(GameState.outfit); _resume_input(); var h: Dictionary = World.P.head; if not World.P.id in GameState.visited: GameState.visited.append(World.P.id)
 	if fly_in.size() > 0: _arrive_flying()
 	hud.arrive(h.name, "%s, %s" % [h.area, h.state])
-	if GameInput.mode() != GameInput.Mode.KEYBOARD: BodySync.start()
+	pets.arrive(); if GameInput.mode() != GameInput.Mode.KEYBOARD: BodySync.start()
 ## The end of a flight: on the approach to the runway, or 380 m above the mark where there is none.
 func _arrive_flying() -> void:
 	var k: String = fly_in.k; var s := Aeroplane.strip(World.P); fly_in = {}; var p := Aeroplane.make_plane(k, Transform3D()); life._add(p); var v: float = p.d.vr * 1.25
@@ -129,11 +132,13 @@ func _process(dt: float) -> void:
 		MENU: menu_cam.global_transform = Transform3D(Basis.from_euler(Vector3(0.05, _look + 0.22 * sin(_t * 0.05), 0)), _eye + Vector3(0, 0.3 * sin(_t * 0.07), 0))
 		PLAY:
 			GameState.playtime += dt; _autosave += dt; if _autosave > 60 and player.is_on_floor() and not race.active() and not player.air and not fly.on: _autosave = 0; save()
+			var vv := player.vehicle; hud.rush(0.0 if not vv or vv is Aeroplane else clampf((absf(vv.speed) - 20) / 22.0, 0, 1) * 0.8 + vv.boost * 0.6, race.boost if race.state in [Race.RUN, Race.COUNT] else -1.0)
 			if Input.is_action_just_pressed("pause"): pause(); return
 			if Input.is_action_just_pressed("travel"): pause(); menu.open("travel"); return
 			if Input.is_action_just_pressed("events") and not fly.on: pause(); menu.open("events"); return
 			if GameInput.just("map"): pause(); menu.open("map"); return
 			if GameInput.just("fly"): toggle_fly(); return
+			if GameInput.just("whistle"): pets.whistle()
 			if way.size() > 1 and Vector2(way[-1].x - player.global_position.x, way[-1].z - player.global_position.z).length() < 18: way = PackedVector3Array(); GameState.toast.emit("You have arrived", World.place_name(player.global_position))
 			_interact()
 func _interact() -> void:
@@ -149,7 +154,7 @@ func _interact() -> void:
 	elif life.tick(): pass
 	elif player.vehicle is Aeroplane: _plane_line(player.vehicle)
 	elif player.vehicle:
-		hud.set_prompt("", "Get out" if absf(player.vehicle.speed) < 6 else ""); if player.vehicle.kind == "surf": _surf_line(player.vehicle)
+		hud.set_prompt("", "Get out" if absf(player.vehicle.speed) < 6 else ""); if GameInput.body_live() and not player.vehicle is Boat: hud.say_prompt("REVERSING   lower your hands to go forward" if BodySync.drive < 0 and player.vehicle.speed < 0 else ("Hands forward: go    Tilt them: steer    Both hands up: brake, reverse    Right hand high: get out")); if player.vehicle.kind == "surf": _surf_line(player.vehicle)
 		if GameInput.just("vehicle") or GameInput.just("interact"): player.want_out = true
 	else:
 		var best := 2.0; _near = null; var p := player.global_position; var offer := {}

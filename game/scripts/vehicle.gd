@@ -26,6 +26,10 @@ var frozen := false        # held on the starting grid
 var home := Transform3D()
 var _steer := 0.0
 var _fall := 0.0
+var boost := 0.0           # race bottle open
+var sliding := false
+var _slip := 0.0           # how far the nose points into the bend, ahead of the way it travels
+var _fx: VehicleFx = null
 var _model: Node3D
 var _wheels: Array[Node3D] = []
 var _engine := AudioStreamPlayer3D.new()
@@ -80,14 +84,17 @@ func _physics_process(dt: float) -> void:
 		_engine.pitch_scale = 0.75 + absf(speed) / spec.top * 1.25 + absf(th) * 0.12; _lamp.visible = World.night > 0.35
 		if GameInput.just("horn"): Sfx.play(spec.horn, -6); get_tree().call_group("npc", "scare", global_position, 9.0)
 	var hand := driver != null and (GameInput.held("jump") or driver.want_out)
-	if hand: speed = move_toward(speed, 0, spec.brake * 1.2 * dt)
+	var drift := hand and not driver.want_out and absf(st) > 0.25 and speed > 7 and kind in ["car", "sport", "auto"]
+	if drift: speed = move_toward(speed, 0, spec.brake * 0.28 * dt)
+	elif hand: speed = move_toward(speed, 0, spec.brake * 1.2 * dt)
+	elif boost > 0 and th > -0.05: speed = move_toward(speed, spec.top * 1.22, spec.acc * 1.5 * dt)
 	elif th > 0.05: speed = move_toward(speed, spec.top * th, (spec.acc * (1.15 - absf(speed) / spec.top) if speed >= 0 else spec.brake) * dt)
-	elif th < -0.05: speed = move_toward(speed, -spec.top * 0.28, (spec.brake if speed > 0 else spec.acc) * dt)
+	elif th < -0.05: speed = move_toward(speed, spec.top * 0.28 * maxf(th, -1.0), (spec.brake if speed > 0 else spec.acc) * dt)
 	else: speed = move_toward(speed, 0, (1.6 if driver else 6.0) * dt)
 	_steer = lerpf(_steer, -st * spec.steer / (1.0 + absf(speed) * 0.085), 1 - exp(-7 * dt))
-	rotation.y += speed / spec.base * tan(_steer) * dt
-	if Sea.depth(global_position) > 0.45: speed = move_toward(speed, 0, 22 * dt)      # the sea stops an engine
-	var f := Vector3(sin(rotation.y), 0, cos(rotation.y)); velocity = f * speed; velocity.y = 0
+	rotation.y += speed / spec.base * tan(_steer) * dt * (1.35 if drift else 1.0); _slip = lerpf(_slip, clampf(_steer * speed * (0.13 if drift else (0.012 if size.x > 1 else 0.0)), -0.62, 0.62), 1 - exp(-(5.0 if drift else 3.5) * dt)); sliding = absf(_slip) > 0.16 and speed > 5
+	if Sea.wade(global_position) > 0.45: speed = move_toward(speed, 0, 22 * dt)      # the sea stops an engine
+	var f := Vector3(sin(rotation.y - _slip), 0, cos(rotation.y - _slip)); velocity = f * speed; velocity.y = 0
 	var before := global_position; move_and_slide()
 	for i in get_slide_collision_count():
 		var k := get_slide_collision(i); var n := k.get_normal()
@@ -109,6 +116,8 @@ func _physics_process(dt: float) -> void:
 	var roll := _steer * speed * (0.035 if kind != "scooter" else 0.11)
 	_model.rotation.x = lerp_angle(_model.rotation.x, -atan2(nose, hz * 2), a); _model.rotation.z = lerp_angle(_model.rotation.z, clampf(atan2((h[0] + h[2] - h[1] - h[3]) / 2, hx * 2), -0.5, 0.5) + (roll if kind != "scooter" else -roll), a)
 	var moved := (global_position - before).dot(f)
+	if driver and size.x < 3: if not _fx: _fx = VehicleFx.new(); _fx.v = self; add_child(_fx)
+	if _fx: _fx.tick(dt, sliding or hand and speed > 4 or th < -0.5 and speed > 9, boost > 0)
 	for w in _wheels: spin(w, moved, _steer if w.name.begins_with("wheel_f") else 0.0)
 	global_position = World.clamp_pos(global_position)
 

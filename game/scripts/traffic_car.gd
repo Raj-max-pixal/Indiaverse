@@ -46,7 +46,7 @@ static func driver(k: String, sd: int) -> CharacterRig:
 	r.mesh.visibility_range_end = 60; return r
 func _ready() -> void:
 	sync_to_physics = false; collision_layer = 8; collision_mask = 0; add_to_group("traffic"); physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; var c := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = size; c.shape = b; c.position.y = size.y / 2 + 0.3; add_child(c)
-static func usable(P: Place, q: int, k: String) -> bool: var x := q / 2; return P.ecls(x) <= 6 and P.ewidth(x) >= NEED[k] and not (P.eoneway(x) and q % 2 == 1)
+static func usable(P: Place, q: int, k: String) -> bool: var x := q / 2; return not P.low.has(x) and P.ecls(x) <= 6 and P.ewidth(x) >= NEED[k] and not (P.eoneway(x) and q % 2 == 1)
 func at(s_: float) -> Array:
 	var P := World.P; var a := P.along(e, s_, dirn); var w := P.ewidth(e); var off := (w * 0.25 if not P.eoneway(e) else (0.0 if w < 6 else w * 0.2 * _lane)); var q: Vector3 = a[0] + Vector3.UP.cross(a[1]).normalized() * (minf(off, w / 2 - size.x / 2 - (0.5 if kind == "bus" else 0.2)) + lat); if not P.ebridge(e): q.y = P.height(q.x, q.z)
 	q.y += 0.05; return [q, a[1]]

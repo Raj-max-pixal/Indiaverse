@@ -6,7 +6,7 @@ const MODE_NAMES := ["KEYBOARD", "WEBCAM", "HYBRID"]
 const KEYS := {
 	"forward": [KEY_W, KEY_UP], "back": [KEY_S, KEY_DOWN], "left": [KEY_A, KEY_LEFT], "right": [KEY_D, KEY_RIGHT],
 	"jump": [KEY_SPACE], "sprint": [KEY_SHIFT], "crouch": [KEY_CTRL, KEY_C], "walk": [KEY_ALT], "interact": [KEY_E], "vehicle": [KEY_F],
-	"dodge_left": [KEY_Q], "dodge_right": [KEY_R], "stance": [KEY_X], "horn": [KEY_H], "pause": [KEY_ESCAPE, KEY_P], "mode": [KEY_F2], "recenter": [KEY_V], "travel": [KEY_T], "emote": [KEY_B], "events": [KEY_J], "fly": [KEY_G], "map": [KEY_M, KEY_N], "opt1": [KEY_1, KEY_KP_1], "opt2": [KEY_2, KEY_KP_2], "opt3": [KEY_3, KEY_KP_3], "opt4": [KEY_4, KEY_KP_4], "opt5": [KEY_5, KEY_KP_5],
+	"dodge_left": [KEY_Q], "dodge_right": [KEY_R], "stance": [KEY_X], "horn": [KEY_H], "pause": [KEY_ESCAPE, KEY_P], "mode": [KEY_F2], "recenter": [KEY_V], "travel": [KEY_T], "emote": [KEY_B], "events": [KEY_J], "fly": [KEY_G], "map": [KEY_M, KEY_N], "whistle": [KEY_L], "opt1": [KEY_1, KEY_KP_1], "opt2": [KEY_2, KEY_KP_2], "opt3": [KEY_3, KEY_KP_3], "opt4": [KEY_4, KEY_KP_4], "opt5": [KEY_5, KEY_KP_5],
 }
 const PADS := {"jump": JOY_BUTTON_A, "crouch": JOY_BUTTON_B, "interact": JOY_BUTTON_X, "vehicle": JOY_BUTTON_Y, "sprint": JOY_BUTTON_LEFT_STICK, "pause": JOY_BUTTON_START, "punch": JOY_BUTTON_RIGHT_SHOULDER, "dodge_left": JOY_BUTTON_DPAD_LEFT, "dodge_right": JOY_BUTTON_DPAD_RIGHT, "horn": JOY_BUTTON_LEFT_SHOULDER}
 signal mode_changed(mode: int)
@@ -67,7 +67,7 @@ func steer() -> float:
 	return clampf(s, -1, 1)
 func throttle() -> float:
 	var t := -move_vector().y
-	if body_live() and absf(t) < 0.1: t = -1.0 if BodySync.drive < 0 else (lerpf(0.8, 0.42, absf(BodySync.wheel)) if BodySync.wheel_valid else t)      # hands forward: go, slower in bends. Both hands up: brake, then reverse
+	if body_live() and absf(t) < 0.1: t = -0.55 if BodySync.drive < 0 else (lerpf(0.8, 0.42, absf(BodySync.wheel)) if BodySync.wheel_valid else t)      # hands forward: go, slower in bends. Both hands up: brake, then reverse
 	return clampf(t, -1, 1)
 
 func look_delta(dt: float) -> Vector2:

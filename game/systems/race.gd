@@ -1,7 +1,7 @@
 class_name Race extends Node3D
 ## Street racing on the real roads. Every place gets one course, found on its own street network:
 ## a loop where the streets allow it, else a sprint from one end to the other.
-enum { OFF, LOADING, COUNT, RUN, DONE }
+enum { OFF, LOADING, COUNT, RUN, DONE, INTRO }
 const STEP := 3.0                    # metres between course samples
 const KINDS := {"auto": "Auto-rickshaw rally", "scooter": "Scooter dash", "bike": "Motorbike race", "car": "Street car cup", "sport": "Supercar grand prix"}
 const PRIZE := [500, 300, 150, 50, 30, 20]
@@ -25,6 +25,9 @@ var _off := 0.0
 var _last := -1
 var _hidden: Array = []
 var _set: Node3D
+var show: RaceShow
+var boost := 1.0                     # what is left in the bottle, 0..1
+var boosting := false
 var _beam := MeshInstance3D.new()
 
 func _ready() -> void:
@@ -152,7 +155,7 @@ func start(k: String) -> bool:
 var _grid := Vector3.ZERO
 ## Start and finish arches, and arrow boards on the outside of sharp bends.
 func _dress() -> void:
-	_set = Node3D.new(); add_child(_set)
+	_set = Node3D.new(); add_child(_set); show = RaceShow.make(self); _set.add_child(show)
 	for q in ([[c.start, "START"]] if c.loop else [[c.start, "START"], [c.finish, "FINISH"]]):
 		var x := idx(q[0]); var a := Vehicle.model("arch"); _set.add_child(a); var d: Vector3 = c.dir[x]; var sc := clampf((c.w[x] + 2.6) / 10.0, 0.75, 1.7); a.transform = Transform3D(Basis(Vector3.UP, atan2(d.x, d.z)).scaled(Vector3.ONE * sc), at(x) - Vector3.UP * 0.05)
 		for f in [-1, 1]: var l := Label3D.new(); l.text = "INDIAVERSE  %s" % ("GRAND PRIX" if c.loop else q[1]); l.font = Style.font(true, 800); l.font_size = 96; l.pixel_size = 0.0062; l.outline_size = 0; l.modulate = Style.MARI; l.position = Vector3(0, 4.35, 0.07 * f); l.rotation.y = 0.0 if f > 0 else PI; l.double_sided = false; a.add_child(l)
@@ -167,8 +170,13 @@ func _dress() -> void:
 			for f in [back, back * -1]: b.quad("wire", q + f - h - u * 0.75, q + f - u * 0.75 - h * 0.1, q + f + h, q + f + h * 0.1, Color(1.0, 0.75, 0.05)); b.quad("wire", q + f - h + u * 0.75, q + f + u * 0.75 - h * 0.1, q + f + h, q + f + h * 0.1, Color(1.0, 0.75, 0.05))
 			b.box("metal", q - u - Vector3.UP * 0.2, Vector3(0.05, 0.5, 0.05), Color(0.4, 0.4, 0.4))
 	if not b.surfs.is_empty(): var m := MeshInstance3D.new(); m.mesh = b.commit(); _set.add_child(m)
+## Shift: a burst of speed. It fills again while you slide or follow close behind somebody.
+func _boost(dt: float) -> void:
+	var near := racers.any(func(r): var q: Vector3 = r.global_position - car.global_position; return q.length() < 9 and q.dot(Vector3(sin(car.rotation.y), 0, cos(car.rotation.y))) > 3)
+	boosting = GameInput.held("sprint") and boost > 0.02 and car.speed > 2; boost = clampf(boost + (-0.42 if boosting else (0.16 if car.sliding else (0.12 if near else 0.045))) * dt, 0, 1); car.boost = 1.0 if boosting else 0.0
 func stop() -> void:
 	_beam.hide(); if state == OFF: return
+	player.cam.cam.current = true; boost = 1.0; boosting = false; if is_instance_valid(car): car.boost = 0.0
 	state = OFF; for r in racers: r.queue_free()
 	racers.clear(); if _set: _set.queue_free(); _set = null
 	for q in _hidden: if is_instance_valid(q[0]): q[0].visible = true; q[0].collision_layer = q[1]
@@ -181,15 +189,18 @@ func _physics_process(dt: float) -> void:
 	match state:
 		LOADING:
 			car.global_position = _grid; car.velocity = Vector3.ZERO      # nothing to stand on until the streets are there
-			if main.world.ready_at(_grid) and main.world.pending() == 0 and _t > 1.2 or _t > 25: state = COUNT; _t = 0
+			if main.world.ready_at(_grid) and main.world.pending() == 0 and _t > 1.2 or _t > 25: state = INTRO; _t = 0
+		INTRO:
+			car.global_position = _grid; car.velocity = Vector3.ZERO; show.intro(_t / 4.2); if _t > 4.2 or GameInput.just("jump") or GameInput.just("interact"): state = COUNT; _t = 0; player.cam.cam.current = true; player.cam.snap()
 		COUNT:
-			var k := 3 - int(_t); if k != _last: _last = k; main.hud.big(str(k) if k > 0 else "GO!"); Sfx.play("beep", -4, 1.0 if k > 0 else 2.0); if k <= 0: state = RUN; _t = 0; car.frozen = false
+			var k := 3 - int(_t); if k != _last: _last = k; show.lamps(3 - k); main.hud.big(str(k) if k > 0 else "GO!"); Sfx.play("beep", -4, 1.0 if k > 0 else 2.0); if k <= 0: state = RUN; _t = 0; car.frozen = false
 		RUN:
 			time += dt; if _t > 0.9: main.hud.big("")
 			for r in racers: r.drive(dt)
-			_track(dt, main)
+			_boost(dt); _track(dt, main)
 		DONE:
 			for r in racers: r.drive(dt)
+			if _t > 1.2 and _t < 8.6: show.orbit(_t)
 			if _t > 9: stop()
 	if state in [COUNT, RUN]:
 		var ahead := 0; for r in racers: if r.done() > mine(): ahead += 1
@@ -216,7 +227,7 @@ func back_on_road() -> void: var d: Vector3 = c.dir[idx(i)]; car.global_position
 var _txt := ""
 func missions_text(main: Node, t: String) -> void: if t != _txt or main.hud._title.text != KINDS[kind]: _txt = t; main.hud.set_objective(t, KINDS[kind])
 func _done(main: Node) -> void:
-	state = DONE; _t = 0; result = place; _beam.hide(); var pay: int = PRIZE[place - 1]; var k := "%s/%s" % [World.P.id, kind]; var rec: bool = not GameState.best.has(k) or time < GameState.best[k]; if rec: GameState.best[k] = snappedf(time, 0.01)
+	state = DONE; _t = 0; car.boost = 0.0; show.confetti(car.global_position); result = place; _beam.hide(); var pay: int = PRIZE[place - 1]; var k := "%s/%s" % [World.P.id, kind]; var rec: bool = not GameState.best.has(k) or time < GameState.best[k]; if rec: GameState.best[k] = snappedf(time, 0.01)
 	GameState.races += 1; GameState.wins += int(place == 1); GameState.coins += pay; Sfx.play("complete" if place <= 3 else "fail", -3); main.hud.big(""); main.hud.big_done(["1st place!", "2nd place", "3rd place", "4th place", "5th place", "6th place"][place - 1], "%d:%05.2f   +₹%d%s" % [int(time) / 60, fmod(time, 60), pay, "   New record" if rec else ""])
 	main.hud.race_line("", "")
 
@@ -236,6 +247,7 @@ class Racer extends AnimatableBody3D:
 	var _model: Node3D
 	var _wheels: Array[Node3D] = []
 	var _bump := 0.0
+	var _tag: Label3D
 	var _engine := AudioStreamPlayer3D.new()
 	static func make(r: Race, k: String, tint: Color, name_: String, sk: float, v: PackedFloat32Array) -> Racer:
 		var o := Racer.new(); o.race = r; o.kind = k; o.who = name_; o.skill = sk; o._v = v; o.size = Vehicle.SPECS[k].size; o._model = Vehicle.model(k, tint if k != "auto" else tint.lightened(0.15)); o.add_child(o._model); for w in o._model.find_children("wheel*", "", true, false): o._wheels.append(w)
@@ -244,6 +256,7 @@ class Racer extends AnimatableBody3D:
 	func _ready() -> void:
 		sync_to_physics = false; collision_layer = 8; collision_mask = 0; var q := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = size; q.shape = b; q.position.y = size.y / 2 + 0.3; add_child(q)
 		_engine.stream = Sfx.stream(Vehicle.SPECS[kind].engine); _engine.unit_size = 5; _engine.max_distance = 70; _engine.volume_db = -12; add_child(_engine); _engine.play()
+		_tag = Label3D.new(); _tag.text = who; _tag.font = Style.font(false, 700); _tag.font_size = 44; _tag.pixel_size = 0.0042; _tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED; _tag.modulate = Style.CREAM; _tag.outline_modulate = Style.INK; _tag.outline_size = 12; _tag.position.y = size.y + 0.85; _tag.visibility_range_end = 60; add_child(_tag)
 	func done() -> float: return race.done_of(lap if race.c.loop else 0, s)
 	func bumped(_by: Node3D, _v2: float) -> void: _bump = 0.8
 	func drive(dt: float) -> void:

@@ -56,6 +56,19 @@ func draw_star(p: PackedVector2Array, on: bool) -> void: _stars.draw_colored_pol
 var _big := Style.label("", 150, Style.MARI, true, 800)
 var _pos := Style.label("", 46, Style.MARI, true, 800)
 var _rt := Style.label("", 24, Style.CREAM, true, 800)
+var _bot := Style.label("", 17, Style.MARI, false, 700)
+func robot(t: String) -> void:
+	if not _bot.get_parent(): _put(_bot, 0, 1, 24, -96, 900, 26); _bot.add_theme_color_override("font_outline_color", Style.INK); _bot.add_theme_constant_override("outline_size", 6)
+	_bot.text = "TEST ROBOT   " + t + "      [ESC] menu" if main.robot.busy else ""
+var _rush := ColorRect.new()
+var _tank := ProgressBar.new()
+## Streaks at the edge of the view at speed, and the boost bottle in a race.
+func rush(a: float, tank := -1.0) -> void:
+	if not _rush.get_parent():
+		root.add_child(_rush); root.move_child(_rush, 0); _rush.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); _rush.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_rush.material = Mats.shader("shader_type canvas_item; uniform float a=0.0; float h(float n){ return fract(sin(n*127.1)*43758.5); } void fragment(){ vec2 p=(UV-0.5)*vec2(1.78,1.0); float r=length(p); float an=atan(p.y,p.x)*38.0; float k=floor(an); float s=smoothstep(0.42,0.0,abs(fract(an)-0.5))*step(0.62,h(k+floor(TIME*14.0)*7.0)); float m=smoothstep(0.52,1.0,r+0.12*h(k)); COLOR=vec4(1.0,0.98,0.94,s*m*a*0.30); }")
+		_tank.show_percentage = false; _tank.max_value = 1.0; _tank.add_theme_stylebox_override("background", Style.box(Color(Style.INK, 0.7), 4, 0)); _tank.add_theme_stylebox_override("fill", Style.box(Color(0.35, 0.65, 1.0), 4, 0)); _put(_tank, 1, 1, -264, -22, 240, 8)
+	_rush.visible = a > 0.01; _rush.material.set_shader_parameter("a", a); _tank.visible = tank >= 0; _tank.value = tank
 func big(t: String) -> void:
 	if t != "": _clear_banner()
 	_big.text = t; _big.visible = t != ""

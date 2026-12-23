@@ -78,7 +78,7 @@ static func load_place(n: String) -> Place:
 	if s.has("apron"): p.apron = raw.call("apron").to_vector3_array()
 	for l in p.head.landmarks: if l.has("axis"):          # an open view: no trees between the garden gate and the monument
 		for i in range(0, p.trees.size(), 5): if absf(p.trees[i] - l.p[0]) < l.axis[0] and p.trees[i + 2] - l.p[2] > 0 and p.trees[i + 2] - l.p[2] < l.axis[1]: p.trees[i + 4] = 0.0
-	p._harden(); p._graph(); p._lift_streets(); p._join_bridges(); return p
+	p._harden(); p._graph(); p._lift_streets(); p._join_bridges(); p._low_decks(); return p
 ## Nothing grows on runways, tracks and platforms.
 func _harden() -> void:
 	hard.resize(N * N); var F := func(v: Vector3) -> Vector2: return Vector2((v.x + R) / G, (v.z + R) / G)
@@ -140,6 +140,22 @@ func _join_bridges() -> void:
 			if i > o: s += Vector2(ep[i].x - ep[i - 1].x, ep[i].z - ep[i - 1].z).length()
 			ep[i].y = maxf(ep[i].y + d[0] * clampf(1 - s / 14.0, 0, 1) + d[1] * clampf(1 - (L - s) / 14.0, 0, 1), height(ep[i].x, ep[i].z) - 0.02)
 
+## Streets that run under a ramp too low to drive below. Traffic stays out of them.
+var low := {}
+func _low_decks() -> void:
+	for e in elen.size():
+		if not ebridge(e): continue
+		var o := ei[e * 8 + 2]; var w := ewidth(e) / 2
+		for i in range(o, o + ei[e * 8 + 3] - 1):
+			var a := ep[i]; var b := ep[i + 1]; var m := ceili(a.distance_to(b) / 5.0)
+			for k in m:
+				var p := a.lerp(b, (k + 0.5) / m); var q := Vector2(p.x, p.z)
+				for x in grid.get(Vector2i(floori(p.x / 50), floori(p.z / 50)), []):
+					if x == e or low.has(x) or ecls(x) > 8 or ecls(x) == 0: continue
+					var s := ei[x * 8 + 2]; var reach := w + ewidth(x) / 2 - 0.3
+					for j in range(s, s + ei[x * 8 + 3] - 1):
+						var A := Vector2(ep[j].x, ep[j].z); var B := Vector2(ep[j + 1].x, ep[j + 1].z); var c := Geometry2D.get_closest_point_to_segment(q, A, B); if c.distance_to(q) > reach: continue
+						var gap := p.y - lerpf(ep[j].y, ep[j + 1].y, A.distance_to(c) / maxf(A.distance_to(B), 0.01)); if gap > 0.6 and gap < 3.2: low[x] = true; break
 func span(k: String, c: Vector2i) -> Vector2i: var q: PackedInt32Array = ix[k]; var i := (c.y * nc + c.x) * 2; return Vector2i(q[i], q[i + 1])
 func chunk_of(p: Vector3) -> Vector2i: return Vector2i(floori((p.x + R) / CH), floori((p.z + R) / CH))
 func has_chunk(c: Vector2i) -> bool: return c.x >= 0 and c.y >= 0 and c.x < nc and c.y < nc

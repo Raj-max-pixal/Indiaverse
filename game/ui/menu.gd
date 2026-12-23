@@ -31,11 +31,14 @@ func open(p: String) -> void:
 		"main": _main(v)
 		"pause":
 			_head(v, "Paused", World.place_name(main.player.global_position)); _btn(v, "Resume", main.resume); _btn(v, "Travel", open.bind("travel")); _btn(v, "Races, flying, sea", open.bind("events")); if main.race.active() or main.player.air: _btn(v, "Leave this event", func(): main.resume(); main.race.stop(); main.quit_dive())
-			_btn(v, "Map", open.bind("map")); _btn(v, "Save game", _save); _btn(v, "Settings", open.bind("settings")); _btn(v, "Controls", open.bind("controls")); _btn(v, "Webcam setup", open.bind("webcam")); _btn(v, "Save and quit to menu", main.to_menu)
+			var h1 := HBoxContainer.new(); h1.add_theme_constant_override("separation", 14); v.add_child(h1); for q in [["Map", "map"], ["Pets", "pets"], ["Test robot", "robot"]]: h1.add_child(Style.button(q[0], 23, open.bind(q[1])))
+			_btn(v, "Save game", _save); _btn(v, "Settings", open.bind("settings")); _btn(v, "Controls", open.bind("controls")); _btn(v, "Webcam setup", open.bind("webcam")); _btn(v, "Save and quit to menu", main.to_menu)
 		"settings": _settings(v)
 		"travel": _travel(v)
 		"map": _map(v)
 		"events": _events(v)
+		"pets": _pets(v)
+		"robot": _robot(v)
 		"controls": _controls(v)
 		"webcam": _webcam(v)
 		"credits": _credits(v)
@@ -77,6 +80,22 @@ func _events(v: VBoxContainer) -> void:
 	_gap(v, 6); v.add_child(Style.label("Street races: %s, %.1f km, five rivals. First place wins ₹%d." % ["%d laps" % (1 if co.len > 1900 else 2) if co.loop else "one sprint", co.len * (1 if not co.loop or co.len > 1900 else 2) / 1000.0, Race.PRIZE[0]] if not co.is_empty() else "The streets here are too narrow for a race.", 17, Style.DIM))
 	if not co.is_empty(): for k in Race.KINDS: var t: float = GameState.best.get("%s/%s" % [P.id, k], 0.0); _btn(v, Race.KINDS[k] + ("     best %d:%05.2f" % [int(t) / 60, fmod(t, 60)] if t > 0 else ""), main.begin_event.bind(k))
 	_gap(v, 6); _btn(v, "Back", _back if from == "main" else main.resume, 20)
+func _pets(v: VBoxContainer) -> void:
+	_head(v, "Pets", "Feed a street dog, a cat, a goat or a parakeet. When it trusts you, it can come home with you." if GameState.pets.is_empty() else "%d of 8. Press L in the street to whistle." % GameState.pets.size())
+	for i in GameState.pets.size():
+		var d: Dictionary = GameState.pets[i]; var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 12); v.add_child(h); var e := LineEdit.new(); e.text = d.name; e.max_length = 16; e.custom_minimum_size = Vector2(190, 40); e.add_theme_font_size_override("font_size", 19); e.text_changed.connect(func(t): d.name = t if t.strip_edges() != "" else d.name); h.add_child(e)
+		var l := Style.label("%s   trust %d%%   %s" % [Animal.KINDS[d.kind].name, int(d.love * 100), "hungry" if d.fed < 0.25 else "fed"], 18, Style.CREAM); l.custom_minimum_size.x = 330; h.add_child(l)
+		h.add_child(Style.button("Walking with you" if GameState.pet == i else "Take along", 18, func(): main.pets.take(-1 if GameState.pet == i else i); open("pets")))
+	_gap(v, 10); _btn(v, "Back", _back, 20)
+func _robot(v: VBoxContainer) -> void:
+	var R: Playtester = main.robot; _head(v, "Test robot", "It plays the game by itself: drives, crosses bridges, goes through every door, and writes down each fault with its position.")
+	if R.busy: v.add_child(Style.label(R.line, 20, Style.CREAM)); _btn(v, "Let it carry on", main.resume); _btn(v, "Stop the robot", func(): R.stop_now = true; main.resume())
+	else:
+		_btn(v, "Test this place   (2 minutes)", func(): main.resume(); R.start([World.P.id])); _btn(v, "Test every place   (about 80 minutes)", func(): main.resume(); R.start(Place.index().keys()))
+		if FileAccess.file_exists(Playtester.DIR + "report.txt"):
+			var sc := ScrollContainer.new(); sc.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(sc); var l := Style.label(FileAccess.get_file_as_string(Playtester.DIR + "report.txt"), 15, Style.CREAM); sc.add_child(l)
+			var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 12); v.add_child(h); h.add_child(Style.button("Copy the report", 19, func(): DisplayServer.clipboard_set(FileAccess.get_file_as_string(Playtester.DIR + "report.txt")); main.hud.toast("Copied", "Paste it to Claude to get the faults fixed."))); h.add_child(Style.button("Open the folder", 19, func(): OS.shell_open(ProjectSettings.globalize_path(Playtester.DIR))))
+	_btn(v, "Back", _back, 20)
 var _big: BigMap
 var _side: VBoxContainer
 var _find := ""
@@ -149,7 +168,7 @@ func _settings(v: VBoxContainer) -> void:
 	_gap(v, 10); _btn(v, "Back", _back, 20)
 func _controls(v: VBoxContainer) -> void:
 	_head(v, "Controls"); _pick(v, "Control mode", ["Keyboard", "Webcam", "Hybrid"], GameInput.mode(), func(i): GameInput.set_mode(i), "press F2 in game to switch"); _gap(v, 8); var g := GridContainer.new(); g.columns = 4; g.add_theme_constant_override("h_separation", 30); g.add_theme_constant_override("v_separation", 1); v.add_child(g)
-	for q in [["W A S D", "Move, or steer when driving"], ["Raise right arm", "Raise right arm"], ["Mouse", "Look around"], ["Raise left arm", "Raise left arm"], ["Shift", "Sprint"], ["Punch forward", "Punch"], ["Alt", "Walk slowly"], ["Lean left or right", "Dodge"], ["Space", "Jump, handbrake, parachute"], ["Squat", "Crouch"], ["Ctrl or C", "Crouch, dive under water"], ["Jump", "Jump"], ["E", "Talk, buy, continue"], ["Both fists up", "Combat stance"], ["F", "Get in or out of vehicles and boats"], ["Hold right palm above head", "Interact"], ["Left click", "Punch"], ["March on the spot", "Walk (webcam mode)"], ["Q and R", "Dodge; in a race R: back on the road"], ["Hold left palm above head", "Auto-walk on or off (webcam mode)"], ["X", "Combat stance"], ["Turn your head", "Turn the camera (webcam mode)"], ["J", "Races, skydiving, surfing, boats"], ["1 to 5", "Choose what to say"], ["H", "Horn"], ["Hold an invisible wheel", "Steer a vehicle"], ["V", "Camera behind you"], ["G", "Sky view, like a globe"], ["Esc", "Pause"], ["M", "Map: click a spot and travel"], ["T", "List of places"], ["Shift, C", "In a plane: more or less power"], ["B", "Dance, wave, greet"], ["S and W", "In a plane: nose up, nose down"]]: g.add_child(Style.label(q[0], 17, Style.MARI, false, 700)); g.add_child(Style.label(q[1], 17))
+	for q in [["W A S D", "Move, or steer when driving"], ["Raise right arm", "Raise right arm"], ["Mouse", "Look around"], ["Raise left arm", "Raise left arm"], ["Shift", "Sprint"], ["Punch forward", "Punch"], ["Alt", "Walk slowly"], ["Lean left or right", "Dodge"], ["Space", "Jump, handbrake, parachute"], ["Squat", "Crouch"], ["Ctrl or C", "Crouch, dive under water"], ["Jump", "Jump"], ["E", "Talk, buy, continue"], ["Both fists up", "Combat stance"], ["F", "Get in or out of vehicles and boats"], ["Hold right palm above head", "Interact"], ["Left click", "Punch"], ["March on the spot", "Walk. Faster steps: run"], ["Shift in a race", "Boost. Slide or follow closely to refill"], ["Hands forward, like on a wheel", "Drive and steer"], ["L", "Whistle for your pet"], ["Both hands up, wide apart", "Brake, then reverse"], ["Q and R", "Dodge; in a race R: back on the road"], ["Hold left palm above head", "Auto-walk on or off"], ["X", "Combat stance"], ["Turn your head", "Turn the camera (webcam mode)"], ["J", "Races, skydiving, surfing, boats"], ["1 to 5", "Choose what to say"], ["H", "Horn"], ["Hold an invisible wheel", "Steer a vehicle"], ["V", "Camera behind you"], ["G", "Sky view, like a globe"], ["Esc", "Pause"], ["M", "Map: click a spot and travel"], ["T", "List of places"], ["Shift, C", "In a plane: more or less power"], ["B", "Dance, wave, greet"], ["S and W", "In a plane: nose up, nose down"]]: g.add_child(Style.label(q[0], 17, Style.MARI, false, 700)); g.add_child(Style.label(q[1], 17))
 	_gap(v, 12); _btn(v, "Back", _back, 20)
 func _webcam(v: VBoxContainer) -> void:
 	_head(v, "Webcam setup", "Your camera is processed on this PC only. No picture is saved or sent anywhere."); var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 32); v.add_child(h); var L := VBoxContainer.new(); h.add_child(L); var cfg := BodySync.push_config

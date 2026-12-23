@@ -38,7 +38,7 @@ func _ready() -> void:
 	if part == "cost": await _cost()
 	if part in ["all", "people"]: await _people()
 	if part in ["all", "police"]: await _police()
-	if part in ["talk", "roads", "rides", "sky", "sea", "surf", "rain", "challan", "flight", "airliner", "life", "hospital", "trains", "bigmap", "jobs", "lives", "maker", "pilot"]: await call("_" + part)
+	if part in ["talk", "roads", "rides", "sky", "sea", "surf", "rain", "challan", "flight", "airliner", "life", "hospital", "trains", "bigmap", "jobs", "lives", "maker", "pilot", "pets", "webcam", "wheels"]: await call("_" + part)
 	if part.begins_with("places"): await _places(int(part.trim_prefix("places")))
 	if part.begins_with("fleet"): await _fleet(int(part.trim_prefix("fleet")))
 	if part == "live": await _live()
@@ -162,7 +162,7 @@ func _clear(group: int) -> void:
 func _drive_race(id: String, kind: String) -> void:
 	if World.P.id != id: main.travel(id); while main.state != 2 or World.P.id != id: await get_tree().process_frame
 	Settings.v.npcs = 14; Settings.v.traffic = 7; GameState.coins = 0; main.pause(); main.begin_event(kind); var R: Race = main.race; ok(R.state == Race.LOADING and P.vehicle == R.car and R.racers.size() == 5, "on the grid", "%s, %.0f m, %d laps" % [kind, R.c.len, R.laps])
-	while R.state == Race.LOADING: await get_tree().process_frame
+	while R.state in [Race.LOADING, Race.INTRO]: await get_tree().process_frame
 	var g := R.car.global_position; GameInput.virtual = {"forward": 1.0}; await secs(2.0); ok(R.car.global_position.distance_to(g) < 0.5 and main.traffic.cars.is_empty(), "held until GO, streets closed"); var v := Race.speeds(R.c, kind); var t := 0.0; var worst := 0.0; var places := {}; var resets := 0; var slow := 0.0; var last := 0; var touch := INF; var tight := INF
 	while R.state in [Race.COUNT, Race.RUN] and t < 420:
 		t += 1.0 / 60; var c := R.car; var k := R.idx(R.i); var a := R.at(R.i + 1.5 + absf(c.speed) * 0.17) - c.global_position; var e := wrapf(atan2(a.x, a.z) - c.rotation.y, -PI, PI); var want: float = v[k] * 0.93
@@ -534,3 +534,32 @@ func _pilot() -> void:       # both jobs of an airport
 	ok(L.shift.get("i", 0) == 2, "both markers count"); var st := Aeroplane.strip(World.P); var a: Vector3 = st[0]; var d: Vector3 = st[2]; v.launch_at(a - d * 250 + Vector3.UP * 9, st[1], v.d.vs * 1.2, 0.03); var t := 0.0
 	while L.shift.size() > 0 and t < 60: await get_tree().physics_frame; t += 1 / 60.0
 	ok(GameState.bank.balance > b0, "job: pilot is paid after landing", "₹%d" % (GameState.bank.balance - b0))
+
+func _pets() -> void:
+	main.pets.clear(); await at(road.p, road.yaw); GameState.coins = 200; var W: Pets = main.pets; var side: Vector3 = Vector3.UP.cross(road.d); var b: Pets.Beast = W.add_stray("dog", road.p + road.d * 1.2); b.wait = 60; await secs(0.6)
+	ok(main._near == b, "a street dog can be spoken to", b.prompt()); await tap("interact"); ok(main.life.asking(), "menu opens"); var had: bool = main.life._dlg.any(func(q): return str(q[0]).begins_with("Take")); ok(not had, "a stranger does not come home with you"); await _answer("Biscuits"); await secs(4)
+	await tap("interact"); await _answer("Biscuits"); await secs(4); ok(b.trust >= 0.6 and GameState.coins == 180, "food builds trust", "%.2f, ₹%d" % [b.trust, GameState.coins]); await tap("interact"); await _answer("Take"); ok(W.mine == b and GameState.pets.size() == 1 and GameState.pet == 0, "adopted", GameState.pets[0].name if GameState.pets.size() > 0 else "")
+	main.cam.yaw = road.yaw + PI; var a := P.global_position; await hold({"forward": 1.0}, 6); await secs(1.5); ok(P.global_position.distance_to(a) > 10 and b.global_position.distance_to(P.global_position) < 4.0, "follows at a run", "%.1f m away after %.0f m" % [b.global_position.distance_to(P.global_position), P.global_position.distance_to(a)]); ok(absf(b.global_position.y - World.surface(b.global_position)) < 0.15, "feet on the ground")
+	await secs(3); ok(b.act == "sit", "sits down when you stand still", b.act); await tap("interact"); if main.life.asking(): await _answer("Stay"); a = b.global_position; main.cam.yaw = road.yaw; await hold({"forward": 1.0}, 3); ok(b.global_position.distance_to(a) < 0.5, "stays when told"); await tap("whistle"); await secs(3.5); ok(b.global_position.distance_to(P.global_position) < 4, "comes to the whistle", "%.1f m" % b.global_position.distance_to(P.global_position))
+	b.fetch(); await secs(5.5); ok(b._ball == Vector3.INF, "fetches"); var v: Vehicle = Vehicle.make("car", Transform3D(Basis(Vector3.UP, road.yaw), road.p + road.d * 6), Color.WHITE); main.add_child(v); main.vehicles.append(v); P.enter_vehicle(v); await secs(0.5); ok(not b.visible, "rides along in the car"); P.leave_vehicle(); await secs(0.5); ok(b.visible and b.global_position.distance_to(P.global_position) < 4, "and gets out with you")
+	main.save(); GameState.pets = []; GameState.load_game(); ok(GameState.pets.size() == 1 and GameState.pets[0].kind == "dog" and GameState.pet == 0, "saved and loaded"); var g := W.add_stray("parrot", P.global_position + road.d * 1.5); g.trust = 1; W.adopt(g); await secs(4); ok(g.global_position.distance_to(P.global_position + Vector3.UP * 1.43) < 0.4, "parakeet lands on the shoulder", "%.2f m" % g.global_position.distance_to(P.global_position + Vector3.UP * 1.43))
+	Settings.v.npcs = 24; await secs(40); var kinds := {}; var bad := 0; for q in W.strays: kinds[q.kind] = kinds.get(q.kind, 0) + 1; if absf(q.global_position.y - World.surface(q.global_position)) > 0.4 and q.kind != "parrot": bad += 1
+	ok(W.strays.size() >= 4 and bad == 0, "street animals around, none floating", str(kinds)); main.menu.open("pets"); main.menu.open("robot"); main.menu.close(); ok(true, "menu pages open")
+func _webcam() -> void:
+	await at(road.p, road.yaw); BodySync._udp.close(); BodySync._udp.bind(BodySync.PORT_IN, "127.0.0.1"); var u := PacketPeerUDP.new(); u.set_dest_address("127.0.0.1", BodySync.PORT_IN); var seq := [0]
+	var feed := func(d: Dictionary, t: float) -> void:
+		for i in int(t * 30): seq[0] += 1; var b := {"v": 1, "t": "state", "session": "w", "seq": seq[0], "conf": 0.9, "fps": 30, "cal": true, "held": {}, "walk": 0, "wheel": null, "drive": 0, "head": [0, 0], "events": [], "arms": {}}; b.merge(d, true); u.put_packet(JSON.stringify(b).to_utf8_buffer()); await secs(0.034)
+	for m in [2, 1]:
+		var n: String = GameInput.MODE_NAMES[m].to_lower(); Settings.v.control_mode = m; await at(road.p, road.yaw); await feed.call({}, 0.5); var a := P.global_position; await feed.call({"walk": 0.8}, 2); var w := P.global_position.distance_to(a); await feed.call({}, 0.6); a = P.global_position; await feed.call({"walk": 1.0, "held": {"sprint": true}}, 2); var r := P.global_position.distance_to(a); ok(w > 3 and r > w * 1.4, n + ": marching walks, running runs", "%.1f m and %.1f m in 2 s" % [w, r])
+		var v := Vehicle.make("bike", Transform3D(Basis(Vector3.UP, road.yaw), road.p), Color.WHITE); main.add_child(v); main.vehicles.append(v); P.enter_vehicle(v); await feed.call({"wheel": 0.0, "drive": 1}, 2.5); a = v.global_position; ok(v.speed > 6, n + ": hands forward drives the bike", "%.0f km/h" % (v.speed * 3.6)); await feed.call({"wheel": 0.0, "drive": -1}, 1.2); ok(v.speed < 2, n + ": both hands up brakes", "%.0f km/h" % (v.speed * 3.6)); a = v.global_position
+		await feed.call({"wheel": 0.0, "drive": -1}, 2.0); ok(v.speed < -2 and (v.global_position - a).dot(road.d) < -2, n + ": and then reverses", "%.1f m back" % -(v.global_position - a).dot(road.d)); await feed.call({}, 0.2); P.leave_vehicle(); main.vehicles.erase(v); v.queue_free()
+	Settings.v.control_mode = 0
+## Vehicles on slopes and edges: at top speed downhill, over bridges, sliding, boosting.
+func _wheels() -> void:
+	main.travel("munnar"); await secs(0.2); while main.state != 2 or World.P.id != "munnar": await get_tree().process_frame
+	var W := World.P; var best := -1; var bs := 0.0; for e in W.elen.size(): if W.ecls(e) <= 8 and W.elen[e] > 60 and W.ewidth(e) >= 4 and not W.ebridge(e): var h := absf(W.along(e, 0)[0].y - W.along(e, W.elen[e])[0].y) / W.elen[e]; if h > bs and h < 0.3: bs = h; best = e
+	var down: int = 1 if W.along(best, 0)[0].y > W.along(best, W.elen[best])[0].y else -1; var A := W.along(best, 4, down); await at(A[0] + Vector3.UP * 0.2); var v := Vehicle.make("sport", Transform3D(Basis(Vector3.UP, atan2(A[1].x, A[1].z)), A[0]), Color.RED); main.add_child(v); main.vehicles.append(v); P.enter_vehicle(v); v.speed = 24; var up := 0.0; var under := 0.0; var s := 0.0
+	while s < W.elen[best] - 8 and s < 160: s += absf(v.speed) / 60; var q := W.along(best, minf(s + 9, W.elen[best]), down)[0] as Vector3 - v.global_position; var e := angle_difference(v.rotation.y, atan2(q.x, q.z)); GameInput.virtual = {"left": clampf(e * 3, 0, 1), "right": clampf(-e * 3, 0, 1), "forward": 0.7}; await get_tree().physics_frame; var g := v.global_position.y - World.surface(v.global_position, 3, 9); up = maxf(up, g); under = minf(under, g)
+	GameInput.virtual = {}; ok(up < 0.45 and under > -0.45, "fast down a hill, wheels on the road", "slope %.0f%%, %.2f m above, %.2f m below at most" % [bs * 100, up, -under]); P.leave_vehicle(); main.vehicles.erase(v); v.queue_free()
+	main.travel("chennai"); await secs(0.2); while main.state != 2 or World.P.id != "chennai": await get_tree().process_frame
+	await at(road.p, road.yaw); v = Vehicle.make("sport", Transform3D(Basis(Vector3.UP, road.yaw), road.p), Color.RED); main.add_child(v); main.vehicles.append(v); P.enter_vehicle(v); await hold({"forward": 1.0}, 1.6); GameInput.virtual = {"forward": 1.0, "left": 1.0, "jump": 1.0}; await secs(0.5); ok(v.sliding and v.speed > 7, "handbrake in a bend slides", "slip %.2f, %.0f km/h" % [v._slip, v.speed * 3.6]); ok(v._fx._marks.multimesh.get_instance_transform(0).origin.y > -100, "and leaves marks"); GameInput.virtual = {}; await secs(1.5); ok(absf(v._slip) < 0.05, "and grips again")

@@ -74,10 +74,15 @@ func drive(k: String, xf: Transform3D, pts: PackedVector3Array, t: float, top :=
 		else: GameInput.virtual = {"left": clampf(e * 2.5, 0, 1), "right": clampf(-e * 2.5, 0, 1), "forward": 1.0 if v.speed < want else 0.0, "back": 1.0 if v.speed > want + 2 else 0.0}
 		await get_tree().physics_frame; var m := v.global_position.distance_to(old); went += m; old = v.global_position; still = still + 1 / 60.0 if m < 0.012 else 0.0
 		if still > 3.0:
-			still = 0; tries += 1; back = 1.4; if tries == 3: bug("blocked street", "%s cannot get through (street %d)" % [Vehicle.SPECS[k].name, World.P.nearest(p, 9, 1)[0]], p); break
+			still = 0; tries += 1; back = 1.4; if tries == 3: bug("blocked street", "%s cannot get through (street %d): %s" % [Vehicle.SPECS[k].name, World.P.nearest(p, 9, 1)[0], _what(v)], p); break
 	GameInput.virtual = {}; count("metres driven", int(went)); if P.vehicle: P.leave_vehicle()
 	main.vehicles.erase(v); if is_instance_valid(v): v.queue_free()
 	await secs(0.1); return went
+
+## What a vehicle is pressed against.
+func _what(v: Vehicle) -> String:
+	var o := PackedStringArray(); for i in v.get_slide_collision_count(): var c := v.get_slide_collision(i); var g: Object = c.get_collider(); var n: String = "nothing" if not g else (Vehicle.SPECS[g.kind].name if "kind" in g and Vehicle.SPECS.has(g.kind) else ("person" if g is Npc else "%s layer %d" % [g.name, g.collision_layer if "collision_layer" in g else 0])); var d := c.get_position() - v.global_position; o.append("%s at %.1f ahead, %.1f up" % [n, d.dot(Vector3(sin(v.rotation.y), 0, cos(v.rotation.y))), d.y])
+	return "; ".join(o) if o.size() > 0 else "nothing touched"
 
 # --- the plan -----------------------------------------------------------------------
 func start(ids: Array) -> void:

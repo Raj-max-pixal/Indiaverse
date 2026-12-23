@@ -96,6 +96,7 @@ func gap_ahead(c: Node3D, f: Vector3, shift := 0.0) -> float:
 	for o in cars: if o != c: var same := absf(f.dot(Vector3(sin(o.rotation.y), 0, cos(o.rotation.y)))); best = minf(best, chk.call(o.global_position, lerpf(o.size.x, o.size.z, same) / 2, lerpf(o.size.z, o.size.x, same) / 2 + 0.2))
 	if player.vehicle == null: best = minf(best, chk.call(player.global_position, 0.8, 0.6))
 	for o in get_tree().get_nodes_in_group("drivable"): if o.global_position.distance_squared_to(p) < 1200: best = minf(best, chk.call(o.global_position, o.size.z / 2, o.size.x / 2))
+	for o in get_tree().get_nodes_in_group("animals"): if o.global_position.distance_squared_to(p) < 900: best = minf(best, chk.call(o.global_position, o.half, 0.35))
 	for o in people: if o.global_position.distance_squared_to(p) < 400: best = minf(best, chk.call(o.global_position, 0.8, 0.24))
 	return best
 ## The driver gets out: thrown out by a carjacker, or angry about a crash.

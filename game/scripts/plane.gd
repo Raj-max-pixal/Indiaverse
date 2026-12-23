@@ -64,7 +64,7 @@ func _roll_on(dt: float, mv: Vector2, drag: float) -> void:
 	pitch = move_toward(pitch, 0.16 if speed > d.vr * 0.93 and mv.y > 0.15 else 0.0, d.pr * 0.55 * dt); roll = move_toward(roll, 0, dt); var f := Vector3(sin(rotation.y), 0, cos(rotation.y)); global_position += f * speed * dt; global_position.y = ground(global_position) + (0.05 if _paved() else 0.0); vy = 0
 	if driver and auto == "": hint = "Hold [SHIFT] for full power" if thr < 0.6 and speed < 8 else ("Pull up now: hold [S]" if speed > d.vr else ("Faster... lift off at %d km/h" % roundi(d.vr * 3.6) if thr > 0.5 else "[A] [D] steer   [SPACE] brake   [SHIFT] power"))
 	if pitch > 0.07 and speed > d.vr: flying = true; _sink = 0; Sfx.play("swing", -14, 0.5)
-	if Sea.depth(global_position) > 0.5: crash("The plane ran into the water.")
+	if Sea.wade(global_position) > 0.5: crash("The plane ran into the water.")
 func _fly(dt: float, mv: Vector2, drag: float, vs: float) -> void:
 	_gust = lerpf(_gust, randf_range(-1, 1), dt * 1.5); stalled = speed < vs
 	if stalled: pitch = move_toward(pitch, -0.42, dt * 0.55); _sink = move_toward(_sink, 13.0, dt * 7); hint = "Too slow! Nose down [W] and full power [SHIFT]"

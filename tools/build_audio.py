@@ -55,3 +55,23 @@ t = T(8.5); no = R3.standard_normal(len(t)); dr = np.zeros(len(t)); k = R3.integ
 for i in k: dr[i:i + 300] += e * R3.uniform(.1, 1)
 save("rain", loop(bp(no, 500, 8000) * .5 + dr * .55, .5), .6)
 t = T(6.5); no = R3.standard_normal(len(t)); save("under", loop(bp(no, 40, 260) * (1 + .4 * np.sin(2 * np.pi * t / 3)), .5), .6)
+
+# animals: a buzzing voice through moving throat resonances (own random stream)
+R4 = np.random.default_rng(77)
+def voice(d, f0, forms, env, rough=.0, breath=.05):
+    """f0, forms, env: lists of points spread evenly over d seconds."""
+    u = T(d); at = lambda p: np.interp(u / d, np.linspace(0, 1, len(p)), p); f = at(f0) * (1 + rough * sosfilt(butter(2, 60, "low", fs=SR, output="sos"), R4.standard_normal(len(u))) * 4)
+    ph = np.cumsum(f) / SR; x = 2 * (ph % 1) - 1; x = x + breath * R4.standard_normal(len(u)) * 3; o = np.zeros(len(u))
+    for q, g, bw in forms:
+        c = at(q); y1 = y2 = 0.; r = np.exp(-np.pi * bw / SR); w = 2 * r * np.cos(2 * np.pi * c / SR); k = (1 - r) * g; b = np.zeros(len(u)); r2 = r * r
+        for i in range(len(u)): y = k * x[i] + w[i] * y1 - r2 * y2; y2 = y1; y1 = y; b[i] = y
+        o += b
+    return o * at(env)
+b = voice(.17, [330, 470, 420, 250], [([600, 1150, 800], 1., 160), ([1500, 1900, 1500], .7, 240), ([2900, 3000], .3, 400)], [0, 1, .8, .25, 0], .25, .22)
+save("bark", np.concatenate([b, np.zeros(int(.13 * SR)), b * .85, np.zeros(int(.05 * SR))]), .8)
+save("meow", voice(.75, [520, 640, 700, 610, 470], [([500, 1000, 1150, 800, 450], 1., 110), ([2100, 1900, 1700, 1300, 1000], .6, 180), ([3400, 3300], .25, 300)], [0, .7, 1, .8, .35, 0], .02, .04), .5)
+save("moo", voice(1.9, [95, 120, 132, 128, 112, 90], [([230, 330, 420, 400, 300], 1., 70), ([700, 850, 900, 750], .45, 120), ([2200, 2300], .10, 250)], [0, .6, 1, 1, .8, .4, 0], .04, .03), .7)
+u = T(.75); g = voice(.75, [300, 340, 330, 300], [([700, 900, 850], 1., 120), ([1700, 1800], .7, 180), ([2900, 3000], .3, 300)], [0, 1, .9, .7, 0], .05, .06); save("goat", g * (.55 + .45 * np.sin(2 * np.pi * 9 * u)), .55)
+c = np.zeros(int(.8 * SR))
+for i in range(3): u = T(.16); s = int(i * .23 * SR); f = 2600 + 900 * np.sin(np.pi * u / .16) + 260 * np.sin(2 * np.pi * 38 * u); c[s:s + len(u)] += (np.sin(2 * np.pi * np.cumsum(f) / SR) + .5 * np.sin(4 * np.pi * np.cumsum(f) / SR)) * np.sin(np.pi * u / .16) ** .6
+save("chirp", c, .4)
