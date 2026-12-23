@@ -38,16 +38,22 @@ var people := {}                 # what residents think of you, by id
 var bonds := {}                  # friendships and what people remember of you, by id
 var pets: Array = []             # [{kind, coat, name, love, fed}]
 var pet := -1                    # the one that walks with you
+var tally := {}                  # what you have done so far, counted: for challenges, medals and the story
+var owned := {}                  # businesses: place/x/z -> {t, name, stock, day}
+var garage: Array = []           # own vehicles: {kind, c, tune}
+var feathers := {}               # place -> numbers of the peacock feathers found
 var arrive := ""                 # not saved: the kind of station to arrive at
-const NEW := {"pets": [], "bank": {"open": false, "balance": 0, "log": []}, "jobs": {}, "home": {}, "wardrobe": [0], "people": {}, "bonds": {}, "bag": {}, "worn": {}, "mail": [], "orders": []}
+const NEW := {"tally": {}, "owned": {}, "garage": [], "feathers": {}, "pets": [], "bank": {"open": false, "balance": 0, "log": []}, "jobs": {}, "home": {}, "wardrobe": [0], "people": {}, "bonds": {}, "bag": {}, "worn": {}, "mail": [], "orders": []}
 
+signal counted(what: String, n: float)
+func count(what: String, n := 1.0) -> void: tally[what] = float(tally.get(what, 0)) + n; counted.emit(what, n)
 func has_save() -> bool: return FileAccess.file_exists(PATH)
 func reset() -> void:
 	pet = -1; coins = 0; health = 100.0; hour = 9.0; mission = 0; step = 0; place = "chennai"; visited = []; position = Vector3.ZERO; yaw = 0.0; playtime = 0.0; done = []; best = {}; races = 0; wins = 0; jumps = 0; best_jump = -1.0; pin = Vector2.INF; pin_name = ""; shifts = 0; skill = 0; hunger = 0.2; energy = 1.0; day = 0; outfit = 0; for k in NEW: set(k, NEW[k].duplicate(true))
 func save_game() -> bool:
 	var f := FileAccess.open(PATH + ".tmp", FileAccess.WRITE)
 	if f == null: return false
-	f.store_string(JSON.stringify({"version": 3, "pin": [pin.x, pin.y] if pin != Vector2.INF else [], "pin_name": pin_name, "bank": bank, "jobs": jobs, "shifts": shifts, "skill": skill, "home": home, "hunger": hunger, "energy": energy, "day": day, "wardrobe": wardrobe, "outfit": outfit, "people": people, "bonds": bonds, "bag": bag, "worn": worn, "mail": mail, "orders": orders, "pets": pets, "pet": pet, "place": place, "visited": visited, "coins": coins, "health": health, "hour": hour, "mission": mission, "step": step, "pos": [position.x, position.y, position.z], "yaw": yaw, "playtime": playtime, "best": best, "races": races, "wins": wins, "jumps": jumps, "best_jump": best_jump, "done": done}, "\t")); f.close()
+	f.store_string(JSON.stringify({"version": 3, "tally": tally, "owned": owned, "garage": garage, "feathers": feathers, "pin": [pin.x, pin.y] if pin != Vector2.INF else [], "pin_name": pin_name, "bank": bank, "jobs": jobs, "shifts": shifts, "skill": skill, "home": home, "hunger": hunger, "energy": energy, "day": day, "wardrobe": wardrobe, "outfit": outfit, "people": people, "bonds": bonds, "bag": bag, "worn": worn, "mail": mail, "orders": orders, "pets": pets, "pet": pet, "place": place, "visited": visited, "coins": coins, "health": health, "hour": hour, "mission": mission, "step": step, "pos": [position.x, position.y, position.z], "yaw": yaw, "playtime": playtime, "best": best, "races": races, "wins": wins, "jumps": jumps, "best_jump": best_jump, "done": done}, "\t")); f.close()
 	return DirAccess.rename_absolute(PATH + ".tmp", PATH) == OK   # a crash mid-write never destroys the old save
 func load_game() -> bool:
 	var d = JSON.parse_string(FileAccess.get_file_as_string(PATH)) if has_save() else null

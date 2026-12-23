@@ -6,6 +6,7 @@ var heat := 0.0
 var pending := 0.0            # crimes seen by people but not reported yet
 var _seen := 0.0
 var _was := 0
+var busts := 0                # how often you were caught
 func stars() -> int: return 0 if heat < 0.5 else (1 if heat < 1.8 else (2 if heat < 3.2 else 3))
 func add(kind: String, watched: bool) -> void:
 	if watched or stars() > 0: heat = minf(4.5, heat + WEIGHT[kind]); _seen = 14
@@ -15,7 +16,7 @@ func report() -> void: heat = minf(4.5, heat + maxf(pending, 0.6)); pending = 0;
 func sees(on: bool) -> void: if on: _seen = maxf(_seen, 12)
 func clear() -> void: heat = 0; pending = 0; _note()
 func bust(p: Player) -> void:
-	var fine := mini(GameState.coins, 60 * stars()); GameState.coins -= fine; clear(); p.leave_vehicle(); p.teleport(World.P.roadside(p.global_position + Vector3(60, 0, 40), 1.0)); GameState.toast.emit("Busted", "A night at the station and a ₹%d fine. Behave!" % fine); Sfx.play("fail", -5)
+	busts += 1; var fine := mini(GameState.coins, 60 * stars()); GameState.coins -= fine; clear(); p.leave_vehicle(); p.teleport(World.P.roadside(p.global_position + Vector3(60, 0, 40), 1.0)); GameState.toast.emit("Busted", "A night at the station and a ₹%d fine. Behave!" % fine); Sfx.play("fail", -5)
 func _note() -> void: var s := stars(); if s != _was: _was = s; changed.emit(s)
 func _physics_process(dt: float) -> void:
 	_seen -= dt; pending = maxf(0, pending - dt * 0.03)

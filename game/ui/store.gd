@@ -69,7 +69,7 @@ func _pick(id: String) -> void:
 			Goods.dress(main.player); fill(); _sub.text = "This is how it looks. Press it again to buy for ₹%s." % money(q.p); for b in _list.find_children("*", "Button", true, false): if b.get_meta("id", "") == id: b.add_theme_stylebox_override("normal", Style.box(Style.VERM, 6, 12)); b.grab_focus()
 			return
 	var trying := _try == id; _untry(); if not L.pay(q.p, q.n): fill(); return
-	Goods.give(id)
+	Goods.give(id); GameState.count("buy")
 	if q.slot == "food" and _t in ["bakery", "fuel", "grocery"]: main.hud.toast(q.n, Goods.use(id, main.player))
 	elif trying or q.slot == "phone": main.hud.toast(q.n, Goods.use(id, main.player))
 	else: main.hud.toast("Bought: " + q.n, {"gift": "Give it to somebody while you talk.", "cook": "Cook it in your kitchen.", "read": "Read it from My things on your phone.", "home": "It will be standing in your hall."}.get(q.slot, "It is in My things on your phone."))

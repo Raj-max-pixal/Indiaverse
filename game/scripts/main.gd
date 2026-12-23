@@ -7,6 +7,7 @@ var sky := DayNight.new()
 var player := Player.new()
 var cam := FollowCamera.new()
 var missions := Missions.new()
+var tasks := Tasks.new()
 var traffic := Traffic.new()
 var hud := Hud.new()
 var race := Race.new()
@@ -38,7 +39,7 @@ func _ready() -> void:
 	for n in [sky, world, player, cam, traffic, missions, focus]: n.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(sky); add_child(world); add_child(focus); add_child(menu_cam); menu_cam.far = 5000; menu_cam.fov = 55; menu_cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	player.add_to_group("player"); add_child(player); cam.target = player; player.cam = cam; add_child(cam)
-	missions.player = player; add_child(missions); traffic.player = player; add_child(traffic); for n in [race, sky_dive, fly]: n.player = player; n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
+	missions.player = player; add_child(missions); tasks.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(tasks); tasks.setup(self); traffic.player = player; add_child(traffic); for n in [race, sky_dive, fly]: n.player = player; n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
 	life.main = self; life.player = player; stands.main = self; for n in [life, hubs, stands]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
 	pets.main = self; pets.player = player; pets.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(pets); robot.main = self; add_child(robot); robot.said.connect(func(t): hud.robot(t)); robot.done.connect(func(): hud.toast("Test robot", robot.line))
 	add_child(Picture.new()); add_child(maker); player.sky = sky_dive; var ls := Loose.new(self); ls.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(ls); player.loose = ls; weather.sky = sky; add_child(weather)
@@ -63,7 +64,7 @@ func _load_then(f: Callable) -> void:
 			_load_then(open_menu); return
 	if not World.P or World.P.id != GameState.place:
 		for v in vehicles: if is_instance_valid(v): v.queue_free()
-		vehicles.clear(); traffic.clear(); world.open(GameState.place); hubs.open(World.P); stands.open(World.P); traffic.settle(World.P); _park(); missions.people_here()
+		tasks.leave(); vehicles.clear(); traffic.clear(); world.open(GameState.place); hubs.open(World.P); stands.open(World.P); traffic.settle(World.P); _park(); missions.people_here()
 	life.arrive(); if go_to != Vector2.INF: _at_pin()
 	if GameState.position == Vector3.ZERO: GameState.position = spawn_point(); GameState.yaw = PI - deg_to_rad(World.P.head.look)
 	player.respawn = spawn_point(); player.teleport(GameState.position, GameState.yaw); focus.position = GameState.position; world.focus = focus; _t = 0; traffic.fresh = 2.5; _after_load = f
@@ -109,7 +110,7 @@ func travel(id: String) -> void:
 	GameState.place = id; GameState.position = Vector3.ZERO; GameState.health = 100; menu.close(); _enter()
 func _enter() -> void: _load_then(_play)
 func _play() -> void:
-	state = PLAY; player.rig.visible = true; player.set_physics_process(true); world.focus = player; sky.running = true; cam.active = true; cam.cam.current = true; menu.close(); hud.show(); missions.begin(); player.teleport(GameState.position, GameState.yaw); life.wear(GameState.outfit); _resume_input(); var h: Dictionary = World.P.head; if not World.P.id in GameState.visited: GameState.visited.append(World.P.id)
+	state = PLAY; player.rig.visible = true; player.set_physics_process(true); world.focus = player; sky.running = true; cam.active = true; cam.cam.current = true; menu.close(); hud.show(); missions.begin(); player.teleport(GameState.position, GameState.yaw); life.wear(GameState.outfit); _resume_input(); var h: Dictionary = World.P.head; if not World.P.id in GameState.visited: GameState.visited.append(World.P.id); GameState.count("place")
 	if fly_in.size() > 0: _arrive_flying()
 	hud.arrive(h.name, "%s, %s" % [h.area, h.state])
 	pets.arrive(); if GameInput.mode() != GameInput.Mode.KEYBOARD: BodySync.start()
@@ -166,6 +167,7 @@ func _process(dt: float) -> void:
 			if GameInput.just("map"): pause(); menu.open("map"); return
 			if GameInput.just("fly"): toggle_fly(); return
 			if GameInput.just("whistle"): pets.whistle()
+			if GameInput.just("radio") and player.vehicle: phone.radio()
 			if way.size() > 1 and Vector2(way[-1].x - player.global_position.x, way[-1].z - player.global_position.z).length() < 18: way = PackedVector3Array(); GameState.toast.emit("You have arrived", World.place_name(player.global_position))
 			_interact()
 func _interact() -> void:
@@ -240,6 +242,7 @@ func begin_event(k: String) -> void:
 	else: race.start(k)
 # --- talking -------------------------------------------------------------------
 func converse(n: Npc) -> void:
+	GameState.count("talk")
 	if partner and partner != n: end_talk()
 	partner = n; _ask = []; Sfx.play("talk", -6, 1.0); var b := n.brain; var hi: String = Brain.HELLO.get(World.P.head.state, "Namaste")
 	_said(b.line() if absf(b.opinion) > 0.5 else "%s! I'm %s." % [hi, b.name]); _choices()

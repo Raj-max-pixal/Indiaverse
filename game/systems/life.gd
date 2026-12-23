@@ -43,12 +43,12 @@ func pay(n: int, why: String) -> bool:
 	if have() < n: GameState.toast.emit("Not enough money", "%s costs ₹%d. You have ₹%d." % [why, n, have()]); Sfx.play("fail", -10); return false
 	var c := mini(n, GameState.coins); GameState.coins -= c; if n > c: GameState.bank.balance -= n - c; note(why, c - n)
 	Sfx.play("coin", -6); return true
-func eat(food: float, heal := 25.0) -> void: GameState.hunger = maxf(0, GameState.hunger - food); GameState.health = minf(100, GameState.health + heal)
+func eat(food: float, heal := 25.0) -> void: GameState.count("eat"); GameState.hunger = maxf(0, GameState.hunger - food); GameState.health = minf(100, GameState.health + heal)
 func skip(hours: float) -> void:
 	GameState.hour += hours; while GameState.hour >= 24.0: GameState.hour -= 24.0; _new_day()
 	_last_h = GameState.hour; GameState.hunger = minf(1, GameState.hunger + hours * 0.045); main.sky.update()
 func _new_day() -> void:
-	GameState.day += 1; GameState.shifts = 0
+	GameState.day += 1; GameState.shifts = 0; Tasks.morning(self)
 	if GameState.home.size() > 0 and not GameState.home.owned and GameState.day >= GameState.home.due:
 		if have() >= GameState.home.rent: var c := mini(int(GameState.home.rent), GameState.bank.balance); GameState.bank.balance -= c; GameState.coins -= int(GameState.home.rent) - c; note("House rent", -int(GameState.home.rent)); GameState.home.due = GameState.day + 7; GameState.toast.emit("Rent paid", "₹%d for the week." % GameState.home.rent)
 		else: GameState.home = {}; GameState.toast.emit("You lost the house", "The rent was due and there was no money left.")
@@ -245,7 +245,7 @@ func _wardrobe() -> void: _list("Wardrobe", "What will you wear?", GameState.war
 
 # --- hospital --------------------------------------------------------------------------
 func hospital(why: String) -> void:
-	main.race.stop(); main.sky_dive.stop(); main.fly.stop(); main.end_talk(); close(); flight = null; if shift.size() > 0: _end_shift(false, "")
+	main.race.stop(); main.sky_dive.stop(); main.fly.stop(); main.end_talk(); main.tasks.leave(); main.missions._clear(); close(); flight = null; if shift.size() > 0: _end_shift(false, "")
 	player.air = null; player.leave_vehicle(); GameState.health = 55; main.traffic.law.clear(); main.traffic.closed = false
 	var h := nearest("hospital", player.global_position); if h.is_empty(): var s: Vector3 = main.spawn_point(); h = {"t": "hospital", "n": "First-aid post", "p": [s.x, s.y, s.z], "yaw": PI - deg_to_rad(World.P.head.look), "guess": 1}
 	var fee := mini(have(), 120); var c := mini(fee, GameState.coins); GameState.coins -= c; if fee > c: GameState.bank.balance -= fee - c; note("Hospital bill", c - fee)
@@ -298,7 +298,7 @@ func _end_shift(ok: bool, why: String) -> void:
 	var s := shift; shift = {}; _beam.hide(); close(); main.way = PackedVector3Array(); if not ok:
 		if why != "": GameState.toast.emit("Shift over", why); Sfx.play("fail", -8)
 		main.missions.begin(); return
-	var share: float = 0.4 + 0.6 * float(s.good) / s.of; var got := int(roundf(wage(s.id) * share)); var before := rank(s.id); GameState.jobs[s.id] = int(GameState.jobs.get(s.id, 0)) + (1 if share > 0.6 else 0); GameState.shifts += 1; GameState.energy = maxf(0, GameState.energy - 0.22)
+	var share: float = 0.4 + 0.6 * float(s.good) / s.of; var got := int(roundf(wage(s.id) * share)); var before := rank(s.id); GameState.jobs[s.id] = int(GameState.jobs.get(s.id, 0)) + (1 if share > 0.6 else 0); GameState.shifts += 1; GameState.count("shift"); GameState.energy = maxf(0, GameState.energy - 0.22)
 	if not GameState.bank.open: GameState.bank.open = true; GameState.toast.emit("Salary account opened", "Your employer opened a bank account for you.")
 	GameState.bank.balance += got; note("Salary, " + jobs.jobs[s.id].title, got); if s.k == "counter": skip(2.5)
 	else: skip(0.5)
@@ -380,10 +380,11 @@ func tickets(t: String) -> void:
 	else: _list(TITLE[t] + " tickets", "Where to? You have ₹%d." % have(), o)
 func _ride_to(f: Dictionary, fare: int, h: float) -> void:
 	if not pay(fare, "Ticket"): return
-	var w := front(f); if room: go_out()
+	GameState.count("ride"); var w := front(f); if room: go_out()
 	_blink(); skip(h); player.teleport(f.halt + Vector3.UP * 0.15 if f.has("halt") else w, f.yaw); main.traffic.fresh = 2.5; GameState.toast.emit(title(f), "You have arrived.")
 func _go(id: String, t: String, fare: int, h: float) -> void:
 	if not pay(fare, "Ticket to " + Place.index()[id].name): return
+	GameState.count("ride")
 	var fin := func(): skip(h); GameState.arrive = t; main.travel(id)
 	if t != "airport" or Aeroplane.strip(World.P).is_empty(): fin.call(); return
 	flight = fly_from_here("airliner"); flight.auto = "takeoff"; flight.set_meta("to", Place.index()[id].name); _flight_to = fin; if flight.flying: flight.auto = ""; flight.queue_free(); flight = null; fin.call()

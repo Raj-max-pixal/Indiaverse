@@ -3,7 +3,7 @@ class_name Phone extends CanvasLayer
 const W := 330.0
 const H := 660.0
 const APPS := [["map", "Maps", Color(0.16, 0.55, 0.30)], ["shop", "Shop", Color(0.89, 0.26, 0.18)], ["food", "Food", Color(0.92, 0.45, 0.10)], ["cab", "Cab", Color(0.95, 0.72, 0.12)], ["bank", "Bank", Color(0.10, 0.35, 0.62)], ["mail", "Messages", Color(0.20, 0.62, 0.85)], ["call", "Phone", Color(0.18, 0.66, 0.32)], ["cam", "Camera", Color(0.28, 0.28, 0.32)], ["pics", "Photos", Color(0.72, 0.30, 0.62)],
-	["music", "Music", Color(0.85, 0.18, 0.42)], ["sky", "Weather", Color(0.28, 0.52, 0.86)], ["things", "My things", Color(0.55, 0.36, 0.20)], ["jobs", "Jobs", Color(0.36, 0.30, 0.68)], ["home", "Homes", Color(0.12, 0.56, 0.54)], ["trip", "Travel", Color(0.20, 0.42, 0.72)], ["race", "Events", Color(0.14, 0.14, 0.17)], ["snake", "Snake", Color(0.40, 0.62, 0.14)], ["set", "Settings", Color(0.45, 0.46, 0.50)], ["folk", "People", Color(0.70, 0.28, 0.46)]]
+	["music", "Music", Color(0.85, 0.18, 0.42)], ["sky", "Weather", Color(0.28, 0.52, 0.86)], ["things", "My things", Color(0.55, 0.36, 0.20)], ["jobs", "Jobs", Color(0.36, 0.30, 0.68)], ["tasks", "Tasks", Color(0.85, 0.55, 0.08)], ["biz", "Business", Color(0.10, 0.42, 0.30)], ["garage", "Garage", Color(0.32, 0.34, 0.40)], ["home", "Homes", Color(0.12, 0.56, 0.54)], ["trip", "Travel", Color(0.20, 0.42, 0.72)], ["race", "Events", Color(0.14, 0.14, 0.17)], ["snake", "Snake", Color(0.40, 0.62, 0.14)], ["set", "Settings", Color(0.45, 0.46, 0.50)], ["folk", "People", Color(0.70, 0.28, 0.46)]]
 const SONGS := [["Kumari Beat", "song_beat"], ["Monsoon Flute", "song_flute"], ["Highway Night", "song_night"], ["Indiaverse theme", "theme"], ["Sea waves", "waves"], ["Rain on the roof", "rain"]]
 const PHOTOS := "user://photos/"
 var main: Node
@@ -65,9 +65,9 @@ func show_app(a: String) -> void:
 func _leave(f: Callable) -> void: close(); f.call()
 func _home() -> void:
 	var t := Style.label("%02d:%02d" % [int(GameState.hour), int(fmod(GameState.hour, 1) * 60)], 54, Color.WHITE, true, 700); t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _page.add_child(t); t.custom_minimum_size.y = 74; var d := Style.label("Day %d   ·   ₹%s" % [GameState.day + 1, Store.money(main.life.have())], 15, Color(1, 1, 1, 0.8)); d.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _page.add_child(d)
-	var g := GridContainer.new(); g.columns = 4; g.add_theme_constant_override("h_separation", 8); g.add_theme_constant_override("v_separation", 6); _page.add_child(g)
+	var g := GridContainer.new(); g.columns = 4; g.add_theme_constant_override("h_separation", 8); g.add_theme_constant_override("v_separation", 3); _page.add_child(g)
 	for q in APPS:
-		var b := Button.new(); b.custom_minimum_size = Vector2(66, 82); b.flat = true; b.add_theme_stylebox_override("focus", Style.box(Color(1, 1, 1, 0.10), 12, 0, Style.MARI, 2)); b.add_theme_stylebox_override("hover", Style.box(Color(1, 1, 1, 0.16), 12, 0)); b.pressed.connect(func(): Sfx.play("click", -12, 1.2); show_app(q[0])); g.add_child(b)
+		var b := Button.new(); b.custom_minimum_size = Vector2(66, 74); b.flat = true; b.add_theme_stylebox_override("focus", Style.box(Color(1, 1, 1, 0.10), 12, 0, Style.MARI, 2)); b.add_theme_stylebox_override("hover", Style.box(Color(1, 1, 1, 0.16), 12, 0)); b.pressed.connect(func(): Sfx.play("click", -12, 1.2); show_app(q[0])); g.add_child(b)
 		var i := Control.new(); i.position = Vector2(8, 4); i.size = Vector2(50, 50); i.mouse_filter = Control.MOUSE_FILTER_IGNORE; i.draw.connect(_icon.bind(i, q[0], q[2])); b.add_child(i); var l := Style.label(q[1], 12, Color.WHITE, false, 600); l.position = Vector2(0, 57); l.size = Vector2(66, 18); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(l)
 		if q[0] == "mail" and GameState.mail.size() > 0 and GameState.mail[0][0] != "": var n := ColorRect.new(); n.color = Style.VERM; n.size = Vector2(10, 10); n.position = Vector2(52, 2); b.add_child(n)
 func _icon(c: Control, k: String, col: Color) -> void:
@@ -88,6 +88,9 @@ func _icon(c: Control, k: String, col: Color) -> void:
 		"sky": c.draw_circle(Vector2(20, 20), 8, Style.MARI); for q in [[20, 31, 7], [28, 27, 9], [35, 31, 6]]: c.draw_circle(Vector2(q[0], q[1]), q[2], w)
 		"things": c.draw_rect(Rect2(13, 18, 24, 22), w); c.draw_arc(Vector2(25, 18), 6, PI, TAU, 10, w, 3); c.draw_rect(Rect2(18, 28, 14, 8), col)
 		"jobs": c.draw_rect(Rect2(9, 19, 32, 19), w); c.draw_rect(Rect2(19, 13, 12, 7), w, false, 3); c.draw_line(Vector2(9, 28), Vector2(41, 28), col, 2)
+		"tasks": for y in [16, 25, 34]: c.draw_circle(Vector2(14, y), 3, w); c.draw_line(Vector2(21, y), Vector2(39, y), w, 3.5)
+		"biz": c.draw_rect(Rect2(12, 22, 26, 17), w); c.draw_rect(Rect2(21, 28, 8, 11), col); for i in 4: c.draw_rect(Rect2(10 + i * 7.5, 12, 7.5, 10), w if i % 2 else Style.MARI)
+		"garage": c.draw_colored_polygon(PackedVector2Array([Vector2(8, 20), Vector2(25, 10), Vector2(42, 20), Vector2(42, 40), Vector2(8, 40)]), w); for y in [24, 29, 34]: c.draw_line(Vector2(14, y), Vector2(36, y), col, 2.5)
 		"home": c.draw_colored_polygon(PackedVector2Array([Vector2(8, 26), Vector2(25, 11), Vector2(42, 26)]), w); c.draw_rect(Rect2(14, 25, 22, 14), w); c.draw_rect(Rect2(22, 30, 6, 9), col)
 		"trip": c.draw_rect(Rect2(12, 12, 26, 22), w); c.draw_rect(Rect2(15, 16, 20, 8), col); for x in [18, 32]: c.draw_circle(Vector2(x, 36), 4, Color(0.1, 0.1, 0.1))
 		"race": for y in 4: for x in 5: c.draw_rect(Rect2(11 + x * 6, 13 + y * 6, 6, 6), w if (x + y) % 2 else Color(0.02, 0.02, 0.02))
@@ -159,6 +162,31 @@ func _app_jobs() -> void:
 	var L: Life = main.life; var v := _title("Jobs", "%d of 3 shifts done today. Touch one for the way there." % GameState.shifts); for k in L.jobs.jobs:
 		var j: Dictionary = L.jobs.jobs[k]; var f := {}; for t in j.at: f = L.nearest(t, main.player.global_position); if not f.is_empty(): break
 		if not f.is_empty(): _btn(v, "%s    ₹%d" % [j.title, L.wage(k)], _way.bind(Life.front(f), Life.title(f)), "%s, %d m" % [Life.title(f), Vector2(f.p[0] - main.player.global_position.x, f.p[2] - main.player.global_position.z).length()])
+func _app_tasks() -> void:
+	var K: Tasks = main.tasks; var v := _title("Tasks", "Three challenges a day. All three pay ₹300 extra."); for q in K.daily(): _text(v, "%s  %s\n%s    ₹%d" % ["DONE" if q[5] else "%s / %d" % [str(int(q[3])) if q[3] == int(q[3]) else "%.1f" % q[3], q[2]], q[1], "Paid" if q[5] else "Reward", q[4]], 16, Style.TEAL.lightened(0.4) if q[5] else Style.CREAM)
+	_btn(v, "Stop driving passengers" if K.duty else "Drive passengers", func(): close(); K.toggle(), "In any vehicle on wheels, key Z"); if K.busy(): _btn(v, "Give up: " + K.job.title, func(): close(); K._end(false, "You gave it up."))
+	else: _btn(v, "Is anybody looking for help?", func(): close(); K._next = 999.0; GameState.toast.emit("Somebody waves", "Look for the yellow mark.") if K._find_asker() else GameState.toast.emit("Nobody just now", "Walk to a busier street."), "Small favours in the street around you")
+	_text(v, "Peacock feathers in %s: %d of %d" % [World.P.head.name, Tasks.found().size(), Tasks.FEATHERS], 15); _text(v, "Medals: %d of %d" % [Tasks.medals(), Tasks.MEDALS.size()], 20, Style.MARI)
+	for m in Tasks.MEDALS: var n := float(GameState.tally.get(m[0], 0)); _text(v, "%s  %s\n%s, %d of %d" % ["★" if n >= m[1] else "☆", m[2], m[3], int(minf(n, m[1])), m[1]], 14, Style.MARI if n >= m[1] else Style.DIM)
+func _app_biz() -> void:
+	var K: Tasks = main.tasks; var L: Life = main.life; var me: Vector3 = main.player.global_position; var v := _title("Business", "Own a shop. It pays every morning, and well only with full shelves."); var tot := 0
+	for k in GameState.owned: var o: Dictionary = GameState.owned[k]; tot += int(Tasks.TRADE[o.t][1] * (0.15 + 0.85 * o.stock)); var c := int(Tasks.TRADE[o.t][1] * 0.8 * (1.0 - o.stock)); _btn(v, "%s, %s" % [o.name, Place.index().get(o.place, {"name": o.place}).name], func(): K.restock(k); show_app("biz"), "Shelves %d%% full.  %s" % [o.stock * 100, "Order goods for ₹%d" % c if c > 0 else "All in order"])
+	if tot > 0: _text(v, "Tomorrow about ₹%s" % Store.money(tot), 17, Style.MARI)
+	_text(v, "For sale near you", 20, Style.MARI); var fs: Array = World.P.head.get("facilities", []).filter(func(f): return Tasks.TRADE.has(f.t) and not GameState.owned.has(Tasks.key(f))); var near := func(f): return Vector2(f.p[0] - me.x, f.p[2] - me.z).length()
+	fs.sort_custom(func(a, b): return near.call(a) < near.call(b)); var seen := {}
+	for f in fs: if seen.get(f.t, 0) < 2 and seen.size() < 12: seen[f.t] = seen.get(f.t, 0) + 1; _btn(v, Life.title(f), func(): if K.buy(f): show_app("biz") else: _way(Life.front(f), Life.title(f)), "₹%s.  About ₹%d a day.  %d m" % [Store.money(Tasks.price(f)), Tasks.TRADE[f.t][1], near.call(f)])
+	if fs.is_empty(): _text(v, "Nothing for sale in this place.")
+func _app_garage() -> void:
+	var K: Tasks = main.tasks; var v := _title("Garage", "Your own vehicles come free of charge, wherever you are.")
+	for i in GameState.garage.size():
+		var g: Dictionary = GameState.garage[i]; _btn(v, "%s, %s" % [Vehicle.SPECS[g.kind].name, Tasks.PAINT[int(g.c)][0].to_lower()], func(): _fetch(i), "Bring it here.   Engine stage %d" % int(g.tune))
+		_btn(v, "Paint: next colour", func(): if main.life.pay(300, "Paint"): g.c = (int(g.c) + 1) % Tasks.PAINT.size(); _own(i); show_app("garage"), "₹300"); if int(g.tune) < 3: _btn(v, "Tune the engine", func(): if main.life.pay(K.tune_price(g), "Engine tuning"): g.tune = int(g.tune) + 1; _own(i); show_app("garage"), "Stage %d for ₹%s: quicker and faster" % [int(g.tune) + 1, Store.money(K.tune_price(g))])
+	_text(v, "Buy", 20, Style.MARI); for k in Tasks.PRICE: _btn(v, Vehicle.SPECS[k].name, func(): K.buy_vehicle(k); show_app("garage"), "₹" + Store.money(Tasks.PRICE[k]))
+func _own(i: int) -> void: for w in main.vehicles: if is_instance_valid(w) and w.get_meta("own", -1) == i: Tasks.dress(w, GameState.garage[i])
+func _fetch(i: int) -> void:
+	var P := World.P; if main.life.room or main.player.vehicle: GameState.toast.emit("Go to the street", "The vehicle needs a road beside you."); return
+	var b := P.nearest(main.player.global_position, 8, 4); if b[0] < 0 or b[2] > 60 or P.ewidth(b[0]) < Vehicle.SPECS[GameState.garage[i].kind].size.x + 1.2: GameState.toast.emit("No road near you", "Walk to a wider street and call again."); return
+	close(); var v: Vehicle = main.tasks.fetch(i); if v: GameState.toast.emit(v.spec.name, "It stands at the side of the road. Press F to drive.")
 func _app_home() -> void:
 	var L: Life = main.life; var v := _title("Homes", "Hall with TV, kitchen, bathroom and bedroom."); for f in L.homes(): _btn(v, "Your home" if L.is_mine(f) else "House, ₹%d a week" % f.rent, _way.bind(Life.front(f), "Your home" if L.is_mine(f) else "House to rent"), "%d m away.%s" % [Vector2(f.p[0] - main.player.global_position.x, f.p[2] - main.player.global_position.z).length(), "" if L.is_mine(f) else " To buy: ₹%s" % Store.money(f.rent * 45)])
 	if GameState.home.size() > 0 and GameState.home.place != World.P.id: _btn(v, "Your home is in %s" % Place.index().get(GameState.home.place, {"name": "another place"}).name, func(): var pl: String = GameState.home.place; close(); main.travel(pl), "Travel there")
@@ -183,6 +211,8 @@ func _app_sky() -> void:
 func _app_music() -> void:
 	var v := _title("Music", "Playing: " + SONGS[song][0] if song >= 0 else "Original music, made for this game"); for i in SONGS.size(): _btn(v, SONGS[i][0], func(): play(i); show_app("music"))
 	if song >= 0: _btn(v, "Stop", func(): play(-1); show_app("music"))
+## The radio of any vehicle: the next station, then silence.
+func radio() -> void: play(song + 1 if song < 2 else -1); GameState.toast.emit("Radio", SONGS[song][0] if song >= 0 else "Off")
 func play(i: int) -> void:
 	song = i; _player.stop(); if i >= 0: _player.stream = Sfx.stream(SONGS[i][1]); _player.play()
 
@@ -212,7 +242,7 @@ func snap() -> String:
 	for i in 3: await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	var im := vp.get_texture().get_image(); vp.scaling_3d_scale = was; main.hud.show(); if px == 720 and im.get_height() > 720: im.resize(im.get_width() * 720 / im.get_height(), 720, Image.INTERPOLATE_LANCZOS)
-	DirAccess.make_dir_recursive_absolute(PHOTOS); var n := PHOTOS + "%s_%d.jpg" % [World.P.id, int(Time.get_unix_time_from_system())]; im.save_jpg(n, 0.92); _flash.color.a = 0.9; Sfx.play("click", -2, 0.7); _busy = false; GameState.toast.emit("Photo saved", "See it in Photos on your phone."); return n
+	DirAccess.make_dir_recursive_absolute(PHOTOS); var n := PHOTOS + "%s_%d.jpg" % [World.P.id, int(Time.get_unix_time_from_system())]; im.save_jpg(n, 0.92); _flash.color.a = 0.9; Sfx.play("click", -2, 0.7); _busy = false; GameState.count("photo"); GameState.toast.emit("Photo saved", "See it in Photos on your phone."); return n
 var _pic := ""
 func _app_pics() -> void:
 	var v := _title("Photos"); var fs := DirAccess.get_files_at(PHOTOS) if DirAccess.dir_exists_absolute(PHOTOS) else PackedStringArray(); var l := Array(fs).filter(func(f): return f.ends_with(".jpg")); l.reverse()

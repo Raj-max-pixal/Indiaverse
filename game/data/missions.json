@@ -26,6 +26,27 @@
     -232,
     300
    ]
+  },
+  "Meena": {
+   "place": "chennai",
+   "look": "woman_kurta",
+   "seed": 43,
+   "near": "library#0",
+   "also": {
+    "kanyakumari": "library#0"
+   }
+  },
+  "Thangam": {
+   "place": "nagercoil",
+   "look": "woman_elder",
+   "seed": 57,
+   "near": "bus#0"
+  },
+  "Xavier": {
+   "place": "kanyakumari",
+   "look": "man_veshti",
+   "seed": 61,
+   "near": "ferry#0"
   }
  },
  "missions": [
@@ -98,6 +119,441 @@
       278
      ],
      "radius": 26
+    }
+   ]
+  },
+  {
+   "id": "005",
+   "title": "The Blue Ledger",
+   "reward": 300,
+   "steps": [
+    {
+     "type": "say",
+     "npc": "Lakshmi",
+     "objective": "Answer the phone",
+     "lines": [
+      "It's Lakshmi. Can you hear me? Someone broke into my brother's office last night.",
+      "They left the money. They took one thing: a blue ledger, sixty years old.",
+      "It says who owns the fishing huts down south. My friend Meena writes for the paper. Talk to her."
+     ],
+     "place": "chennai"
+    },
+    {
+     "type": "talk",
+     "npc": "Meena",
+     "objective": "Meet Meena, the reporter, by the library",
+     "lines": [
+      "Lakshmi's friend? Good. Walk normally, someone has been watching me.",
+      "A company called Kadal Crest wants the shore at Kanyakumari for a hotel. The ledger is the only proof that the land belongs to the fishers.",
+      "That man over there! He's been taking pictures of us. Stop him!"
+     ],
+     "place": "chennai"
+    },
+    {
+     "type": "chase",
+     "at": "library#0",
+     "objective": "Catch the man who was watching Meena",
+     "place": "chennai"
+    },
+    {
+     "type": "talk",
+     "npc": "Meena",
+     "objective": "Bring Meena what the man dropped",
+     "lines": [
+      "A page of the ledger, torn out. So they are taking it apart.",
+      "Keep your phone on. This is bigger than a burglary."
+     ],
+     "place": "chennai"
+    }
+   ]
+  },
+  {
+   "id": "006",
+   "title": "Bad Company",
+   "reward": 400,
+   "steps": [
+    {
+     "type": "talk",
+     "npc": "Anbu",
+     "objective": "Anbu has trouble at the shop",
+     "lines": [
+      "Two men came at noon. They want five hundred a week, or my stove meets the road.",
+      "I'm sixty-one. I don't hit people. You look like you know how.",
+      "They're at the food corner now, showing off. Left mouse to punch, right mouse to kick, X to block. Be careful."
+     ],
+     "place": "chennai"
+    },
+    {
+     "type": "fight",
+     "at": "food#1",
+     "count": 2,
+     "objective": "Send the collectors home",
+     "place": "chennai"
+    },
+    {
+     "type": "talk",
+     "npc": "Anbu",
+     "objective": "Tell Anbu the shop is safe",
+     "lines": [
+      "Ha! Word travels faster than you walk. The whole street knows.",
+      "One of them wore a badge with a wave on it. Kadal Crest, no? Tell the reporter."
+     ],
+     "place": "chennai"
+    }
+   ]
+  },
+  {
+   "id": "007",
+   "title": "The Quiet Clerk",
+   "reward": 450,
+   "steps": [
+    {
+     "type": "say",
+     "npc": "Meena",
+     "objective": "Answer the phone",
+     "lines": [
+      "Those men are paid from an office in town. The clerk there leaves with an envelope every day.",
+      "Follow him. Not too close, not too far. And I need a photo of where he goes."
+     ],
+     "place": "chennai"
+    },
+    {
+     "type": "follow",
+     "at": "office#0",
+     "to": "hotel~office#0",
+     "objective": "Follow the clerk without being noticed",
+     "place": "chennai"
+    },
+    {
+     "type": "photo",
+     "at": "hotel~office#0",
+     "objective": "Take a photo of the hotel with your phone",
+     "place": "chennai"
+    }
+   ]
+  },
+  {
+   "id": "008",
+   "title": "Pages in the Wind",
+   "reward": 350,
+   "steps": [
+    {
+     "type": "say",
+     "npc": "Selvam",
+     "objective": "Answer the phone",
+     "lines": [
+      "Boss, you won't believe this. A van just lost a box of old papers near the government office!",
+      "Blue ink, old stamps. Isn't that what you're looking for? Come fast, the sweeper is near!"
+     ],
+     "place": "chennai"
+    },
+    {
+     "type": "collect",
+     "at": "govt#0",
+     "count": 6,
+     "radius": 45,
+     "time": 170,
+     "item": "page",
+     "objective": "Pick up the ledger pages",
+     "place": "chennai"
+    }
+   ]
+  },
+  {
+   "id": "009",
+   "title": "The Wrong Officer",
+   "reward": 600,
+   "steps": [
+    {
+     "type": "talk",
+     "npc": "Meena",
+     "objective": "Show Meena the pages",
+     "lines": [
+      "This is it. Forty families, names and all. Take a copy to the police station.",
+      "If they lock Kadal Crest up tonight, we're done."
+     ],
+     "place": "chennai"
+    },
+    {
+     "type": "goto",
+     "to": "police#0",
+     "radius": 9,
+     "objective": "Take the copy to the police station",
+     "place": "chennai"
+    },
+    {
+     "type": "escape",
+     "stars": 2,
+     "objective": "The officer is on their side. Lose the police",
+     "place": "chennai"
+    },
+    {
+     "type": "say",
+     "npc": "Meena",
+     "objective": "Answer the phone",
+     "lines": [
+      "He called them the moment you came in? Then nobody here will help us.",
+      "The first pages were written in Nagercoil. My old teacher Thangam lives there. Go south. Take the night bus, a train, anything."
+     ],
+     "place": "chennai"
+    }
+   ]
+  },
+  {
+   "id": "010",
+   "title": "Southbound",
+   "reward": 500,
+   "steps": [
+    {
+     "type": "talk",
+     "npc": "Thangam",
+     "objective": "Find Thangam teacher by the bus stand",
+     "lines": [
+      "So you are Meena's messenger. Sit. No? Young people never sit.",
+      "I taught half this town to write, and I wrote that ledger with my own father. There is a second copy at the college.",
+      "They close the record room soon. Take any vehicle and hurry."
+     ],
+     "place": "nagercoil"
+    },
+    {
+     "type": "drive",
+     "vehicle": "any",
+     "to": "college#0",
+     "radius": 30,
+     "time": 260,
+     "objective": "Drive to the college before the record room closes",
+     "place": "nagercoil"
+    },
+    {
+     "type": "collect",
+     "at": "college#0",
+     "count": 3,
+     "radius": 26,
+     "item": "book",
+     "objective": "Find the three old registers",
+     "place": "nagercoil"
+    },
+    {
+     "type": "talk",
+     "npc": "Thangam",
+     "objective": "Bring the registers to Thangam",
+     "lines": [
+      "My father's hand. Look how straight the lines are.",
+      "Rest tonight. Tomorrow the market will want to see your fists, I'm afraid."
+     ],
+     "place": "nagercoil"
+    }
+   ]
+  },
+  {
+   "id": "011",
+   "title": "Market Rules",
+   "reward": 650,
+   "steps": [
+    {
+     "type": "say",
+     "npc": "Thangam",
+     "objective": "Answer the phone",
+     "lines": [
+      "The flower women at the market are being pushed out. Same badge, same wave.",
+      "Three of them today. Don't let them get behind you."
+     ],
+     "place": "nagercoil"
+    },
+    {
+     "type": "fight",
+     "at": "market#0",
+     "count": 3,
+     "objective": "Clear the bullies out of the market",
+     "place": "nagercoil"
+    },
+    {
+     "type": "collect",
+     "at": "market#0",
+     "count": 4,
+     "radius": 22,
+     "item": "box",
+     "objective": "Put the spilled flower boxes back",
+     "place": "nagercoil"
+    }
+   ]
+  },
+  {
+   "id": "012",
+   "title": "Banana Run",
+   "reward": 700,
+   "steps": [
+    {
+     "type": "say",
+     "npc": "Selvam",
+     "objective": "Answer the phone",
+     "lines": [
+      "I came down too, boss! My cousin has forty bunches of bananas and no driver.",
+      "Do it and he'll drive the whole village to the hearing. Three stops, any auto. Don't bruise them!"
+     ],
+     "place": "nagercoil"
+    },
+    {
+     "type": "drive",
+     "vehicle": "auto",
+     "to": "grocery#1",
+     "radius": 14,
+     "time": 260,
+     "objective": "First bunches: the grocery",
+     "place": "nagercoil"
+    },
+    {
+     "type": "drive",
+     "vehicle": "auto",
+     "to": "hotel#2",
+     "radius": 14,
+     "time": 240,
+     "objective": "Second stop: the hotel kitchen",
+     "place": "nagercoil"
+    },
+    {
+     "type": "drive",
+     "vehicle": "auto",
+     "to": "rail#0",
+     "radius": 30,
+     "time": 300,
+     "objective": "Last stop: the railway station",
+     "place": "nagercoil"
+    }
+   ]
+  },
+  {
+   "id": "013",
+   "title": "Where Three Seas Meet",
+   "reward": 600,
+   "steps": [
+    {
+     "type": "talk",
+     "npc": "Xavier",
+     "objective": "Find old Xavier by the ferry",
+     "lines": [
+      "You have come a long way for people you never met.",
+      "They cut our nets last night. Forty families eat from those nets.",
+      "Help me gather what floated in. Then we talk about courage."
+     ],
+     "place": "kanyakumari"
+    },
+    {
+     "type": "collect",
+     "at": "ferry#0",
+     "count": 5,
+     "radius": 40,
+     "item": "net",
+     "objective": "Gather the cut nets",
+     "place": "kanyakumari"
+    },
+    {
+     "type": "talk",
+     "npc": "Xavier",
+     "objective": "Bring the nets to Xavier",
+     "lines": [
+      "These can be mended. So can we.",
+      "Their boss is in town. Vetri. White shirt, gold watch, never pays for his coffee."
+     ],
+     "place": "kanyakumari"
+    }
+   ]
+  },
+  {
+   "id": "014",
+   "title": "The Man with the Gold Watch",
+   "reward": 750,
+   "steps": [
+    {
+     "type": "follow",
+     "at": "food#1",
+     "to": "hotel~food#1",
+     "objective": "Follow Vetri's man to the meeting",
+     "place": "kanyakumari"
+    },
+    {
+     "type": "photo",
+     "at": "hotel~food#1",
+     "objective": "Photograph the hotel where they meet",
+     "place": "kanyakumari"
+    },
+    {
+     "type": "say",
+     "npc": "Meena",
+     "objective": "Answer the phone",
+     "lines": [
+      "Got it! That's the officer from Chennai and Vetri at one table. The paper prints tomorrow.",
+      "I'm on my way down. Watch yourself tonight."
+     ],
+     "place": "kanyakumari"
+    }
+   ]
+  },
+  {
+   "id": "015",
+   "title": "Crest Fall",
+   "reward": 1500,
+   "steps": [
+    {
+     "type": "say",
+     "npc": "Xavier",
+     "objective": "Answer the phone",
+     "lines": [
+      "They have come to the huts with sticks. All of them. Come!"
+     ],
+     "place": "kanyakumari"
+    },
+    {
+     "type": "fight",
+     "at": "ferry#0",
+     "count": 4,
+     "objective": "Stand with the fishers",
+     "boss": true,
+     "place": "kanyakumari"
+    },
+    {
+     "type": "chase",
+     "at": "ferry#0",
+     "objective": "Vetri is running with the ledger. Stop him",
+     "place": "kanyakumari"
+    }
+   ]
+  },
+  {
+   "id": "016",
+   "title": "The Ledger Comes Home",
+   "reward": 3000,
+   "steps": [
+    {
+     "type": "talk",
+     "npc": "Meena",
+     "objective": "Give Meena the ledger",
+     "lines": [
+      "Every page. You actually did it.",
+      "The collector signed this morning. The shore stays with the families, and the officer is explaining himself.",
+      "Xavier wants you at the point where the seas meet. Go on, before the sun goes down."
+     ],
+     "place": "kanyakumari"
+    },
+    {
+     "type": "talk",
+     "npc": "Xavier",
+     "objective": "See Xavier by the ferry",
+     "lines": [
+      "My grandson asked who you were. I said: the one who carried parcels.",
+      "Take this, and don't argue. Every hut put in something."
+     ],
+     "place": "kanyakumari"
+    },
+    {
+     "type": "goto",
+     "to": [
+      -150,
+      508
+     ],
+     "radius": 30,
+     "objective": "Stand where the three seas meet",
+     "place": "kanyakumari"
     }
    ]
   },

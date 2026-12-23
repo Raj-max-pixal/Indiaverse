@@ -228,7 +228,7 @@ var _txt := ""
 func missions_text(main: Node, t: String) -> void: if t != _txt or main.hud._title.text != KINDS[kind]: _txt = t; main.hud.set_objective(t, KINDS[kind])
 func _done(main: Node) -> void:
 	state = DONE; _t = 0; car.boost = 0.0; show.confetti(car.global_position); result = place; _beam.hide(); var pay: int = PRIZE[place - 1]; var k := "%s/%s" % [World.P.id, kind]; var rec: bool = not GameState.best.has(k) or time < GameState.best[k]; if rec: GameState.best[k] = snappedf(time, 0.01)
-	GameState.races += 1; GameState.wins += int(place == 1); GameState.coins += pay; Sfx.play("complete" if place <= 3 else "fail", -3); main.hud.big(""); main.hud.big_done(["1st place!", "2nd place", "3rd place", "4th place", "5th place", "6th place"][place - 1], "%d:%05.2f   +₹%d%s" % [int(time) / 60, fmod(time, 60), pay, "   New record" if rec else ""])
+	GameState.races += 1; GameState.count("race"); GameState.wins += int(place == 1); GameState.coins += pay; Sfx.play("complete" if place <= 3 else "fail", -3); main.hud.big(""); main.hud.big_done(["1st place!", "2nd place", "3rd place", "4th place", "5th place", "6th place"][place - 1], "%d:%05.2f   +₹%d%s" % [int(time) / 60, fmod(time, 60), pay, "   New record" if rec else ""])
 	main.hud.race_line("", "")
 
 ## A rival: follows the racing line, brakes for bends, changes lane to overtake and never drives through anyone.

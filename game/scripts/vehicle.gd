@@ -28,6 +28,8 @@ var _steer := 0.0
 var _fall := 0.0
 var boost := 0.0           # race bottle open
 var sliding := false
+var tune := 0              # 0..3, worked on in the garage
+var bumped_ := false       # hit something since somebody last looked
 var _slip := 0.0           # how far the nose points into the bend, ahead of the way it travels
 var _fx: VehicleFx = null
 var _model: Node3D
@@ -65,6 +67,9 @@ static func seat_xf(k: String) -> Transform3D:
 static func make(k: String, xf: Transform3D, tint := Color.WHITE) -> Vehicle:
 	var v := Vehicle.new(); v.kind = k; v.spec = SPECS[k]; v.size = v.spec.size; v.transform = xf; v.home = xf; v._model = model(k, tint); v.add_child(v._model); return v
 
+func repaint(c: Color) -> void:
+	for mi: MeshInstance3D in _model.find_children("*", "MeshInstance3D", true, false):
+		for i in mi.mesh.get_surface_count(): if mi.mesh.surface_get_material(i) and mi.mesh.surface_get_material(i).resource_name == "paint": mi.set_surface_override_material(i, Mats.car("paint", c))
 func _ready() -> void:
 	collision_layer = 8; collision_mask = 8 | 16; motion_mode = CharacterBody3D.MOTION_MODE_FLOATING; add_to_group("drivable")
 	var c := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = size; c.shape = b; c.position.y = size.y / 2 + 0.32; add_child(c)
@@ -88,7 +93,7 @@ func _physics_process(dt: float) -> void:
 	if drift: speed = move_toward(speed, 0, spec.brake * 0.28 * dt)
 	elif hand: speed = move_toward(speed, 0, spec.brake * 1.2 * dt)
 	elif boost > 0 and th > -0.05: speed = move_toward(speed, spec.top * 1.22, spec.acc * 1.5 * dt)
-	elif th > 0.05: speed = move_toward(speed, spec.top * th, (spec.acc * (1.15 - absf(speed) / spec.top) if speed >= 0 else spec.brake) * dt)
+	elif th > 0.05: speed = move_toward(speed, spec.top * th * (1.0 + 0.07 * tune), (spec.acc * (1.0 + 0.16 * tune) * (1.15 - absf(speed) / spec.top) if speed >= 0 else spec.brake) * dt)
 	elif th < -0.05: speed = move_toward(speed, spec.top * 0.28 * maxf(th, -1.0), (spec.brake if speed > 0 else spec.acc) * dt)
 	else: speed = move_toward(speed, 0, (1.6 if driver else 6.0) * dt)
 	_steer = lerpf(_steer, -st * spec.steer / (1.0 + absf(speed) * 0.085), 1 - exp(-7 * dt))
@@ -99,7 +104,7 @@ func _physics_process(dt: float) -> void:
 	for i in get_slide_collision_count():
 		var k := get_slide_collision(i); var n := k.get_normal()
 		if absf(n.y) < 0.5 and absf(speed) > 3 and absf(n.dot(f)) > 0.45:
-			if driver and _hit_cd <= 0: Sfx.play("hit", -2, 0.6); _hit_cd = 0.6; if absf(speed) > 9 and not frozen and get_parent().race.state != Race.RUN: _crash(f); speed *= 0.2; break
+			if driver and _hit_cd <= 0: Sfx.play("hit", -2, 0.6); _hit_cd = 0.6; bumped_ = true; if absf(speed) > 9 and not frozen and get_parent().race.state != Race.RUN: _crash(f); speed *= 0.2; break
 			if k.get_collider() is TrafficCar or k.get_collider() is Race.Racer: k.get_collider().bumped(driver if driver else self, absf(speed))
 			speed *= -0.18; break
 	if driver: _run_over(f)

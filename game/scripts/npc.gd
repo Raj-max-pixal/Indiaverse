@@ -137,9 +137,10 @@ func bark(t: String, keep := 2.8) -> void:
 	_say.put(t, keep); Sfx.at("talk", global_position, -4, _rng.randf_range(0.85, 1.25)); var far := global_position.distance_to(player.global_position) if player else 99.0; Voice.say(t, brain.id, brain.look.begins_with("woman"), clampf(1.0 - far / 11.0, 0, 0.8))
 
 # --- the player and the world acting on this person ---------------------------
-func prompt() -> String: return "" if state in ["flee", "down", "fight", "arrest", "steal", "cower"] else "Talk" + (" to " + named if named != "" else "")
+func prompt() -> String: return "" if brain.job in ["goon", "clerk"] or state in ["flee", "down", "fight", "arrest", "steal", "cower"] else ("Help " + brain.name if named == "" and mgr and mgr.get_parent().tasks.asks(self) else "Talk" + (" to " + named if named != "" else ""))
 func interact(p: Player) -> void:
 	player = p; if named != "": Missions.current.talk_to(self); return
+	if mgr.get_parent().tasks.asks(self): mgr.get_parent().tasks.hear(self); return
 	_leave(); state = "talk"; _t = 90.0; rig.act = "greet" if brain.opinion > 0.3 else "talk"; rig.hold(""); mgr.get_parent().converse(self); brain.opinion = minf(1.0, brain.opinion + 0.07); brain.needs.social = maxf(0, brain.needs.social - 0.3)
 func scare(p: Vector3, r: float) -> void: if named == "" and state == "act" and global_position.distance_to(p) < r * 0.6: rig.flinch()
 ## Something happened nearby. who caused it, victim is the person hurt.
@@ -170,6 +171,10 @@ func on_punched(p: Node3D, power := 1.0, down_ := false) -> void:
 	if state == "down": return
 	if state == "fight" and _rng.randf() < 0.22 * brain.brave and not down_: rig.guard = 1.0; Sfx.at("hit", global_position, -10, 1.3); return      # blocked
 	var thief := stolen; brain.health -= (30 + _rng.randf() * 12) * power; if p is Player and not thief: brain.opinion = maxf(-1, brain.opinion - 0.6)
+	if brain.job == "goon" and not thief:      # nobody calls the police for a bully
+		if brain.health <= 0 or down_: _fall((global_position - p.global_position).normalized() * (1.8 + 1.6 * power), 12.0 if brain.health <= 0 else 2.2)
+		elif state != "fight": _start("fight", p, p.global_position)
+		return
 	if thief: mgr.recovered(self, p); _fall((global_position - p.global_position).normalized() * 2.5, 12); return
 	var cop := brain.job == "police"; mgr.crime("assault_police" if cop else "assault", p, global_position); mgr.event("punch", global_position, p, self)
 	if brain.health <= 0: mgr.event("hurt", global_position, p, self); mgr.crime("knockout", p, global_position); _fall((global_position - p.global_position).normalized() * (2.2 + 1.8 * power), _rng.randf_range(10, 16)); return
@@ -346,7 +351,7 @@ func _pursue(dt: float) -> float:
 			_hit = _rng.randf_range(0.8, 1.5); var kk := _rng.randf() < 0.3; if kk: rig.kick()
 			else: rig.punch()
 			Sfx.at("swing", global_position, -8, 0.8 if kk else 1.0)
-			if P: P.damage_quick((9 if kk else 6) + 5 * brain.brave, global_position)
+			if P: P.damage_quick(((9 if kk else 6) + 5 * brain.brave) * (0.55 if brain.job == "goon" else 1.0), global_position)
 			elif target.has_method("on_punched"): target.on_punched(self)
 		if brain.health < 38: _start("flee", target, target.global_position)
 		return 0.0

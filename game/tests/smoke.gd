@@ -38,7 +38,7 @@ func _ready() -> void:
 	if part == "cost": await _cost()
 	if part in ["all", "people"]: await _people()
 	if part in ["all", "police"]: await _police()
-	if part in ["talk", "roads", "rides", "sky", "sea", "surf", "rain", "challan", "flight", "airliner", "life", "stands", "shopping", "living", "phone", "hospital", "trains", "bigmap", "jobs", "lives", "citizens", "towns", "morning", "busline", "maker", "pilot", "pets", "webcam", "wheels", "close", "fight", "work", "shore"]: await call("_" + part)
+	if part in ["talk", "roads", "rides", "sky", "sea", "surf", "rain", "challan", "flight", "airliner", "life", "stands", "shopping", "living", "phone", "hospital", "trains", "bigmap", "jobs", "lives", "citizens", "towns", "morning", "busline", "maker", "pilot", "pets", "webcam", "wheels", "close", "fight", "work", "shore", "favours", "story1", "story2", "story3", "story4", "story5", "biz"]: await call("_" + part)
 	if part.begins_with("places"): await _places(int(part.trim_prefix("places")))
 	if part.begins_with("fleet"): await _fleet(int(part.trim_prefix("fleet")))
 	if part == "live": await _live()
@@ -756,3 +756,92 @@ func _shore() -> void:
 	var acts := {}
 	for i in 160: await secs(0.25); for o in main.traffic.people: if o.brain.job == "fisher": acts[o.rig.act] = acts.get(o.rig.act, 0) + 1
 	print(World.spots.filter(func(q): return q[0] == "wade").map(func(q): return roundi(q[1].distance_to(P.global_position))), " people ", main.traffic.people.size()); ok(acts.get("kneel", 0) > 4, "fishers work at the water", "%s spots %d" % [acts, World.spots.filter(func(q): return q[0] == "wade").size()])
+
+## Every kind of favour, played to its end.
+func _favours() -> void:
+	var K: Tasks = main.tasks; var T: Traffic = main.traffic; Settings.v.npcs = 14; Settings.v.traffic = 0; GameState.hour = 11; await at(near(road.p + road.d * 20)); await secs(6); var L: Life = main.life
+	for k in ["parcel", "wallet", "photo", "way", "run", "bully", "lift"]:
+		for i in 40:
+			if K._find_asker(k): break
+			await secs(0.5)
+		if not is_instance_valid(K.asker): ok(false, "somebody asks for " + k); continue
+		var n := K.asker; var c := GameState.coins; var f0 := float(GameState.tally.get("favour", 0)); P.teleport(n.global_position + Vector3(0.9, 0.1, 0)); K._look(); await secs(0.1); var pr := n.prompt(); n.interact(P); await secs(0.1); if not L.asking(): ok(false, k + ": the question is asked", pr); continue
+		if k == "way":
+			for i in 4: if is_instance_valid(K.asker) and L.asking(): var fn: Callable = L._dlg[i][1]; if i == 0: fn.call()
+			ok(not K.busy() and not L.asking(), "way: answered", pr); K._next = 999; continue
+		await tap("opt1"); await secs(0.2); var t := K.job.duplicate()
+		match k:
+			"parcel": ok(P.carrying and main.way.size() > 1, "parcel in hand, with a way"); await at(K.job.to + Vector3.UP * 0.3); await secs(0.3)
+			"wallet": var w: Vector3 = main.missions.items[0].global_position; ok(w.distance_to(P.global_position) < 70 and not World.P.on_road(w, -0.5), "the wallet lies nearby at the kerb", "%.0f m" % w.distance_to(P.global_position)); P.teleport(w); await secs(0.4); P.teleport(K.job.get("to", w)); await secs(0.4)
+			"photo": P.teleport(n.global_position + Vector3(0, 0.1, 3)); main.cam.yaw = 0; main.cam.snap(); await secs(0.2); GameState.count("photo"); await secs(0.2)
+			"run": P.teleport(n.global_position); await secs(3); ok(is_instance_valid(n) and n.rig.speed > 3, "they run", n.rig.speed if is_instance_valid(n) else 0); if K.busy(): await at(K.job.to + Vector3.UP * 0.2); await secs(0.2)
+			"bully":
+				await at(K.job.to + Vector3(6, 0.3, 0)); await secs(4); var M: Missions = main.missions; ok(M.crew.size() == 2 and M.crew.any(func(q): return q.state == "fight"), "bullies come at you", M.crew.map(func(q): return q.state)); GameState.health = 100
+				for i in 12:
+					for q in M.crew: if is_instance_valid(q) and q.state != "down": q.brain.health -= 20; q.on_punched(P, 1.3, false)
+					await secs(0.3)
+				await secs(1); ok(T.law.stars() == 0, "no wanted star for that")
+			"lift":
+				var v: Vehicle = L.bring("auto"); if not v: ok(false, "auto"); continue
+				P.enter_vehicle(v); var b := World.P.nearest(n.global_position, 6, 3); v.global_position = World.P.along(b[0], b[1])[0] + Vector3.UP * 0.1; n.global_position = Npc.lane(World.P, b[0], b[1], 1, 1.0); v.speed = 0; await secs(0.5); ok(K._rider != null and main.way.size() > 1, "the passenger sits in the auto"); v.global_position = K.job.get("to", v.global_position) + Vector3.UP * 0.1; v.speed = 0; await secs(0.5); P.leave_vehicle(); main.vehicles.erase(v); v.queue_free()
+		ok(float(GameState.tally.get("favour", 0)) == f0 + 1 and GameState.coins > c and not K.busy(), "favour done: " + k, "+₹%d, prompt %s" % [GameState.coins - c, pr]); if K.busy(): K._end(false, "test")
+		await secs(0.4)
+	# taxi work
+	var v: Vehicle = L.bring("auto"); P.enter_vehicle(v); K.toggle(); print("duty ", K.duty, " veh ", P.vehicle, " next ", K._next, " shop ", K._shop(220, 1400).get("t"))
+	for i in 60:
+		if K.busy(): break
+		if i % 15 == 5: print("next ", K._next, " veh ", P.vehicle, " duty ", K.duty, " state ", main.state, " free ", main.traffic.residents.filter(func(r): return not r.away()).size(), " ", range(8).map(func(z): var q := World.P.roadside(P.vehicle.global_position + Vector3(randf_range(-90, 90), 0, randf_range(-90, 90)), 1.0, 0.7); var b := World.P.nearest(q, 6, 1); return [b[0], World.P.ewidth(b[0]) if b[0] >= 0 else 0, World.P.on_road(q, -0.2), roundi(q.distance_to(P.global_position))]))
+		await secs(0.5)
+	ok(K.busy() and K.job.k == "fare", "a passenger waves"); if K.busy(): var n: Npc = K.job.n; var b := World.P.nearest(n.global_position, 6, 3); v.global_position = World.P.along(b[0], b[1])[0] + Vector3.UP * 0.1; v.speed = 0; await secs(0.6); var c := GameState.coins; ok(K._rider != null, "and gets in"); v.global_position = K.job.to + Vector3.UP * 0.1; v.speed = 0; await secs(0.5); ok(GameState.coins > c, "the fare is paid", "₹%d" % (GameState.coins - c))
+	K.toggle(); K.leave()
+## Plays the story missions first..last by doing what each step asks for.
+func _story(first: int, last: int) -> void:
+	var M: Missions = main.missions; var K: Tasks = main.tasks; Settings.v.npcs = 0; Settings.v.traffic = 0; K._next = 99999; GameState.done = M.data.missions.slice(0, first).map(func(m): return m.id); var pl: String = M.data.missions[first].steps[0].get("place", "chennai"); if World.P.id != pl: await _open(pl)
+	M.begin(); await secs(0.6)
+	for i in range(first, last + 1):
+		var m: Dictionary = M.mission(); ok(m.get("id") == M.data.missions[i].id, "mission " + str(m.get("title"))); var tries := 0; var c := GameState.coins
+		while M.mission().get("id") == m.id and tries < 40:
+			tries += 1; K._next = 99999; GameState.health = 100; var s := M.step(); var k: int = GameState.step
+			if M.marker != Vector3.INF and P.global_position.distance_to(M.marker) > 40: await at(near(M.marker + Vector3(3, 0, 2)))
+			if M.step() != s: await secs(0.3); continue
+			match s.type:
+				"say":
+					await secs(1.6)
+					for z in s.lines.size(): await tap("interact"); await secs(0.05); if tries < 3: print("line ", z, " ", M._lines.size(), " step ", GameState.step, " mission ", GameState.mission)
+				"talk": await at(M.people[s.npc].global_position + Vector3(0.9, 0.2, 0.2)); await tap("interact"); for z in s.lines.size(): await tap("interact"); await secs(0.05)
+				"goto": await at(near(M.marker)); await secs(0.7)
+				"drive":
+					var v: Vehicle = main.life.bring("auto"); if not v: await at(near(main.spawn_point())); continue
+					P.enter_vehicle(v); await secs(0.8); if M.marker != Vector3.INF: v.global_position = near(M.marker)
+					await secs(0.4); P.leave_vehicle(); main.vehicles.erase(v); v.queue_free()
+				"fight":
+					await secs(0.5)
+					for z in 14:
+						for q in M.crew: if is_instance_valid(q) and q.state != "down": q.on_punched(P, 1.5, false)
+						await secs(0.2)
+				"chase": await secs(1.0); if M.crew.size() > 0: M.crew[0].on_punched(P); await secs(0.3)
+				"follow":
+					await secs(0.5); var g := 0.0
+					while M.step() == s and g < 150 and M.crew.size() > 0: g += 0.5; var q := M.crew[0].global_position; P.global_position = near(q + (P.global_position - q).normalized() * 12.0); await secs(0.5)
+					print("followed for ", g, " s")
+				"photo": await at(near(M.marker)); await secs(0.5); GameState.count("photo"); await secs(0.3)
+				"collect":
+					await secs(0.5)
+					for z in 12:
+						if M.items.is_empty(): break
+						var q := M.items[0].global_position; if World.P.on_road(q, -0.9): print("on the road: ", q)
+						P.teleport(q); await secs(0.15)
+				"escape": await secs(1); ok(main.traffic.law.stars() > 0, "wanted"); main.traffic.law.clear(); await secs(2)
+			await secs(0.5); if GameState.step == k and M.mission().get("id") == m.id: print("step again: ", m.title, " ", k, " ", s.type, " marker ", M.marker, " me ", P.global_position, " lines ", M._lines.size(), " crew ", M.crew.size(), " items ", M.items.size())
+		ok(m.id in GameState.done and GameState.coins >= c + int(m.reward), "done: " + m.title, "₹%d, %d tries" % [GameState.coins - c, tries])
+func _story1() -> void: await _story(3, 5)
+func _story2() -> void: await _story(6, 7)
+func _story3() -> void: await _story(8, 9)
+func _story4() -> void: await _story(10, 10)
+func _story5() -> void: await _story(14, 14)
+func _biz() -> void:
+	var K: Tasks = main.tasks; var L: Life = main.life; GameState.coins = 200000; var f: Dictionary = L.facilities("food")[0]; ok(K.buy(f), "a food shop is bought", Tasks.price(f)); ok(not K.buy(f), "not twice"); var b: int = GameState.bank.balance; L._new_day(); ok(GameState.bank.balance > b, "it pays in the morning", GameState.bank.balance - b); var k: String = Tasks.key(f); for i in 5: L._new_day()
+	ok(GameState.owned[k].stock < 0.1, "shelves get empty"); K.restock(k); ok(GameState.owned[k].stock == 1.0, "and full again"); ok(K.buy_vehicle("bike") and GameState.garage.size() == 1, "a motorbike of one's own"); await at(road.p, road.yaw); var v := K.fetch(0); ok(v != null, "it is brought"); GameState.garage[0].c = 6; GameState.garage[0].tune = 3; Tasks.dress(v, GameState.garage[0]); ok(v.tune == 3, "painted and tuned")
+	P.enter_vehicle(v); v.global_position = road.p; v.rotation.y = road.yaw; GameInput.virtual = {"forward": 1.0}; await secs(6); var fast := v.speed; GameInput.virtual = {}; ok(fast > 20, "and quick", "%.0f km/h" % (fast * 3.6)); P.leave_vehicle(); await secs(0.5); var D := K.daily(); ok(D.size() == 3, "three challenges today", D.map(func(q): return q[1])); GameState.count(D[0][0], D[0][2]); ok(K.daily()[0][5], "a challenge pays out"); GameState.save_game(); var own := GameState.owned.duplicate(true); GameState.reset(); ok(GameState.owned.is_empty(), "a new game starts empty"); GameState.load_game(); ok(GameState.owned.keys() == own.keys() and GameState.garage.size() == 1 and int(GameState.tally.vehicle) == 1, "kept in the save file")
+	var F := Tasks.feather_at(0); await at(F + Vector3.UP * 0.2); await secs(1.2); ok(Tasks.found().size() == 1, "a peacock feather is found", F); var road_n := 0; for i in Tasks.FEATHERS: road_n += int(World.P.on_road(Tasks.feather_at(i), -0.6)); ok(road_n == 0, "no feather lies on a road"); for a in ["tasks", "biz", "garage", "", "jobs"]: main.phone.open(a); await secs(0.4); main.phone.close(); await secs(0.4)
+	var vv := K.fetch(0); P.enter_vehicle(vv); main.phone.radio(); ok(main.phone._player.playing, "the radio plays"); main.phone.play(-1)
