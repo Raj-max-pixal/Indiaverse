@@ -47,6 +47,8 @@ func jobs(p: Place, n: int) -> Array[String]:
 	for round_ in 6:
 		for t in TRADES: if _by.has(t) and round_ < _by[t].size() and (round_ < 2 or TRADES[t][0] != "shopkeeper") and k < n - 44: o[k] = TRADES[t][round_ % TRADES[t].size()]; k += 1
 	for q in _fields: if k < n - 34: o[k] = "farmer"; k += 1
+	if p.sea: for i in 4: o[k] = "fisher"; k += 1
+	for i in mini(20, n - k - 14): o[k] = Work.TRADES[(i + absi(hash(p.id)) % 3) % Work.TRADES.size()] if i > 2 else ["postman", "traffic police", "sweeper"][i]; k += 1
 	return o
 func settle(brains: Array[Brain]) -> void:
 	all = brains; by_id.clear(); var used := {}; var c := Vector3(P.head.spawn[0], 0, P.head.spawn[2]); var nf := 0
@@ -100,7 +102,7 @@ func _joined(p: Place) -> void:
 func plan(b: Brain) -> void:
 	var r := RandomNumberGenerator.new(); r.seed = hash([b.id, GameState.day]); var J: Array = Brain.JOBS.get(b.job, Brain.JOBS["office worker"]); var o := []; var j := r.randf_range(-0.4, 0.4)
 	var h0: float = J[0] + j; var h1: float = J[1] + j; var free: bool = b.job in WEEK and GameState.day % 7 == 6; var add := func(h: float, k: String, what: String, at: Vector3, name_: String) -> void: o.append([h, k, what, at, name_])
-	add.call(0.0, "home", "is asleep", b.home, "home"); add.call(maxf(4.4, minf(h0 - 1.3, 7.5 + j)), "home", "is getting ready", b.home, "home")
+	add.call(0.0, "home", "is asleep", b.home, "home"); add.call(maxf(3.0, minf(h0 - 1.3, 7.5 + j)), "home", "is getting ready", b.home, "home")
 	if b.job == "police":
 		h1 = 21.0; if b.work.size() > 0: add.call(6.5 + j, "work", "reports for duty", Life.front(b.work, 0.6), Life.title(b.work))
 		for k in 5: add.call(7.5 + j + 2.6 * k, "street", "is on patrol", _out(b.home, r, 420), "the street")
@@ -114,7 +116,7 @@ func plan(b: Brain) -> void:
 			add.call(l + 0.8, "work", act, door, nm)
 	elif b.field != Vector3.INF:
 		add.call(h0 - 0.3, "field", "works in the field", b.field, "the fields"); add.call(11.6 + j, "home", "rests from the heat", b.home, "home"); add.call(14.6 + j, "field", "waters the field", b.field, "the fields")
-	elif b.job in ["street vendor", "driver", "labourer", "sweeper"]: add.call(h0, "street", {"street vendor": "sells from the cart", "driver": "waits for passengers", "labourer": "looks for day work", "sweeper": "sweeps the street"}[b.job], _out(b.home, r, 260), "the street")
+	elif b.job in ["street vendor", "driver", "labourer"] or Work.TRADES.has(b.job) or b.job == "fisher": add.call(h0, "street", {"street vendor": "sells from the cart", "driver": "waits for passengers", "labourer": "carries for the builders", "sweeper": "sweeps the street", "postman": "brings the post", "electrician": "checks the poles and wires", "traffic police": "directs the traffic", "waste collector": "collects the waste", "delivery worker": "delivers parcels", "gardener": "looks after the trees", "mason": "builds a wall", "security guard": "guards a gate", "water supplier": "brings water cans", "milk seller": "brings the milk", "plumber": "mends pipes", "painter": "paints a house", "health worker": "visits families", "newspaper boy": "brings the paper", "surveyor": "measures the road", "cobbler": "mends shoes", "flower seller": "sells flowers", "tea boy": "carries tea to people at work", "fisher": "mends the nets at the shore"}[b.job], _out(b.home, r, 260), "the street")
 	else:
 		var h := h0; for k in 3: var q := _errand(b, r, h); add.call(h, q[0], q[1], q[2], q[3]); h += 1.2 + r.randf() * 1.3; if h > 12.5: break
 		add.call(maxf(h, 12.4), "home", "eats lunch at home", b.home, "home"); if h1 > 14: add.call(15.5 + j, "street", "is out for a walk", _out(b.home, r, 300), "the street")

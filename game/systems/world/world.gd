@@ -130,11 +130,14 @@ func _shore_spots(k: Vector2i, out: Array) -> void:
 		p.y = h; var o := Sea.out(p); out.append(["wade", p, atan2(o.x, o.z) + r.randf_range(-1.2, 1.2)]); got += 1; if got >= 5: return
 
 static func _ups(n: int) -> PackedVector3Array: var a := PackedVector3Array(); a.resize(n); a.fill(Vector3.UP); return a
+const MARKS := {"pole": "pole", "trash": "bin", "neem": "tree", "rain": "tree", "palm": "tree", "oak": "tree", "jack": "tree", "shrub_a": "tree"}
 func _props(n: Node3D, b: ChunkBuilder) -> void:
+	var marks := {}; n.set_meta("marks", marks)      # poles, bins and trees, for the people who look after them
 	for p in b.inst:
 		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.mesh = Props.mesh(p); mm.instance_count = b.inst[p].size()
 		for i in mm.instance_count: mm.set_instance_transform(i, b.inst[p][i]); mm.set_instance_color(i, b.tint[p][i])
 		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.set_meta("k", Props.RANGE.get(p, 0.9)); mi.set_meta("tree", p); n.add_child(mi)
+		if MARKS.has(p): var pts: Array = marks.get(MARKS[p], []); for t in b.inst[p]: pts.append(t.origin); marks[MARKS[p]] = pts
 		if Loose.MASS.has(p):
 			var at := PackedVector3Array()
 			for t in b.inst[p]: at.append(t.origin)

@@ -22,6 +22,25 @@ const JOBS := {
 	"shopkeeper": [8, 20, {"walk": 1.4, "tea": 1.5}, {"stroll": 1.4, "chat": 1.6}], "farmer": [6, 17, {"walk": 1.4, "carry_load": 1.0, "sit_ground": 1.8}, {"tea": 1.8, "chat": 1.6, "sit_ground": 1.6}],
 	"office worker": [9, 18, {"walk": 1.4, "phone_walk": 2, "phone_call": 1.6, "tea": 1.4, "check_time": 2, "bus_wait": 1.5}, {"stroll": 1.5, "tea": 1.3, "sit_phone": 1.6, "bus_wait": 1.5}], "student": [8, 16, {"walk": 1.3, "phone_scroll": 1.8, "chat": 1.6, "bus_wait": 1.6, "read": 1.5}, {"selfie": 3, "chat": 1.8, "snack": 1.8, "phone_scroll": 1.8, "dance": 2.5}],
 	"home maker": [7, 12, {"carry_bag": 4, "shop": 2.4, "sweep": 6, "pray": 1.5, "chat": 1.4}, {"stroll": 1.4, "chat": 1.6, "pray": 1.6, "carry_bag": 1.6}], "street vendor": [6, 21, {"sell": 26, "serve": 24}, {"walk": 1.4, "tea": 1.4}], "labourer": [7, 17, {"carry_load": 14, "walk": 1.3, "tea": 1.8, "sit_ground": 2.0, "stretch": 2}, {"tea": 1.8, "sit_ground": 2, "chat": 1.4}],
+	"postman": [9, 17, {"walk": 1.6, "tea": 1.8, "stand": 1.6}, {"stroll": 1.4, "tea": 1.6, "chat": 1.6, "sit_ground": 1.4}],
+	"electrician": [8, 18, {"walk": 1.6, "tea": 1.8, "stand": 1.6}, {"stroll": 1.4, "tea": 1.6, "chat": 1.6, "sit_ground": 1.4}],
+	"traffic police": [7, 21, {"walk": 1.6, "tea": 1.8, "stand": 1.6}, {"stroll": 1.4, "tea": 1.6, "chat": 1.6, "sit_ground": 1.4}],
+	"waste collector": [6, 13, {"walk": 1.6, "tea": 1.8, "stand": 1.6}, {"stroll": 1.4, "tea": 1.6, "chat": 1.6, "sit_ground": 1.4}],
+	"delivery worker": [9, 21, {"walk": 1.6, "tea": 1.8, "stand": 1.6}, {"stroll": 1.4, "tea": 1.6, "chat": 1.6, "sit_ground": 1.4}],
+	"gardener": [6, 17, {"walk": 1.6, "tea": 1.8, "stand": 1.6}, {"stroll": 1.4, "tea": 1.6, "chat": 1.6, "sit_ground": 1.4}],
+	"mason": [8, 17, {"walk": 1.6, "tea": 1.8, "stand": 1.6}, {"stroll": 1.4, "tea": 1.6, "chat": 1.6, "sit_ground": 1.4}],
+	"security guard": [6, 22, {"walk": 1.6, "tea": 1.8, "stand": 1.6}, {"stroll": 1.4, "tea": 1.6, "chat": 1.6, "sit_ground": 1.4}],
+	"water supplier": [6, 18, {"walk": 1.6, "tea": 1.8, "stand": 1.6}, {"stroll": 1.4, "tea": 1.6, "chat": 1.6, "sit_ground": 1.4}],
+	"milk seller": [4, 9, {"walk": 1.6, "tea": 1.8, "stand": 1.6}, {"stroll": 1.4, "tea": 1.6, "chat": 1.6, "sit_ground": 1.4}],
+	"plumber": [8, 18, {"walk": 1.6, "tea": 1.8, "stand": 1.6}, {"stroll": 1.4, "tea": 1.6, "chat": 1.6, "sit_ground": 1.4}],
+	"painter": [8, 17, {"walk": 1.6, "tea": 1.8, "stand": 1.6}, {"stroll": 1.4, "tea": 1.6, "chat": 1.6, "sit_ground": 1.4}],
+	"health worker": [9, 16, {"walk": 1.6, "tea": 1.8, "stand": 1.6}, {"stroll": 1.4, "tea": 1.6, "chat": 1.6, "sit_ground": 1.4}],
+	"newspaper boy": [4, 9, {"walk": 1.6, "tea": 1.8, "stand": 1.6}, {"stroll": 1.4, "tea": 1.6, "chat": 1.6, "sit_ground": 1.4}],
+	"surveyor": [9, 17, {"walk": 1.6, "tea": 1.8, "stand": 1.6}, {"stroll": 1.4, "tea": 1.6, "chat": 1.6, "sit_ground": 1.4}],
+	"cobbler": [8, 19, {"walk": 1.6, "tea": 1.8, "stand": 1.6}, {"stroll": 1.4, "tea": 1.6, "chat": 1.6, "sit_ground": 1.4}],
+	"flower seller": [5, 20, {"walk": 1.6, "tea": 1.8, "stand": 1.6}, {"stroll": 1.4, "tea": 1.6, "chat": 1.6, "sit_ground": 1.4}],
+	"tea boy": [6, 20, {"walk": 1.6, "tea": 1.8, "stand": 1.6}, {"stroll": 1.4, "tea": 1.6, "chat": 1.6, "sit_ground": 1.4}],
+	"fisher": [4, 18, {"walk": 1.6, "tea": 1.8, "stand": 1.6}, {"stroll": 1.4, "tea": 1.6, "chat": 1.6, "sit_ground": 1.4}],
 	"sweeper": [5, 11, {"sweep": 28}, {"sit_ground": 2, "tea": 1.7, "walk": 1.2}], "retired": [6, 10, {"stroll": 3, "yoga": 8, "read": 3, "tea": 1.6}, {"sit_bench": 2.6, "read": 3.2, "chat": 1.8, "tea": 1.5, "fan": 2.5}], "tourist": [8, 19, {"photo": 6, "selfie": 5, "sightsee": 7, "browse": 2, "stroll": 2.2, "guide": 2}, {"stroll": 2, "snack": 1.6}], "driver": [6, 22, {"stand": 2.4, "tea": 2, "read": 2.2, "chat": 1.7, "wait": 2}, {"walk": 1.4, "tea": 1.4}], "devotee": [5, 9, {"pray": 5, "walk": 1.5}, {"pray": 2.6, "stroll": 1.4, "chat": 1.3}], "police": [0, 24, {"patrol": 60, "stand": 8, "look_around": 7}, {}],
 }
 const NAMES := {"Tamil Nadu": ["Murugan", "Karthik", "Senthil", "Priya", "Kavitha", "Meena", "Ravi", "Divya", "Kumar", "Valli"], "Kerala": ["Unni", "Biju", "Rajesh", "Anjali", "Sreeja", "Lekha", "Vishnu", "Asha", "Jose", "Fathima"], "Karnataka": ["Manju", "Basava", "Girish", "Shilpa", "Kavya", "Roopa", "Naveen", "Sudha", "Raghu", "Lata"], "Telangana": ["Raju", "Imran", "Srinu", "Swapna", "Ayesha", "Lavanya", "Naresh", "Padma", "Yusuf", "Sirisha"], "Puducherry": ["Anand", "Louis", "Selva", "Marie", "Kavitha", "Meena", "Ravi", "Divya", "Kumar", "Valli"], "Andhra Pradesh": ["Ramana", "Satish", "Venkat", "Durga", "Lakshmi", "Sravani", "Prasad", "Jyothi", "Suresh", "Anitha"]}
@@ -71,10 +90,10 @@ static func make(seed_: int, state: String, job_ := "") -> Brain:
 	var w := {"office worker": 5, "student": 5, "home maker": 5, "labourer": 3, "sweeper": 1, "retired": 3, "tourist": 2, "driver": 2, "devotee": 2}; var t := b.r.randf() * 28.0; b.job = "student"
 	for k in w: t -= w[k]; if t <= 0: b.job = k; break
 	if job_ != "": b.job = job_
-	var fem := b.r.randf() < 0.45 and not b.job in ["driver", "labourer", "police"] or b.job == "home maker"; var k2 := b.r.randf()
+	var fem := b.r.randf() < 0.45 and not b.job in ["driver", "labourer", "police", "postman", "electrician", "mason", "security guard", "plumber", "tea boy", "newspaper boy", "fisher", "water supplier", "painter", "cobbler"] or b.job == "home maker"; var k2 := b.r.randf()
 	if fem: b.look = "woman_elder" if b.job == "retired" or b.job == "home maker" and k2 > 0.72 else (["woman_kurta", "woman_tee"][int(k2 > 0.6)] if b.job in ["student", "tourist"] else ("woman_kurta" if k2 < 0.3 else "woman_sari"))
 	elif b.job in ["retired", "devotee"] or b.job in ["street vendor", "labourer", "driver", "farmer", "shopkeeper"] and k2 < (0.35 if state in ["Tamil Nadu", "Kerala"] else 0.12): b.look = "man_veshti"
-	elif b.job in ["office worker", "police", "doctor", "teacher", "bank clerk"]: b.look = "man_formal" if b.job == "police" or k2 < 0.7 else "man_shirt"
+	elif b.job in ["office worker", "police", "doctor", "teacher", "bank clerk", "traffic police", "postman", "security guard"]: b.look = "man_formal" if b.job in ["police", "traffic police", "postman", "security guard"] or k2 < 0.7 else "man_shirt"
 	else: b.look = "man_tee" if b.job in ["student", "tourist"] and k2 < 0.75 or k2 > 0.8 else "man_shirt"
 	var n: Array = NAMES.get(state, NORTH[REGION.get(state, 0)]); b.name = n[[3, 4, 5, 7, 9][b.r.randi() % 5] if fem else [0, 1, 2, 6, 8][b.r.randi() % 5]]; return b
 func tick(dt: float) -> void: for k in needs: needs[k] = minf(1.0, needs[k] + dt * {"hunger": 0.0030, "thirst": 0.0050, "tired": 0.0040, "social": 0.0050, "fun": 0.0050, "faith": 0.0015}[k])

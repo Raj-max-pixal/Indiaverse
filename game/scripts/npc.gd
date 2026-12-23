@@ -47,15 +47,19 @@ var script_: Array = []          # the conversation this person started: [who, l
 var turn := 0
 var turn_t := 0.0
 var mood := ""                   # gesture while speaking, "" while listening
+var job := {}                    # notes of the trade's own routine, see Work
+var break_ := 0.0                # seconds of rest before work goes on
+var _task: Array = []
 var ride: TrafficCar = null      # vehicle this person is getting into
 
 static func make(b: Brain, name_ := "") -> Npc:
 	var n := Npc.new(); n.brain = b; b.npc = n; n.named = name_; n._rng.seed = b.id; var t := {"skin": SKINS[n._rng.randi() % 4]}; for q in LOOKS[b.look]: t[q] = LOOKS[b.look][q][n._rng.randi() % LOOKS[b.look][q].size()]
 	if b.job in ["doctor", "nurse"]: t.top = Color(0.95, 0.96, 0.97) if b.job == "doctor" else Color(0.62, 0.80, 0.88)
+	if Work.LOOK.has(b.job): t.top = Work.LOOK[b.job]
 	if b.job == "police": t.top = Color(0.62, 0.50, 0.30); t.bottom = Color(0.58, 0.46, 0.28)
 	n.rig = CharacterRig.make(b.look, t); n.add_child(n.rig); n.rig.scale = Vector3.ONE * n._rng.randf_range(0.95, 1.05); n.speed = n._rng.randf_range(1.0, 1.55) * (0.8 if b.look in CharacterRig.SKIRTS else 1.0); return n
 func _ready() -> void:
-	sync_to_physics = false; collision_layer = 4; collision_mask = 0; add_to_group("npc"); add_to_group("interactable"); physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; if brain.job == "police": rig.wear_cap()
+	sync_to_physics = false; collision_layer = 4; collision_mask = 0; add_to_group("npc"); add_to_group("interactable"); physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; if brain.job in ["police", "traffic police", "postman", "security guard"]: rig.wear_cap()
 	var c := CollisionShape3D.new(); var q := CapsuleShape3D.new(); q.radius = 0.26; q.height = 1.65; c.shape = q; c.position.y = 0.83; add_child(c)
 
 # --- streets ------------------------------------------------------------------
@@ -82,17 +86,29 @@ func _resume() -> void:          # back to the nearest street
 func _leave() -> void:
 	if spot.size() > 0: mgr.taken.erase(spot[1]); spot = []
 	if partner and is_instance_valid(partner) and partner.partner == self: partner.partner = null; partner._t = minf(partner._t, 0.6)
-	partner = null; script_ = []; mood = ""; ride = null; rig.sit = 0; rig.cross = 0; rig.position = Vector3.ZERO
+	job.erase("on"); partner = null; script_ = []; mood = ""; ride = null; rig.sit = 0; rig.cross = 0; rig.position = Vector3.ZERO
 
 # --- choosing -----------------------------------------------------------------
 func _think() -> void:
 	if named != "": state = "stand"; return
 	if mgr.law.stars() == 0 and mgr.citizens.send(self): return      # the day's plan comes first
+	if brain.job == "fisher" and _shore(): return
+	if Work.ready_for(self) and _work(): return
 	if e >= 0 and not brain.visitor and post.is_empty() and World.P.on_road(global_position, -0.6): _leave(); action = "walk"; state = "act"; rig.act = ""; rig.hold(""); _t = 3.0; return      # never stop in the middle of the road
 	var near := {}; for q in World.spots: if q[1].distance_squared_to(global_position) < 1100 and not mgr.taken.has(q[1]) and (q[0] != "vendor" or post == q): near[q[0]] = q
 	if brain.visitor: var q := mgr.view_spot(global_position); if q.size() > 0: near["view"] = q
 	var pal := _pal(); var a := brain.choose(near, pal != null); if post.size() > 0 and global_position.distance_to(post[1]) > 1.5: a = "sell"
 	_do(a, near, pal)
+## One piece of the trade's work: walk there, do it, ask for the next.
+func _work() -> bool:
+	var w := Work.next(self); if w.is_empty(): return false
+	_leave(); _task = w; state = "task"; action = brain.job; goal = w[0]; goal.y = global_position.y; rig.act = ""; rig.hold(w[2]); _t = 14.0 + global_position.distance_to(goal) * 1.6; mgr.stats["work"] = mgr.stats.get("work", 0) + 1; return true
+## Fishers work at the edge of the water: mend the net, carry the basket, call out the catch.
+func _shore() -> bool:
+	if GameState.hour < 4 or GameState.hour > 19: return false
+	var o := World.spots.filter(func(q): return q[0] == "wade" and q[1].distance_to(global_position) < 45); if o.is_empty(): return false
+	var k := int(job.get("n", 0)) + 1; job["n"] = k; var q: Array = o[_rng.randi() % o.size()]; var up: Vector3 = Vector3(sin(q[2]), 0, cos(q[2])) * -_rng.randf_range(4, 7); var at: Vector3 = q[1] + up if k % 3 == 1 else global_position; e = -1
+	_leave(); _task = [at, ["shout", "kneel", "kneel"][k % 3], "load", "", [3.0, 9.0, 12.0][k % 3], "Meen! Fresh fish, just now from the sea!" if k % 3 == 0 and _rng.randf() < 0.6 else "", q[2] + (PI if k % 3 == 0 else 0.0)]; state = "task"; action = "fisher"; goal = at; rig.act = ""; rig.hold("load" if k % 3 == 1 else ""); _t = 40.0; mgr.stats["work"] = mgr.stats.get("work", 0) + 1; return true
 func _pal() -> Npc:
 	for o in mgr.people: if o != self and o.named == "" and o.partner == null and (o.state == "commute" or o.state == "act") and o.action in ["walk", "stroll", "wait", "stand", "look_around", "phone_scroll", "check_time"] and o.global_position.distance_squared_to(global_position) < 150 and o.brain.job != "police": return o
 	return null
@@ -178,7 +194,18 @@ func _physics_process(dt: float) -> void:
 	if rig.rag: _t -= dt; _limp(dt); return
 	if (_lod + brain.id) % every: return
 	dt *= every; _t -= dt; _hit -= dt; _greeted -= dt; var v := 0.0; var face := _heading; var to := (goal - global_position) * Vector3(1, 0, 1); var down := 0.0; var cr := 0.0
+	break_ -= dt
 	match state:
+		"task":
+			brain.tick(dt)
+			if to.length() > 0.45 and not _task.is_empty() and not job.get("on", false):
+				if (_lod / every) % 3 == 0: _wait = mgr.car_near(global_position + to.normalized() * 2.5)
+				v = 0.0 if _wait else (1.9 if brain.job in ["delivery worker", "tea boy", "newspaper boy"] else speed) * (0.8 if _task[2] == "load" else 1.0); face = atan2(to.x, to.z) + _avoid(pp); if _t <= 0: job["on"] = false; _resume()
+			else:
+				if not job.get("on", false): job["on"] = true; _t = _task[4]; rig.act = _task[1]; rig.hold(_task[3]); if _task[5] != "" and d < 900: bark(_task[5])
+				face = _task[6]
+				if _t <= 0: job["on"] = false; rig.act = ""; if e >= 0 or brain.job == "fisher": _think()
+				else: _resume()
 		"act":
 			brain.tick(dt)
 			if action in Brain.MOVING:

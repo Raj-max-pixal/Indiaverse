@@ -94,6 +94,7 @@ func _gesture(n: String) -> Dictionary:
 		"laugh": return {"r": [Vector3(-0.25, -0.85, 0.25), Vector3(0.55, 0.05, 0.75), 0.4], "bend": -0.10 + 0.07 * c, "head": Vector2(0, -0.22 + 0.06 * c)}
 		"watch": return {"l": [Vector3(0.10, -0.72, 0.55), Vector3(-0.75, 0.22, 0.55), 0.4], "head": Vector2(0.15, 0.42)}
 		"cower": return {"r": [Vector3(-0.35, 0.05, 0.75), Vector3(0.35, 0.95, -0.15), 0.3], "l": [Vector3(0.35, 0.05, 0.75), Vector3(-0.35, 0.95, -0.15), 0.3], "crouch": 0.95, "bend": 0.45, "head": Vector2(0, 0.55), "side": c * 0.03}
+		"halt": return {"r": [Vector3(-0.18, 0.12, 0.97), Vector3(0.0, 1.0, 0.12), 0.0], "l": [Vector3(0.25, -0.95, 0.15), Vector3(0.0, -0.95, 0.25), 0.5]}
 		"surrender": return {"r": [Vector3(-0.60, 0.35, 0.10), Vector3(-0.05, 1, 0.10), 0.0], "l": [Vector3(0.60, 0.35, 0.10), Vector3(0.05, 1, 0.10), 0.0]}
 		"clap": return {"r": [Vector3(-0.25, -0.72, 0.5), Vector3(0.22 + 0.2 * c, 0.35, 0.85), 0.0], "l": [Vector3(0.25, -0.72, 0.5), Vector3(-0.22 - 0.2 * c, 0.35, 0.85), 0.0]}
 		"load": return {"r": [Vector3(-0.72, 0.62, 0.05), Vector3(0.55, 0.85, 0.0), 0.3]}

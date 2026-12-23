@@ -201,10 +201,12 @@ func _add_car(p: Vector3) -> void:
 func _add_npc(p: Vector3) -> void:
 	var b: Brain = null; var post: Array = []; var P := World.P; var cops := 0; var sellers := 0; for o in people: cops += int(o.brain.job == "police"); sellers += int(o.post.size() > 0)
 	if law.stars() == 0 or cops >= 2 * law.stars(): for q in World.spots: if sellers < Settings.v.npcs * 0.35 and q[0] == "vendor" and not taken.has(q[1]) and q[1].distance_to(p) < 60 and _rng.randf() < 0.5: post = q; break
-	var want := "street vendor" if post.size() > 0 and GameState.hour > 6 and GameState.hour < 22 else ("police" if cops < 2 * law.stars() or cops == 0 and _rng.randf() < 0.02 else "")
+	var _shore := Vector3.INF; if World.P.sea and GameState.hour > 4 and GameState.hour < 19 and _rng.randf() < 0.5 and people.filter(func(o): return o.brain.job == "fisher").size() < 3: for q in World.spots: if q[0] == "wade" and q[1].distance_to(p) < 70 and q[1].distance_to(p) > 9 and _rng.randf() < 0.4: _shore = q[1]; break
+	var want := "street vendor" if post.size() > 0 and GameState.hour > 6 and GameState.hour < 22 else ("fisher" if _shore != Vector3.INF else ("police" if cops < 2 * law.stars() or cops == 0 and _rng.randf() < 0.02 else ""))
 	if post.is_empty() and want == "" and _passer(p): return
-	for i in 40: var c: Brain = residents[_rng.randi() % residents.size()]; if not c.away() and (c.due() == "out" and c.trail.is_empty() and Citizens.now(c)[1] != "field" or i > 30 and not Citizens.now(c)[1] in ["work", "field"]) and (c.job == want if want != "" else not c.job in ["street vendor", "police"]): b = c; break
+	for i in 40: var c: Brain = residents[_rng.randi() % residents.size()]; if not c.away() and (c.due() == "out" and c.trail.is_empty() and Citizens.now(c)[1] != "field" or i > 30 and not Citizens.now(c)[1] in ["work", "field"]) and (c.job == want if want != "" else not c.job in ["fisher", "street vendor", "police"]): b = c; break
 	if not b: return
+	if want == "fisher": b.visitor = false; var f := Npc.make(b); f.mgr = self; f.player = player; add_child(f); people.append(f); f.e = -1; f.goal = _shore; f.global_position = _shore; f._think(); f.acted.connect(func(a): stats[a] = stats.get(a, 0) + 1); return
 	b.visitor = false; var e := _edge(p, 32 if fresh > 0 else 60); if e < 0 or P.ecls(e) > 10 or P.ecls(e) == 0: return
 	var sp := _rng.randf() * P.elen[e]; var at := Npc.lane(P, e, sp, 1, 1.0); var far := at.distance_to(p)
 	if want != "street vendor" and (far < (5 if fresh > 0 else (8 if people.size() < 6 else 28)) or far > 75): return

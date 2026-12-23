@@ -38,7 +38,7 @@ func _ready() -> void:
 	if part == "cost": await _cost()
 	if part in ["all", "people"]: await _people()
 	if part in ["all", "police"]: await _police()
-	if part in ["talk", "roads", "rides", "sky", "sea", "surf", "rain", "challan", "flight", "airliner", "life", "stands", "shopping", "living", "phone", "hospital", "trains", "bigmap", "jobs", "lives", "citizens", "towns", "morning", "busline", "maker", "pilot", "pets", "webcam", "wheels", "close", "fight"]: await call("_" + part)
+	if part in ["talk", "roads", "rides", "sky", "sea", "surf", "rain", "challan", "flight", "airliner", "life", "stands", "shopping", "living", "phone", "hospital", "trains", "bigmap", "jobs", "lives", "citizens", "towns", "morning", "busline", "maker", "pilot", "pets", "webcam", "wheels", "close", "fight", "work", "shore"]: await call("_" + part)
 	if part.begins_with("places"): await _places(int(part.trim_prefix("places")))
 	if part.begins_with("fleet"): await _fleet(int(part.trim_prefix("fleet")))
 	if part == "live": await _live()
@@ -732,3 +732,27 @@ func _fight() -> void:
 	for i in 14: if P.rig.rag: await secs(0.5)
 	ok(flew and far > 2.0, "a crash throws the rider off", "%.1f m" % far); ok(P.rig.rag == null and not P.rig.top_level and P.global_position.y > World.ground(P.global_position) - 0.2, "the rider gets up", "%.2f m above ground" % (P.global_position.y - World.ground(P.global_position)))
 	var a := P.global_position; await hold({"forward": 1.0}, 1.0); ok(P.global_position.distance_to(a) > 1.5, "and can walk on"); main.vehicles.erase(v); v.queue_free()
+
+## Every trade does its own work, at its own places, and all of them stay off the road.
+func _work() -> void:
+	Settings.v.npcs = 0; Settings.v.traffic = 10; GameState.hour = 8.6; await at(road.p, road.yaw); var T: Traffic = main.traffic; var got := {}; var road_ := {}; var N := {}
+	for j in Work.TRADES + ["labourer", "home maker", "driver", "police"]:
+		var b := Brain.make(70000 + N.size(), World.P.head.state, j); b.home = Npc.lane(World.P, road.e, World.P.nearest(P.global_position)[1], 1, 1.0); b.pos = b.home; var n := Npc.make(b); n.mgr = T; n.player = P; T.add_child(n); n.place(road.e, clampf(World.P.nearest(P.global_position)[1] - 35.0 + N.size() * 3.0, 6, World.P.elen[road.e] - 6), 1); b.plan = [[0.0, "street", "", n.global_position, ""]]; b.step = 0; N[j] = n; got[j] = {}; road_[j] = 0; n._think()
+	Settings.v.npcs = N.size() + 6; T.people.assign(N.values())
+	for i in 440:
+		await secs(0.25)
+		for j in N: if is_instance_valid(N[j]) and N[j].state == "task" and N[j].job.get("on", false): got[j][N[j].rig.act] = got[j].get(N[j].rig.act, 0) + 1; road_[j] += int(World.P.on_road(N[j].global_position, -0.6))
+		if i == 120: GameState.hour = 9.5
+	for j in N.keys(): if not is_instance_valid(N[j]): print("gone: ", j); N.erase(j)
+	T.people.clear(); var lazy := []; for j in N: if got[j].size() < (1 if j in ["mason", "labourer", "home maker"] else 2) or T.stats.get("work", 0) < 60: lazy.append(j)
+	for j in N: print(j, " ", got[j], " on the road: ", road_[j], " ", N[j].state, "" if road_[j] < 13 else " %s goal %s e %d s %.1f of %.1f w %.1f near %s" % [N[j].global_position, N[j].goal, N[j].e, N[j].s, World.P.elen[N[j].e], World.P.ewidth(N[j].e), World.P.nearest(N[j].global_position)])
+	ok(lazy.is_empty(), "every trade works in its own way", "%d trades, %d pieces of work, not seen working: %s" % [N.size(), T.stats.get("work", 0), lazy]); var bad := road_.keys().filter(func(j): return road_[j] > 12 and j != "home maker"); ok(bad.is_empty(), "nobody works in the middle of the road", bad)
+	ok(T.stats.get("post", 0) > 1 and T.stats.get("directed", 0) > 3, "letters come and traffic is directed", T.stats); for j in N: N[j].queue_free()
+func _shore() -> void:
+	Settings.v.npcs = 16; Settings.v.traffic = 0; GameState.hour = 9.0; await _open("kanyakumari"); await secs(1); var best := Vector3.INF
+	for q in main.traffic.residents: if q.job == "fisher": best = Vector3.ZERO; break
+	ok(best != Vector3.INF, "fishers live by the sea");
+	await at(near(Vector3(-150, 0, 500))); var w0 := World.spots.filter(func(q): return q[0] == "wade"); await at(near(w0[0][1] - Vector3(sin(w0[0][2]), 0, cos(w0[0][2])) * 12.0)); for o in main.traffic.people.duplicate(): if o.global_position.distance_to(P.global_position) > 60: main.traffic.people.erase(o); o._leave(); o.brain.npc = null; o.queue_free()
+	var acts := {}
+	for i in 160: await secs(0.25); for o in main.traffic.people: if o.brain.job == "fisher": acts[o.rig.act] = acts.get(o.rig.act, 0) + 1
+	print(World.spots.filter(func(q): return q[0] == "wade").map(func(q): return roundi(q[1].distance_to(P.global_position))), " people ", main.traffic.people.size()); ok(acts.get("kneel", 0) > 4, "fishers work at the water", "%s spots %d" % [acts, World.spots.filter(func(q): return q[0] == "wade").size()])
