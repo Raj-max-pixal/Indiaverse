@@ -4,7 +4,8 @@ An original third-person open-world game set in India. Version 0.6 has 35 real p
 
 Streets, building outlines, water, land use, railways, runways and hills come from map data. House designs, shop names, rooms and people are invented, and most building heights are estimates. See docs/REGIONAL_ACCURACY.md.
 
-- **Play:** see docs/PLAY.txt
+- **Play in the browser:** https://rajasaranya.me/Indiaverse/ (the `gh-pages` branch)
+- **Play on Windows:** see docs/PLAY.txt
 - **Edit:** open `game/project.godot` in Godot 4.7.2
 - **Test:** `tests/run_game_tests.sh` and `python tests/test_bodysync.py`
 - **Build for Windows (on Linux):** `tools/package_windows.sh`
