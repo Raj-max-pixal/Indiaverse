@@ -2,14 +2,14 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cmctgf2o3k7rk"
+uid="uid://cmf73vwr6auep"
 path.s3tc="res://.godot/imported/hero_eye.jpg-21c495455d86009dbeb85aa0aa49ed8f.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
 generator_parameters={
-"md5": "8a34b039bcf8096eec4191825a6839c7"
+"md5": "62c758362fad18e0fb73b83914c3d6e5"
 }
 
 [deps]

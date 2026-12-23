@@ -2,14 +2,14 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b3xjsr4f0bdpk"
+uid="uid://kpqyu2mft4dn"
 path.s3tc="res://.godot/imported/man_shirt_man_shirt_skin.jpg-2902f1e036a94e205b2d382ce913eade.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
 generator_parameters={
-"md5": "17ff44a7a1a1adef8bdba79ce5cfe680"
+"md5": "53699abf013158d812b4d384579ef26b"
 }
 
 [deps]

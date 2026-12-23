@@ -1,14 +1,15 @@
 """Builds INDIAVERSE people from the CC0 MakeHuman base mesh.
-needs Blender's Python module (pip install bpy pillow).
-usage: python build_characters.py <makehuman>/makehuman/data <out dir>
-Clothes, hair and skin are generated here; every bone keeps an identity rest
+needs Blender's Python module (pip install bpy pillow scipy opencv-python-headless).
+usage: python build_characters.py <makehuman>/makehuman/data <asset data> <out dir> [name ...]
+<asset data> is the data folder of the MakeHuman 1.1.1 release: skins, hair, eyebrows, clothes and shoes,
+all released as CC0 by the MakeHuman community. Shirts, veshti, sari and kurta are cut and draped here; every bone keeps an identity rest
 rotation, so gameplay code can pose limbs with plain model-space rotations."""
-import io, json, os, sys
+import io, json, os, re, sys
 import numpy as np
 from PIL import Image, ImageFilter
 from glb import Glb
 
-DATA, OUT = sys.argv[1], sys.argv[2]
+DATA, MH, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
 V, VT, FACES = [], [], {}
 g = None
 for l in open(f"{DATA}/3dobjs/base.obj"):
@@ -113,7 +114,7 @@ def group(v, n, name):
     t, u = TRI[name], TUV[name]
     key, inv = np.unique(np.stack([t.ravel(), u.ravel()], 1), axis=0, return_inverse=True)
     uv = VT[key[:, 1]].copy(); uv[:, 1] = 1 - uv[:, 1]
-    return Part(v[key[:, 0]], n[key[:, 0]], uv, W[key[:, 0]], inv.reshape(-1, 3))
+    p = Part(v[key[:, 0]], n[key[:, 0]], uv, W[key[:, 0]], inv.reshape(-1, 3)); p.src = key[:, 0]; return p
 
 def rigid(pos, tri, bone, uv=None, col=(1, 1, 1)):
     w = np.zeros((len(pos), len(BONES))); w[:, BI[bone]] = 1
@@ -226,6 +227,10 @@ def check(size=256):
     y, x = np.mgrid[0:size, 0:size]; a = np.asarray(weave(size)) / 255.
     s = lambda k: ((k % 64) < 10) * .34 + (((k + 20) % 64) < 3) * .25
     return Image.fromarray((np.clip(a * (1 - s(x)[..., None]) * (1 - s(y)[..., None]), 0, 1) * 255).astype("u1"))
+def motif(size=512, step=128, big=1., dark=False):
+    """Woven or block-printed little flowers, every second row shifted."""
+    y, x = np.mgrid[0:size, 0:size].astype("f4"); a = np.asarray(weave(size)).astype("f4")[..., 0] / 255.; row = np.floor(y / step); u = (x + row % 2 * step / 2) % step - step / 2; w = y % step - step / 2; r = np.hypot(u, w) / big; t = np.arctan2(w, u)
+    m = (r < 13 + 9 * np.cos(5 * t)) & (r > 4) | (np.abs(r - 30) < 2.2) & (np.cos(10 * t) > -.2); a = a * .82; a = np.where(m, a * .55 if dark else np.minimum(a * 1.32, 1), a); return Image.fromarray((np.repeat(np.clip(a, 0, 1)[..., None], 3, 2) * 255).astype("u1"))
 def denim(size=256):
     y, x = np.mgrid[0:size, 0:size]; r = np.random.default_rng(2)
     a = .82 + .10 * np.sin((x + y) * np.pi / 4) + .12 * (r.random((size, size)) - .5)
@@ -281,7 +286,7 @@ def cloth(name, q, body, img, puff, pin_y, loose=lambda c: 1., size=1024):
 
 def shade(parts, ground=0., rays=48, reach=2.6):
     """Soft contact shading: every vertex is darkened by how much of the sky the person's own body hides."""
-    from mathutils import Vector
+    import bpy; from mathutils import Vector
     from mathutils.bvhtree import BVHTree
     P = np.vstack([p.pos for p in parts]); N = np.vstack([p.nrm for p in parts]); o = 0; T = []
     for p in parts: T.append(p.tri + o); o += len(p.pos)
@@ -296,7 +301,89 @@ def shade(parts, ground=0., rays=48, reach=2.6):
     o = 0
     for p in parts: p.col[:, :3] *= (.35 + .65 * np.clip(out[o:o + len(p.pos)] * 1.12, 0, 1))[:, None]; o += len(p.pos)
 
-def build(name, sex, age, race, muscle, weight, kind, outfit, height=1.70):
+# --- ready-made CC0 pieces: hair, brows, clothes, shoes ------------------------------
+def proxy(v, path):
+    """Fits a MakeHuman piece to this body: every vertex hangs on three body vertices. Returns (Part, body vertices it covers)."""
+    d, nm = os.path.split(path); ref, sc, gone, mode = [], [1, 1, 1], [], ""
+    for l in open(f"{MH}/{path}.mhclo"):
+        q = l.split()
+        if not q or q[0] == "#": continue
+        if q[0] in ("x_scale", "y_scale", "z_scale"): k = "xyz".index(q[0][0]); sc[k] = abs(v[int(q[1])][k] - v[int(q[2])][k]) / float(q[3])
+        elif q[0] == "verts": mode = "v"
+        elif q[0] == "delete_verts": mode = "d"
+        elif mode == "v" and re.match(r"^\d+$", q[0]): ref.append([float(x) for x in q] if len(q) >= 9 else [int(q[0])] * 3 + [1, 0, 0, 0, 0, 0])
+        elif mode == "d" and re.match(r"^\d", q[0]):
+            t = l.replace("-", " - ").split(); i = 0
+            while i < len(t):
+                if i + 2 < len(t) and t[i + 1] == "-": gone += range(int(t[i]), int(t[i + 2]) + 1); i += 3
+                else: gone.append(int(t[i])); i += 1
+        elif not re.match(r"^\d", q[0]) and (ref or mode == "d"): mode = ""
+    ref = np.array([r[:9] for r in ref]); ix = ref[:, :3].astype(int); b = ref[:, 3:6]
+    pos = (v[ix] * b[..., None]).sum(1) + ref[:, 6:9] * np.array(sc); w = (W[ix] * np.clip(b, 0, 1)[..., None]).sum(1); w /= np.maximum(w.sum(1, keepdims=True), 1e-9)
+    z = np.load(f"{MH}/{path}.npz"); fv, fu = z["fvert"].astype(int), z["fuvs"].astype(int); tv = np.vstack([fv[:, [0, 1, 2]], fv[:, [0, 2, 3]]]); tu = np.vstack([fu[:, [0, 1, 2]], fu[:, [0, 2, 3]]]); ok = (tv[:, 0] != tv[:, 1]) & (tv[:, 1] != tv[:, 2]) & (tv[:, 0] != tv[:, 2]); tv, tu = tv[ok], tu[ok]
+    key, inv = np.unique(np.stack([tv.ravel(), tu.ravel()], 1), axis=0, return_inverse=True); uv = z["texco"][key[:, 1]].copy(); uv[:, 1] = 1 - uv[:, 1]
+    p = Part(pos[key[:, 0]], np.zeros((len(key), 3)), uv, w[key[:, 0]], inv.reshape(-1, 3)); return p.renorm(), set(gone)
+
+def pieces(p):
+    """Splits a suit where the cloth is not joined: shirt, trousers, belt."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    _, inv = np.unique(np.round(p.pos, 4), axis=0, return_inverse=True); t = inv.ravel()[p.tri]; n = inv.max() + 1
+    _, lab = connected_components(coo_matrix((np.ones(len(t) * 2), (np.r_[t[:, 0], t[:, 1]], np.r_[t[:, 1], t[:, 2]])), shape=(n, n)), directed=False)
+    for k in np.unique(lab[t[:, 0]]): yield Part(p.pos, p.nrm, p.uv, p.w, p.tri[lab[t[:, 0]] == k], p.col).compact()
+
+def picture(path, size, mode="RGB"): return Image.open(f"{MH}/{path}").convert(mode).resize((size, size), 3)
+def png(im): b = io.BytesIO(); im.save(b, "PNG", optimize=True); return b.getvalue()
+def fabric(path, size, plain=False):
+    """The photographed cloth without its print and its dye: the game gives the colour."""
+    import cv2
+    a = np.asarray(picture(path, 2048)); h = cv2.cvtColor(a, cv2.COLOR_RGB2HSV); L = a.astype("f4").mean(2)
+    if plain:                                    # the print on a T-shirt is painted out
+        m = ((h[..., 0] < 24) & (h[..., 1] > 90)).astype("u1"); big = cv2.GaussianBlur(L, (0, 0), 24); m |= (np.abs(L - big) > 26).astype("u1") * (np.arange(2048)[:, None] < 830); m = cv2.dilate(m, np.ones((15, 15), "u1")); a = cv2.inpaint(a, m, 7, cv2.INPAINT_TELEA); L = a.astype("f4").mean(2)
+    return L
+def tone(L, lo=.30, hi=1., mean=.80): L = L / 255.; m = np.median(L[(L > .04)]); return np.clip(mean + (L - m) / max(m, .12) * mean * .9, lo, hi)
+def grey(a, size): return Image.fromarray(np.repeat((np.clip(a, 0, 1) * 255).astype("u1")[..., None], 3, 2)).resize((size, size), 3)
+def nmap(path, size): return Image.open(f"{MH}/{path}").convert("RGB").resize((size, size), 3)
+
+HEAD_BOX = (.655, .165, 1.0, .875)              # where the head lies on the photographed skin
+def photo_skin(v, J, body, kind, face, size):
+    """Photographed skin, repacked so that the face gets half of the picture. Hair roots, stubble and pottu follow the body."""
+    import cv2
+    S = 2048; a = np.asarray(picture(f"skins/textures/{face}.png", S)).astype("f4") / 255.; P = np.zeros((S, S, 3), "f4"); M = np.zeros((S, S), bool)
+    for t in body.tri:
+        q = body.uv[t] * S; x0, y0 = np.floor(q.min(0)).astype(int) - 2; x1, y1 = np.ceil(q.max(0)).astype(int) + 2; x0, y0 = max(x0, 0), max(y0, 0); x1, y1 = min(x1, S), min(y1, S); gx, gy = np.meshgrid(np.arange(x0, x1) + .5, np.arange(y0, y1) + .5)
+        d = (q[1, 1] - q[2, 1]) * (q[0, 0] - q[2, 0]) + (q[2, 0] - q[1, 0]) * (q[0, 1] - q[2, 1])
+        if abs(d) < 1e-9: continue
+        e = ((q[1, 1] - q[2, 1]) * (gx - q[2, 0]) + (q[2, 0] - q[1, 0]) * (gy - q[2, 1])) / d; f = ((q[2, 1] - q[0, 1]) * (gx - q[2, 0]) + (q[0, 0] - q[2, 0]) * (gy - q[2, 1])) / d; g = 1 - e - f; k = (e > -.1) & (f > -.1) & (g > -.1); yy, xx = gy[k].astype(int), gx[k].astype(int)
+        P[yy, xx] = e[k][:, None] * body.pos[t[0]] + f[k][:, None] * body.pos[t[1]] + g[k][:, None] * body.pos[t[2]]; M[yy, xx] = True
+    skin = np.median(a[M], 0); a = a / skin * np.array([.76, .545, .415])      # one even base: the game multiplies it by each person's own tone
+    L = a.mean(2, keepdims=True); a = np.clip(L + (a - L) * 1.05, 0, 1)
+    rng = np.random.default_rng(4); x, y, z = np.abs(P[..., 0]), P[..., 1], P[..., 2]; noise = lambda s: np.asarray(Image.fromarray((rng.random((S // s, S // s)) * 255).astype("u1")).resize((S, S), 3)) / 255. - .5
+    def mix(m, c): a[:] = a * (1 - m[..., None]) + np.array(c) * m[..., None]
+    eye = v[TRI["helper-l-eye"].ravel()].mean(0); up, lo = v[TRI["helper-upper-teeth"].ravel()], v[TRI["helper-lower-teeth"].ravel()]; my = (up[:, 1].min() + lo[:, 1].max()) / 2 + .02; mz = up[:, 2].max()
+    grain = np.clip(1 + 2.2 * noise(2) + 1.2 * noise(4), 0, 2)
+    if kind in ("m", "m2", "old"):
+        lip = np.exp(-(((x) / .27) ** 2 + ((y - my) / (.105 - .06 * np.clip(x / .3, 0, 1))) ** 2) ** 3) * (z > mz - .1)
+        beard = smooth(my - 1.05, my - .60, y) * (x < 1.1) * (1 - smooth(my - .02, my + .42, y - .75 * np.clip(x - .40, 0, 1))) * (z > J["head"][2] - .1) * (1 - lip); soft = np.clip(1 + .55 * noise(2) + .35 * noise(4), 0, 2); mix(np.clip(beard * soft * {"m": .20, "m2": .27, "old": .22}[kind], 0, .6), (.12, .095, .085) if kind != "old" else (.60, .58, .56))
+        if kind != "m": mu = np.exp(-(((x) / .36) ** 2 + ((y - my - .165 + .22 * x) / .080) ** 2) ** 2) * (z > mz - .15); mix(np.clip(mu * grain * .95, 0, .96), (.035, .028, .026) if kind == "m2" else (.60, .58, .56))
+    else: mix(smooth(.050, .036, np.hypot(x, y - eye[1] - .36)) * (z > mz), (.50, .02, .05))
+    roots = smooth(-.04, .16, hairline(P, J, eye, "m" if kind != "f" else "f")) * M; mix(np.clip(roots * .93, 0, 1), (.030, .024, .022) if not (kind == "old" or face.startswith("old")) else (.42, .40, .38))
+    a = np.clip(a, 0, 1); a[~M] = np.array([.76, .545, .415]); lu = a.mean(2).astype("f4"); g = cv2.GaussianBlur(lu, (0, 0), 1.0) - cv2.GaussianBlur(lu, (0, 0), 7); gx, gy = cv2.Sobel(g, cv2.CV_32F, 1, 0), cv2.Sobel(g, cv2.CV_32F, 0, 1); N = np.stack([-gx * 2.4, gy * 2.4, np.ones_like(g)], 2); N[~M] = (0, 0, 1); N /= np.linalg.norm(N, axis=2, keepdims=True); N = N * .5 + .5
+    b = HEAD_BOX; out = []
+    for im in (a, N):
+        im = Image.fromarray((np.clip(im, 0, 1) * 255).astype("u1")); o = Image.new("RGB", (size, size)); o.paste(im.crop([int(q * S) for q in b]).resize((size // 2, size), 1), (0, 0)); o.paste(im.crop((0, 0, int(.70 * S), S)).resize((size // 2, size), 1), (size // 2, 0)); out.append(o)
+    c = body.uv[body.tri].mean(1); head = (c[:, 0] > b[0]) & (c[:, 1] > b[1]) & (c[:, 1] < b[3]) & (body.w[body.tri][:, :, BI["head"]].mean(1) + body.w[body.tri][:, :, BI["neck"]].mean(1) + body.w[body.tri][:, :, BI["chest"]].mean(1) > .5)
+    A, B = Part(body.pos, body.nrm, body.uv, body.w, body.tri[head], body.col).compact(), Part(body.pos, body.nrm, body.uv, body.w, body.tri[~head], body.col).compact()
+    A.uv = np.stack([np.clip((A.uv[:, 0] - b[0]) / (b[2] - b[0]), .002, .998) / 2, (A.uv[:, 1] - b[1]) / (b[3] - b[1])], 1); B.uv = np.stack([.5 + np.clip(B.uv[:, 0] / .70, .002, .998) / 2, B.uv[:, 1]], 1)
+    return join([A, B]), out[0], out[1]
+
+def eye_picture():
+    a = np.asarray(Image.open(f"{DATA}/eyes/materials/brown_eye.png").convert("RGB").resize((512, 512), 1)).astype("f4") / 255.; L = a.mean(2, keepdims=True); w = smooth(.45, .75, L); a = (L + (a - L) * .55) * (1 - w) * np.array([.85, .72, .62]) + (L + (a - L) * .30) * w * 1.08; return Image.fromarray((np.clip(a, 0, 1) * 255).astype("u1"))
+def hair_picture(path, old, size):
+    im = np.asarray(Image.open(f"{MH}/{path}").convert("RGBA").resize((size, size), 1)).astype("f4") / 255.; L = im[..., :3].mean(2); k = im[..., 3] > .3; L = L / max(np.quantile(L[k], .9), .05); c = np.array([.115, .088, .075]) if not old else np.array([.62, .60, .58])
+    rgb = np.clip(L[..., None], .12, 1.6) * c; al = np.clip(im[..., 3] * 1.25, 0, 1); return Image.fromarray((np.clip(np.dstack([rgb, al]), 0, 1) * 255).astype("u1"), "RGBA")
+
+def build(name, sex, age, race, muscle, weight, kind, outfit, height, hair_, face, brow, shoe, size=1024):
     v = V.copy(); sx = {"m": "male", "f": "female"}[sex]
     for r, w in race.items(): target(v, f"macrodetails/{r}-{sx}-{age}", w)
     target(v, f"macrodetails/universal-{sx}-{age}-{muscle}muscle-{weight}weight", 1.)
@@ -334,13 +421,13 @@ def build(name, sex, age, race, muscle, weight, kind, outfit, height=1.70):
             f = J[f"foot.{s}"]; t = J[f"toe.{s}"]; c = (f + t) / 2; c[1] = .02; out.append(box(c + [0, 0, .25], [.52, .09, 1.35], f"foot.{s}", (.22, .13, .08)))
         return join(out)
     lift = 0.
-    if outfit == "hero":
-        top.append(torso(crotch - .55, .72, .13)); bottom.append(legs(waist + .3, ankle + .1, .07, .12)); accent.append(shoes((.12, .12, .14)))
-        c = (J["chest"] + J["neck"]) / 2; zb = tights.pos[(np.abs(tights.pos[:, 0]) < .8) & (np.abs(tights.pos[:, 1] - c[1]) < 1)][:, 2].min()
-        dark.append(box([0, c[1] - .75, zb - .62], [1.35, 2.05, .72], "chest", (.10, .11, .13))); dark.append(box([0, c[1] - 1.25, zb - 1.32], [1.0, 1.05, .26], "chest", (.75, .25, .06)))
-        for sgn in (-1, 1):   # straps follow the shirt surface
-            p = torso(waist + .6, .72, .19); p = p.cut(.20 - np.abs(p.pos[:, 0] * sgn - 1.05)); p = p.cut(p.pos[:, 1] - waist - 1.2); dark.append(p.tint((.10, .11, .13)))
-        hide = lambda p: np.maximum(np.minimum(neck_f(p, .12), np.where(is_arm(p), .62 - armt(p), 1)), ankle - p.pos[:, 1])
+    suit = None; covered = set(); hide = lambda p: np.full(len(p.pos), -1.)
+    if outfit.startswith(("male_", "female_")):
+        q, covered = proxy(v, f"clothes/{outfit}/{outfit}"); suit = outfit
+        ps = list(pieces(q)); cutline = waist - .02
+        if all(p.pos[:, 1].max() > waist + 1.6 or p.pos[:, 1].min() > knee + 1 for p in ps):      # shirt and trousers in one mesh: part them at the belt
+            low = q.pos[q.tri][:, :, 1].mean(1) < cutline; ps = [Part(q.pos, q.nrm, q.uv, q.w, q.tri[k], q.col).compact() for k in (low, ~low)]
+        for p in ps: (top if p.pos[:, 1].max() > waist + 1.6 else bottom if p.pos[:, 1].min() < knee + 1 else accent).append(p)
     elif outfit == "shirt":
         t = torso(crotch - .75, .85, .14); top.append(t); bottom.append(legs(waist + .3, ankle - .1, .08, .22)); lift = .09; dark.append(sandals())
         # placket and collar
@@ -364,25 +451,34 @@ def build(name, sex, age, race, muscle, weight, kind, outfit, height=1.70):
         hide = lambda p: np.where(p.pos[:, 1] > J["chest"][1] - .4, np.minimum(neck_f(p, .5), np.where(is_arm(p), .52 - armt(p), 1)), np.where(p.pos[:, 1] < waist - .3, p.pos[:, 1] - ankle - .8, -1))
     elif outfit == "kurta":
         t = torso(waist - .3, 1.45, .10, .1); top.append(t); s = skirt.copy().push(.10); s = s.cut(s.pos[:, 1] - knee + .3); lo = s.pos[:, 1].min(); top.append(s.cut(s.pos[:, 1] - lo - .3)); accent.append(s.cut(lo + .3 - s.pos[:, 1]))
-        bottom.append(legs(waist, ankle + .1, .05, .06)); p = torso(waist + .4, .1, .20, -.5); q = p.cut(.36 - np.abs(np.abs(p.pos[:, 0]) - .85)); accent.append(q); lift = .05; dark.append(sandals())
+        bottom.append(legs(waist, ankle + .1, .05, .06)); p = torso(waist + .4, .1, .20, -.12); q = p.cut(.36 - np.abs(np.abs(p.pos[:, 0]) - .85)); accent.append(q); lift = .05; dark.append(sandals())
         hide = lambda p: np.where(p.pos[:, 1] > waist, np.minimum(neck_f(p, .35), np.where(is_arm(p), 1.35 - armt(p), 1)), p.pos[:, 1] - ankle - .25)
+    shoe_p = None
+    if shoe: shoe_p, g_ = proxy(v, f"clothes/{shoe}/{shoe}"); covered |= g_; dark.clear(); lift = max(0., -shoe_p.pos[:, 1].min()); shoe_p.tri = shoe_p.tri[shoe_p.pos[shoe_p.tri][:, :, 1].mean(1) < ankle + .30]; shoe_p = shoe_p.compact()
     # skin with covered triangles removed
-    h = hide(body); keep = ~(h[body.tri] > 0).all(1); body.tri = body.tri[keep]; body = body.compact()
-    eye = v[TRI["helper-l-eye"].ravel()].mean(0)
-    f = group(v, n, "body"); hl = hairline(f.pos, J, eye, kind); f.col[:, 3] = 1
-    ears = (np.abs(f.pos[:, 0]) > np.quantile(np.abs(f.pos[(f.w[:, BI["head"]] > .9)][:, 0]), .86)); hl = np.where(ears & (f.pos[:, 1] < eye[1] + .42), -1, hl); hl = np.where(f.w[:, BI["head"]] + f.w[:, BI["neck"]] > .8, hl, -1)
-    hair = f.cut(hl); hh = hairline(hair.pos, J, eye, kind); rng = np.random.default_rng(3)
-    hair.push(.015 + ((.05 + .17 * smooth(eye[1] + .25, eye[1] + .95, hair.pos[:, 1])) if kind != "f" else .12) * smooth(0, .45, hh) * (1 + .5 * np.sin(hair.pos[:, 0] * 11 + hair.pos[:, 2] * 6) * np.sin(hair.pos[:, 2] * 9 - hair.pos[:, 0] * 3) * (kind != "f")) + (.16 * smooth(J['head'][2] + .35, J['head'][2] + 1.0, hair.pos[:, 2]) * smooth(0, .3, hh) if kind != "f" else 0)); hair.renorm(); hair.uv = np.stack([hair.pos[:, 0] * .55 + np.arctan2(hair.pos[:, 2] - J["head"][2], np.abs(hair.pos[:, 0]) + .3) * .3, hair.pos[:, 1] * .25], 1); H = [hair.tint((.17, .145, .135))]
-    zb = hair.pos[:, 2].min()
-    if outfit == "sari":
-        H.append(ellipsoid([0, eye[1] - .05, zb - .15], [.50, .46, .40], "head", (.10, .085, .08)))
-        a = np.linspace(0, 2 * np.pi, 15)[:-1]; accent.append(join([ellipsoid([np.cos(t) * .50, eye[1] - .05 + np.sin(t) * .46, zb - .05], [.13, .13, .13], "head", (3, 3, 2.8), 6) for t in a]))
-    if outfit == "kurta":
-        ys = np.linspace(eye[1] - .4, J["chest"][1] - .3, 16); H.append(tube([[0, y, zb + .02 - .35 * smooth(ys[0], ys[5], y) * 1. - .05] for y in ys], [.17 + .035 * np.sin(i * 2.1) - .006 * i for i in range(16)], "neck", (.10, .085, .08)))
-    G = Glb(); scale = .1
-    skin_t = G.texture(jpg(bake_skin(v, J, kind)), name=f"{name}_skin"); eye_t = G.texture(jpg(Image.open(f"{DATA}/eyes/materials/brown_eye.png").convert("RGB").resize((256, 256))), name="eye")
-    hair_t = G.texture(jpg(strands()), name="hair_strands"); top_i = {"shirt": check, "hero": weave}.get(outfit, weave)(); bot_i = denim() if outfit == "hero" else weave(); acc_t = G.texture(jpg(bot_i), name=f"{name}_accent")
-    parts = [("skin", body, G.material("skin", tex=skin_t, rough=.62)), ("eyes", eyes(v), G.material("eyes", tex=eye_t, rough=.15)), ("hair", join(H), G.material("hair", tex=hair_t, rough=.62, double=True))]
+    h = hide(body); h[np.array([k in covered for k in body.src])] = 1; keep = ~(h[body.tri] > 0).all(1); body.tri = body.tri[keep]; body = body.compact()
+    eye = v[TRI["helper-l-eye"].ravel()].mean(0); old = kind == "old" or face.startswith("old"); H, _ = proxy(v, f"hair/{hair_}/{hair_}"); hb = H.pos[:, 1]
+    k = smooth(J["neck"][1] + .5, J["neck"][1] - .6, hb); H.w[:] = 0; H.w[:, BI["head"]] = 1 - k; H.w[:, BI["chest"]] = k      # long hair rests on the back
+    if outfit == "sari":                          # a string of jasmine where the hair is tied
+        zb = H.pos[(np.abs(hb - eye[1]) < .5)][:, 2].min(); a = np.linspace(0, 2 * np.pi, 19)[:-1]; dark.append(join([ellipsoid([np.cos(t) * .40, eye[1] + .10 + np.sin(t) * .36, zb + .06 - .05 * np.cos(2 * t)], [.095, .095, .095], "head", (.95, .93, .84), 6) for t in a]))
+    G = Glb(); scale = .1; pk = "old" if old and sex == "m" else kind
+    body, skin_i, skin_n = photo_skin(v, J, body, pk, face, size); body.renorm()
+    skin_t = G.texture(jpg(skin_i, 90), name=f"{name}_skin"); skin_nt = G.texture(jpg(skin_n, 92), name=f"{name}_skin_n"); eye_t = G.texture(jpg(eye_picture(), 92), name="eye")
+    hair_t = G.texture(png(hair_picture(f"hair/{hair_}/{next(q for q in os.listdir(f'{MH}/hair/{hair_}') if q.endswith('.png'))}", old, 1024)), "image/png", name=f"{hair_}{'_old' if old else ''}"); br, _ = proxy(v, f"eyebrows/{brow}/{brow}"); br.push(.012); br_t = G.texture(png(hair_picture(f"eyebrows/{brow}/{brow}.png", old, 256)), "image/png", name="brow"); la, _ = proxy(v, "eyelashes/eyelashes01/eyelashes01"); la_t = G.texture(png(hair_picture("eyelashes/eyelashes01/eyelashes01.png", False, 256)), "image/png", name="lash")
+    hf = f"hair/{hair_}/{hair_}_normal.png"; hair_n = G.texture(jpg(nmap(hf, 512), 90), name=f"{hair_}_n") if os.path.exists(f"{MH}/{hf}") else None
+    for q in (br, la): q.w[:] = 0; q.w[:, BI["head"]] = 1
+    top_i = {"shirt": check, "kurta": lambda: motif(step=128, dark=True)}.get(outfit, weave)(); bot_i = motif(step=128, big=.8, dark=old) if outfit == "sari" else weave(); acc_t = G.texture(jpg(weave()), name=f"{name}_accent") if accent and not suit else None
+    parts = [("skin", body, G.material("skin", tex=skin_t, rough=.52, normal=skin_nt)), ("eyes", eyes(v), G.material("eyes", tex=eye_t, rough=.08)), ("hair", H, G.material("hair", tex=hair_t, rough=.60, double=True, cut=.35, normal=hair_n)), ("hair", br, G.material("brow", tex=br_t, rough=.8, double=True, cut=.45)), ("hair", la, G.material("lash", tex=la_t, rough=.8, double=True, cut=.4))]
+    if shoe:
+        sf = next(q for q in os.listdir(f"{MH}/clothes/{shoe}") if q.endswith("diffuse.png")); parts.append(("shoes", shoe_p, G.material("shoes", tex=G.texture(jpg(picture(f"clothes/{shoe}/{sf}", 512)), name=shoe), rough=.45, double=True)))
+    if suit:
+        L = fabric(f"clothes/{suit}/{suit}_diffuse.png", size, suit in PRINTED); nf = f"clothes/{suit}/{suit}_normal.png"; nt_ = G.texture(jpg(nmap(nf, size), 92), name=f"{suit}_n") if os.path.exists(f"{MH}/{nf}") else None; ao = f"{MH}/clothes/{suit}/{suit}_ao.png"; ao = np.asarray(Image.open(ao).convert("L").resize((2048, 2048))).astype("f4") / 255. if os.path.exists(ao) else 1.
+        for p in top: p.push(.035)
+        for nm, l in (("top", top), ("bottom", bottom), ("accent", accent)):
+            if not l: continue
+            q = join(l); q.renorm(); m = np.zeros((2048, 2048), bool); uv = (q.uv[q.tri].mean(1) * 2047).astype(int).clip(0, 2047); med = np.median(L[uv[:, 1], uv[:, 0]]) / 255.; d = np.clip(.80 + (L / 255. - med) / max(med, .10) * (.62 if nm != "bottom" else .75), .22, 1.) * (.45 + .55 * ao)
+            parts.append((nm, q, G.material(nm, tex=G.texture(jpg(grey(d, size), 90), name=f"{name}_{nm}"), rough=.86, double=True, normal=nt_)))
+        top, bottom, accent = [], [], []
     for nm, l, t in (("top", top, top_i), ("bottom", bottom, bot_i), ("accent", accent, acc_t), ("dark", dark, None)):
         if l:
             q = join(l)
@@ -403,7 +499,7 @@ def build(name, sex, age, race, muscle, weight, kind, outfit, height=1.70):
                 q, pic, nrm = cloth(f"{name}_{nm}", q, group(v, n, "body"), t, {"veshti": .05, "sari": .04}.get(outfit, .07), pin, loose)
                 kw = {"tex": G.texture(jpg(pic), name=f"{name}_{nm}"), "normal": G.texture(jpg(nrm, 93), name=f"{name}_{nm}_folds")}
             parts.append((nm, q, G.material(nm, rough=.85, double=True, **kw)))
-    shade([p for _, p, _ in parts])
+    shade([p for _, p, _ in parts]); parts[1][1].col[:, :3] = np.maximum(parts[1][1].col[:, :3], .8)
     prims = []
     for nm, p, m in parts:
         o = np.argsort(-p.w, 1)[:, :4]; w = np.take_along_axis(p.w, o, 1); w /= w.sum(1, keepdims=True); pos = p.pos.copy(); pos[:, 1] += lift
@@ -419,11 +515,20 @@ def build(name, sex, age, race, muscle, weight, kind, outfit, height=1.70):
     G.meshes.append({"name": name, "primitives": prims}); G.nodes.append({"name": "Body", "mesh": 0, "skin": 0}); G.nodes.append({"name": name, "children": [0, len(BONES)]})
     G.save(f"{OUT}/{name}.glb", [len(BONES) + 1]); print(name, sum(len(p.tri) for _, p, _ in parts), "tris", os.path.getsize(f"{OUT}/{name}.glb") // 1024, "KB")
 
-SA = {"caucasian": .55, "african": .25, "asian": .20}
-SPEC = {"hero": ("m", "young", SA, "max", "average", "m", "hero", 1.78), "man_shirt": ("m", "young", SA, "average", "max", "m2", "shirt", 1.69),
-        "man_veshti": ("m", "old", SA, "average", "average", "m2", "veshti", 1.66), "woman_sari": ("f", "young", SA, "average", "max", "f", "sari", 1.60),
-        "woman_kurta": ("f", "young", SA, "average", "average", "f", "kurta", 1.62)}
+SA = {"caucasian": .55, "african": .25, "asian": .20}; SB = {"caucasian": .75, "african": .15, "asian": .10}; SC = {"caucasian": .40, "african": .42, "asian": .18}
+PRINTED = {"male_casualsuit02", "male_casualsuit04", "male_casualsuit06", "female_casualsuit01"}
+YM, YF = "young_lightskinned_male_diffuse", "young_lightskinned_female_diffuse"
+# name: sex, age, face shape, muscle, weight, kind, clothes, height, hair, skin picture, brows, shoes, picture size
+SPEC = {"hero": ("m", "young", SB, "max", "average", "m", "male_casualsuit04", 1.79, "short04", YM + "2", "eyebrow001", "shoes02", 2048),
+        "man_shirt": ("m", "young", SA, "average", "max", "m2", "shirt", 1.69, "short01", YM, "eyebrow001", ""),
+        "man_formal": ("m", "young", SC, "average", "average", "m2", "male_casualsuit01", 1.72, "short02", YM + "3", "eyebrow002", "shoes03"),
+        "man_tee": ("m", "young", SB, "average", "average", "m", "male_casualsuit06", 1.74, "short03", YM + "2", "eyebrow003", "shoes02"),
+        "man_veshti": ("m", "old", SA, "average", "average", "old", "veshti", 1.66, "short04", "old_lightskinned_male_diffuse", "eyebrow001", ""),
+        "woman_sari": ("f", "young", SA, "average", "max", "f", "sari", 1.60, "ponytail01", "middleage_lightskinned_female_diffuse", "eyebrow005", ""),
+        "woman_kurta": ("f", "young", SB, "average", "average", "f", "kurta", 1.62, "braid01", YF, "eyebrow006", ""),
+        "woman_tee": ("f", "young", SC, "average", "average", "f", "female_casualsuit01", 1.64, "long01", YF + "3", "eyebrow007", "shoes04"),
+        "woman_elder": ("f", "old", SA, "average", "average", "f", "sari", 1.55, "ponytail01", "old_lightskinned_female_diffuse", "eyebrow005", "")}
 if __name__ == "__main__":
     from concurrent.futures import ProcessPoolExecutor
     with ProcessPoolExecutor(4) as ex:
-        for f in [ex.submit(build, n, *s[:7], height=s[7]) for n, s in SPEC.items() if len(sys.argv) < 4 or n in sys.argv[3:]]: f.result()
+        for f in [ex.submit(build, n, *s) for n, s in SPEC.items() if len(sys.argv) < 5 or n in sys.argv[4:]]: f.result()

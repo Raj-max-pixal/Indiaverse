@@ -2,14 +2,14 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cnie65inbnyo3"
+uid="uid://vgr0e10qop5w"
 path.s3tc="res://.godot/imported/man_veshti_man_veshti_skin.jpg-6230675b78ac98667c09a4f2f4146fbb.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
 generator_parameters={
-"md5": "5ac0270d9c4d3a82ecf93c5241cce12d"
+"md5": "37da7a5c25c929eed9265fb2655eb484"
 }
 
 [deps]

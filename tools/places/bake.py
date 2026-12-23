@@ -42,15 +42,21 @@ def lines(g):
     return []
 
 
-# working places. Public ones keep their name from the map; shops, banks and other businesses do not.
+# working places. Every one keeps its name from the open map; the game invents a name only where the map has none.
 RAILS = {"standard_gauge": "rail", "broad_gauge": "rail", "narrow_gauge": "rail", "unknown": "rail", "subway": "metro", "light_rail": "metro", "monorail": "metro", "tram": "metro"}
 FAC_INFRA = {"railway_station": "rail", "railway_halt": "rail", "subway_station": "metro", "bus_station": "bus", "ferry_terminal": "ferry", "atm": "atm"}
 FAC_USE = {"hospital": "hospital", "clinic": "hospital", "school": "school", "college": "college", "university": "college"}
-FAC_PLACE = {"hospital": "hospital", "train_station": "rail", "high_school": "school", "elementary_school": "school", "middle_school": "school", "college_university": "college", "bank_or_credit_union": "bank", "atm": "atm", "pharmacy_and_drug_store": "pharmacy", "police_station": "police", "fire_station": "fire", "government_office": "govt", "government_department": "govt", "courthouse": "govt", "gas_station": "fuel", "fueling_station": "fuel", "restaurant": "food", "casual_eatery": "food", "cafe": "food", "movie_theater": "cinema", "shopping_mall": "mall", "department_store": "mall", "fashion_and_apparel_store": "clothes", "food_and_beverage_store": "grocery", "convenience_store": "grocery", "warehouse_club_store": "grocery", "hotel": "hotel", "technical_service": "office", "corporate_or_business_office": "office", "library": "library"}
+FAC_PLACE = {"hospital": "hospital", "train_station": "rail", "high_school": "school", "elementary_school": "school", "middle_school": "school", "college_university": "college", "bank_or_credit_union": "bank", "atm": "atm", "pharmacy_and_drug_store": "pharmacy", "police_station": "police", "fire_station": "fire", "government_office": "govt", "government_department": "govt", "courthouse": "govt", "gas_station": "fuel", "fueling_station": "fuel", "restaurant": "food", "casual_eatery": "food", "cafe": "food", "movie_theater": "cinema", "shopping_mall": "mall", "department_store": "mall", "food_and_beverage_store": "grocery", "market": "market", "farmers_market": "market", "convenience_store": "grocery", "warehouse_club_store": "grocery", "hotel": "hotel", "technical_service": "office", "corporate_or_business_office": "office", "library": "library"}
 NAMED = {"rail", "metro", "bus", "airport", "ferry", "hospital", "school", "college", "police", "fire", "govt", "library"}
-MOST = {"hospital": 16, "school": 16, "college": 8, "rail": 6, "metro": 12, "bus": 10, "airport": 1, "ferry": 4}
+MOST = {"hospital": 16, "school": 16, "college": 8, "rail": 6, "metro": 12, "bus": 10, "airport": 1, "ferry": 4, "clothes": 18, "food": 18, "cinema": 12, "mall": 8, "market": 6, "hotel": 12}
+# what a shop sells, from the detailed category of the map data
+SELLS = {"mobile_phone_store": "mobile", "electronics_store": "electric", "computer_store": "electric", "camera_and_photography_store": "electric", "audio_visual_equipment_store": "electric", "home_theater_systems_stores": "electric", "shoe_store": "shoes", "jewelry_store": "jewel", "florist": "flower", "gift_shop": "gift", "flowers_and_gifts_store": "gift", "souvenir_store": "gift", "eyewear_store": "access", "sunglasses_store": "access", "watch_store": "access", "luggage_store": "access", "handbag_store": "access", "leather_goods_store": "access", "fashion_accessories_store": "access", "bookstore": "books", "cards_and_stationery_store": "books", "bakery": "bakery", "patisserie_cake_shop": "bakery", "cupcake_shop": "bakery", "dessert_shop": "bakery", "candy_store": "bakery", "indian_sweets_shop": "bakery", "ice_cream_shop": "bakery", "sporting_goods_store": "sports", "sportswear_store": "sports", "bike_store": "sports", "toy_store": "gift", "beauty_salon": "salon", "hair_salon": "salon", "barber": "salon", "hair_stylist": "salon", "grocery_store": "grocery", "produce_store": "grocery", "clothing_store": "clothes", "womens_clothing_store": "clothes", "mens_clothing_store": "clothes", "childrens_clothing_store": "clothes", "fashion_boutique": "clothes", "bridal_shop": "clothes", "traditional_clothing": "clothes", "designer_clothing": "clothes", "fabric_store": "clothes", "department_store": "mall", "shopping_mall": "mall"}
+# a name that says what is sold wins over the category
+SAYS = [("cinema", r"theat(re|er)|cinema|multiplex|\bpvr\b|\binox\b|talkies"), ("flower", r"\bflor(ist|al)|\bflowers?\b|pookkadai|poo kadai|pushpa|bouquet"), ("shoes", r"foot ?wear|\bshoes?\b|\bbata\b|\bchappal|sandals|foot ?print|woodland"), ("jewel", r"jewel|\bgold\b|diamond|thanga|swarna"), ("mobile", r"mobile|cell ?(phone|point|world)|\bphones?\b|smart ?phone|\boppo\b|\bvivo\b|jio store|poorvika"), ("access", r"optic|\btitan\b|eye ?wear|lenskart|\bwatch|\bbags?\b|luggage|fancy"), ("food", r"restaurant|\bmess\b|biriyani|biryani|\bcafe\b|tiffin"), ("electric", r"electronic|electrical|computer|digital|\blaptop|refriger|home applian"), ("books", r"\bbooks?\b|stationer|book house"), ("bakery", r"baker|\bcakes?\b|sweets?\b|ice ?cream"), ("grocery", r"super ?market|hyper ?market|provision|grocer|departmental|maligai|vegetable|fruits"), ("clothes", r"textile|silks?\b|sarees?|readymade|garment|fashion|boutique|men'?s wear|tailor|collections?\b|dresses"), ("sports", r"\bsports?\b|cycles?\b"), ("salon", r"saloon|\bsalon|beauty parlou?r|hair ?(cut|dress|style)"), ("gift", r"\bgifts?\b|\btoys?\b")]
+SHOPS = {"shopping", "specialty_store", "fashion_and_apparel_store", "flowers_and_gifts_store", "electronics_store", "food_and_beverage_store", "books_music_and_video_store", "sporting_goods_store", "arts_crafts_and_hobby_store", "personal_or_beauty_service", "casual_eatery", "department_store", "shopping_mall", "toy_store", "convenience_store"}
+NOSHOP = r"(?i)insurance|financ|finserv|\bloans?\b|seat ?cover|rexine|printers|exide|motocorp|repair|service|manufactur|industr|enterprise|online|wholesale|traders|agenc|export|studio|makeup|make over|makeover|academy|institute|classes|hospital|laborator|scan|spare|automobile|motors|tyre|battery|cctv|solar|software|logistic|courier|caterer|decorat|photograph|wedding|events?\b|adult|sex|love|hair (fix|repl|trans)|\.com|@|#|http|_"
 APART = {"rail": 420, "metro": 260, "bus": 110, "airport": 9999, "hospital": 90, "school": 90, "college": 140}
-NEED = ("hospital", "school", "bank", "food", "grocery", "clothes", "office", "police")
+NEED = ("hospital", "school", "bank", "food", "grocery", "clothes", "office", "police", "shoes", "flower", "mobile", "access")
 
 
 class Bake:
@@ -555,14 +561,13 @@ class Bake:
             return [round(q[0], 2), round(float(self.at(self.T, *q)), 2), round(q[1], 2)], round(math.atan2(-nr[0], -nr[1]), 3)
         def add(x, z, t, n, guess=False):
             n = re.sub(r"\s+", " ", n or "").strip()
-            if t in NAMED and not guess:
-                if n and (not n.isascii() or len(n) > 44 or re.search(PRIVATE, n)): n = "" if t in ("rail", "metro", "bus", "airport") else None
+            if not guess:
+                if n and (not n.isascii() or len(n) > 44 or re.search(PRIVATE if t != "hotel" else r"(?i)permanently|closed|\bnear\b|oyo|flat|apartment", n)): n = "" if t in ("rail", "metro", "bus", "airport") else None
                 if n is None or (not n and t in ("school", "college", "hospital", "govt")): return False
-            elif t not in NAMED: n = ""
             same = [q for q in out if q["t"] == t]
             if max(abs(x), abs(z)) > R - 30 or len(same) >= MOST.get(t, 10): return False
             for q in same:
-                if math.hypot(x - q["c"][0], z - q["c"][1]) < APART.get(t, 60) or (n and q["n"] == n):
+                if math.hypot(x - q["c"][0], z - q["c"][1]) < APART.get(t, 60 if t in NAMED else 26) or (n and q["n"] == n):
                     if n and not q["n"]: q["n"] = n
                     return False
             d = door(x, z, 320 if t in ("rail", "airport", "metro") else 130)
@@ -577,8 +582,17 @@ class Bake:
         for r in sorted(use, key=lambda r: -r["g"].area):
             t = FAC_USE.get(r["class"])
             if t: q = r["g"].centroid; add(q.x, q.y, t, r["en"])
-        for r in sorted(place, key=lambda r: -(r.get("confidence") or 0)):
-            t = FAC_PLACE.get(r.get("basic_category"))
+        def sells(r):
+            c = r.get("basic_category"); n = r["en"]
+            if c in SHOPS:
+                if re.search(NOSHOP, n): return None
+                for t, x in SAYS:
+                    if re.search("(?i)" + x, n) and not (t == "cinema" and c not in ("shopping", "shopping_mall")): return t
+                t = SELLS.get((r.get("taxonomy") or {}).get("primary")); return t or (FAC_PLACE.get(c) if c != "shopping" else None)
+            return None if re.search(r"(?i)driving school|gas agency", r["en"]) or c == "bank_or_credit_union" and re.search("(?i)financ|loan|fincorp", r["en"]) else FAC_PLACE.get(c)
+        rank = lambda r: -(r.get("confidence") or 0) + math.hypot(r["g"].x - sp[0], r["g"].y - sp[1]) / 2500      # well-known ones first, the middle of town before the edge
+        for r in sorted(place, key=rank):
+            t = sells(r)
             if t and (r.get("confidence") or 0) > .45 and r.get("operating_status") not in ("permanently_closed",): add(r["g"].x, r["g"].y, t, r["en"])
         # a town with no mapped hospital still has one: pick a big house near the start and say it is a guess
         near = sorted((b for b in B if b["g"].area > 60 and b["s"] in (0, 7)), key=lambda b: abs(math.hypot(b["c"][0] - sp[0], b["c"][1] - sp[1]) - 170))

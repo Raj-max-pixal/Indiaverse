@@ -2,14 +2,14 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cwuyyk07pqgin"
+uid="uid://dr86phu28pqjn"
 path.s3tc="res://.godot/imported/hero_hero_top.jpg-74576e16fc0844aa3e1d0203c9471509.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
 generator_parameters={
-"md5": "8450cd00b732931d1bec086bc70421bc"
+"md5": "b6e985451b7f9e51b4a4831aa806752f"
 }
 
 [deps]

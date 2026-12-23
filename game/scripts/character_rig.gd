@@ -2,6 +2,7 @@ class_name CharacterRig extends Node3D
 ## Procedural animation for the generated people. Bones have identity rest
 ## rotations, so poses are written as model-space directions (+Z = forward, +X = left).
 const DIR := "res://assets/characters/%s.glb"
+const SKIRTS := ["man_veshti", "woman_sari", "woman_elder"]
 var skel: Skeleton3D
 var mesh: MeshInstance3D
 var speed := 0.0            # m/s along the ground
@@ -44,7 +45,7 @@ var tints := {}
 static func make(kind: String, tints_ := {}) -> CharacterRig:
 	var r := CharacterRig.new(); r.tints = tints_; var m: Node3D = load(DIR % kind).instantiate(); r.add_child(m)
 	r.skel = m.find_children("*", "Skeleton3D", true, false)[0]; r.mesh = m.find_children("*", "MeshInstance3D", true, false)[0]
-	r.skirt = kind in ["man_veshti", "woman_sari"]; r._setup()
+	r.skirt = kind in SKIRTS; r._setup()
 	for i in r.mesh.mesh.get_surface_count():
 		var n: String = r.mesh.mesh.surface_get_material(i).resource_name
 		if true:

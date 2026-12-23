@@ -58,7 +58,11 @@ static func make(seed_: int, state: String, job_ := "") -> Brain:
 	var w := {"office worker": 5, "student": 5, "home maker": 5, "labourer": 3, "sweeper": 1, "retired": 3, "tourist": 2, "driver": 2, "devotee": 2}; var t := b.r.randf() * 28.0; b.job = "student"
 	for k in w: t -= w[k]; if t <= 0: b.job = k; break
 	if job_ != "": b.job = job_
-	var fem := b.r.randf() < 0.45 and not b.job in ["driver", "labourer", "police"] or b.job == "home maker"; b.look = ("woman_kurta" if b.job in ["student", "tourist"] or b.r.randf() < 0.3 else "woman_sari") if fem else ("man_veshti" if b.job in ["retired", "devotee"] or b.r.randf() < (0.35 if state in ["Tamil Nadu", "Kerala"] else 0.12) and b.job in ["street vendor", "labourer", "driver"] else "man_shirt")
+	var fem := b.r.randf() < 0.45 and not b.job in ["driver", "labourer", "police"] or b.job == "home maker"; var k2 := b.r.randf()
+	if fem: b.look = "woman_elder" if b.job == "retired" or b.job == "home maker" and k2 > 0.72 else (["woman_kurta", "woman_tee"][int(k2 > 0.6)] if b.job in ["student", "tourist"] else ("woman_kurta" if k2 < 0.3 else "woman_sari"))
+	elif b.job in ["retired", "devotee"] or b.job in ["street vendor", "labourer", "driver"] and k2 < (0.35 if state in ["Tamil Nadu", "Kerala"] else 0.12): b.look = "man_veshti"
+	elif b.job in ["office worker", "police"]: b.look = "man_formal" if b.job == "police" or k2 < 0.7 else "man_shirt"
+	else: b.look = "man_tee" if b.job in ["student", "tourist"] and k2 < 0.75 or k2 > 0.8 else "man_shirt"
 	var n: Array = NAMES.get(state, NORTH[REGION.get(state, 0)]); b.name = n[[3, 4, 5, 7, 9][b.r.randi() % 5] if fem else [0, 1, 2, 6, 8][b.r.randi() % 5]]; return b
 func tick(dt: float) -> void: for k in needs: needs[k] = minf(1.0, needs[k] + dt * {"hunger": 0.0030, "thirst": 0.0050, "tired": 0.0040, "social": 0.0050, "fun": 0.0050, "faith": 0.0015}[k])
 
@@ -75,7 +79,7 @@ func options(spots: Dictionary, partner: bool) -> Array:
 		match a:
 			"chat", "wave": s *= 0.4 + 1.3 * social
 			"argue": s *= temper * temper * 4
-			"jog", "yoga", "stretch": s *= 3.0 if h < 8.5 or h > 17 and h < 19.5 else 0.15; if look in ["woman_sari", "man_veshti"] and a == "jog": s = 0
+			"jog", "yoga", "stretch": s *= 3.0 if h < 8.5 or h > 17 and h < 19.5 else 0.15; if look in CharacterRig.SKIRTS and a == "jog": s = 0
 			"photo", "selfie", "sightsee", "browse": s *= 0.4 + 1.2 * curious
 			"dance": s *= social * curious * 3
 			"read", "sweep", "fan": s *= 1.0 - 0.8 * night
@@ -100,7 +104,7 @@ func react(ev: String, dist: float, mine: bool) -> String:
 	if ev == "horn": return "flinch" if near > 0.7 else "ignore"
 	s["flee"] = fear * 0.92; s["cower"] = fear * (1.0 - brave) * 0.9; s["ignore"] = 0.16 + 0.25 * (1.0 - near) - 0.1 * float(mine); s["film"] = curious * (1.0 - fear) * 0.62 * float(not mine); s["watch"] = curious * 0.45 * (1.0 - fear) * float(not mine); s["shout"] = temper * 0.62 * near; s["call_police"] = (0.55 * kind + 0.25 * brave) * danger * 1.1 * float(ev != "scream"); s["help"] = kind * brave * 1.0 * float(ev in ["hurt", "crash", "punch"] and not mine)
 	s["fight"] = brave * temper * (2.7 if mine else 0.7) * clampf(1.0 - opinion, 0.4, 1.8) * (health / 100.0); if ev == "theft": s["chase"] = brave * (1.5 if mine else 0.5)
-	if look == "woman_sari" or job == "retired": s["fight"] *= 0.45
+	if look in ["woman_sari", "woman_elder"] or job == "retired": s["fight"] *= 0.45
 	var best := "ignore"; var bs := -1.0
 	for k in s: var v: float = s[k] * r.randf_range(0.75, 1.25); if v > bs: bs = v; best = k
 	return best

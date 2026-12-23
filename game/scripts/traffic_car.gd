@@ -42,7 +42,7 @@ static func make(k: String, b: Brain) -> TrafficCar:
 ## Whoever sits at the wheel, dressed from a number so the same driver always looks the same.
 static func driver(k: String, sd: int) -> CharacterRig:
 	var seat = Vehicle.SPECS[k].seat; if seat == null: return null
-	var g := RandomNumberGenerator.new(); g.seed = sd; var r := CharacterRig.make("man_shirt", {"skin": Npc.SKINS[g.randi() % 4], "top": Color(0.80, 0.68, 0.42) if k == "auto" else Npc.LOOKS.man_shirt.top[g.randi() % 5], "bottom": Color(0.2, 0.2, 0.24)}); r.name = "driver"; r.transform = Vehicle.seat_xf(k); r.sit = 1; r.ready.connect(func(): r.animate(0.25); r.skel.force_update_all_bone_transforms())      # bones only take a pose inside the scene
+	var g := RandomNumberGenerator.new(); g.seed = sd; var r := CharacterRig.make("man_shirt" if k == "auto" or g.randf() < 0.5 else "man_formal", {"skin": Npc.SKINS[g.randi() % 4], "top": Color(0.80, 0.68, 0.42) if k == "auto" else Npc.LOOKS.man_shirt.top[g.randi() % 5], "bottom": Color(0.2, 0.2, 0.24)}); r.name = "driver"; r.transform = Vehicle.seat_xf(k); r.sit = 1; r.ready.connect(func(): r.animate(0.25); r.skel.force_update_all_bone_transforms())      # bones only take a pose inside the scene
 	r.mesh.visibility_range_end = 60; return r
 func _ready() -> void:
 	sync_to_physics = false; collision_layer = 8; collision_mask = 0; add_to_group("traffic"); physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; var c := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = size; c.shape = b; c.position.y = size.y / 2 + 0.3; add_child(c)

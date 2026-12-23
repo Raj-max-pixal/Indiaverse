@@ -2,14 +2,14 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://43ejbdfgc324"
+uid="uid://b1xuf0eim2023"
 path.s3tc="res://.godot/imported/woman_kurta_woman_kurta_skin.jpg-2bda3bb454f3a32dbe1ada1839075616.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
 generator_parameters={
-"md5": "07032ce3bd99cad34a570fc7e664ea1b"
+"md5": "cf2b3b153a794cfbbab4787779c374c0"
 }
 
 [deps]
