@@ -83,7 +83,10 @@ func _streets() -> void:
 	ok(mv >= left * 0.7, "traffic keeps flowing", "%d of %d moved, longest stop %.0f s, average %.1f m/s" % [mv, left, worst, avg]); var pw := 0; var pl := 0; for o in walkers: if is_instance_valid(o): pl += 1; if o.global_position.distance_to(walkers[o]) > 5: pw += 1
 	ok(pw >= pl * 0.6 and pl > 3, "pedestrians walk", "%d of %d" % [pw, pl]); ok(overlap < 6, "vehicles keep apart", "%d overlaps in 30 s" % overlap)
 	var n: Npc = null; for o in T.people: if o.state == "walk" and (n == null or o.global_position.distance_to(P.global_position) < n.global_position.distance_to(P.global_position)): n = o
-	if n: P.teleport(n.global_position + Vector3(0, 0.2, 0.9), PI); await secs(0.05); P.heading = PI; await tap("punch"); await secs(0.4); ok(n.state in ["flee", "idle"] , "punched pedestrian runs", n.state)
+	var hit := [null]; P.hit_something.connect(func(o) -> void: hit[0] = o)
+	for i in 6: # people keep walking, so a swing can miss
+		if hit[0] == null and n: P.teleport(n.global_position + Vector3(0, 0.2, 0.9), PI); await secs(0.05); P.heading = PI; await tap("punch"); await secs(0.6)
+	ok(hit[0] is Npc and hit[0].state in ["flee", "hurt"], "punched pedestrian runs", hit[0].state if hit[0] is Npc else "never hit")
 	GameState.health = 10; P._hurt = 0; P.damage(50); await secs(0.2); ok(GameState.health == 100, "blackout respawns the player")
 
 ## Needs the real tracker running: vision-ai/main.py --video <clip>. Checks the whole chain, picture to player.

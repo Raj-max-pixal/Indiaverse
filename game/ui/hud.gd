@@ -52,7 +52,7 @@ func _draw_bars() -> void:
 func _process(_dt: float) -> void:
 	if not visible: return
 	_hp = lerpf(_hp, GameState.health, 0.15); _bars.queue_redraw(); map.queue_redraw(); var h := int(GameState.hour); _coins.text = "₹%d    %02d:%02d" % [GameState.coins, h, int(fmod(GameState.hour, 1.0) * 60)]
-	_fps.visible = Settings.v.show_fps; _fps.text = "%d FPS   %d MB" % [Engine.get_frames_per_second(), OS.get_static_memory_usage() / 1048576]; var live := "" if GameInput.mode() == 0 else ("  camera tracking" if BodySync.tracking() else "  camera not tracking, keyboard active"); _mode.text = GameInput.MODE_NAMES[GameInput.mode()] + live; _mode.add_theme_color_override("font_color", Style.CREAM if GameInput.mode() == 0 else (Style.TEAL.lightened(0.4) if BodySync.tracking() else Style.MARI))
+	_fps.visible = Settings.v.show_fps; _fps.text = "%d FPS   %d MB graphics" % [Engine.get_frames_per_second(), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576]; var live := "" if GameInput.mode() == 0 else ("  camera tracking" if BodySync.tracking() else "  camera not tracking, keyboard active"); _mode.text = GameInput.MODE_NAMES[GameInput.mode()] + live; _mode.add_theme_color_override("font_color", Style.CREAM if GameInput.mode() == 0 else (Style.TEAL.lightened(0.4) if BodySync.tracking() else Style.MARI))
 	_place.text = World.place_name(main.player.global_position); var v: Vehicle = main.player.vehicle; _speed.text = "%d km/h" % roundi(absf(v.speed) * 3.6) if v else ""; var t: float = main.missions.time_left; _timer.text = "%d:%02d" % [int(t) / 60, int(t) % 60] if t >= 0 else ""; _timer.visible = t >= 0
 	_cam.visible = GameInput.mode() != 0 and Settings.v.cam_preview and BodySync.tracking()
 
