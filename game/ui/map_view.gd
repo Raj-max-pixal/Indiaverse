@@ -27,6 +27,21 @@ func _gui_input(e: InputEvent) -> void:
 	elif e is InputEventMouseMotion and _drag: at -= e.relative / zoom; _moved += e.relative.length(); _keep(); queue_redraw()
 func zoom_by(k: float, m := Vector2.INF) -> void: var c := size / 2 if m == Vector2.INF else m; var q := (c - size / 2) / zoom + at; zoom = clampf(zoom * k, size.y / (2.0 * World.P.R), 6.0); at = q - (c - size / 2) / zoom; _keep(); queue_redraw()
 func _keep() -> void: var R := World.P.R; at = at.clampf(-R, R)
+# Shapes are collected here and sent to the graphics chip together: thousands of single draws would stall a small laptop.
+var _tp := PackedVector2Array()
+var _tc := PackedColorArray()
+var _ti := PackedInt32Array()
+func _flush() -> void:
+	if _ti.size() > 0: RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), _ti, _tp, _tc)
+	_tp = PackedVector2Array(); _tc = PackedColorArray(); _ti = PackedInt32Array()
+func _fill(p: PackedVector2Array, t: PackedInt32Array, c: Color) -> void:
+	var b := _tp.size(); _tp.append_array(p); for i in p.size(): _tc.append(c)
+	for i in t: _ti.append(b + i)
+func _band(p: PackedVector2Array, c: Color, w: float) -> void:
+	for i in p.size() - 1:
+		var d := (p[i + 1] - p[i]).normalized() * w * 0.5; var n := d.orthogonal(); var e := d * 0.4; var b := _tp.size()
+		_tp.append(p[i] - e + n); _tp.append(p[i + 1] + e + n); _tp.append(p[i + 1] + e - n); _tp.append(p[i] - e - n); for j in 4: _tc.append(c)
+		_ti.append(b); _ti.append(b + 1); _ti.append(b + 2); _ti.append(b); _ti.append(b + 2); _ti.append(b + 3)
 func _draw() -> void:
 	var P := World.P; if not under: draw_rect(Rect2(Vector2.ZERO, size), Style.PLUM)
 	var a := to(-P.R, -P.R); draw_texture_rect(ground(P), Rect2(a, Vector2.ONE * 2 * P.R * zoom), false); var half := size / 2 / zoom; var lo := at - half; var hi := at + half
@@ -37,19 +52,23 @@ func _draw() -> void:
 				var sp := P.span("bld", Vector2i(x, z))
 				for q in range(sp.x, sp.x + sp.y):
 					var pts := PackedVector2Array(); for i in range(P.bi[q * 6], P.bi[q * 6] + P.bi[q * 6 + 1]): pts.append(to(P.bv[i].x, P.bv[i].y))
-					var col: Color = cols[clampi(P.bi[q * 6 + 3], 0, 7)]; if Geometry2D.triangulate_polygon(pts).size() > 0: draw_colored_polygon(pts, col)
-					if zoom > 1.2: pts.append(pts[0]); draw_polyline(pts, col.darkened(0.45), 1.0)
+					var col: Color = cols[clampi(P.bi[q * 6 + 3], 0, 7)]; _fill(pts, Geometry2D.triangulate_polygon(pts), col)
+					if zoom > 1.2: pts.append(pts[0]); _band(pts, col.darkened(0.45), 1.0)
+		_flush()
 	for pass_ in 2:
 		for e in P.elen.size():
 			var k := P.ecls(e); if k > 8 and zoom < 0.5: continue
 			var o := P.ei[e * 8 + 2]; var m := P.ep[o]; if m.x < lo.x - P.elen[e] or m.x > hi.x + P.elen[e] or m.z < lo.y - P.elen[e] or m.z > hi.y + P.elen[e]: continue
 			var pts := PackedVector2Array(); for i in range(o, o + P.ei[e * 8 + 3]): pts.append(to(P.ep[i].x, P.ep[i].z))
 			var w := maxf(P.ewidth(e) * zoom, 3.0 if k <= 2 else (1.8 if k <= 5 else 1.0)); if pass_ == 0:
-				if zoom > 0.4 and k <= 8: draw_polyline(pts, Color("5b4a3f"), w + 2.0)
-			else: draw_polyline(pts, Color("ffd27a") if k <= 2 else (Color("fff6e2") if k <= 8 else Color("d8c6a4")), w)
+				if zoom > 0.4 and k <= 8: _band(pts, Color("5b4a3f"), w + 2.0)
+			else: _band(pts, Color("ffd27a") if k <= 2 else (Color("fff6e2") if k <= 8 else Color("d8c6a4")), w)
+	_flush()
 	if P.apron.size() > 0:
-		for i in range(0, P.apron.size() - 2, 3): var t := PackedVector2Array([to(P.apron[i].x, P.apron[i].z), to(P.apron[i + 1].x, P.apron[i + 1].z), to(P.apron[i + 2].x, P.apron[i + 2].z)]); if absf((t[1] - t[0]).cross(t[2] - t[0])) > 0.5: draw_colored_polygon(t, Color("8c8f96"))
-	for l in P.head.get("rails", []): var pts := PackedVector2Array(); for i in range(0, l.p.size(), 3): pts.append(to(l.p[i], l.p[i + 2])); if pts.size() > 1: draw_polyline(pts, Color("2b2530") if l.k == "rail" else Color("7a3fa0"), 4.0); draw_polyline(pts, Color("f2f2f2") if l.k == "rail" else Color("d8b8f0"), 1.5)
+		for i in range(0, P.apron.size() - 2, 3): var t := PackedVector2Array([to(P.apron[i].x, P.apron[i].z), to(P.apron[i + 1].x, P.apron[i + 1].z), to(P.apron[i + 2].x, P.apron[i + 2].z)]); if absf((t[1] - t[0]).cross(t[2] - t[0])) > 0.5: _fill(t, PackedInt32Array([0, 1, 2]), Color("8c8f96"))
+	_flush()
+	for l in P.head.get("rails", []): var pts := PackedVector2Array(); for i in range(0, l.p.size(), 3): pts.append(to(l.p[i], l.p[i + 2])); if pts.size() > 1: _band(pts, Color("2b2530") if l.k == "rail" else Color("7a3fa0"), 4.0); _band(pts, Color("f2f2f2") if l.k == "rail" else Color("d8b8f0"), 1.5)
+	_flush()
 	if zoom > 0.8: _streets(P)
 	if under: return
 	var gp: PackedVector3Array = main.way; if gp.size() > 1: var pts := PackedVector2Array(); for q in gp: pts.append(to(q.x, q.z)); draw_polyline(pts, Style.INK, 7); draw_polyline(pts, Color("3fa7ff"), 4)
