@@ -34,7 +34,7 @@ func open(id: String) -> void:
 	_finish_jobs(); P = Place.load_place(id); Place.cur = P; Sea.load_for(P); spots.clear(); chunks.clear(); _far.clear(); _far_n = 0
 	if _root: _root.queue_free()
 	_root = Node3D.new(); _root.name = "Place"; add_child(_root); Mats.use_place(P); Props.reset()
-	for n in ["asphalt", "paving", "plaster", "concrete", "rooftile", "carving", "shutter", "signs", "glass", "flat", "paint", "metal", "wire", "interior", "bulb", "sandstone", "granite", "rock", "gold", "tin", "road", "leaf_a", "leaf_b", "leaf_palm"]: Mats.get_mat(n)
+	for n in ["asphalt", "paving", "plaster", "concrete", "apron", "ballast", "rail", "blob", "tile", "cloth", "gloss", "wood", "signpaint", "trainwin", "beacon", "room_light", "daylight", "rooftile", "carving", "shutter", "signs", "glass", "flat", "paint", "metal", "wire", "interior", "bulb", "sandstone", "granite", "rock", "gold", "tin", "road", "leaf_a", "leaf_b", "leaf_palm"]: Mats.get_mat(n)
 	_root.add_child(Landmarks.build(P)); _outer(); cover.open(P)
 	sea.open(P)
 	var n := int(ceil(float(P.nc) / TILE)); _far_n = n * n

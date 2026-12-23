@@ -25,6 +25,7 @@ func _process(dt: float) -> void:
 	if not active or not target: return
 	var l := GameInput.look_delta(dt); yaw -= l.x; pitch = clampf(pitch - l.y, -1.15, 0.55); _idle = 0.0 if l.length() > 0.0005 else _idle + dt
 	if GameInput.just("recenter"): yaw = (target as Player).heading + PI
+	if _veh is Aeroplane and _idle > 0.8: yaw = lerp_angle(yaw, _veh.rotation.y + PI, 1 - exp(-2.2 * dt)); pitch = lerpf(pitch, clampf(_veh.pitch * 0.6 - 0.13, -0.6, 0.3), 1 - exp(-1.6 * dt))
 	if _veh and _idle > 1.2 and absf(_veh.speed) > 1.5: yaw = lerp_angle(yaw, _veh.rotation.y + (PI if _veh.speed > 0 else 0.0), 1 - exp(-2.6 * dt))
 	if (target as Player).air and _idle > 1.5 and (target as Player).air.state != Skydive.PLANE: yaw = lerp_angle(yaw, (target as Player).heading + PI, 1 - exp(-1.8 * dt))
 	var base := target.get_global_transform_interpolated().origin if not _veh else _veh.get_global_transform_interpolated().origin

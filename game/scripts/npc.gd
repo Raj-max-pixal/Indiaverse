@@ -104,6 +104,7 @@ func _do(a: String, near := {}, pal: Npc = null) -> void:
 	else:
 		rig.act = d[0]; if a == "hail_auto": mgr.hail(self)
 		if a == "sit_ground": goal = global_position
+func go_to_work(d: Vector3) -> void: _leave(); action = "walk"; state = "commute"; goal = d; _t = 30; rig.act = ""; rig.hold("bag" if _rng.randf() < 0.5 else "")
 func say(k: String) -> void: var h := Local.shout(k, _rng); bark(h if h != "" and _rng.randf() < 0.75 else BARK[k][_rng.randi() % BARK[k].size()])
 func bark(t: String, keep := 2.8) -> void:
 	if not _say: _say = Bubble.on(self, 2.05)
@@ -175,7 +176,7 @@ func _physics_process(dt: float) -> void:
 				face += _dodge; if _dodge != 0: v *= 0.7
 				if d < 9 and _greeted <= 0 and absf(brain.opinion) > 0.45:
 					_greeted = 40
-					if brain.opinion > 0: rig.act = "wave"; var hi := Local.shout("hi", _rng); bark(hi if hi != "" else Brain.HELLO.get(World.P.head.state, "Hello") + "!"); _t = minf(_t, 1.6)
+					if brain.opinion > 0: rig.act = "wave"; var hi := Local.shout("hi", _rng); bark(hi if hi != "" else Brain.HELLO.get(World.P.head.state, "Namaste") + "!"); _t = minf(_t, 1.6)
 					else: _start("flee" if brain.brave < 0.5 else "shout", player, pp)
 			elif action == "chat":
 				if not is_instance_valid(partner): _t = 0
@@ -211,6 +212,10 @@ func _physics_process(dt: float) -> void:
 			if to.length() < 0.35: state = "act"; global_position.x = goal.x; global_position.z = goal.z; rig.act = Brain.DO[action][0]
 			else: v = speed; face = atan2(to.x, to.z) + _avoid(pp)
 			if _t < -25: _resume()
+		"commute":
+			v = speed * 1.15; face = atan2(to.x, to.z) + _avoid(pp)
+			if to.length() < 0.6: mgr.at_work(self); return
+			if _t <= 0: _resume()
 		"stand", "talk":
 			if d < 16: face = atan2(pp.x - global_position.x, pp.z - global_position.z)
 			elif has_meta("yaw"): face = get_meta("yaw")

@@ -14,7 +14,7 @@ var plane: MeshInstance3D
 var _far: MeshInstance3D
 
 static func load_for(P: Place) -> void:
-	kind = 0; _f = PackedFloat32Array(); big = 0.0; tex = null; var fn := Place.DIR + P.id + ".sea"
+	kind = 0; _f = PackedFloat32Array(); big = 0.0; tex = null; var fn := Place.path_of(P.id, ".sea")
 	if not FileAccess.file_exists(fn): return
 	var raw := FileAccess.get_file_as_bytes(fn)
 	if P.sea: raw = raw.decompress(M * M * 4, FileAccess.COMPRESSION_DEFLATE); var im := Image.create_from_data(M, M, false, Image.FORMAT_RGH, raw); tex = ImageTexture.create_from_image(im); im.convert(Image.FORMAT_RGF); _f = im.get_data().to_float32_array(); kind = 1

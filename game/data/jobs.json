@@ -1,0 +1,39 @@
+{
+ "jobs": {
+  "ticket":   {"title": "Ticket clerk", "at": ["rail", "metro", "bus", "ferry"], "type": "counter", "tasks": ["change", "platform"], "pay": 420, "ranks": ["Trainee clerk", "Booking clerk", "Station supervisor", "Station manager"]},
+  "bus":      {"title": "Bus driver", "at": ["bus"], "type": "route", "vehicle": "bus", "stops": 5, "pay": 560, "ranks": ["Relief driver", "Town bus driver", "Senior driver", "Depot in-charge"]},
+  "teller":   {"title": "Bank teller", "at": ["bank"], "type": "counter", "tasks": ["notes", "balance"], "pay": 520, "ranks": ["Trainee teller", "Teller", "Officer", "Branch manager"]},
+  "nurse":    {"title": "Nurse", "at": ["hospital", "pharmacy"], "type": "counter", "tasks": ["care"], "pay": 540, "ranks": ["Trainee nurse", "Staff nurse", "Senior nurse", "Nursing superintendent"]},
+  "teacher":  {"title": "Teacher", "at": ["school", "college", "library"], "type": "counter", "tasks": ["quiz"], "pay": 500, "ranks": ["Assistant teacher", "Teacher", "Head of department", "Principal"]},
+  "cashier":  {"title": "Shop cashier", "at": ["grocery", "clothes", "mall", "cinema", "fuel", "pharmacy"], "type": "counter", "tasks": ["change"], "pay": 340, "ranks": ["Helper", "Cashier", "Floor in-charge", "Store manager"]},
+  "waiter":   {"title": "Waiter", "at": ["food", "hotel"], "type": "counter", "tasks": ["order"], "pay": 320, "ranks": ["Helper", "Waiter", "Captain", "Manager"]},
+  "office":   {"title": "Accounts assistant", "at": ["office", "govt"], "type": "counter", "tasks": ["balance", "change"], "pay": 480, "ranks": ["Intern", "Assistant", "Senior assistant", "Accounts manager"]},
+  "beat":     {"title": "Beat patrol", "at": ["police"], "type": "route", "vehicle": "", "stops": 5, "pay": 520, "ranks": ["Volunteer", "Constable", "Head constable", "Sub-inspector"]},
+  "water":    {"title": "Fire safety rounds", "at": ["fire"], "type": "route", "vehicle": "", "stops": 4, "pay": 500, "ranks": ["Volunteer", "Fireman", "Leading fireman", "Station officer"]},
+  "delivery": {"title": "Delivery rider", "at": ["food", "grocery", "office"], "type": "route", "vehicle": "scooter", "stops": 4, "pay": 440, "ranks": ["New rider", "Rider", "Gold rider", "Hub in-charge"]},
+  "pilot":    {"title": "Cargo pilot", "at": ["airport"], "type": "flight", "vehicle": "plane", "pay": 900, "ranks": ["Student pilot", "First officer", "Captain", "Senior captain"]},
+  "checkin":  {"title": "Check-in agent", "at": ["airport"], "type": "counter", "tasks": ["platform", "change"], "pay": 520, "ranks": ["Trainee", "Agent", "Duty officer", "Terminal manager"]}
+ },
+ "care": [
+  ["A child has a small bleeding cut on the knee.", "Wash it with clean water and cover it", ["Rub mud on it", "Leave it open and dirty", "Put ice cream on it"]],
+  ["A man fainted in the hot sun and is awake now.", "Shade, rest and water in small sips", ["Make him run", "Send him back into the sun", "Wrap him in a blanket"]],
+  ["A cook burnt two fingers on a hot pan.", "Cool running water for 20 minutes", ["Butter on the burn", "Break the blisters", "Hold them near the stove"]],
+  ["A cyclist twisted an ankle. It is swollen.", "Rest it, cold pack, keep it raised", ["Walk it off", "Hot oil massage at once", "Jump on it"]],
+  ["Somebody has a nosebleed.", "Sit up, lean forward, pinch the nose", ["Lie flat on the back", "Tilt the head far back", "Blow the nose hard"]],
+  ["A tourist has loose motions since morning.", "Oral rehydration salts and clean water", ["No water at all", "Only spicy food", "Strong coffee"]],
+  ["Dust flew into a worker's eye.", "Rinse the eye with clean water", ["Rub it hard", "Put balm in the eye", "Blow on it"]],
+  ["A man has strong chest pain and is sweating.", "Call the doctor now, keep him still", ["Tell him to come tomorrow", "Ask him to climb the stairs", "Give him a heavy meal"]],
+  ["A bee stung a girl on the arm.", "Take the sting out, wash, cold pack", ["Squeeze it hard", "Put chilli on it", "Ignore swelling in the throat"]],
+  ["A visitor asks for antibiotics for a cold.", "See the doctor first", ["Hand them over", "Give double", "Sell half a strip"]]
+ ],
+ "quiz": [
+  ["What is 17 x 6?", "102", ["96", "112", "106"]], ["Which three seas meet at Kanyakumari?", "Bay of Bengal, Arabian Sea, Indian Ocean", ["Red, Black and Dead Sea", "Only the Arabian Sea", "Pacific and Atlantic"]],
+  ["Which planet is the largest?", "Jupiter", ["Mars", "Earth", "Venus"]], ["What do plants take in to make food?", "Carbon dioxide, water and sunlight", ["Only oxygen", "Milk", "Sand"]],
+  ["What is 3/4 as a decimal?", "0.75", ["0.34", "0.43", "0.7"]], ["Who wrote the Thirukkural?", "Thiruvalluvar", ["Kalidasa", "Tagore", "Kambar"]],
+  ["How many degrees in a right angle?", "90", ["45", "180", "60"]], ["What is the capital of India?", "New Delhi", ["Mumbai", "Kolkata", "Chennai"]],
+  ["Water boils at sea level at...", "100 °C", ["50 °C", "75 °C", "150 °C"]], ["Which is a prime number?", "29", ["21", "27", "33"]],
+  ["Who composed the national anthem?", "Rabindranath Tagore", ["Subramania Bharati", "Premchand", "A. R. Rahman"]], ["The plural of 'child' is...", "children", ["childs", "childes", "childrens"]],
+  ["What is 15% of 200?", "30", ["15", "20", "35"]], ["Which river flows past Srirangam?", "Kaveri", ["Yamuna", "Narmada", "Ganga"]],
+  ["What force pulls a dropped ball down?", "Gravity", ["Magnetism", "Friction", "Wind"]], ["How many bones has an adult human?", "206", ["106", "306", "150"]]
+ ]
+}

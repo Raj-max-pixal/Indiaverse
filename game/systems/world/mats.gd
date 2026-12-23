@@ -26,7 +26,7 @@ static func with(m: ShaderMaterial, p: Dictionary) -> ShaderMaterial:
 static func tex(n: String) -> Texture2D: return load(B + n)
 ## Materials that depend on the place: they read its height map, land classes and loaded-chunk mask.
 static func use_place(p: Place) -> void:
-	for n in ["terrain", "far_terrain", "road", "walk", "path", "water", "sea", "sea_far", "wall", "far_wall", "roof", "far_roof", "far_leaf_a", "far_leaf_b", "far_palm", "far_palmbark", "signs"]: _m.erase(n)
+	for n in ["terrain", "far_terrain", "road", "walk", "path", "water", "sea", "sea_far", "wall", "far_wall", "roof", "far_roof", "apron", "far_leaf_a", "far_leaf_b", "far_palm", "far_palmbark", "signs"]: _m.erase(n)
 	var hm := ImageTexture.create_from_image(Image.create_from_data(p.N, p.N, false, Image.FORMAT_RF, p.h.to_byte_array())); var lm := ImageTexture.create_from_image(Image.create_from_data(p.N, p.N, false, Image.FORMAT_R8, p.land))
 	mask_img = Image.create(p.nc, p.nc, false, Image.FORMAT_R8); mask = ImageTexture.create_from_image(mask_img); var pl := Vector3(p.R, p.G, p.N); var noise := tex("noise.png"); var ct := {"hmap": hm, "place": pl, "noise": noise}; var far := {"is_far": true, "mask": mask, "half_size": p.R, "chunks": float(p.nc)}
 	var tint := GROUND_TINT.duplicate(); if p.head.state == "Kerala": tint[0] = Vector3(0.64, 0.47, 0.36)      # laterite soil
@@ -34,12 +34,13 @@ static func use_place(p: Place) -> void:
 	var g := shader(Shaders.GROUND, ct); for q in [["alb", load(B + "ground.jpg")], ["nrm", load(B + "ground_n.jpg")], ["land", lm], ["mask", mask], ["chunks", float(p.nc)], ["outer", OUTER[p.head.kind]], ["sea", p.sea], ["tint", PackedVector3Array(tint)], ["tile", PackedFloat32Array(GROUND_TILE)]]: g.set_shader_parameter(q[0], q[1])
 	_m["terrain"] = g; _m["far_terrain"] = with(g, {"is_far": true})
 	var rd := shader(Shaders.ROAD, ct); _m["road"] = with(rd, {"alb": tex("road.jpg"), "nrm": tex("road_n.jpg"), "tint": Color(0.60, 0.60, 0.62), "scale": 0.22, "lift": 0.045}); _m["walk"] = with(rd, {"alb": tex("walk.jpg"), "nrm": tex("walk_n.jpg"), "tint": Color(1.0, 0.95, 0.90), "scale": 0.35, "lift": 0.15, "patchy": 0.5, "slab": 1.65, "rough": 0.9})
+	_m["apron"] = with(rd, {"alb": tex("road.jpg"), "nrm": tex("road_n.jpg"), "tint": Color(0.86, 0.86, 0.88), "scale": 0.10, "lift": 0.05})
 	_m["path"] = with(rd, {"alb": tex("concrete.jpg") if p.head.kind == "city" else tex("rock.jpg"), "nrm": tex("concrete_n.jpg"), "tint": Color(0.85, 0.80, 0.74) if p.head.kind == "city" else Color(1.35, 1.25, 1.1), "scale": 0.3, "lift": 0.03})
 	_m["water"] = shader(Shaders.WATER, ct.merged({"ocean": false, "deep": Color(0.03, 0.10, 0.08), "shallow": Color(0.13, 0.20, 0.13)}))
 	if p.sea: var st := ct.merged({"shore": Sea.tex}); _m["sea"] = shader(Shaders.SEA.replace("//A", "ALPHA=FRONT_FACING?clamp(max(max(body,fr),foam),0.0,1.0):0.96;"), st); _m["sea_far"] = shader(Shaders.SEA, st.merged({"horizon": true}))
 	var wl := shader(Shaders.WALL, {"plaster": tex("plaster.jpg"), "pnrm": tex("plaster_n.jpg"), "stone": tex("sandstone.jpg"), "noise": noise, "stripes": p.head.state == "Tamil Nadu"}); _m["wall"] = wl; _m["far_wall"] = with(wl, far); var rf := shader(Shaders.ROOF, {"alb": tex("concrete.jpg"), "nrm": tex("concrete_n.jpg"), "noise": noise}); _m["roof"] = rf; _m["far_roof"] = with(rf, far)
 	for q in [["far_leaf_a", B + "tree_a.png"], ["far_leaf_b", B + "tree_b.png"], ["far_palm", T + "leaf_palm.png"], ["far_palmbark", ""]]: _m[q[0]] = with(shader(Shaders.LEAF, {"cut": 0.33, "sway": 0.02, "tint": Color(0.62, 0.66, 0.50) if q[0] == "far_palm" else Color(0.85, 0.88, 0.76)}), far.merged({"tex": load(q[1])} if q[1] != "" else {"tex": tex("palmbark.jpg")}))
-	_m["signs"] = shader(SIGN, {"tex": load(T + "signs_%s.jpg" % {"Tamil Nadu": "ta", "Puducherry": "ta", "Kerala": "ml", "Karnataka": "kn", "Telangana": "te", "Andhra Pradesh": "te"}[p.head.state])})
+	_m["signs"] = shader(SIGN, {"tex": load(T + "signs_%s.jpg" % {"Tamil Nadu": "ta", "Puducherry": "ta", "Kerala": "ml", "Karnataka": "kn", "Telangana": "te", "Andhra Pradesh": "te"}.get(p.head.state, "hi"))})
 static func set_loaded(c: Vector2i, on: bool) -> void: mask_img.set_pixel(c.x, c.y, Color(1, 0, 0) if on else Color(0, 0, 0)); mask.update(mask_img)
 
 ## Car body paint with a clear lacquer coat, and dark window glass you can see through.
@@ -59,6 +60,16 @@ static func get_mat(n: String) -> Material:
 		"grass": r = shader(GRASS)
 		"lamp": r = shader(GLOW, {"power": 2.6})
 		"tail": r = shader(GLOW, {"col": Color(1, 0.3, 0.2), "power": 1.6})
+		"trainwin": r = shader("shader_type spatial; global uniform float night; void fragment(){ ALBEDO=vec3(0.035,0.045,0.05); ROUGHNESS=0.10; SPECULAR=0.8; EMISSION=vec3(1.0,0.86,0.62)*night*0.55; }")
+		"carglass": r = shader("shader_type spatial; void fragment(){ ALBEDO=vec3(0.02,0.026,0.03); ROUGHNESS=0.06; SPECULAR=0.8; }")
+		"signpaint": r = shader("shader_type spatial; global uniform float night; varying vec3 c; void vertex(){ c=COLOR.rgb; } void fragment(){ vec3 k=c*c*0.7+c*0.3; ALBEDO=k; ROUGHNESS=0.5; EMISSION=k*night*0.45; }")
+		"beacon": r = shader("shader_type spatial; render_mode unshaded; global uniform float night; varying vec3 c; void vertex(){ c=COLOR.rgb; float d=length((MODELVIEW_MATRIX*vec4(0.0,0.0,0.0,1.0)).xyz); VERTEX*=1.0+night*clamp(d/160.0,0.0,6.0); } void fragment(){ ALBEDO=c*mix(0.55,2.2,night); }")
+		"lampw": r = shader(GLOW, {"power": 3.0, "day": 0.25})
+		"lampr": r = shader(GLOW, {"col": Color(1, 0.06, 0.04), "power": 1.6, "day": 0.05})
+		"daylight": r = shader("shader_type spatial; render_mode unshaded; global uniform float night; varying vec3 c; void vertex(){ c=COLOR.rgb; } void fragment(){ ALBEDO=c*mix(1.5,0.05,night)*(0.75+0.25*UV.y); }")
+		"screen": r = shader("shader_type spatial; render_mode unshaded; varying vec3 c; void vertex(){ c=COLOR.rgb; } void fragment(){ float l=step(0.35,fract(UV.y*9.0))*step(fract(floor(UV.y*9.0)*0.37)*0.5+0.35,1.0-UV.x*0.8); ALBEDO=mix(c*0.35,c*1.1+0.1,l); }")
+		"room_light": r = shader("shader_type spatial; render_mode unshaded; varying vec3 c; void vertex(){ c=COLOR.rgb; } void fragment(){ ALBEDO=c*1.35; }")
+		"blob": r = shader("shader_type spatial; render_mode unshaded, blend_mul, depth_draw_never, shadows_disabled; void fragment(){ vec2 q=abs(UV*2.0-1.0); float d=max(q.x,q.y); float e=length(max(q-0.45,0.0))/0.55; float a=(1.0-smoothstep(0.0,1.0,e))*0.62; ALBEDO=vec3(1.0-a); }")
 		"bulb": r = shader(GLOW, {"power": 4.0})
 		"interior": r = shader(GLOW, {"day": 0.10, "power": 0.75, "col": Color(1, 0.86, 0.66)})
 		_:
@@ -67,6 +78,14 @@ static func get_mat(n: String) -> Material:
 				"flat", "paint": s.roughness = 0.75
 				"metal": s.roughness = 0.4; s.metallic = 0.6
 				"gold": s.roughness = 0.28; s.metallic = 0.95; s.albedo_color = Color(1, 0.72, 0.28)
+				"runpaint": s.roughness = 0.8; s.albedo_color = Color(0.86, 0.86, 0.84); s.render_priority = 1
+				"cloth": s.roughness = 0.95
+				"rail": s.roughness = 0.35; s.metallic = 0.7
+				"trimgrey": s.roughness = 0.5
+				"gloss": s.roughness = 0.22
+				"ballast": s.albedo_texture = tex("rock.jpg"); s.normal_enabled = true; s.normal_texture = tex("rock_n.jpg"); s.normal_scale = 1.6; s.albedo_color = Color(1.15, 1.10, 1.05)
+				"tile": s.albedo_texture = tex("walk.jpg"); s.albedo_color = Color(1.35, 1.33, 1.3); s.roughness = 0.35
+				"wood": s.albedo_texture = tex("bark.jpg"); s.albedo_color = Color(1.2, 1.0, 0.85); s.roughness = 0.6
 				"wire": s.cull_mode = BaseMaterial3D.CULL_DISABLED
 				"kolam": s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR; s.cull_mode = BaseMaterial3D.CULL_DISABLED; s.albedo_texture = load(T + "kolam.png"); s.alpha_scissor_threshold = 0.3
 				_:

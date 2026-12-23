@@ -17,7 +17,7 @@ from shapely.geometry import LineString, MultiPolygon, Point, Polygon, box
 from shapely.ops import substring, unary_union
 
 HERE = Path(__file__).parent
-CFG = json.loads((HERE / "places.json").read_text())
+CFG = json.loads((HERE / "places.json").read_text()) if (HERE / "places.json").exists() else {}
 CH = 100.0      # chunk size
 G = 4.0         # terrain grid
 FINE = 2.0      # planning raster
@@ -42,14 +42,26 @@ def lines(g):
     return []
 
 
+# working places. Public ones keep their name from the map; shops, banks and other businesses do not.
+RAILS = {"standard_gauge": "rail", "broad_gauge": "rail", "narrow_gauge": "rail", "unknown": "rail", "subway": "metro", "light_rail": "metro", "monorail": "metro", "tram": "metro"}
+FAC_INFRA = {"railway_station": "rail", "railway_halt": "rail", "subway_station": "metro", "bus_station": "bus", "ferry_terminal": "ferry", "atm": "atm"}
+FAC_USE = {"hospital": "hospital", "clinic": "hospital", "school": "school", "college": "college", "university": "college"}
+FAC_PLACE = {"hospital": "hospital", "train_station": "rail", "high_school": "school", "elementary_school": "school", "middle_school": "school", "college_university": "college", "bank_or_credit_union": "bank", "atm": "atm", "pharmacy_and_drug_store": "pharmacy", "police_station": "police", "fire_station": "fire", "government_office": "govt", "government_department": "govt", "courthouse": "govt", "gas_station": "fuel", "fueling_station": "fuel", "restaurant": "food", "casual_eatery": "food", "cafe": "food", "movie_theater": "cinema", "shopping_mall": "mall", "department_store": "mall", "fashion_and_apparel_store": "clothes", "food_and_beverage_store": "grocery", "convenience_store": "grocery", "warehouse_club_store": "grocery", "hotel": "hotel", "technical_service": "office", "corporate_or_business_office": "office", "library": "library"}
+NAMED = {"rail", "metro", "bus", "airport", "ferry", "hospital", "school", "college", "police", "fire", "govt", "library"}
+MOST = {"hospital": 16, "school": 16, "college": 8, "rail": 6, "metro": 12, "bus": 10, "airport": 1, "ferry": 4}
+APART = {"rail": 420, "metro": 260, "bus": 110, "airport": 9999, "hospital": 90, "school": 90, "college": 140}
+NEED = ("hospital", "school", "bank", "food", "grocery", "clothes", "office", "police")
+
+
 class Bake:
-    def __init__(self, key, raw):
-        self.k, self.c, self.raw = key, CFG[key], raw
+    def __init__(self, key, raw, cfg=None):
+        self.k, self.c, self.raw = key, cfg or CFG[key], Path(raw)
         la, lo = self.c["at"]
         self.la, self.lo, self.sx, self.sy = la, lo, 111320 * math.cos(math.radians(la)), 110574
         self.R = self.c["r"]
         self.rng = np.random.default_rng(sum(map(ord, key)))
         self.box = box(-self.R, -self.R, self.R, self.R)
+        self.say = lambda f, t: None
 
     def xy(self, la, lo): return (lo - self.lo) * self.sx, -(la - self.la) * self.sy
 
@@ -112,7 +124,7 @@ class Bake:
         c = self.c; R = self.R
         self.terrain()
         seg, bld, water, use, land, infra, place = (self.load(t) for t in ("segment", "building", "water", "land_use", "land", "infrastructure", "place"))
-        bld += [b for b in self.load("building_part") if self.k == "kanyakumari"]
+        bld += self.load("building_part") if self.k == "kanyakumari" else []
         # sea = whatever the land polygons do not cover
         cont = [r["g"] for r in land if r["subtype"] == "land" and r["g"].geom_type.endswith("Polygon")]
         big = self.box.buffer(40)
@@ -132,6 +144,8 @@ class Bake:
             s = self.raster([sea], G); inl = nd.distance_transform_edt(~s) * G; off = nd.distance_transform_edt(s) * G
             T = np.where(s, -0.25 - np.minimum(off * 0.045, 6), np.minimum(np.maximum(T, 1.0), 0.25 + inl * 0.06 + np.maximum(0, inl - 40) * .4))
             isl = [r for r in land if r["class"] == "island" or "Rock Memorial" in r["en"]]
+        T, field, runways = self.airfield(T, infra)
+        T, rails, railbed = self.railways(T, seg, wat, sea)
         # roads -> graph edges split at connectors
         E, node = [], {}
         for r in seg:
@@ -200,6 +214,7 @@ class Bake:
                     d = np.hypot(ix * G - R - p[ok, 0], iz * G - R - p[ok, 1]); w = np.clip((rad - d) / 3.0, 0, 1) ** 2 * (12 - e["c"]) * (d < rad)
                     np.add.at(num, (iz, ix), w * y[ok]); np.add.at(den, (iz, ix), w)
         a = np.clip(den / 2.0, 0, 1); T = T * (1 - a) + np.where(den > 0, num / np.maximum(den, 1e-6), 0) * a
+        self.say(.2, "Paving the streets")
         # road surface, pavements
         solid = [e for e in E if not e["br"]]
         road = unary_union([e["g"].buffer(e["w"] / 2, cap_style=1, quad_segs=3) for e in solid if e["c"] < 9]).simplify(0.12).buffer(0)
@@ -224,6 +239,8 @@ class Bake:
         if c["flat"] == 2: T = np.maximum(T, 0.85)
         T = np.where(wm & ~keep, np.minimum(T, WL - 0.5 - np.minimum(dpt * .15, 2.0)), T)
         self.T = T; self.WL = WL
+        if not field.is_empty: road = road.difference(field); path = path.difference(field)
+        self.say(.35, "Placing the houses")
         # --- buildings
         wr = self.raster([g for g, _ in waters], FINE); shop = np.zeros_like(rr, int)
         for p in place:
@@ -231,8 +248,8 @@ class Bake:
             if 0 <= ix < rr.shape[1] and 0 <= iz < rr.shape[0]: shop[iz, ix] += 1
         shop = nd.maximum_filter(shop, 7)
         LM = self.landmarks(bld, infra, use, land)
-        zones = [affinity.translate(Point(0, 0).buffer(l["clear"]), l["p"][0], l["p"][2]) if l.get("clear") else Polygon() for l in LM]; zone = unary_union(zones)
-        rb = road.buffer(0.25); shapely.prepare(rb); shapely.prepare(road); B = []
+        zones = [affinity.translate(Point(0, 0).buffer(l["clear"]), l["p"][0], l["p"][2]) if l.get("clear") else Polygon() for l in LM]; zone = unary_union(zones + [field.buffer(12)] if not field.is_empty else zones)
+        rb = unary_union([road.buffer(0.25), railbed]); shapely.prepare(rb); shapely.prepare(road); B = []
         bg = []
         for b in bld:
             if b.get("is_underground") : continue
@@ -315,8 +332,9 @@ class Bake:
             if self.k == "kanyakumari": L[(ds < 14) & (L != 5)] = LAND["rock"]
         L[wm & (WL > -50) & ~(L == 5)] = LAND["wet"]
         LF = L | (self.raster([road], G) * 16).astype(np.uint8)       # flag 16: street, painted on the distant ground
+        self.say(.5, "Planting trees")
         # --- plants
-        free = (rd > 2.4) & (bd > 1.6) & ~nd.binary_dilation(wr, iterations=1) & ~self.raster([wk], FINE) & ~self.raster([zone], FINE)
+        free = (rd > 2.4) & ~self.raster([railbed.buffer(2)], FINE) & (bd > 1.6) & ~nd.binary_dilation(wr, iterations=1) & ~self.raster([wk], FINE) & ~self.raster([zone], FINE)
         pl = []; st = 6.5; n = int(2 * R / st)
         gx, gz = np.meshgrid(np.arange(n), np.arange(n)); jx = (gx + self.rng.random(gx.shape)) * st - R; jz = (gz + self.rng.random(gx.shape)) * st - R; u = self.rng.random(gx.shape); u2 = self.rng.random(gx.shape)
         ix, iz = np.clip((jx + R) / FINE, 0, free.shape[1] - 1).astype(int), np.clip((jz + R) / FINE, 0, free.shape[0] - 1).astype(int); lx, lz = np.clip((jx + R) / G, 0, self.N - 1).astype(int), np.clip((jz + R) / G, 0, self.N - 1).astype(int)
@@ -339,44 +357,37 @@ class Bake:
         def cells(x0, z0):
             """triangles that follow the terrain: big ones where it is flat, 4 m ones elsewhere"""
             if (x0, z0) in cache: return cache[x0, z0]
-            o = []
-            for a in range(5):
-                for e in range(5):
-                    x, z = x0 + a * BL, z0 + e * BL; g = np.arange(6) * G; X, Z = np.meshgrid(x + g, z + g); h = self.surf(T, X, Z); u, v = np.meshgrid(g / BL, g / BL); q = [h[0, 0], h[0, 5], h[5, 0], h[5, 5]]
-                    f = np.where(u >= v, q[0] + u * (q[1] - q[0]) + v * (q[3] - q[1]), q[0] + v * (q[2] - q[0]) + u * (q[3] - q[2]))
-                    for s_, m in ([(BL, 1)] if np.abs(h - f).max() < .015 else [(G, 5)]):
-                        for i in range(m):
-                            for j in range(m): p, r = x + i * s_, z + j * s_; o += [Polygon([(p, r), (p + s_, r), (p + s_, r + s_)]), Polygon([(p, r), (p + s_, r + s_), (p, r + s_)])]
-            cache[x0, z0] = np.array(o); return cache[x0, z0]
+            k = np.arange(5) * BL; ax, az = [v.ravel() for v in np.meshgrid(x0 + k, z0 + k, indexing="ij")]; g = np.arange(6) * G; u, v = np.meshgrid(g / BL, g / BL); h = self.surf(T, ax[:, None, None] + u * BL, az[:, None, None] + v * BL)
+            q = [h[:, :1, :1], h[:, :1, 5:], h[:, 5:, :1], h[:, 5:, 5:]]; f = np.where(u >= v, q[0] + u * (q[1] - q[0]) + v * (q[3] - q[1]), q[0] + v * (q[2] - q[0]) + u * (q[3] - q[2])); flat = np.abs(h - f).max((1, 2)) < .015
+            m = [w.ravel() for w in np.meshgrid(g[:5], g[:5], indexing="ij")]; P = np.concatenate([np.stack([ax[flat], az[flat]], -1), np.stack([(ax[~flat][:, None] + m[0]).ravel(), (az[~flat][:, None] + m[1]).ravel()], -1)]); S_ = np.concatenate([np.full(flat.sum(), BL), np.full((~flat).sum() * 25, float(G))])
+            tr = np.array([[(0, 0), (1, 0), (1, 1), (0, 0)], [(0, 0), (1, 1), (0, 1), (0, 0)]], float); cache[x0, z0] = shapely.polygons((P[:, None, None] + tr[None] * S_[:, None, None, None]).reshape(-1, 4, 2)); return cache[x0, z0]
         sec = {}; idx = {}
         lvl_w = nd.gaussian_filter(nd.minimum_filter(T, 3), 1.0)
         def tris(gs, yf, drape=True):
-            """clip to chunks, triangulate, drape"""
-            data, table = [], []; tr = shapely.STRtree(gs) if gs else None
+            """clip to chunks, triangulate, drape. yf(owner of each corner, x, z) gives the heights"""
+            data, table, cnt = [], [], 0; ga = np.array(gs, object); tr = shapely.STRtree(ga) if len(gs) else None; shapely.prepare(ga) if len(gs) else None
             for j in range(nc):
                 for i in range(nc):
-                    s0 = sum(len(d) for d in data); x0, z0 = i * CH - R, j * CH - R; b = box(x0, z0, x0 + CH, z0 + CH)
-                    if tr is not None:
-                        for q in tr.query(b, predicate="intersects"):
-                            loc = gs[q].intersection(b)
-                            if loc.is_empty: continue
-                            C = cells(x0, z0) if drape else np.array([b]); shapely.prepare(loc); C = C[shapely.intersects(loc, C)]
-                            for cc in shapely.intersection(loc, C):
-                                for p in polys(cc):
-                                    if p.area < .02: continue
-                                    t = shapely.get_coordinates(shapely.constrained_delaunay_triangles(p)).reshape(-1, 4, 2)[:, :3]
-                                    ar = (t[:, 1, 0] - t[:, 0, 0]) * (t[:, 2, 1] - t[:, 0, 1]) - (t[:, 1, 1] - t[:, 0, 1]) * (t[:, 2, 0] - t[:, 0, 0]); t = t[np.abs(ar) > 1e-3]; ar = ar[np.abs(ar) > 1e-3]
-                                    t[ar < 0] = t[ar < 0][:, ::-1]; f = t.reshape(-1, 2)
-                                    if len(f): data.append((np.round(np.c_[f[:, 0], yf(q, f[:, 0], f[:, 1]), f[:, 1]] * 128) / 128).astype("f4"))
-                    table += [s0, sum(len(d) for d in data) - s0]
+                    s0 = cnt; x0, z0 = i * CH - R, j * CH - R; b = box(x0, z0, x0 + CH, z0 + CH); own = tr.query(b, predicate="intersects") if tr is not None else []
+                    if len(own):
+                        loc = shapely.intersection(ga[own], b); C = cells(x0, z0) if drape else np.array([b]); qi, ci = shapely.STRtree(C).query(loc, predicate="intersects"); pc, k = shapely.get_parts(shapely.intersection(loc[qi], C[ci]), return_index=True); o = own[qi[k]]
+                        pc, k = shapely.get_parts(pc, return_index=True); o = o[k]; ok = (shapely.get_type_id(pc) == 3) & (shapely.area(pc) >= .02); pc, o = pc[ok], o[ok]
+                        if len(pc):
+                            tt, k = shapely.get_parts(shapely.constrained_delaunay_triangles(pc), return_index=True); t = shapely.get_coordinates(tt).reshape(-1, 4, 2)[:, :3]; o = o[k]
+                            ar = (t[:, 1, 0] - t[:, 0, 0]) * (t[:, 2, 1] - t[:, 0, 1]) - (t[:, 1, 1] - t[:, 0, 1]) * (t[:, 2, 0] - t[:, 0, 0]); ok = np.abs(ar) > 1e-3; t, o, ar = t[ok], o[ok], ar[ok]; t[ar < 0] = t[ar < 0][:, ::-1]; f = t.reshape(-1, 2); q = np.repeat(o, 3)
+                            if len(f): data.append((np.round(np.c_[f[:, 0], yf(q, f[:, 0], f[:, 1]), f[:, 1]] * 128) / 128).astype("f4")); cnt += len(f)
+                    table += [s0, cnt - s0]
             return (np.concatenate(data) if data else np.zeros((0, 3), "f4")), np.array(table, "i4")
         yT = lambda q, x, z: self.surf(T, x, z)
         P = polys(road); sec["road"], idx["road"] = tris(P, yT)
+        self.say(.75, "Paths and pavements")
         sec["path"], idx["path"] = tris(polys(path), yT)
         sec["walk"], idx["walk"] = tris(polys(wk), yT)
         W = [(p, l) for g, l in waters for p in polys(g) if not (sea.area > 100 and l == 0.0)]      # the sea itself is one big plane in the game
+        Wl = np.array([np.nan if l is None else l for _, l in W], float)
         Ws = nd.gaussian_filter(np.where(wm, WL, T - .4), 1.5)
-        sec["water"], idx["water"] = tris([p for p, _ in W], lambda q, x, z: np.full(len(x), W[q][1]) if W[q][1] is not None else self.surf(Ws, x, z), False)
+        sec["water"], idx["water"] = tris([p for p, _ in W], lambda q, x, z: np.where(np.isnan(Wl[q]), self.surf(Ws, x, z), Wl[q]), False)
+        sec["apron"], idx["apron"] = tris(polys(field), yT)
         kb = []; kt = [[] for _ in range(nc * nc)]
         if not wk.is_empty:
             for l in lines(road.boundary.intersection(wk.buffer(0.15))):
@@ -419,6 +430,7 @@ class Bake:
             if l["p"][1] is None: l["p"][1] = float(self.at(T, l["p"][0], l["p"][2]))
         sx, sz = self.xy(*c["spawn"]); d = [(LineString(e["p"]).distance(Point(sx, sz)), e) for e in E if e["c"] < 9 and not e["br"]]; e = min(d, key=lambda q: q[0])[1]
         g = LineString(e["p"]); s = g.project(Point(sx, sz)); q = g.interpolate(s); q2 = g.interpolate(min(g.length, s + 1)) if s + 1 < g.length else g.interpolate(s); q1 = g.interpolate(max(0, s - 1)); dv = np.array([q2.x - q1.x, q2.y - q1.y]); dv /= max(np.hypot(*dv), 1e-6); nr = np.array([-dv[1], dv[0]]); 
+        if c.get("look") is None: c["look"] = round(math.degrees(math.atan2(dv[0], -dv[1]))) % 360
         best = max((1, -1), key=lambda t: (bd[int((q.y + nr[1] * t * (e["w"] / 2 + 1) + R) / FINE), int((q.x + nr[0] * t * (e["w"] / 2 + 1) + R) / FINE)]))
         sp = (q.x + nr[0] * best * (e["w"] / 2 + .3), q.y + nr[1] * best * (e["w"] / 2 + .3))
         stops = []
@@ -429,7 +441,7 @@ class Bake:
             e = min((q for q in E if q["c"] < 6 and not q["br"]), key=lambda q: q["g"].distance(r["g"])); s = e["g"].project(r["g"]); a_, b_ = e["g"].interpolate(s), e["g"].interpolate(min(e["g"].length, s + .5)) if s + .5 < e["g"].length else None
             if b_ is None: continue
             dv = np.array([b_.x - a_.x, b_.y - a_.y]); dv /= np.hypot(*dv); nr = np.array([-dv[1], dv[0]]); nr = nr if (x - a_.x) * nr[0] + (z - a_.y) * nr[1] >= 0 else -nr; q = (a_.x + nr[0] * (e["w"] / 2 + 1.5), a_.y + nr[1] * (e["w"] / 2 + 1.5))
-            if all(math.hypot(q[0] - t[0], q[1] - t[2]) > 25 for t in stops) and not br[int((q[1] + R) / FINE), int((q[0] + R) / FINE)]: stops.append([round(q[0], 2), round(self.at(T, *q), 2), round(q[1], 2), round(math.atan2(-nr[0], -nr[1]), 3), r["en"]])
+            if max(abs(q[0]), abs(q[1])) < R - 8 and all(math.hypot(q[0] - t[0], q[1] - t[2]) > 25 for t in stops) and not br[int((q[1] + R) / FINE), int((q[0] + R) / FINE)]: stops.append([round(q[0], 2), round(self.at(T, *q), 2), round(q[1], 2), round(math.atan2(-nr[0], -nr[1]), 3), r["en"]])
         # signalled junctions, and well-known public places for signs, directions and the map
         npos = {}
         for e in E:
@@ -451,7 +463,14 @@ class Bake:
         for r in sorted(place, key=lambda r: -(r.get("confidence") or 0)):
             t = PUBLIC.get(r.get("basic_category")); cf = r.get("confidence") or 0
             if t and cf > .7 and len(pois) < 220 and sum(q[3] == t for q in pois) < 40: poi(r["g"].x, r["g"].y, r["en"], t)
-        head = {"signals": signals, "pois": pois, "v": 1, "id": self.k, "name": c["name"], "area": c["area"], "state": c["state"], "kind": c["kind"], "lat": self.la, "lon": self.lo, "R": R, "chunk": CH, "nc": nc, "grid": G, "n": self.N, "far": self.F, "far_n": 161, "sea": bool(sea.area > 100), "names": names, "stops": stops, "landmarks": LM, "spawn": [sp[0], float(self.at(T, sp[0], sp[1])), sp[1]], "look": c["look"], "sec": {}}
+        fac = self.facilities(E, infra, use, place, B, br, sp)
+        for k in rails: k["p"] = [round(float(v), 2) for p in k["p"] for v in (p[0], float(self.at(T, p[0], p[1])) + 0.05 if k["k"] == "rail" else p[2], p[1])]
+        for k in runways:
+            for e in "ab": k[e] = [k[e][0], round(float(self.at(T, *k[e])), 2), k[e][1]]
+        head = {"facilities": fac, "rails": rails, "runways": runways, "signals": signals, "pois": pois, "v": 1, "id": self.k, "name": c["name"], "area": c["area"], "state": c["state"], "kind": c["kind"], "lat": self.la, "lon": self.lo, "R": R, "chunk": CH, "nc": nc, "grid": G, "n": self.N, "far": self.F, "far_n": 161, "sea": bool(sea.area > 100), "names": names, "stops": stops, "landmarks": LM, "spawn": [sp[0], float(self.at(T, sp[0], sp[1])), sp[1]], "look": c["look"], "sec": {}}
+        lk = {}
+        for e in E: lk[e["c"]] = lk.get(e["c"], 0) + e["g"].length
+        head["facts"] = {"streets": len(E), "km": round(sum(lk.values()) / 1000, 1), "buildings": len(B), "surveyed_heights": sum(1 for _, b in bg if b.get("num_floors") or b.get("height")), "narrow_km": round(sum(v for k, v in lk.items() if k >= 6) / 1000, 1), "facilities_mapped": sum(1 for q in fac if not q.get("guess")), "facilities_inferred": sum(1 for q in fac if q.get("guess")), "rail_km": round(sum(q["m"] for q in rails) / 1000, 2), "bus_stops": len(stops), "trees": len(pl), "release": self.c.get("release", "2026-12-16.0")}
         blob = b""
         for k, v in sec.items():
             raw = np.ascontiguousarray(v).tobytes(); z = zlib.compress(raw, 9) if raw else b""; head["sec"][k] = [len(blob), len(z), len(raw), v.dtype.str[1:]]; blob += z
@@ -459,6 +478,108 @@ class Bake:
         (out / f"{self.k}.place").write_bytes(b"IVP1" + struct.pack("<I", len(h)) + h + blob)
         self.preview(out, road, wk, path, [(p, 0) for g, _ in waters for p in polys(g)], bu, pl, L, LM, sp)
         return f"{self.k}: {(len(blob) + len(h)) / 1e6:.1f} MB, {len(B)} buildings, {len(E)} streets ({sum(e['g'].length for e in E) / 1000:.0f} km), {len(pl)} plants, road tris {len(sec['road']) // 3}, walk {len(sec['walk']) // 3}, water {len(sec['water']) // 3}, height {T.min():.0f}..{T.max():.0f} m, landmarks {[l['type'] for l in LM]}"
+
+    # --- airfields, railways and working places -------------------------------------
+    def airfield(self, T, infra):
+        """Runways, taxiways and aprons as one paved area on ground levelled to a gentle plane."""
+        rw, sh = [], []; same = {}
+        for r in infra:      # one runway is often mapped in pieces
+            if r["class"] == "runway" and r["g"].geom_type == "LineString": same.setdefault(dict(r.get("source_tags") or []).get("ref") or r["id"], []).append(r)
+        for v in same.values():
+            p = np.concatenate([shapely.get_coordinates(r["g"]) for r in v]); d = p[np.argmax(np.hypot(*(p - p.mean(0)).T))]; e = p[np.argmax(np.hypot(*(p - d).T))]; g = LineString([d, e])
+            if max(g.distance(Point(q)) for q in p) < 25:
+                v[0]["g"] = g
+                for r in v[1:]: r["g"] = LineString()
+        for r in infra:
+            if r["subtype"] != "airport" or not self.box.intersects(r["g"]): continue
+            tag = dict(r.get("source_tags") or []); g = r["g"]
+            if r["class"] == "runway" and g.geom_type == "LineString" and g.length > 500:
+                try: w = float(re.match(r"[0-9.]+", tag.get("width", "45")).group())
+                except AttributeError: w = 45.0
+                w = min(max(w, 23), 61); g = g.intersection(self.box.buffer(-20)); g = max(lines(g), key=lambda q: q.length); a, b = g.coords[0], g.coords[-1]
+                rw.append({"a": [round(a[0], 1), round(a[1], 1)], "b": [round(b[0], 1), round(b[1], 1)], "w": w, "n": tag.get("ref", "")}); sh.append(LineString([a, b]).buffer(w / 2 + 4, cap_style=2))
+            elif r["class"] == "taxiway" and g.geom_type == "LineString": sh.append(g.buffer(11.5, quad_segs=3))
+            elif r["class"] in ("apron", "helipad", "runway", "taxiway") and g.geom_type.endswith("Polygon"): sh.append(shapely.make_valid(g))
+        if not rw: return T, Polygon(), []
+        f = unary_union(sh).simplify(0.4).buffer(0).intersection(self.box.buffer(-6)); f = unary_union([p for p in polys(f) if p.area > 60])
+        m = self.raster([f], G); A = np.c_[self.X[m], self.Z[m], np.ones(m.sum())]; k, *_ = np.linalg.lstsq(A, T[m], rcond=None); pl = k[0] * self.X + k[1] * self.Z + k[2]; d = nd.distance_transform_edt(~m) * G; a = np.clip(1 - (d - 50) / 120, 0, 1); a = a * a * (3 - 2 * a)
+        return T * (1 - a) + np.maximum(pl, 2.0) * a, f, rw
+
+    def railways(self, T, seg, wat, sea):
+        """Track centre lines. Trains run on the ground, metros on a viaduct; tunnels are left out."""
+        out, L = [], {"rail": [], "metro": []}
+        for r in seg:
+            k = RAILS.get(r["class"]) if r["subtype"] == "rail" else None
+            if not k or r["g"].geom_type != "LineString": continue
+            cut = [(f.get("between") or [0, 1]) for f in (r.get("rail_flags") or []) if "is_tunnel" in (f.get("values") or [])]; a = 0.0; part = []
+            for b in sorted(cut): part.append((a, b[0])); a = b[1]
+            part.append((a, 1.0))
+            for a, b in part:
+                if b - a > 1e-4: L[k] += [q for q in lines(substring(r["g"], a, b, normalized=True).intersection(self.box.buffer(-4))) if q.length > 2]
+        bed = []
+        for k, v in L.items():
+            if not v: continue
+            m = shapely.line_merge(unary_union(v))
+            for g in lines(m):
+                if g.length < 60: continue
+                n = max(2, int(g.length / 10)); p = shapely.get_coordinates(shapely.line_interpolate_point(g, np.linspace(0, 1, n + 1), normalized=True)); y = self.at(T, p[:, 0], p[:, 1]); y = nd.gaussian_filter1d(y, 6.0, mode="nearest")
+                if sea.area > 100: y = np.maximum(y, 1.4)
+                if k == "rail": bed.append((g, p, y))
+                out.append({"k": k, "m": round(g.length, 1), "p": [(p[i, 0], p[i, 1], y[i] + (10.5 if k == "metro" else 0)) for i in range(len(p))]})
+        if not bed: return T, out, Polygon()
+        num, den = np.zeros_like(T), np.zeros_like(T)
+        for g, p, y in bed:
+            t = np.linspace(0, 1, max(2, int(g.length / 2.5))); q = shapely.get_coordinates(shapely.line_interpolate_point(g, t, normalized=True)); h = np.interp(t, np.linspace(0, 1, len(y)), y); gx = np.rint((q[:, 0] + self.R) / G).astype(int); gz = np.rint((q[:, 1] + self.R) / G).astype(int)
+            for dx in range(-3, 4):
+                for dz in range(-3, 4):
+                    ix, iz = gx + dx, gz + dz; ok = (ix >= 0) & (iz >= 0) & (ix < self.N) & (iz < self.N); ix, iz = ix[ok], iz[ok]; d = np.hypot(ix * G - self.R - q[ok, 0], iz * G - self.R - q[ok, 1]); w = np.clip((11 - d) / 5, 0, 1) ** 2; np.add.at(num, (iz, ix), w * h[ok]); np.add.at(den, (iz, ix), w)
+        a = np.clip(den, 0, 1); return T * (1 - a) + np.where(den > 0, num / np.maximum(den, 1e-6), 0) * a, out, unary_union([g.buffer(2.4, cap_style=2) for g, _, _ in bed])
+
+    def facilities(self, E, infra, use, place, B, br, sp):
+        """Where people work, learn, heal and travel: the mapped spot, and a door on the nearest street."""
+        out = []; st = [e for e in E if e["c"] < 9 and not e["br"]]; tree = shapely.STRtree([e["g"] for e in st]); R = self.R
+        def door(x, z, far):
+            pt = Point(x, z); i = tree.nearest(pt); e = st[i]; g = e["g"]
+            if g.distance(pt) > far: return None
+            s = min(max(g.project(pt), 0.4), g.length - 0.4) if g.length > 1 else 0; a, b = g.interpolate(max(0, s - .4)), g.interpolate(min(g.length, s + .4)); dv = np.array([b.x - a.x, b.y - a.y]); dv /= max(np.hypot(*dv), 1e-6); nr = np.array([-dv[1], dv[0]]); c = g.interpolate(s)
+            if (x - c.x) * nr[0] + (z - c.y) * nr[1] < 0: nr = -nr
+            q = (c.x + nr[0] * (e["w"] / 2 + 1.0), c.y + nr[1] * (e["w"] / 2 + 1.0))
+            if max(abs(q[0]), abs(q[1])) > R - 12: return None
+            return [round(q[0], 2), round(float(self.at(self.T, *q)), 2), round(q[1], 2)], round(math.atan2(-nr[0], -nr[1]), 3)
+        def add(x, z, t, n, guess=False):
+            n = re.sub(r"\s+", " ", n or "").strip()
+            if t in NAMED and not guess:
+                if n and (not n.isascii() or len(n) > 44 or re.search(PRIVATE, n)): n = "" if t in ("rail", "metro", "bus", "airport") else None
+                if n is None or (not n and t in ("school", "college", "hospital", "govt")): return False
+            elif t not in NAMED: n = ""
+            same = [q for q in out if q["t"] == t]
+            if max(abs(x), abs(z)) > R - 30 or len(same) >= MOST.get(t, 10): return False
+            for q in same:
+                if math.hypot(x - q["c"][0], z - q["c"][1]) < APART.get(t, 60) or (n and q["n"] == n):
+                    if n and not q["n"]: q["n"] = n
+                    return False
+            d = door(x, z, 320 if t in ("rail", "airport", "metro") else 130)
+            if not d or any(math.hypot(d[0][0] - q["p"][0], d[0][2] - q["p"][2]) < 7 for q in out): return False
+            f = {"t": t, "n": n, "p": d[0], "yaw": d[1], "c": [round(x, 1), round(z, 1)]}
+            if guess: f["guess"] = 1
+            out.append(f); return True
+        for r in infra:
+            t = FAC_INFRA.get(r["class"]) or ("airport" if r["subtype"] == "airport" and r["class"].endswith("airport") and self.c.get("airport") else None)
+            if t: q = r["g"].centroid; add(q.x, q.y, t, r["en"])
+        if self.c.get("airport") and not any(q["t"] == "airport" for q in out): add(0, 0, "airport", self.c["name"]) or add(*sp, "airport", self.c["name"])
+        for r in sorted(use, key=lambda r: -r["g"].area):
+            t = FAC_USE.get(r["class"])
+            if t: q = r["g"].centroid; add(q.x, q.y, t, r["en"])
+        for r in sorted(place, key=lambda r: -(r.get("confidence") or 0)):
+            t = FAC_PLACE.get(r.get("basic_category"))
+            if t and (r.get("confidence") or 0) > .45 and r.get("operating_status") not in ("permanently_closed",): add(r["g"].x, r["g"].y, t, r["en"])
+        # a town with no mapped hospital still has one: pick a big house near the start and say it is a guess
+        near = sorted((b for b in B if b["g"].area > 60 and b["s"] in (0, 7)), key=lambda b: abs(math.hypot(b["c"][0] - sp[0], b["c"][1] - sp[1]) - 170))
+        for t in NEED:
+            if not any(q["t"] == t for q in out):
+                for b in near[:400]:
+                    if add(*b["c"], t, "", True): break
+        return out
 
     def landmarks(self, bld, infra, use, land):
         """Real positions and sizes for buildings that get their own model."""
@@ -506,6 +627,10 @@ class Bake:
         if k == "mangaluru": add("church", 12.86741, 74.84434, -g, 30, name="Milagres Church")
         if k == "warangal": [add("thorana", 17.95620 + a, 79.61560 + b, y, 9, name="Kakatiya Kala Thoranam" if a > 0 else "") for a, b, y in ((.00066, 0, 0), (-.00066, 0, 0), (0, .00069, g), (0, -.00069, g))]
         if k == "tirupati": add("gopuram", 13.62980, 79.41870, g, 15, w=26, d=17, h=50, tiers=7, name="Govindaraja Swamy Temple")
+        if k == "suchindram": add("gopuram", 8.15553, 77.46640, g, 17, w=26, d=17, h=40.8, tiers=7, name="Thanumalayan Temple, Suchindram")
+        if k == "agra": add("taj", 27.17501, 78.04214, 0, 62, name="Taj Mahal")
+        if k == "delhi": add("india_gate", 28.61291, 77.22951, g, 24, name="India Gate")
+        if k == "mumbai": add("gateway", 18.92195, 72.83468, -.55, 18, name="Gateway of India")
         out = [l for l in out if abs(l["p"][0]) < self.R - 20 and abs(l["p"][2]) < self.R - 20]
         return out
 
@@ -519,7 +644,10 @@ class Bake:
 
 
 def go(a):
-    try: return Bake(a[0], Path(a[1])).run(Path(a[2]))
+    try:
+        c = CFG[a[0]]
+        if c.get("auto"): import maker; c = maker.auto(c, Path(a[1]), a[0])
+        return Bake(a[0], Path(a[1]), c).run(Path(a[2]))
     except Exception:
         import traceback
         return a[0] + " FAILED\n" + traceback.format_exc()[-900:]
@@ -535,4 +663,6 @@ if __name__ == "__main__":
         f = Path(sys.argv[2]) / f"{k}.place"
         if f.exists():
             b = f.read_bytes(); h = json.loads(b[8:8 + struct.unpack("<I", b[4:8])[0]]); idx[k] = {q: h[q] for q in ("name", "area", "state", "lat", "lon", "R", "kind")}
+            if h.get("runways"): idx[k]["runways"] = [[q["a"], q["b"]] for q in h["runways"]]
+            idx[k]["has"] = sorted({q["t"] for q in h.get("facilities", [])}); idx[k]["facts"] = h.get("facts", {})
     (Path(sys.argv[2]) / "index.json").write_text(json.dumps(idx, ensure_ascii=False, indent=1))

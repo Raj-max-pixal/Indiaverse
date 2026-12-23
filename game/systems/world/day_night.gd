@@ -5,6 +5,7 @@ var env := Environment.new()
 var sky: ShaderMaterial
 var running := true
 static var under := false             # the camera is below the water
+static var indoors := false
 var _acc := 9.0
 var _sky_h := -9.0
 var _gloom := 0.0
@@ -35,3 +36,5 @@ func update() -> void:
 	env.fog_density *= 1.0 + 3.2 * R; env.fog_sky_affect = 0.0; env.ambient_light_energy *= lerpf(1.0 + 0.9 * R, 1.0 - 0.18 * R, day)
 	if under: env.fog_light_color = Color(0.03, 0.30, 0.36) * lerpf(0.12, 1.0, day); env.fog_density = 0.085; env.fog_sky_affect = 1.0; env.fog_sun_scatter = 0.0; env.fog_aerial_perspective = 0.0
 	else: env.fog_aerial_perspective = 0.55
+	sun.visible = not indoors
+	if indoors: env.fog_density = 0.0; env.ambient_light_energy = 1.0; env.ambient_light_sky_contribution = 0.0; env.ambient_light_color = Color(0.62, 0.60, 0.57)

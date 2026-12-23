@@ -20,6 +20,7 @@ var road: PackedVector3Array
 var walk: PackedVector3Array
 var path: PackedVector3Array
 var water: PackedVector3Array
+var apron: PackedVector3Array        # runways, taxiways and aprons
 var kerb: PackedFloat32Array
 var trees: PackedFloat32Array
 var bi: PackedInt32Array
@@ -35,11 +36,33 @@ var npos := {}              # street node -> position
 var grid := {}              # 50 m cell -> edges passing through it
 
 static func index() -> Dictionary:
-	if _index.is_empty(): _index = JSON.parse_string(FileAccess.get_file_as_string(DIR + "index.json"))
+	if _index.is_empty(): refresh()
 	return _index
+const MADE := "user://places/"           # places built on this PC by the World Maker
+static func refresh() -> void:
+	_index = JSON.parse_string(FileAccess.get_file_as_string(DIR + "index.json"))
+	for f in DirAccess.get_files_at(MADE) if DirAccess.dir_exists_absolute(MADE) else PackedStringArray():
+		if not f.ends_with(".place") or _index.has(f.get_basename()): continue
+		var q := FileAccess.open(MADE + f, FileAccess.READ); if q == null or q.get_buffer(4).get_string_from_ascii() != "IVP1": continue
+		var h = JSON.parse_string(q.get_buffer(q.get_32()).get_string_from_utf8()); if not h is Dictionary: continue
+		var e := {"made": true, "has": [], "facts": h.get("facts", {})}; for k in ["name", "area", "state", "lat", "lon", "R", "kind"]: e[k] = h[k]
+		for a in h.get("facilities", []): if not a.t in e.has: e.has.append(a.t)
+		if h.get("runways", []).size() > 0: e["runways"] = h.runways.map(func(r): return [r.a, r.b])
+		_index[f.get_basename()] = e
+static func path_of(id: String, ext: String) -> String: return (MADE if _index.get(id, {}).get("made", false) else DIR) + id + ext
+static var _pics := {}
+static func picture(id: String) -> Texture2D:
+	if not _pics.has(id): var f := path_of(id, "_map.jpg"); _pics[id] = ImageTexture.create_from_image(Image.load_from_file(f)) if f.begins_with("user") else load(f)
+	return _pics[id]
+## The built place that contains a point, or "".
+static func at_latlon(ll: Vector2) -> String:
+	var best := ""; var bd := INF
+	for id in index(): var e: Dictionary = _index[id]; var d := maxf(absf(ll.x - e.lat) * 110574.0, absf(ll.y - e.lon) * 111320.0 * cos(deg_to_rad(e.lat))); if d < float(e.R) - 25 and d < bd: bd = d; best = id
+	return best
+func from_latlon(ll: Vector2) -> Vector3: return Vector3((ll.y - head.lon) * 111320.0 * cos(deg_to_rad(head.lat)), 0, (head.lat - ll.x) * 110574.0)
 
 static func load_place(n: String) -> Place:
-	var p := Place.new(); var f := FileAccess.open(DIR + n + ".place", FileAccess.READ)
+	var p := Place.new(); var f := FileAccess.open(path_of(n, ".place"), FileAccess.READ)
 	if f == null or f.get_buffer(4).get_string_from_ascii() != "IVP1": push_error("Place file missing or damaged: " + n); return null
 	p.head = JSON.parse_string(f.get_buffer(f.get_32()).get_string_from_utf8()); var base := f.get_position(); var s: Dictionary = p.head.sec
 	var raw := func(k: String) -> PackedByteArray:
@@ -50,7 +73,8 @@ static func load_place(n: String) -> Place:
 	p.h = raw.call("h").to_float32_array(); p.land = raw.call("land"); p.far = raw.call("far").to_float32_array()
 	p.road = raw.call("road").to_vector3_array(); p.walk = raw.call("walk").to_vector3_array(); p.path = raw.call("path").to_vector3_array(); p.water = raw.call("water").to_vector3_array()
 	p.kerb = raw.call("kerb").to_float32_array(); p.trees = raw.call("tree").to_float32_array(); p.bi = raw.call("bi").to_int32_array(); p.bf = raw.call("bf").to_float32_array(); p.bv = raw.call("bv").to_vector2_array(); p.be = raw.call("be"); p.ei = raw.call("ei").to_int32_array(); p.ep = raw.call("ep").to_vector3_array()
-	for k in ["road", "walk", "path", "water", "kerb", "tree", "bld"]: p.ix[k] = raw.call("i_" + k).to_int32_array()
+	for k in ["road", "walk", "path", "water", "kerb", "tree", "bld", "apron"]: if s.has("i_" + k): p.ix[k] = raw.call("i_" + k).to_int32_array()
+	if s.has("apron"): p.apron = raw.call("apron").to_vector3_array()
 	p._graph(); return p
 
 func _graph() -> void:

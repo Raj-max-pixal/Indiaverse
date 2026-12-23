@@ -373,6 +373,62 @@ def plane():
     v.save()
 K0 = (.03, .03, .032)
 
+def airliner():
+    """A twin-engine narrow-body jet, 37.6 m long with a 35 m wing. Original livery. Nose at -y."""
+    v = Veh("airliner", ground=None, dust=0., ao=False); Wh = (.93, .93, .92); Bl = (.03, .24, .30); Mg = (.98, .55, .06); Gy = (.58, .60, .62); r0 = 1.97; zc = 3.25
+    st = [(-18.8, .05, 2.85), (-18.55, .42, 2.86), (-18.0, .84, 2.92), (-17.1, 1.28, 3.02), (-15.9, 1.66, 3.14), (-14.4, 1.90, 3.22), (-12.8, r0, zc), (-6., r0, zc), (2., r0, zc), (8.4, r0, zc), (11.2, 1.78, 3.42), (14., 1.32, 3.78), (16.6, .78, 4.16), (18.4, .30, 4.42), (18.8, .14, 4.48)]
+    n = 40; R = [[np.array((math.sin(t) * r, y, z - math.cos(t) * r * 1.03)) for t in np.linspace(0, 2 * math.pi, n, endpoint=False)] for y, r, z in st]; M = 150; us = np.linspace(0, len(R) - 1, M); D = [np.array([cr([R[k][i] for k in range(len(R))], u) for i in range(n)]) for u in us]
+    B = {"paint": bmesh.new(), "glass": bmesh.new(), "accent": bmesh.new(), "tailc": bmesh.new()}
+    for a in range(M - 1):
+        for i in range(n):
+            j = (i + 1) % n; q = [Vector(D[a][i]), Vector(D[a][j]), Vector(D[a + 1][j]), Vector(D[a + 1][i])]; c = sum(q, Vector()) / 4; k = "paint"
+            if -17.75 < c.y < -16.75 and 3.42 < c.z < 4.02 and abs(c.x) < 1.35: k = "glass"
+            elif c.y > 11.2 + (c.z - 3.2) * -1.1 and c.y < 18.6: k = "tailc"
+            elif 2.30 < c.z < 2.52 and c.y > -16.4: k = "accent"
+            B[k].faces.new([B[k].verts.new(p) for p in q])
+    for k, b in B.items():
+        bmesh.ops.remove_doubles(b, verts=b.verts, dist=.0008); me = bpy.data.meshes.new(k); b.to_mesh(me); b.free()
+        for f in me.polygons: f.use_smooth = True
+        v.add(me, "glass" if k == "glass" else "paint", {"paint": Wh, "glass": GL, "accent": Mg, "tailc": Bl}[k])
+    for sd in (-1, 1):
+        for i in range(44):      # cabin windows
+            y = -13.2 + i * .535
+            if y > 10.2 or -1.0 < y < -.5: continue
+            z = 3.78; x = math.sqrt(max(0, r0 ** 2 - ((z - zc) / 1.03) ** 2)); r_ = 1.0 if y < 8.6 else 1.0 - (y - 8.6) * .035; v.box((sd * (x * r_ + .004), y, z + (1 - r_) * .6), (.03, .23, .34), "glass", (.02, .03, .04), .09, (0, sd * -.27, 0), seg=2)
+        for y, h in ((-14.0, 1.85), (9.6, 1.75), (-1.35, .95), (-.35, .95)):   # doors and over-wing exits, drawn as thin frames
+            z = 3.42 if h > 1 else 3.62; w = .84 if h > 1 else .52; f = (r0 if -13 < y < 9 else 1.90) + .006
+            for dy, dz, sy, sz in ((-w / 2, 0, .03, h), (w / 2, 0, .03, h), (0, h / 2, w, .03), (0, -h / 2, w, .03)): zz = z + dz; x = math.sqrt(max(.01, f ** 2 - ((zz - zc) / 1.03) ** 2)); v.box((sd * (x + (.0 if sz < .1 else -.02)), y + dy, zz), (.035, sy, sz if sz < .1 else sz * .97), "trim", (.45, .46, .48), .005, (0, 0, 0))
+    v.cyl((0, 18.86, 4.49), .15, .18, "Y", "metal", (.25, .25, .26), 16)
+    prof = [(-.5, 0), (-.47, .32), (-.36, .55), (-.10, .62), (.22, .36), (.5, .03), (.5, -.03), (.10, -.36), (-.25, -.46), (-.46, -.26)]
+    def surf(rows, colr, vert=False, node="body", sides=(-1, 1)):
+        for x in sides:
+            bm = bmesh.new(); L = [[bm.verts.new((x * a, y + p * c, z + q * t)) if not vert else bm.verts.new((q * t, y + p * c, z)) for p, q in prof] for a, y, z, c, t in rows]; m = len(prof)
+            for A, C in zip(L, L[1:]):
+                for i in range(m): bm.faces.new((A[i], A[(i + 1) % m], C[(i + 1) % m], C[i]))
+            bm.faces.new(L[0]); bm.faces.new(L[-1]); v.mesh(bm, "paint", colr, bevel=.012, angle=48, node=node)
+    surf([(1.2, -.9, 2.05, 7.2, .92), (6.2, 1.55, 2.52, 4.25, .56), (16.4, 6.35, 3.42, 1.75, .22), (17.1, 6.80, 3.60, 1.55, .17), (17.55, 7.35, 4.30, 1.15, .11), (17.72, 7.95, 5.55, .62, .06)], (.80, .81, .82))      # wing with a blended tip
+    surf([(.5, 16.1, 4.55, 3.7, .36), (6.3, 18.6, 5.05, 1.45, .14)], Wh); surf([(0, 14.6, 4.7, 6.2, .56), (0, 16.3, 7.2, 4.4, .42), (0, 18.35, 11.7, 2.1, .20)], Bl, vert=True, sides=(1,)); v.prism([(12.2, 5.10), (15.2, 5.0), (15.2, 6.2)], .16, "paint", Bl, bevel=.03)
+    for i in range(3): v.box((0, 16.9 + i * .45, 8.2 + i * .62), (.46 - i * .05, 1.6, .22), "paint", Mg, .03, (.62, 0, 0))
+    v.prism([(-3.9, 1.35), (3.6, 1.35), (5.2, 1.75), (4.2, 2.6), (-3.4, 2.6), (-5.2, 1.8)], 3.3, "paint", Wh, wtop=3.75, bevel=.35, seg=4)       # belly fairing
+    for sd in (-1, 1):
+        nm = "flap_l" if sd > 0 else "flap_r"; v.nodes[nm] = Vector((sd * 6.6, 3.45, 2.40)); bm = bmesh.new(); rows = [(2.4, 2.70, 2.02, 1.45), (6.2, 3.62, 2.45, 1.05), (11.0, 5.0, 2.90, .78)]; L = [[bm.verts.new((sd * a, y + p * c, z + q * .16)) for p, q in prof] for a, y, z, c in rows]; m = len(prof)
+        for A, C in zip(L, L[1:]):
+            for i in range(m): bm.faces.new((A[i], A[(i + 1) % m], C[(i + 1) % m], C[i]))
+        bm.faces.new(L[0]); bm.faces.new(L[-1]); v.mesh(bm, "paint", (.70, .71, .72), bevel=.01, node=nm, angle=48)
+        for x in (3.4, 7.2, 9.8): t = (x - 1.2) / 16; v.box((sd * x, 2.4 + x * .28, 1.72 + t * 1.5), (.24, 2.3, .30), "paint", (.74, .75, .76), .12, seg=3)
+        ex, ez = sd * 5.75, 1.36; N = 36; rp = [(-4.55, .92), (-4.72, 1.00), (-4.70, 1.07), (-4.2, 1.18), (-3.0, 1.22), (-1.5, 1.08), (-.75, .92), (-.75, .86)]; bm = bmesh.new(); G = [[bm.verts.new((ex + math.sin(t) * q, y, ez + math.cos(t) * q * (1. if math.cos(t) > -.6 else .95))) for y, q in rp] for t in np.linspace(0, 2 * math.pi, N, endpoint=False)]
+        for i in range(N):
+            for j in range(len(rp) - 1): bm.faces.new((G[i][j], G[(i + 1) % N][j], G[(i + 1) % N][j + 1], G[i][j + 1]))
+        v.mesh(bm, "paint", Bl, angle=60); v.cyl((ex, -4.66, ez), 1.03, .12, "Y", "metal", (.75, .76, .78), 36, bevel=.05); v.cyl((ex, -4.2, ez), .93, .9, "Y", "matte", (.05, .05, .055), 36); v.cyl((ex, -.35, ez), .62, 1.3, "Y", "metal", (.35, .34, .33), 28, r2=.46); v.cyl((ex, .5, ez), .34, .9, "Y", "metal", (.28, .26, .25), 24, r2=.06)
+        v.prism([(-3.6, 2.45), (1.6, 2.35), (2.4, 2.65), (-1.8, 2.95)], .34, "paint", (.80, .81, .82), x=ex, bevel=.08); fn = "fan_l" if sd > 0 else "fan_r"; v.nodes[fn] = Vector((ex, -4.72, ez)); v.cyl((ex, -4.86, ez), .02, .42, "Y", "metal", (.62, .63, .65), 20, r2=.26, node=fn)
+        for i in range(22): t = i * 2 * math.pi / 22; v.box((ex + math.sin(t) * .56, -4.70, ez + math.cos(t) * .56), (.10, .03, .72), "metal", (.42, .43, .45), .005, (0, t, .5), node=fn)
+    g = "gear"; v.nodes[g] = Vector((0, 0, 1.6)); v.rod((0, -13.6, 2.1), (0, -13.75, .42), .10, "metal", Gy, 12, node=g); v.rod((0, -12.7, 1.9), (0, -13.7, .95), .05, "metal", Gy, 8, node=g)
+    for sd in (-1, 1):
+        v.cyl((sd * .24, -13.75, .38), .38, .22, "X", "trim", K0, 24, bevel=.05, node=g); v.cyl((sd * .36, -13.75, .38), .18, .02, "X", "metal", Gy, 16, node=g); v.rod((sd * 3.75, 1.35, 2.3), (sd * 3.8, 1.35, .56), .15, "metal", Gy, 14, node=g); v.rod((sd * 1.9, 1.2, 1.9), (sd * 3.75, 1.35, 1.1), .07, "metal", Gy, 8, node=g); v.box((sd * 3.95, 1.35, 1.6), (.05, .8, 1.1), "paint", Wh, .02, node=g)
+        for x in (3.38, 4.22): v.cyl((sd * x, 1.35, .56), .56, .40, "X", "trim", K0, 28, bevel=.08, node=g); v.cyl((sd * (x + (.21 if x > 4 else -.21)), 1.35, .56), .27, .02, "X", "metal", Gy, 18, node=g)
+    v.cyl((-17.72, 7.7, 5.3), .06, .2, "Y", "tail", (.9, .05, .04), 8); v.cyl((17.72, 7.7, 5.3), .06, .2, "Y", "lamp", (.1, .9, .3), 8); v.cyl((0, -.5, 5.32), .09, .12, "Z", "tail", (.9, .05, .04), 10); v.box((0, -13.55, 1.12), (.36, .06, .2), "lamp", (1, .95, .85), .02, node=g)
+    v.save()
+
 def chute():
     """A nine-cell ram-air canopy, 8 m wide, arched, with its lines gathered at the harness (origin = shoulders)."""
     v = Veh("chute", ground=None, dust=0., ao=False); cells = 9; span = 8.4; H = 6.4; cols = [(.96, .42, .03), (.98, .93, .80), (.04, .42, .40)]
@@ -544,5 +600,5 @@ def scooter():
     for x in (-.30, .30): v.rod((x, -.42, 1.02), (x * 1.2, -.46, 1.20), .008, "metal", CH, 6); v.cyl((x * 1.22, -.46, 1.22), .05, .015, "Y", "matte", BLK, 12)
     v.rod((.16, .35, .28), (.17, .95, .36), .035, "metal", CH); v.rod((-.16, .10, .30), (-.24, .22, .02), .012, "metal", CH); v.wheel("wheel_f", (0, -.62, .23), .23, .09); v.wheel("wheel_r", (0, .62, .23), .23, .10); v.save()
 
-bpy.ops.wm.read_factory_settings(use_empty=True); ALL = {f.__name__: f for f in (auto, car, sport, bus, scooter, bike, plane, chute, arch, boat, jetski, surf, ferry, houseboat)}
+bpy.ops.wm.read_factory_settings(use_empty=True); ALL = {f.__name__: f for f in (auto, car, sport, bus, scooter, bike, plane, airliner, chute, arch, boat, jetski, surf, ferry, houseboat)}
 for k in sys.argv[2:] or ALL: ALL[k]()

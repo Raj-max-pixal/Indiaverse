@@ -64,6 +64,7 @@ func _clear_banner() -> void:
 func race_line(p: String, t: String) -> void: _pos.text = p; _rt.text = t
 func say_prompt(t: String) -> void: _prompt.visible = t != ""; _pl.text = t
 func air_line(h: float, v: float, d: float) -> void: _pos.text = "%d m" % h; _rt.text = "falling %d km/h" % (v * 3.6) + ("    mark %d m away" % d if d >= 0 else "")
+func air_plane(p: Aeroplane) -> void: _pos.text = "%d m" % p.height(); _rt.text = "%s    %+.1f m/s    power %d%%%s" % [p.heading_text(), p.vy, p.thr * 100, "    STALL" if p.stalled else ""]
 func big_done(t: String, sub: String) -> void: mission_done("", 0); var c := _banner.get_children().filter(func(x): return not x.is_queued_for_deletion()); c[0].text = t; c[1].text = sub
 func arrive(t: String, sub: String) -> void:
 	for c in _banner.get_children(): c.queue_free()
@@ -79,13 +80,14 @@ func mission_done(title: String, reward: int) -> void:
 	_banner.modulate.a = 1; var tw := _banner.create_tween(); tw.tween_interval(4.5); tw.tween_property(_banner, "modulate:a", 0.0, 0.6)
 func _draw_bars() -> void:
 	var w := 260.0; _bars.draw_rect(Rect2(0, 16, w, 14), Color(Style.INK, 0.7)); var c := Style.CREAM if _hp > 35 else Style.VERM; _bars.draw_rect(Rect2(2, 18, (w - 4) * _hp / 100, 10), c); _bars.draw_rect(Rect2(0, 33, w, 6), Color(Style.INK, 0.7)); _bars.draw_rect(Rect2(2, 34, (w - 4) * main.player.stamina, 4), Style.TEAL.lightened(0.2))
+	for q in [[272.0, "FOOD", 1.0 - GameState.hunger], [340.0, "REST", GameState.energy]]: _bars.draw_rect(Rect2(q[0], 16, 60, 14), Color(Style.INK, 0.7)); _bars.draw_rect(Rect2(q[0] + 2, 18, 56 * q[2], 10), Style.MARI if q[2] > 0.25 else Style.VERM); _bars.draw_string_outline(Style.font(false, 700), Vector2(q[0], 11), q[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 5, Color(Style.INK, 0.75)); _bars.draw_string(Style.font(false, 700), Vector2(q[0], 11), q[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Style.CREAM)
 	_bars.draw_string_outline(Style.font(false, 700), Vector2(0, 11), "HEALTH", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 5, Color(Style.INK, 0.75)); _bars.draw_string(Style.font(false, 700), Vector2(0, 11), "HEALTH", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Style.CREAM)
 func _process(_dt: float) -> void:
 	if not visible: return
 	_hp = lerpf(_hp, GameState.health, 0.15); _bars.queue_redraw(); if Engine.get_process_frames() % 3 == 0: map.queue_redraw()
-	var h := int(GameState.hour); _coins.text = "₹%d    %02d:%02d" % [GameState.coins, h, int(fmod(GameState.hour, 1.0) * 60)]
+	var h := int(GameState.hour); _coins.text = "₹%d%s    Day %d  %02d:%02d" % [GameState.coins, "  ·  bank ₹%d" % GameState.bank.balance if GameState.bank.open else "", GameState.day + 1, h, int(fmod(GameState.hour, 1.0) * 60)]
 	_fps.visible = Settings.v.show_fps; _fps.text = "%d FPS   %d MB graphics" % [Engine.get_frames_per_second(), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576]; var live := "" if GameInput.mode() == 0 else ("  camera tracking" if BodySync.tracking() else "  camera not tracking, keyboard active"); _mode.text = GameInput.MODE_NAMES[GameInput.mode()] + live; _mode.add_theme_color_override("font_color", Style.CREAM if GameInput.mode() == 0 else (Style.TEAL.lightened(0.4) if BodySync.tracking() else Style.MARI))
-	var busy: bool = main.player.air != null or main.race.active(); _obj.visible = not busy; _title.visible = not busy
+	var busy: bool = main.player.air != null or main.race.active() or main.player.vehicle is Aeroplane; _obj.visible = not busy; _title.visible = not busy
 	if not busy and _pos.text != "": race_line("", "")
 	var sky: bool = main.fly.on; _bars.visible = not sky; _place.text = World.place_name(main.fly.spot if sky else main.player.global_position); var v: Vehicle = main.player.vehicle; _speed.text = "%d km/h" % roundi(absf(v.speed) * 3.6) if v else ""; var t: float = main.missions.time_left; _timer.text = "%d:%02d" % [int(t) / 60, int(t) % 60] if t >= 0 else ""; _timer.visible = t >= 0
 	_cam.visible = GameInput.mode() != 0 and Settings.v.cam_preview and BodySync.tracking()

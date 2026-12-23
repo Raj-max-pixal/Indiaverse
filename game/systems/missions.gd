@@ -60,9 +60,13 @@ func finish_step() -> void:
 	if GameState.step >= m.steps.size(): GameState.coins += int(m.reward); GameState.done.append(m.id); GameState.mission += 1; GameState.step = 0; Sfx.play("complete", -3); completed.emit(m.title, int(m.reward))
 	else: Sfx.play("objective", -5)
 	begin(); save()
-func save() -> bool: GameState.position = Vector3(player.global_position.x, World.ground(player.global_position) + 0.3, player.global_position.z) if player.air else player.global_position + (Vector3(0, 0.2, 0) if not player.vehicle else Vector3(1.8, 0.4, 0)); GameState.yaw = player.heading; GameState.place = World.P.id; return GameState.save_game()
+func save() -> bool:
+	var L: Life = get_parent().life; get_parent().traffic.remember()
+	if L.room: GameState.position = L.out_at; GameState.yaw = L.room.f.yaw; GameState.place = World.P.id; return GameState.save_game()
+	if player.vehicle is Aeroplane: GameState.position = Vector3.ZERO; GameState.place = World.P.id; return GameState.save_game()
+	GameState.position = Vector3(player.global_position.x, World.ground(player.global_position) + 0.3, player.global_position.z) if player.air else player.global_position + (Vector3(0, 0.2, 0) if not player.vehicle else Vector3(1.8, 0.4, 0)); GameState.yaw = player.heading; GameState.place = World.P.id; return GameState.save_game()
 func _physics_process(dt: float) -> void:
-	if not player or player.air or get_parent().race.active(): return
+	if not player or player.air or get_parent().life.room or get_parent().life.shift.size() > 0 or get_parent().race.active(): return
 	var s := step(); _arm -= dt
 	if talking() and player.global_position.distance_to(people[_who].global_position) > 5: _lines = []; dialogue.emit("", ""); people[_who]._t = 0
 	if s.is_empty() or not here(s) or s.type == "talk" or _arm > 0: return

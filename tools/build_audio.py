@@ -16,6 +16,15 @@ t = T(14.5); no = R.standard_normal(len(t)); save("waves", loop(bp(no, 90, 2600)
 t = T(12.5); save("night", loop(np.sin(2 * np.pi * 4300 * t) * (np.sin(2 * np.pi * 27 * t) > .2) * (np.sin(2 * np.pi * .8 * t) > -.2) * .4 + bp(R.standard_normal(len(t)), 80, 300)), .35)
 def engine(f, d=2., puls=3): 
     t = np.arange(int(d * SR)) / SR; ph = (t * f) % 1; x = np.exp(-ph * 7) * np.sin(2 * np.pi * ph * puls) + .35 * np.sin(2 * np.pi * f * t) + .2 * np.sin(2 * np.pi * f / 2 * t); return x + .15 * bp(np.tile(R.standard_normal(len(t)), 2), 400, 3000)[len(t):]
+def noise(d): return R.normal(size=int(d * SR))
+def jet(d=3.): u = T(d + .5); x = bp(noise(d + .5)[:len(u)], 120, 1400) * .7 + bp(noise(d + .5)[:len(u)], 1800, 5200) * .25 + .10 * np.sin(2 * np.pi * 1640 * u) + .06 * np.sin(2 * np.pi * 2410 * u); return loop(x)
+def prop(d=2.): u = T(d + .5); f = 38; x = sum(np.sin(2 * np.pi * f * k * u + k) / k ** .7 for k in (1, 2, 3, 4, 5, 6, 8)) + bp(noise(d + .5)[:len(u)], 200, 1800) * (.6 + .4 * np.sin(2 * np.pi * f * 2 * u)); return loop(x)
+def train(d=3.2):
+    u = T(d + .5); x = bp(noise(d + .5)[:len(u)], 60, 420) * .8 + bp(noise(d + .5)[:len(u)], 1500, 3800) * .08
+    for b in np.arange(0, d + .5, .8):
+        for o, g in ((0, 1.), (.13, .8), (.38, .7), (.51, .6)): i = int((b + o) * SR); q = np.arange(min(1800, len(x) - i)) if i < len(x) else []; x[i:i + len(q)] += g * 1.6 * np.sin(2 * np.pi * 95 * np.asarray(q) / SR) * np.exp(-np.asarray(q) / 420.) if len(q) else 0
+    return loop(x)
+save("engine_jet", jet(), .6); save("engine_prop", prop(), .6); save("train", train(), .6)
 save("engine_auto", engine(34, puls=4), .6); save("engine_car", engine(48, puls=2), .5); save("engine_bus", engine(24, puls=3), .6)
 save("horn_auto", bp(horn(415, .5, (1, 1.02)), 300, 4000), .6); save("horn_bus", bp(horn(290, .8, (1, 1.25, 1.5)), 200, 3000), .7)
 for i in range(3): u = T(.16); save(f"step{i}", bp(R.standard_normal(len(u)), 120, 900 + 300 * i) * np.exp(-u * 38) + .6 * np.sin(2 * np.pi * 85 * u) * np.exp(-u * 45), .45)

@@ -30,7 +30,7 @@ func open(p: String) -> void:
 	match p:
 		"main": _main(v)
 		"pause":
-			_head(v, "Paused", World.place_name(main.player.global_position)); _btn(v, "Resume", main.resume); _btn(v, "Travel", open.bind("travel")); _btn(v, "Races, skydiving, sea", open.bind("events")); if main.race.active() or main.player.air: _btn(v, "Leave this event", func(): main.resume(); main.race.stop(); main.quit_dive())
+			_head(v, "Paused", World.place_name(main.player.global_position)); _btn(v, "Resume", main.resume); _btn(v, "Travel", open.bind("travel")); _btn(v, "Races, flying, sea", open.bind("events")); if main.race.active() or main.player.air: _btn(v, "Leave this event", func(): main.resume(); main.race.stop(); main.quit_dive())
 			_btn(v, "Map", open.bind("map")); _btn(v, "Save game", _save); _btn(v, "Settings", open.bind("settings")); _btn(v, "Controls", open.bind("controls")); _btn(v, "Webcam setup", open.bind("webcam")); _btn(v, "Save and quit to menu", main.to_menu)
 		"settings": _settings(v)
 		"travel": _travel(v)
@@ -47,7 +47,7 @@ func _save() -> void: main.hud.toast("Saved", "Your progress is safe.") if main.
 func _main(v: VBoxContainer) -> void:
 	_gap(v, 26); var t := Style.label("INDIAVERSE", 92, Style.MARI, true, 800); t.add_theme_color_override("font_shadow_color", Style.VERM); t.add_theme_constant_override("shadow_offset_x", 4); t.add_theme_constant_override("shadow_offset_y", 4); v.add_child(t); v.add_child(Style.label("வணக்கம்  ·  നമസ്കാരം  ·  ನಮಸ್ಕಾರ  ·  నమస్కారం  ·  South India", 21, Style.CREAM, false, 600)); _gap(v, 26)
 	var has := GameState.has_save(); if has: _btn(v, "Continue", main.continue_game)
-	_btn(v, "Start game" if not has else "New game", main.new_game); _btn(v, "Travel to a place", open.bind("travel")); _btn(v, "Settings", open.bind("settings")); _btn(v, "Controls", open.bind("controls")); _btn(v, "Webcam setup", open.bind("webcam")); _btn(v, "Credits", open.bind("credits")); _btn(v, "Exit", func(): get_tree().quit())
+	_btn(v, "Start game" if not has else "New game", main.new_game); _btn(v, "Travel to a place", open.bind("travel")); _btn(v, "Map of India", open.bind("map")); _btn(v, "Settings", open.bind("settings")); _btn(v, "Controls", open.bind("controls")); _btn(v, "Webcam setup", open.bind("webcam")); _btn(v, "Credits", open.bind("credits")); _btn(v, "Exit", func(): get_tree().quit())
 	var s := Control.new(); s.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(s); v.add_child(Style.label("v%s prototype   ·   %s" % [ProjectSettings.get_setting("application/config/version"), RenderingServer.get_video_adapter_name()], 14, Style.DIM))
 func _row(v: Control, name_: String, w: Control, note := "") -> void:
 	var h := HBoxContainer.new(); var l := Style.label(name_, 19, Style.CREAM, false, 500); l.custom_minimum_size.x = 300; h.add_child(l); h.add_child(w); if note != "": var n := Style.label("   " + note, 15, Style.DIM); h.add_child(n)
@@ -62,14 +62,14 @@ func _slide(v: Control, name_: String, key: String, lo: float, hi: float, st: fl
 	var h := HBoxContainer.new(); var s := HSlider.new(); s.min_value = lo; s.max_value = hi; s.step = st; s.value = Settings.v[key]; s.custom_minimum_size = Vector2(280, 34); s.add_theme_stylebox_override("slider", Style.box(Color(Style.CREAM, 0.25), 3, 3)); s.add_theme_stylebox_override("grabber_area", Style.box(Style.MARI, 3, 3)); s.add_theme_stylebox_override("grabber_area_highlight", Style.box(Style.MARI, 3, 3)); var l := Style.label("  " + fmt % (s.value * mul), 17, Style.CREAM, false, 600)
 	s.value_changed.connect(func(x): Settings.put(key, int(x) if Settings.v[key] is int else x); l.text = "  " + fmt % (x * mul); if after.is_valid(): after.call()); h.add_child(s); h.add_child(l); _row(v, name_, h)
 func _travel(v: VBoxContainer) -> void:
-	_head(v, "Travel", "%d real places, built from open map data: the mapped streets and houses, two to four kilometres across." % Place.index().size()); var sc := ScrollContainer.new(); sc.size_flags_vertical = Control.SIZE_EXPAND_FILL; sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; v.add_child(sc); var g := GridContainer.new(); g.columns = 5; g.add_theme_constant_override("h_separation", 12); g.add_theme_constant_override("v_separation", 12); g.size_flags_horizontal = Control.SIZE_EXPAND_FILL; sc.add_child(g); var ix := Place.index()
+	_head(v, "Travel", "%d real places, built from open map data: the mapped streets and houses, one and a half to seven kilometres across." % Place.index().size()); var sc := ScrollContainer.new(); sc.size_flags_vertical = Control.SIZE_EXPAND_FILL; sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; v.add_child(sc); var g := GridContainer.new(); g.columns = 5; g.add_theme_constant_override("h_separation", 12); g.add_theme_constant_override("v_separation", 12); g.size_flags_horizontal = Control.SIZE_EXPAND_FILL; sc.add_child(g); var ix := Place.index()
 	for id in ix:
-		var b := Style.button("", 17, main.travel.bind(id)); b.custom_minimum_size = Vector2(208, 236); g.add_child(b); var t := TextureRect.new(); t.texture = load(Place.DIR + id + "_map.jpg"); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; t.position = Vector2(8, 8); t.size = Vector2(192, 150); t.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(t)
+		var b := Style.button("", 17, main.travel.bind(id)); b.custom_minimum_size = Vector2(208, 236); g.add_child(b); var t := TextureRect.new(); t.texture = Place.picture(id); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; t.position = Vector2(8, 8); t.size = Vector2(192, 150); t.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(t)
 		b.add_theme_stylebox_override("normal", Style.box(Color(Style.PLUM, 0.85), 5, 8)); b.add_theme_stylebox_override("hover", Style.box(Style.VERM, 5, 8)); var n := Style.label(ix[id].name, 20, Style.MARI, false, 700); n.position = Vector2(10, 160); b.add_child(n); var a := Style.label(ix[id].area, 14, Style.CREAM); a.position = Vector2(10, 187); a.size = Vector2(190, 20); a.clip_text = true; b.add_child(a); var st := Style.label(ix[id].state + ("  ·  visited" if id in GameState.visited else ""), 13, Style.DIM); st.position = Vector2(10, 207); b.add_child(st)
 	_gap(v, 6); _btn(v, "Back", _back, 20)
 func _events(v: VBoxContainer) -> void:
-	var P := World.P; var co := Race.course(P); _head(v, "Races, skydiving and the sea", "%s.  %d races, %d won.  %d jumps%s." % [P.head.name, GameState.races, GameState.wins, GameState.jumps, ", best %.0f m from the mark" % GameState.best_jump if GameState.best_jump >= 0 else ""])
-	_btn(v, "Skydive from %d m" % Skydive.HEIGHT, main.begin_event.bind("skydive"))
+	var P := World.P; var co := Race.course(P); _head(v, "Races, flying and the sea", "%s.  %d races, %d won.  %d jumps%s." % [P.head.name, GameState.races, GameState.wins, GameState.jumps, ", best %.0f m from the mark" % GameState.best_jump if GameState.best_jump >= 0 else ""])
+	_btn(v, "Skydive from %d m" % Skydive.HEIGHT, main.begin_event.bind("skydive")); _btn(v, "Fly a small plane", main.begin_event.bind("plane")); _btn(v, "Fly an airliner", main.begin_event.bind("airliner"))
 	if Sea.kind > 0:
 		var kinds := {}; for b in main.vehicles: if is_instance_valid(b) and b is Boat and b.route.is_empty(): kinds[b.kind] = true
 		var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 14); v.add_child(h); var bs: float = GameState.best.get(P.id + "/surf", 0.0)
@@ -77,9 +77,63 @@ func _events(v: VBoxContainer) -> void:
 	_gap(v, 6); v.add_child(Style.label("Street races: %s, %.1f km, five rivals. First place wins ₹%d." % ["%d laps" % (1 if co.len > 1900 else 2) if co.loop else "one sprint", co.len * (1 if not co.loop or co.len > 1900 else 2) / 1000.0, Race.PRIZE[0]] if not co.is_empty() else "The streets here are too narrow for a race.", 17, Style.DIM))
 	if not co.is_empty(): for k in Race.KINDS: var t: float = GameState.best.get("%s/%s" % [P.id, k], 0.0); _btn(v, Race.KINDS[k] + ("     best %d:%05.2f" % [int(t) / 60, fmod(t, 60)] if t > 0 else ""), main.begin_event.bind(k))
 	_gap(v, 6); _btn(v, "Back", _back if from == "main" else main.resume, 20)
+var _big: BigMap
+var _side: VBoxContainer
+var _find := ""
+var _size := 1
+## The big map: search, mark, travel, fly, or build any place in India.
 func _map(v: VBoxContainer) -> void:
-	var P := World.P; _head(v, P.head.name, "%s.  Drag to move, wheel to zoom, click a spot to see it from the air." % P.head.area); var m := MapView.new(); m.main = main; m.size_flags_vertical = Control.SIZE_EXPAND_FILL; m.size_flags_horizontal = Control.SIZE_EXPAND_FILL; m.custom_minimum_size = Vector2(900, 380); v.add_child(m)
-	m.picked.connect(func(p): Sfx.play("click", -10); menu_fly(p)); var h := HBoxContainer.new(); v.add_child(h); for q in [["Back", _back], ["Zoom in", m.zoom_by.bind(1.5)], ["Zoom out", m.zoom_by.bind(1 / 1.5)]]: h.add_child(Style.button(q[0], 20, q[1]))
+	v.offset_left = 30; v.offset_right = 0; v.anchor_right = 1; v.offset_right = -20; v.offset_top = 14; v.offset_bottom = -14; var h := HBoxContainer.new(); h.size_flags_vertical = Control.SIZE_EXPAND_FILL; h.add_theme_constant_override("separation", 14); v.add_child(h); var L := VBoxContainer.new(); L.custom_minimum_size.x = 318; L.add_theme_constant_override("separation", 3); h.add_child(L); var fr := Control.new(); fr.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(fr); _big = BigMap.new(); _big.main = main; fr.add_child(_big)
+	L.add_child(Style.label("Map", 40, Style.MARI, true, 800)); var q := LineEdit.new(); q.placeholder_text = "Search any town in India"; q.text = _find; q.add_theme_font_override("font", Style.font(false, 500)); q.add_theme_font_size_override("font_size", 19); q.add_theme_stylebox_override("normal", Style.box(Color(Style.CREAM, 0.14), 5, 14)); q.add_theme_stylebox_override("focus", Style.box(Color(Style.CREAM, 0.20), 5, 14, Style.MARI, 2)); L.add_child(q)
+	var g := HBoxContainer.new(); L.add_child(g); for z in [["India", _big.india], ["Kanyakumari", _big.district], ["Here", _big.home]]: g.add_child(Style.button(z[0], 17, z[1]))
+	var sc := ScrollContainer.new(); sc.size_flags_vertical = Control.SIZE_EXPAND_FILL; sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; L.add_child(sc); _side = VBoxContainer.new(); _side.size_flags_horizontal = Control.SIZE_EXPAND_FILL; _side.add_theme_constant_override("separation", 2); sc.add_child(_side); L.add_child(Style.button("Close map", 19, _back if from == "main" else main.resume)); q.text_changed.connect(_search); _big.pinned.connect(_card); _card()
+	_first_view.call_deferred()
+func _first_view() -> void:
+	if not is_instance_valid(_big): return
+	var d: String = Geo.region(_big.here())[1]
+	if GameState.pin != Vector2.INF: _big.look_at_km(_big.pin if not _big.inside(_big.pin) else _big.here(), maxf(_big.z, 14.0) if not _big.inside(_big.pin) else 420.0)
+	elif d.begins_with("Kann") or d.begins_with("Kany"): _big.district()
+	else: _big.look_at_km(_big.here(), 60.0)
+func _wipe() -> void: for c in _side.get_children(): _side.remove_child(c); c.queue_free()
+func _side_text(t: String, n := 16, c := Style.DIM) -> void: var l := Style.label(t, n, c); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.custom_minimum_size.x = 296; _side.add_child(l)
+func _search(t: String) -> void:
+	_find = t; if t.strip_edges().length() < 2: _card(); return
+	_wipe(); var got := Geo.search(t, 14); if got.is_empty(): _side_text("Nothing found with that name.")
+	for q in got.slice(0, 14): var b := Style.button(q[0], 18, func(): _big.set_pin(q[2], q[0]); _big.look_at_km(q[2], maxf(_big.z, 60.0))); b.clip_text = true; b.custom_minimum_size.x = 296; _side.add_child(b); var l := Style.label("     " + q[1], 13, Style.DIM); _side.add_child(l)
+## What can be done with the pin.
+func _card() -> void:
+	_wipe(); if GameState.pin == Vector2.INF: _side_text("Click anywhere to put a pin. Drag to move, wheel to zoom.\n\nYellow squares are places built street by street: you can travel to any spot inside them."); return
+	var ll := GameState.pin; var k := Geo.km(ll.x, ll.y); var id := Place.at_latlon(ll); var rg := Geo.region(k); var here := id == World.P.id; var p: Vector3 = World.P.from_latlon(ll); _side.add_child(Style.label(GameState.pin_name, 25, Style.CREAM, true, 700)); _side_text(("%s, %s" % [rg[1], rg[0]] if rg[0] != "" else "At sea or outside India") + "\n%.4f° N  %.4f° E  ·  %.1f km away" % [ll.x, ll.y, Geo.dist(ll, World.P.latlon(main.player.global_position))])
+	var pl: bool = main.player.vehicle is Aeroplane; if here:
+		_act("Route here", func(): main.way = World.P.route(main.player.global_position, p); main.resume()); _act("Look from the air", menu_fly.bind(World.clamp_pos(p)))
+	if id != "":
+		_act("Travel here", func(): main.travel_pin(ll)); if not here: _side_text("Built: %s, %d streets." % [Place.index()[id].name, int(Place.index()[id].get("facts", {}).get("streets", 0))])
+		if pl and not here: _side_text("In your plane: climb above 250 m and press E to fly on to this pin.")
+		return
+	var near := ""; var bd := INF; for i in Place.index(): var e: Dictionary = Place.index()[i]; var d := Geo.dist(ll, Vector2(e.lat, e.lon)); if d < bd: bd = d; near = i
+	_act("Go to %s (%d km from the pin)" % [Place.index()[near].name, bd], main.travel.bind(near))
+	if rg[0] == "": return
+	_side_text("\nThis spot is not built yet. The World Maker downloads its real map (open data) and builds the streets and houses on this PC."); if main.maker.busy: _side_text("Already building one place. Wait for it to finish."); _progress(); return
+	if not Maker.available(): _side_text("The World Maker add-on is not installed. Unzip INDIAVERSE-WorldMaker next to the game, then come back.", 16, Style.MARI); return
+	var h := HBoxContainer.new(); _side.add_child(h); for i in 3:
+		var b := Style.button(["1.6 km", "2.4 km", "4 km"][i], 16, func(): _size = i; _card()); if i == _size: b.add_theme_stylebox_override("normal", Style.box(Style.VERM, 5, 14))
+		h.add_child(b)
+	_act("Build this place", _build.bind(ll, k, rg[1]))
+func _build(ll: Vector2, k: Vector2, area: String) -> void:
+	var air := [false]; Geo.each(k - Vector2(6, 6), k + Vector2(6, 6), true, _air.bind(k, air)); var n: String = GameState.pin_name.get_slice(",", 0) if not GameState.pin_name.contains("°") else "Pin %.3f, %.3f" % [ll.x, ll.y]
+	if main.maker.start(ll, n, area, [800, 1200, 2000][_size], air[0]): _card()
+	else: main.hud.toast("World Maker", "It could not be started.")
+func _air(i: int, k: Vector2, out: Array) -> bool:
+	if Geo.hk[i] == 0 and Geo.hv[i].distance_to(k) < 4.0: out[0] = true
+	return true
+func _act(t: String, f: Callable) -> void: var b := Style.button(t, 20, f); b.add_theme_stylebox_override("normal", Style.box(Color(Style.VERM, 0.85), 5, 16)); b.custom_minimum_size.x = 296; b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _side.add_child(b)
+func _progress() -> void:
+	var l := Style.label("Starting...", 17, Style.MARI); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.custom_minimum_size.x = 296; _side.add_child(l); var con := func(f: float, t: String): if is_instance_valid(l): l.text = "%d%%  %s" % [f * 100, t]
+	main.maker.progress.connect(con); l.tree_exiting.connect(func(): main.maker.progress.disconnect(con)); _act("Stop building", main.maker.cancel)
+func built(id: String, err: String) -> void:
+	if err != "": main.hud.toast("World Maker", err)
+	else: main.hud.toast("Place built", "%s is ready. Open the map to travel there." % Place.index()[id].name)
+	if page == "map": _card()
 func menu_fly(p: Vector3) -> void: main.resume(); main.fly.stop(); main.toggle_fly(p)
 func _settings(v: VBoxContainer) -> void:
 	_head(v, "Settings"); var tabs := HBoxContainer.new(); v.add_child(tabs)
@@ -94,7 +148,7 @@ func _settings(v: VBoxContainer) -> void:
 		_: _pick(v, "Weather", ["Changing", "Dry", "Rain"], Settings.v.weather, func(i): Settings.put("weather", i)); _slide(v, "Mouse sensitivity", "mouse_sens", 0.2, 3.0, 0.05, "%.2f"); _toggle(v, "Invert vertical look", "invert_y"); _toggle(v, "Local languages in the street", "local_talk"); _toggle(v, "People speak aloud", "voices", "" if not Voice.voices().is_empty() else "no English voice is installed in Windows"); _slide(v, "Volume", "volume", 0, 1, 0.05, "%d%%", 100); _slide(v, "Menu music", "music", 0, 1, 0.05, "%d%%", 100)
 	_gap(v, 10); _btn(v, "Back", _back, 20)
 func _controls(v: VBoxContainer) -> void:
-	_head(v, "Controls"); _pick(v, "Control mode", ["Keyboard", "Webcam", "Hybrid"], GameInput.mode(), func(i): GameInput.set_mode(i), "press M in game to switch"); _gap(v, 8); var g := GridContainer.new(); g.columns = 4; g.add_theme_constant_override("h_separation", 30); g.add_theme_constant_override("v_separation", 1); v.add_child(g)
+	_head(v, "Controls"); _pick(v, "Control mode", ["Keyboard", "Webcam", "Hybrid"], GameInput.mode(), func(i): GameInput.set_mode(i), "press F2 in game to switch"); _gap(v, 8); var g := GridContainer.new(); g.columns = 4; g.add_theme_constant_override("h_separation", 30); g.add_theme_constant_override("v_separation", 1); v.add_child(g)
 	for q in [["W A S D", "Move, or steer when driving"], ["Raise right arm", "Raise right arm"], ["Mouse", "Look around"], ["Raise left arm", "Raise left arm"], ["Shift", "Sprint"], ["Punch forward", "Punch"], ["Alt", "Walk slowly"], ["Lean left or right", "Dodge"], ["Space", "Jump, handbrake, parachute"], ["Squat", "Crouch"], ["Ctrl or C", "Crouch, dive under water"], ["Jump", "Jump"], ["E", "Talk, buy, continue"], ["Both fists up", "Combat stance"], ["F", "Get in or out of vehicles and boats"], ["Hold right palm above head", "Interact"], ["Left click", "Punch"], ["March on the spot", "Walk (webcam mode)"], ["Q and R", "Dodge; in a race R: back on the road"], ["Hold left palm above head", "Auto-walk on or off (webcam mode)"], ["X", "Combat stance"], ["Turn your head", "Turn the camera (webcam mode)"], ["J", "Races, skydiving, surfing, boats"], ["1 to 5", "Choose what to say"], ["H", "Horn"], ["Hold an invisible wheel", "Steer a vehicle"], ["V", "Camera behind you"], ["G", "Sky view, like a globe"], ["Esc", "Pause"], ["N", "Street map"], ["T", "Travel to another place"], ["", ""], ["B", "Dance, wave, greet"], ["", ""]]: g.add_child(Style.label(q[0], 17, Style.MARI, false, 700)); g.add_child(Style.label(q[1], 17))
 	_gap(v, 12); _btn(v, "Back", _back, 20)
 func _webcam(v: VBoxContainer) -> void:
@@ -109,7 +163,9 @@ func _credits(v: VBoxContainer) -> void:
 	_btn(v, "Back", _back, 20)
 func _process(_dt: float) -> void: if root.visible: for c in _live: c.call()
 func _input(e: InputEvent) -> void:
+	if root.visible and page == "map" and e.is_action_pressed("map") and not get_viewport().gui_get_focus_owner() is LineEdit and from == "pause": main.resume(); get_viewport().set_input_as_handled(); return
 	if not root.visible or not e.is_action_pressed("pause"): return
-	if page == "pause": main.resume()
+	if e is InputEventKey and e.physical_keycode != KEY_ESCAPE and get_viewport().gui_get_focus_owner() is LineEdit: return
+	if page == "pause" or page == "map" and from == "pause": main.resume()
 	elif page != "main": _back()
 	get_viewport().set_input_as_handled()

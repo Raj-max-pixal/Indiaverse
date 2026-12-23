@@ -33,4 +33,5 @@ def inland(fn, b, base, head):
     if not wet.any(): return None
     d, ix = nd.distance_transform_edt(~wet, return_indices=True); lv = nd.gaussian_filter(np.where(wet, lv, lv[tuple(ix)]), 1.0); d = np.where(wet, nd.distance_transform_edt(wet) * s, 0)
     out = np.stack([d, lv], -1).astype("f4"); open(fn[:-6] + ".sea", "wb").write(zlib.compress(out.tobytes(), 9)); return f"{head['name']}: {wet.sum() * s * s / 1e4:.1f} ha of water for boats, widest {2 * d.max():.0f} m, {os.path.getsize(fn[:-6] + '.sea') // 1024} KB"
-for f in sorted(glob.glob(sys.argv[1] + "/*.place")): r = bake(f); r and print(r)
+if __name__ == "__main__":
+    for f in sorted(glob.glob(sys.argv[1] + "/*.place")): r = bake(f); r and print(r)

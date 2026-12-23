@@ -9,6 +9,7 @@ const PAL := {
 	"Puducherry": [Color(0.96, 0.80, 0.42), Color(0.95, 0.93, 0.88), Color(0.93, 0.72, 0.36), Color(0.90, 0.88, 0.82), Color(0.80, 0.84, 0.86), Color(0.92, 0.62, 0.50)],
 	"Andhra Pradesh": [Color(0.90, 0.88, 0.84), Color(0.84, 0.76, 0.64), Color(0.66, 0.76, 0.84), Color(0.92, 0.80, 0.56), Color(0.78, 0.60, 0.54), Color(0.74, 0.80, 0.70), Color(0.86, 0.84, 0.86)],
 }
+const NORTH := [Color(0.90, 0.84, 0.70), Color(0.82, 0.60, 0.46), Color(0.93, 0.90, 0.84), Color(0.74, 0.56, 0.46), Color(0.90, 0.78, 0.52), Color(0.70, 0.78, 0.84), Color(0.84, 0.72, 0.62), Color(0.76, 0.80, 0.70), Color(0.88, 0.68, 0.60)]
 class Walls:                         # every wall quad of a chunk or skyline tile
 	var v := PackedVector3Array(); var n := PackedVector3Array(); var u := PackedVector2Array(); var u2 := PackedVector2Array(); var c := PackedColorArray(); var i := PackedInt32Array(); var q := PackedFloat32Array()
 var P: Place
@@ -81,7 +82,7 @@ func _slice(a: PackedVector3Array, k: String) -> PackedVector3Array:
 func _ground() -> void:
 	var m := int(P.CH / P.G); ter = _terrain(C.x * m, C.y * m, m, 1, 5.0)
 	for i in m * m * 6: floor_.append(ter[0][ter[2][i]])
-	for q in [["road", P.road], ["path", P.path], ["walk", P.walk], ["water", P.water]]: var a := _slice(q[1], q[0]); if a.size() > 0: ground[q[0]] = a
+	for q in [["road", P.road], ["path", P.path], ["walk", P.walk], ["water", P.water], ["apron", P.apron]]: if P.ix.has(q[0]): var a := _slice(q[1], q[0]); if a.size() > 0: ground[q[0]] = a
 	if ground.has("walk"): floor_.append_array(Transform3D(Basis(), Vector3(0, 0.15, 0)) * (ground.walk as PackedVector3Array))
 	# kerbs: grey sides, black and yellow paint on the main roads
 	var s := P.span("kerb", C); var run := 0.0; var paint: bool = P.head.kind == "city" or P.head.kind == "town"
@@ -120,7 +121,7 @@ func _area(p: PackedVector2Array) -> float:
 	return absf(a) / 2
 
 func _buildings(near: bool) -> void:
-	var s := P.span("bld", C); var pal: Array = PAL[P.head.state]; var hot: bool = P.head.kind == "city"
+	var s := P.span("bld", C); var pal: Array = PAL.get(P.head.state, NORTH); var hot: bool = P.head.kind == "city"
 	for q in range(s.x, s.x + s.y):
 		var o := q * 6; var v0 := P.bi[o]; var n := P.bi[o + 1]; var fl := P.bi[o + 2]; var style := P.bi[o + 3]; var sd := P.bi[o + 4]; var poly := PackedVector2Array(); var org := Vector2(O.x, O.z)
 		for i in n: poly.append(P.bv[v0 + i] - org)

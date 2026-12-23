@@ -23,6 +23,8 @@ const JOBS := {
 	"sweeper": [5, 11, {"sweep": 28}, {"sit_ground": 2, "tea": 1.7, "walk": 1.2}], "retired": [6, 10, {"stroll": 3, "yoga": 8, "read": 3, "tea": 1.6}, {"sit_bench": 2.6, "read": 3.2, "chat": 1.8, "tea": 1.5, "fan": 2.5}], "tourist": [8, 19, {"photo": 6, "selfie": 5, "sightsee": 7, "browse": 2, "stroll": 2.2, "guide": 2}, {"stroll": 2, "snack": 1.6}], "driver": [6, 22, {"stand": 2.4, "tea": 2, "read": 2.2, "chat": 1.7, "wait": 2}, {"walk": 1.4, "tea": 1.4}], "devotee": [5, 9, {"pray": 5, "walk": 1.5}, {"pray": 2.6, "stroll": 1.4, "chat": 1.3}], "police": [0, 24, {"patrol": 60, "stand": 8, "look_around": 7}, {}],
 }
 const NAMES := {"Tamil Nadu": ["Murugan", "Karthik", "Senthil", "Priya", "Kavitha", "Meena", "Ravi", "Divya", "Kumar", "Valli"], "Kerala": ["Unni", "Biju", "Rajesh", "Anjali", "Sreeja", "Lekha", "Vishnu", "Asha", "Jose", "Fathima"], "Karnataka": ["Manju", "Basava", "Girish", "Shilpa", "Kavya", "Roopa", "Naveen", "Sudha", "Raghu", "Lata"], "Telangana": ["Raju", "Imran", "Srinu", "Swapna", "Ayesha", "Lavanya", "Naresh", "Padma", "Yusuf", "Sirisha"], "Puducherry": ["Anand", "Louis", "Selva", "Marie", "Kavitha", "Meena", "Ravi", "Divya", "Kumar", "Valli"], "Andhra Pradesh": ["Ramana", "Satish", "Venkat", "Durga", "Lakshmi", "Sravani", "Prasad", "Jyothi", "Suresh", "Anitha"]}
+const REGION := {"Punjab": 1, "Haryana": 1, "Chandigarh": 1, "West Bengal": 2, "Tripura": 2, "Assam": 2, "Odisha": 2, "Maharashtra": 3, "Goa": 3, "Gujarat": 4, "Rajasthan": 4, "Dadra and Nagar Haveli and Daman and Diu": 4, "Meghalaya": 5, "Mizoram": 5, "Nagaland": 5, "Manipur": 5, "Sikkim": 5, "Arunachal Pradesh": 5, "Jammu and Kashmir": 6, "Ladakh": 6}
+const NORTH := [["Amit", "Rahul", "Suresh", "Pooja", "Sunita", "Neha", "Vikas", "Asha", "Imran", "Rekha"], ["Gurpreet", "Harjit", "Manpreet", "Simran", "Jaspreet", "Kiran", "Balwinder", "Neelam", "Ranjit", "Parminder"], ["Subho", "Arindam", "Bikash", "Mitali", "Sharmila", "Rupa", "Tapan", "Moushumi", "Rafiq", "Jaya"], ["Sachin", "Ganesh", "Prakash", "Snehal", "Vaishali", "Smita", "Nitin", "Manisha", "Dilip", "Shanta"], ["Jignesh", "Bhavesh", "Kishan", "Hetal", "Komal", "Payal", "Mahesh", "Geeta", "Salim", "Lalita"], ["Lalrin", "Tashi", "Donkupar", "Mary", "Pema", "Rosy", "Thoiba", "Grace", "Jigme", "Ibemhal"], ["Bashir", "Tariq", "Sonam", "Nasreen", "Rubina", "Dolma", "Yasin", "Shazia", "Ajay", "Parveena"]]
 const HELLO := {"Tamil Nadu": "Vanakkam", "Kerala": "Namaskaram", "Karnataka": "Namaskara", "Telangana": "Namasthe", "Andhra Pradesh": "Namaskaram", "Puducherry": "Vanakkam"}
 var npc                              # the body
 var id := 0
@@ -37,6 +39,13 @@ var social := 0.5
 var curious := 0.5
 var health := 100.0
 var opinion := 0.0                   # of the player, -1 hates .. +1 likes; kept while the game runs
+var home := Vector3.INF             # their own front door
+var work := {}                      # the place they work or study at
+## Where their day has them now: "work", "home" (asleep) or "out".
+func due() -> String:
+	var h := GameState.hour; if job in ["street vendor", "police", "tourist"]: return "out"
+	if h < 5.0 or h > 22.5: return "home"
+	var J: Array = JOBS.get(job, JOBS["office worker"]); return "work" if work.size() > 0 and h > J[0] + 1 and h < J[1] - 1 and id % 4 != 0 else "out"
 var needs := {"hunger": 0.3, "thirst": 0.3, "tired": 0.2, "social": 0.3, "fun": 0.3, "faith": 0.2}
 var last: Array[String] = []
 var news: Array = []                 # what this person saw or was told: {what, text, you, bad, seen, t}
@@ -50,7 +59,7 @@ static func make(seed_: int, state: String, job_ := "") -> Brain:
 	for k in w: t -= w[k]; if t <= 0: b.job = k; break
 	if job_ != "": b.job = job_
 	var fem := b.r.randf() < 0.45 and not b.job in ["driver", "labourer", "police"] or b.job == "home maker"; b.look = ("woman_kurta" if b.job in ["student", "tourist"] or b.r.randf() < 0.3 else "woman_sari") if fem else ("man_veshti" if b.job in ["retired", "devotee"] or b.r.randf() < (0.35 if state in ["Tamil Nadu", "Kerala"] else 0.12) and b.job in ["street vendor", "labourer", "driver"] else "man_shirt")
-	var n: Array = NAMES[state]; b.name = n[[3, 4, 5, 7, 9][b.r.randi() % 5] if fem else [0, 1, 2, 6, 8][b.r.randi() % 5]]; return b
+	var n: Array = NAMES.get(state, NORTH[REGION.get(state, 0)]); b.name = n[[3, 4, 5, 7, 9][b.r.randi() % 5] if fem else [0, 1, 2, 6, 8][b.r.randi() % 5]]; return b
 func tick(dt: float) -> void: for k in needs: needs[k] = minf(1.0, needs[k] + dt * {"hunger": 0.0030, "thirst": 0.0050, "tired": 0.0040, "social": 0.0050, "fun": 0.0050, "faith": 0.0015}[k])
 
 ## Everything this person could do now, scored. Only real places nearby are offered.
@@ -98,11 +107,12 @@ func react(ev: String, dist: float, mine: bool) -> String:
 
 ## What they say when you talk to them: depends on what they think of you, their job, their need, the hour and the place.
 func line() -> String:
-	var P := World.P; var hi: String = HELLO.get(P.head.state, "Hello"); var h := GameState.hour
+	var P := World.P; var hi: String = HELLO.get(P.head.state, "Namaste"); var h := GameState.hour
 	if opinion < -0.5: return pick(["You again? Stay away from me.", "I remember what you did. Go!", "One more step and I call the police."])
 	if opinion < -0.1: return pick(["I'm not talking to you.", "Mind your hands this time.", "Hmph."])
 	if opinion > 0.6: return pick(["%s, my friend! Good to see you again." % hi, "Ah, it's you! All well?", "I told my family about you. Come home for food one day."])
 	var L: Array = {"office worker": ["Late for office. Traffic like this every day!", "Meeting at %d. Must run." % (int(h) + 1)], "student": ["Exams next week. I haven't opened the book.", "Bunking? Me? Never.", "Did you see last night's match?"], "home maker": ["Tomato price went up again. Can you believe it?", "I must finish shopping before the sun gets hot."], "street vendor": ["Hot, hot! Fresh now only. What will you have?", "Business is slow in the heat, picks up by evening."], "labourer": ["Since six in the morning I am lifting. Good work, but heavy.", "One tea and I'm new again."], "sweeper": ["I clean, they throw. I clean again.", "Use the bin, please. That's all I ask."], "retired": ["In my days this road had two bicycles and one cow.", "Morning walk keeps the doctor away."], "tourist": ["Which way is %s, please?" % landmark(), "I took two hundred photos already!"], "driver": ["Need an auto? Coming, going, anywhere.", "Petrol price is killing us, boss."], "devotee": ["Come early, the queue is small at five.", "God is there. Everything will be fine."], "police": ["Drive slowly. No helmet, no mercy.", "Everything in order here. Move along."]}.get(job, ["Nice day."])
+	if work.size() > 0 and r.randf() < 0.3: return pick(["I %s at %s, on the way to %s.", "You know %3$s? I %1$s there, at %2$s."].slice(0, 1)) % ["study" if job == "student" else "work", Life.title(work), World.place_name(Vector3(work.p[0], 0, work.p[2]))]
 	var g := ["%s! I'm %s." % [hi, name], "Welcome to %s. This part is %s." % [P.head.name, P.head.area], "You should see %s. Everyone does." % landmark()]
 	if needs.thirst > 0.75: g.append("So hot. I need something to drink.")
 	if needs.hunger > 0.75: g.append("I haven't eaten since morning.")

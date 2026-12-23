@@ -31,6 +31,23 @@ func settle(P: Place) -> void:            # a new place has its own people
 		var a := P.along(b[0], b[1]); var left := Vector3.UP.cross(a[1]).dot((at - a[0]) * Vector3(1, 0, 1)) > 0; if not _stops.has(b[0]): _stops[b[0]] = []
 		_stops[b[0]].append([b[1], i, 1 if left else -1])
 	residents.clear(); for i in 90: residents.append(Brain.make(hash(P.id) + i * 131, P.head.state, "street vendor" if i < 16 else ("police" if i < 20 else "")))
+	_settle_lives(P)
+const WORKS := {"office worker": ["office", "bank", "govt", "rail", "metro", "airport"], "student": ["school", "college"], "labourer": ["grocery", "fuel", "food", "mall", "hotel"], "home maker": [], "retired": [], "driver": ["bus"], "police": ["police"], "tourist": ["hotel"]}
+## Everybody gets a front door and, by job, a real mapped place to work or study at. Who lives and works where is invented.
+func _settle_lives(P: Place) -> void:
+	var by := {}; for f in P.head.get("facilities", []):
+		if not by.has(f.t): by[f.t] = []
+		by[f.t].append(f)
+	for i in residents.size():
+		var b := residents[i]; var o := []; for t in WORKS.get(b.job, []): o.append_array(by.get(t, []))
+		if b.job in ["office worker", "labourer"] and i % 4 == 0: o = by.get("hospital", []) + by.get("school", []) + by.get("clothes", []) + by.get("cinema", [])
+		if o.size() > 0: b.work = o[absi(hash(b.id)) % o.size()]
+		for k in 12: var q := P.nearest(Vector3(P.head.spawn[0], 0, P.head.spawn[2]) + Vector3(b.r.randf_range(-450, 450), 0, b.r.randf_range(-450, 450)), 9, 1); if q[0] >= 0 and P.ecls(q[0]) > 5: b.home = Npc.lane(P, q[0], q[1], 1, 1.0); break
+		b.opinion = clampf(float(GameState.people.get(str(b.id), 0.0)), -1, 1)
+func remember() -> void:
+	for b in residents: if absf(b.opinion) > 0.25: GameState.people[str(b.id)] = snappedf(b.opinion, 0.01)
+	else: GameState.people.erase(str(b.id))
+func staff_of(f: Dictionary) -> Array: return residents.filter(func(b): return b.work.size() > 0 and b.work.p == f.p and b.job != "student")
 
 # --- who saw it ---------------------------------------------------------------
 func event(kind: String, at: Vector3, who: Node3D, hurt: Npc = null) -> void: for o in people.duplicate(): if is_instance_valid(o): o.perceive(kind, at, who, hurt)
@@ -153,7 +170,8 @@ func _add_npc(p: Vector3) -> void:
 	var b: Brain = null; var post: Array = []; var P := World.P; var cops := 0; var sellers := 0; for o in people: cops += int(o.brain.job == "police"); sellers += int(o.post.size() > 0)
 	if law.stars() == 0 or cops >= 2 * law.stars(): for q in World.spots: if sellers < Settings.v.npcs * 0.35 and q[0] == "vendor" and not taken.has(q[1]) and q[1].distance_to(p) < 60 and _rng.randf() < 0.5: post = q; break
 	var want := "street vendor" if post.size() > 0 and GameState.hour > 6 and GameState.hour < 22 else ("police" if cops < 2 * law.stars() or cops == 0 and _rng.randf() < 0.02 else "")
-	for i in 40: var c: Brain = residents[_rng.randi() % residents.size()]; if not is_instance_valid(c.npc) and (c.job == want if want != "" else not c.job in ["street vendor", "police"]): b = c; break
+	if post.is_empty() and want == "" and _rng.randf() < 0.5 and _commuter(p): return
+	for i in 40: var c: Brain = residents[_rng.randi() % residents.size()]; if not is_instance_valid(c.npc) and (c.due() == "out" or i > 30) and (c.job == want if want != "" else not c.job in ["street vendor", "police"]): b = c; break
 	if not b: return
 	b.visitor = false; var e := _edge(p, 32 if fresh > 0 else 60); if e < 0 or P.ecls(e) > 10 or P.ecls(e) == 0: return
 	var sp := _rng.randf() * P.elen[e]; var at := Npc.lane(P, e, sp, 1, 1.0); var far := at.distance_to(p)
@@ -165,3 +183,16 @@ func _add_npc(p: Vector3) -> void:
 	if post.size() > 0 and want == "street vendor": n._do("sell", {"vendor": post}); n.global_position = post[1]
 	if b.job == "police" and law.stars() > 0: n._start("arrest", player, p)
 	n.acted.connect(func(a): stats[a] = stats.get(a, 0) + 1)
+## Somebody on the way to work, or coming out of the door after it.
+func _commuter(p: Vector3) -> bool:
+	for i in 14:
+		var b: Brain = residents[_rng.randi() % residents.size()]; if b.work.is_empty() or is_instance_valid(b.npc): continue
+		var d := Life.front(b.work, 0.6); var far := d.distance_to(p); if far > 70 or far < (6 if fresh > 0 else 16): continue
+		var J: Array = Brain.JOBS[b.job]; var h := GameState.hour; var on: bool = h >= J[0] and h < J[1]; b.visitor = false; var n := Npc.make(b); n.mgr = self; n.player = player; add_child(n); people.append(n); n.acted.connect(func(a): stats[a] = stats.get(a, 0) + 1)
+		if on and h < J[1] - 1.5:
+			var e := World.P.nearest(d, 9, 1); if e[0] < 0: n.queue_free(); people.erase(n); b.npc = null; return false
+			else: n.place(e[0], e[1], 1); n.go_to_work(d)
+		else: n.global_position = d; n._resume(); stats["left_work"] = stats.get("left_work", 0) + 1
+		return true
+	return false
+func at_work(n: Npc) -> void: stats["at_work"] = stats.get("at_work", 0) + 1; n._leave(); n.brain.npc = null; people.erase(n); n.queue_free()

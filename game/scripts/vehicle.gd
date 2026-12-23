@@ -7,6 +7,8 @@ const SPECS := {
 	"bike": {"size": Vector3(0.7, 1.2, 2.1), "top": 31.0, "acc": 9.5, "brake": 16.0, "base": 1.44, "steer": 0.55, "seat": Vector3(0, 0.02, -0.38), "cam_dist": 4.4, "cam_height": 1.75, "engine": "engine_auto", "horn": "horn_auto", "name": "motorbike"},
 	"bus": {"size": Vector3(2.5, 2.6, 9.4), "top": 17.0, "acc": 2.6, "brake": 8.0, "base": 5.4, "steer": 0.68, "seat": null, "cam_dist": 11.5, "cam_height": 3.6, "engine": "engine_bus", "horn": "horn_bus", "name": "city bus"},
 	"scooter": {"size": Vector3(0.6, 1.2, 1.8), "top": 17.0, "acc": 5.5, "brake": 11.0, "base": 1.25, "steer": 0.6, "seat": Vector3(0, -0.12, -0.42), "cam_dist": 4.2, "cam_height": 1.7, "engine": "engine_car", "horn": "horn_auto", "name": "scooter"},
+	"plane": {"fly": true, "size": Vector3(2.4, 2.9, 10.4), "top": 74.0, "acc": 4.0, "brake": 7.0, "base": 4.0, "steer": 0.5, "seat": null, "cam_dist": 15.0, "cam_height": 3.6, "engine": "engine_prop", "horn": "horn_auto", "name": "small plane"},
+	"airliner": {"fly": true, "size": Vector3(4.2, 5.2, 37.0), "top": 190.0, "acc": 3.0, "brake": 7.0, "base": 14.0, "steer": 0.5, "seat": null, "cam_dist": 42.0, "cam_height": 9.0, "engine": "engine_jet", "horn": "horn_bus", "name": "airliner"},
 	# things that float: draft = water needed to stay afloat, keel = how high the hull rests on sand
 	"boat": {"water": true, "size": Vector3(2.1, 1.0, 8.4), "top": 12.0, "acc": 3.4, "brake": 4.0, "base": 4.0, "steer": 0.75, "seat": Vector3(0.28, -0.23, -2.62), "draft": 0.42, "keel": 0.30, "lift": 0.07, "bank": 0.16, "cam_dist": 8.8, "cam_height": 2.6, "engine": "engine_auto", "horn": "horn_auto", "name": "fishing boat"},
 	"jetski": {"water": true, "size": Vector3(1.05, 0.9, 3.2), "top": 21.0, "acc": 8.5, "brake": 8.0, "base": 2.0, "steer": 1.35, "seat": Vector3(0, 0.10, -0.42), "draft": 0.35, "keel": 0.24, "lift": 0.10, "bank": 0.42, "cam_dist": 5.4, "cam_height": 1.9, "engine": "engine_car", "horn": "horn_auto", "name": "water scooter"},
@@ -42,7 +44,7 @@ static func model(k: String, tint := Color.WHITE, glow := true) -> Node3D:
 				var key := n + (tint.to_html() if n == "paint" else "")
 				if not _paint.has(key): var q: StandardMaterial3D = mi.mesh.surface_get_material(i).duplicate(); q.vertex_color_use_as_albedo = true; q.vertex_color_is_srgb = true; q.albedo_color = tint if n == "paint" else Color.WHITE; _paint[key] = q
 				mi.set_surface_override_material(i, _paint[key])
-	if glow and SPECS.has(k) and not SPECS[k].has("water"):       # light thrown on the road by the lamps: soft when dry, long and bright on wet asphalt
+	if glow and SPECS.has(k) and not SPECS[k].has("water") and not SPECS[k].has("fly"):       # light thrown on the road by the lamps: soft when dry, long and bright on wet asphalt
 		var z: float = SPECS[k].size.z; var x: float = SPECS[k].size.x
 		for q in [[z / 2 + 3.6, 7.2, maxf(x * 1.5, 1.6), Color(1.0, 0.86, 0.60), 0.0], [-z / 2 - 1.7, 3.4, maxf(x * 1.05, 0.7), Color(1.0, 0.07, 0.03), 1.0]]:
 			var g := MeshInstance3D.new(); var p := PlaneMesh.new(); p.size = Vector2(q[2], q[1]); g.mesh = p; g.position = Vector3(0, 0.10, q[0]); g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; g.material_override = _pool(q[3], q[4], 2.0 if x > 1.0 else 1.0); g.visibility_range_end = 120; g.name = "pool"; m.add_child(g)

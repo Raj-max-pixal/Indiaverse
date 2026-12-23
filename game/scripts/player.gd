@@ -50,7 +50,7 @@ func _set_crouch(on: bool) -> void:
 
 func _physics_process(dt: float) -> void:
 	_hurt = maxf(0, _hurt - dt); _dodge_cd = maxf(0, _dodge_cd - dt)
-	if _hurt <= 0 and GameState.health < 100: GameState.health = minf(100, GameState.health + 4 * dt)
+	if _hurt <= 0 and GameState.health < 100 and GameState.hunger < 0.95: GameState.health = minf(100, GameState.health + 4 * dt)
 	if vehicle: resting = []; _ride(); return
 	if air: resting = []; air.tick(dt); return
 	if resting.size() > 0:
@@ -114,10 +114,11 @@ var _emote := ""
 func pace() -> float: return absf(vehicle.speed) if vehicle else Vector2(velocity.x, velocity.z).length()
 func damage_quick(n: float) -> void: _hurt = minf(_hurt, 4.0); if not vehicle: damage(n)     # punches in a fight land one after another
 func damage(n: float) -> void:
+	if DayNight.indoors: return
 	if _hurt > 4.4 or n <= 0: return
 	_hurt = 5.0; GameState.health -= n; rig.flinch(); Sfx.play("hit", -4, 0.8)
 	if GameState.health <= 0:
-		GameState.health = 100; var fee := mini(GameState.coins, 20); GameState.coins -= fee; leave_vehicle(); teleport(respawn); Sfx.play("fail", -6); GameState.toast.emit("You blacked out", "A passer-by helped you up. ₹%d spent on first aid." % fee)
+		get_tree().call_group("life", "hospital", "You were badly hurt.")
 
 var want_out := false      # asked to get out: the vehicle brakes first. Set in main.gd, where getting in is read too, so one press does one thing
 func enter_vehicle(v: Vehicle) -> void:
@@ -142,4 +143,5 @@ func _ride() -> void:
 		var dt := get_physics_process_delta_time(); var b := vehicle as Boat; var sx := b.seat() if b else Vehicle.seat_xf(vehicle.kind); var stand: bool = vehicle.spec.has("stand"); rig.position = vehicle.basis * sx.origin; rig.basis = vehicle.basis * sx.basis; rig.act = "helm" if stand else ""; rig.sit = 0 if stand else 1
 		if vehicle.kind == "surf": _prone = move_toward(_prone, 0.0 if b.riding else 1.0, dt * 3.5); rig.sit = 0; rig.act = "surf" if b.riding else "paddle"; rig.position += rig.basis * Vector3(0, 0.13, -0.98) * _prone; rig.basis = rig.basis * Basis(Vector3.RIGHT, _prone * PI / 2) * Basis(Vector3.UP, -1.05 * (1 - _prone))
 		rig.speed = 0; rig.airborne = 0; rig.crouch = 0; rig.stance = 0; rig.carry = 0; rig.override_w = 0; rig.lean = 0; rig.animate(dt)
+	if want_out and vehicle is Aeroplane and vehicle.flying: want_out = false
 	if want_out and (absf(vehicle.speed) < 1.5 or vehicle.kind == "surf"): leave_vehicle()
