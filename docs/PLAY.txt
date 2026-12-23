@@ -1,7 +1,7 @@
-INDIAVERSE v0.6.0
+INDIAVERSE v0.6.1
 
 START
-1. Extract the whole zip.
+1. Extract the whole zip. Everything is in it, the webcam controls too.
 2. Double-click INDIAVERSE.exe. Windows may warn about an unknown publisher because
    the file is not signed: "More info", then "Run anyway".
 3. If it feels slow: Settings > Quality preset > LOW. Still slow: 3D resolution 720p.
@@ -68,10 +68,14 @@ the police. Stars mean the police are looking for you:
 stay out of sight until they go, or stand still and pay the fine.
 
 WEBCAM (optional)
-1. Extract INDIAVERSE-Webcam-Addon.zip into the same place, so that the vision-ai folder
-   ends up next to INDIAVERSE.exe.
-2. In the game: Webcam setup > Webcam On. Stand 2 to 3 metres back, arms down, until calibrated.
-3. Choose Webcam or Hybrid. Keep space around you clear.
-The picture stays on your PC. Without the add-on the keyboard works as normal.
+1. In the game: Webcam setup > Webcam > On. That also switches the controls on (Hybrid: webcam and keyboard).
+2. Head, shoulders and hands must be in the picture. Keep still, arms down, until it says "calibrated".
+3. March on the spot: walk. Run on the spot: run. In a vehicle: hands forward to go, tilt them to steer,
+   both hands up to brake and then reverse. Right hand above the head: get in or out, talk.
+If nothing happens, read the line at the top right: it says what the webcam is waiting for.
+The picture stays on your PC. The keyboard always works too.
+
+IN THE BROWSER
+https://rajasaranya.me/Indiaverse/  on a computer or, turned sideways, on a phone. No webcam there.
 
 Map data (c) OpenStreetMap contributors and Overture Maps Foundation.

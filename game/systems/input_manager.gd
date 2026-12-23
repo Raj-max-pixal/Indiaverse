@@ -34,6 +34,11 @@ func set_mode(m: int) -> void:
 	Settings.put("control_mode", m); mode_changed.emit(m)
 	if m != Mode.KEYBOARD: BodySync.start()
 
+## The one switch in the webcam menu: on means it also controls the game, beside the keyboard.
+func use_camera(yes: bool) -> void:
+	if yes: set_mode(Mode.HYBRID if mode() == Mode.KEYBOARD else mode())
+	else: BodySync.stop(); set_mode(Mode.KEYBOARD)
+
 ## Camera gestures count only while tracking is live; otherwise keyboard takes over everywhere.
 func body_live() -> bool: return mode() != Mode.KEYBOARD and BodySync.tracking()
 func keys_live() -> bool: return mode() != Mode.WEBCAM or not BodySync.tracking()

@@ -2,7 +2,7 @@
 
 Turns webcam movement into game controls. The game starts and stops it by itself.
 
-**Install on Windows:** extract INDIAVERSE-Webcam-Addon.zip so that `vision-ai` sits next to `INDIAVERSE.exe`. It has its own Python and does not touch any other Python on the PC.
+**Install on Windows:** it is part of the Windows zip, in `vision-ai` next to `INDIAVERSE.exe`. It has its own Python and does not touch any other Python on the PC.
 
 **From source:** in this folder, `python -m venv .venv`, then install `requirements.txt` with that venv's pip (Python 3.12 or 3.13).
 

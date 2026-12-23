@@ -25,7 +25,9 @@ func _ready() -> void:
 		for k in v:
 			var x = c.get_value("settings", k, v[k])
 			if typeof(x) == typeof(v[k]): v[k] = x
-	elif Web.on(): v.fullscreen = false
+	if Web.on() and c.get_value("web", "set", 0) < 2:      # browsers draw slower than the Windows version: start light, everything can be raised in Settings
+		v.fullscreen = false; v.preset = "CUSTOM"; var phone := OS.has_feature("web_android") or OS.has_feature("web_ios")
+		v.merge({"target_height": 540 if phone else 720, "shadows": 0 if phone else 1, "view_chunks": 1, "detail_range": 40.0 if phone else 55.0, "npcs": 7 if phone else 10, "traffic": 4 if phone else 5, "texture": 0 if phone else 1, "msaa": 0, "glow": false}, true)
 	var args := OS.get_cmdline_user_args(); if "--ultra" in args and not v.preset in ["HIGH", "ULTRA", "CUSTOM"]: v.preset = "ULTRA"; v.merge(PRESETS.ULTRA, true)
 	if args.size() > 0 and args != PackedStringArray(["--ultra"]): persist = false   # tests never touch the player's options
 	apply.call_deferred()
@@ -55,6 +57,7 @@ func apply() -> void:
 	if persist:
 		var c := ConfigFile.new()
 		for k in v: c.set_value("settings", k, v[k])
+		if Web.on(): c.set_value("web", "set", 2)
 		c.save(PATH)
 	changed.emit()
 

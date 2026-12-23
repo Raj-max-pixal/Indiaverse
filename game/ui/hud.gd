@@ -37,13 +37,13 @@ func _ready() -> void:
 	_put(_cam, 1, 1, -204, -236, 180, 135); _cam.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; _cam.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; BodySync.preview.connect(func(t): _cam.texture = t); hide()
 func _put(c: Control, ax: float, ay: float, x: float, y: float, w: float, h: float) -> void: root.add_child(c); c.anchor_left = ax; c.anchor_right = ax; c.anchor_top = ay; c.anchor_bottom = ay; c.offset_left = x; c.offset_top = y; c.offset_right = x + w; c.offset_bottom = y + h; c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 func _right(l: Label, x: float, y: float) -> void: _put(l, 1, 0, -x - 380, y, 380, 26); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-func set_objective(t: String, title: String) -> void: _obj.text = t; _title.text = title
+func set_objective(t: String, title: String) -> void: _obj.text = Touch.say(t); _title.text = title
 var _opts := Style.label("", 18, Style.MARI, false, 600)
 func set_choices(o: Array) -> void:
 	var t := ""; for i in o.size(): t += "%s[%d]  %s" % ["\n" if i > 0 else "", i + 1, o[i]]
 	_opts.text = t; _opts.visible = t != ""
 func set_dialogue(w: String, l: String) -> void: _dlg.visible = l != ""; _who.text = w; _line.text = l
-func set_prompt(a: String, b := "") -> void: var t := ("[E]  " + a if a != "" else "") + ("      " if a != "" and b != "" else "") + ("[F]  " + b if b != "" else ""); _prompt.visible = t != ""; _pl.text = t
+func set_prompt(a: String, b := "") -> void: var t := ("[E]  " + a if a != "" else "") + ("      " if a != "" and b != "" else "") + ("[F]  " + b if b != "" else ""); _prompt.visible = t != ""; _pl.text = Touch.say(t)
 var _stars := Control.new()
 var _star_n := 0
 func set_stars(n: int) -> void: _star_n = n; _stars.queue_redraw(); if n > 0: Sfx.play("objective", -8, 0.7)
@@ -75,7 +75,7 @@ func big(t: String) -> void:
 func _clear_banner() -> void:
 	for c in _banner.get_children(): c.queue_free()
 func race_line(p: String, t: String) -> void: _pos.text = p; _rt.text = t
-func say_prompt(t: String) -> void: _prompt.visible = t != ""; _pl.text = t
+func say_prompt(t: String) -> void: _prompt.visible = t != ""; _pl.text = Touch.say(t)
 func air_line(h: float, v: float, d: float) -> void: _pos.text = "%d m" % h; _rt.text = "falling %d km/h" % (v * 3.6) + ("    mark %d m away" % d if d >= 0 else "")
 func air_plane(p: Aeroplane) -> void: _pos.text = "%d m" % p.height(); _rt.text = "%s    %+.1f m/s    power %d%%%s" % [p.heading_text(), p.vy, p.thr * 100, "    STALL" if p.stalled else ""]
 func big_done(t: String, sub: String) -> void: mission_done("", 0); var c := _banner.get_children().filter(func(x): return not x.is_queued_for_deletion()); c[0].text = t; c[1].text = sub
@@ -99,7 +99,7 @@ func _process(_dt: float) -> void:
 	if not visible: return
 	_hp = lerpf(_hp, GameState.health, 0.15); _bars.queue_redraw(); if Engine.get_process_frames() % 3 == 0: map.queue_redraw()
 	var h := int(GameState.hour); _coins.text = "₹%d%s    Day %d  %02d:%02d" % [GameState.coins, "  ·  bank ₹%d" % GameState.bank.balance if GameState.bank.open else "", GameState.day + 1, h, int(fmod(GameState.hour, 1.0) * 60)]
-	_fps.visible = Settings.v.show_fps; _fps.text = "%d FPS   %d MB graphics" % [Engine.get_frames_per_second(), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576]; var live := "" if GameInput.mode() == 0 else ("  camera tracking" if BodySync.tracking() else "  camera not tracking, keyboard active"); _mode.text = GameInput.MODE_NAMES[GameInput.mode()] + live; _mode.add_theme_color_override("font_color", Style.CREAM if GameInput.mode() == 0 else (Style.TEAL.lightened(0.4) if BodySync.tracking() else Style.MARI))
+	_fps.visible = Settings.v.show_fps; _fps.text = "%d FPS   %d MB graphics" % [Engine.get_frames_per_second(), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576]; var live := "" if GameInput.mode() == 0 else ("  camera tracking" if BodySync.tracking() else "  " + BodySync.status.left(70)); _mode.text = GameInput.MODE_NAMES[GameInput.mode()] + live; _mode.add_theme_color_override("font_color", Style.CREAM if GameInput.mode() == 0 else (Style.TEAL.lightened(0.4) if BodySync.tracking() else Style.MARI))
 	var busy: bool = main.player.air != null or main.race.active() or main.player.vehicle is Aeroplane; _obj.visible = not busy; _title.visible = not busy
 	if not busy and _pos.text != "": race_line("", "")
 	var sky: bool = main.fly.on; _bars.visible = not sky; _place.text = World.place_name(main.fly.spot if sky else main.player.global_position); var v: Vehicle = main.player.vehicle; _speed.text = "%d km/h" % roundi(absf(v.speed) * 3.6) if v else ""; var t: float = main.missions.time_left; _timer.text = "%d:%02d" % [int(t) / 60, int(t) % 60] if t >= 0 else ""; _timer.visible = t >= 0

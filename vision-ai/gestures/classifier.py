@@ -39,6 +39,7 @@ class Classifier:
 
     def __init__(self):
         self.sens, self.min_conf, self.stealth = 1., .6, False
+        self.driver = None        # told by the game: True in a vehicle, False on foot, None when it did not say
         self.cal = Calibration()
         self.reset()
 
@@ -49,9 +50,9 @@ class Classifier:
         self.crouch = self.autowalk = False
         self.prev_sy, self.vy, self.pull = None, 0., {"l": 0., "r": 0.}
         self.armed = {"l": True, "r": True, "lean": True, "ri": True, "la": True}
-        self.gait = {k: {"steps": [], "side": 0, "mid": None} for k in ("knees", "bob", "arms")}
+        self.gait = {}
         self.level, self.driving, self.pace = None, False, 0.
-        self.neutral_t = 0.
+        self.run_t = -9.
 
     def _fire(self, name, ev, t):
         if t - self.last.get(name, -9) >= self.COOLDOWN[name]:
@@ -67,35 +68,35 @@ class Classifier:
             return 0.
         return t - self.since.setdefault(key, t)
 
-    def _steps(self, key, sig, amp, t, dt, per=1., follow=0., least=3):
-        """Steps per second in a signal that swings from side to side. per = swings that make one step."""
-        g = self.gait[key]
-        if follow:                                   # take out slow drift: leaning, sitting back
-            g["mid"] = sig if g["mid"] is None else g["mid"] + (sig - g["mid"]) * min(dt * follow, 1)
-            sig = sig - g["mid"]
-        side = 1 if sig > amp else (-1 if sig < -amp else 0)
-        if side and side != g["side"]:
-            g["side"] = side
-            g["steps"].append(t)
-        g["steps"] = q = [x for x in g["steps"] if t - x < 2.1]
-        if len(q) < least or t - q[-1] > .8:
+    def _steps(self, key, sig, amp, t, per=1., least=4):
+        """Steps per second in a signal that swings up and down. Counts its turning points, so slow drift
+        (leaning, sitting back) does not matter. per = turning points that make one step."""
+        g = self.gait.setdefault(key, {"hi": sig, "lo": sig, "dir": 0, "turns": []})
+        g["hi"], g["lo"] = max(g["hi"], sig), min(g["lo"], sig)
+        if g["turns"] and t - g["turns"][-1] > .9:       # a pause: what comes next is a new run
+            g["turns"] = []
+        if g["dir"] >= 0 and g["hi"] - sig > amp:
+            g.update(dir=-1, lo=sig, turns=g["turns"] + [t])
+        elif g["dir"] <= 0 and sig - g["lo"] > amp:
+            g.update(dir=1, hi=sig, turns=g["turns"] + [t])
+        g["turns"] = q = [x for x in g["turns"] if t - x < 2.1]
+        if len(q) < least or t - q[-1] > .75:
             return 0.
         gap = np.diff(q)
-        return float(1 / np.mean(gap) / per) if gap.max() < 4 * gap.min() + .15 else 0.
+        return float(1 / np.mean(gap) / per) if gap.max() < min(5 * gap.min() + .2, .9) else 0.
 
     def update(self, track, t):
         out = {"conf": 0., "cal": self.cal.ready, "held": {}, "walk": 0., "wheel": None, "drive": 0, "head": [0, 0], "arms": {}, "fists": [False, False], "events": []}
         if "img" not in track:
             self.f_img.x = self.f_world.x = None
             self.crouch, self.level, self.driving, self.pace = False, None, False, 0.
-            for g in self.gait.values():
-                g.update(steps=[], side=0, mid=None)
+            self.gait = {}
             return out
         dt = min(max(t - self.t, 1e-3), 1.) if self.t is not None else 1 / 30
         self.t, vis = t, track["vis"]
         out["conf"] = conf = round(float(vis[[NOSE, L_SH, R_SH]].mean()), 3)
         p, w = self.f_img(track["img"], dt), self.f_world(track["world"], dt)
-        if conf < self.min_conf:
+        if conf < min(self.min_conf, .6):
             self.crouch = False
             return out
         for k, s, e, h in (("l", L_SH, L_EL, L_WR), ("r", R_SH, R_EL, R_WR)):
@@ -106,7 +107,7 @@ class Classifier:
         m = {"sx": sc[0], "sy": sc[1], "sw": float(np.linalg.norm(p[L_SH] - p[R_SH])), "ew": float(abs(p[L_EAR][0] - p[R_EAR][0])),
              "ny": float(p[NOSE][1] - (p[L_EAR][1] + p[R_EAR][1]) / 2), "nx": float(p[NOSE][0] - (p[L_EAR][0] + p[R_EAR][0]) / 2)}
         if not self.cal.ready:
-            self.cal.feed(m)
+            self.cal.feed(m, dt)
             return out
         b, sw = self.cal.base, self.cal.base["sw"]
         ev, held, s = out["events"], out["held"], self.sens
@@ -130,17 +131,32 @@ class Classifier:
         pitch = float(np.clip((m["ny"] - b["ny"]) / (.9 * hw), -.7, .7))
         out["head"] = [round(yaw, 3), round(pitch, 3)]
 
+        # marching and running on the spot. Any one of these is enough, so it also works sitting close, with no legs in view:
+        # knees going up in turn, the bob of the shoulders, or arms pumping. Unfiltered points: smoothing would flatten quick steps.
+        r = track["img"]
+        hands = vis[L_WR] > .4 and vis[R_WR] > .4
+        pace = 0.
+        if self.driver is not True and t - self.last.get("punch", -9) > .8:
+            if vis[L_KN] > .5 and vis[R_KN] > .5:
+                pace = self._steps("knees", (r[L_KN][1] - r[R_KN][1]) / sw, .2 / s, t, least=3)
+            pace = max(pace, self._steps("bob", (r[L_SH][1] + r[R_SH][1]) / 2 / sw, .055 / s, t, 2.))
+            if hands:
+                arms = self._steps("arms", (r[L_WR][1] - r[R_WR][1]) / sw, .3 / s, t)
+                pace = max(pace, arms if arms > 1.5 or self.driver is False else 0.)      # slower than that may be steering
+        else:
+            self.gait = {}
+
         # squat (hold) and jump (edge)
-        self.crouch = dy > (.32 if self.crouch else .50) / s
+        self.crouch = dy > (.32 if self.crouch else .50) / s + (.3 if pace else 0.)
         low = self._for("low", self.crouch, t) > .10
         if low:
             held["crouch"] = True
-        if dy < -.26 / s and self.vy < -.8 and not low:
+        if dy < -(.26 if not pace else .42) / s and self.vy < -.8 and not low:
             self._fire("jump", ev, t)
 
         # lean: the shoulders must both shift and tilt
         side = "dodge_left" if dx > 0 else "dodge_right"
-        if abs(dx) > .42 / s and tilt * dx > 0 and abs(tilt) > .10 and abs(dy) < .5:
+        if abs(dx) > .42 / s and tilt * dx > 0 and abs(tilt) > .10 and abs(dy) < .5 and not pace:
             if self.armed["lean"] and self._for("lean", True, t) >= .04:
                 self._fire(side, ev, t)
                 self.armed["lean"] = False
@@ -163,7 +179,7 @@ class Classifier:
                 self.pull[k], self.armed[k] = t, True
             both = level[o] > -.8 and fwd[o] > .5 and straight[o] > .6     # both arms out is a wheel or a stretch
             if (self.armed[k] and vis[wr] > .4 and fwd[k] > .45 / s and straight[k] > .62 and abs(level[k]) < .8
-                    and abs(climb) < 5 and t - self.pull[k] < .4 and not both):
+                    and abs(climb) < 5 and t - self.pull[k] < .4 and not both and not pace and self.driver is not True):
                 self.armed[k] = False
                 self._fire("punch", ev, t)
         self.level = level
@@ -185,11 +201,12 @@ class Classifier:
         # Both hands up beside the face (never one alone): brake, then reverse. It still steers.
         a, c = w[L_WR] - w[L_SH], w[R_WR] - w[R_SH]
         span = float(np.linalg.norm((w[L_WR] - w[R_WR])[:2])) / ws
-        hands = vis[L_WR] > .4 and vis[R_WR] > .4
         high = (hands and max(p[L_WR][1], p[R_WR][1]) < sc[1] - .10 * sw and min(p[L_WR][1], p[R_WR][1]) > p[NOSE][1] - 1.7 * sw
-                and abs(p[L_WR][0] - p[R_WR][0]) > 1.3 * sw)
-        grip = (min(fwd["l"], fwd["r"]) > (.28 if self.driving else .45) and .4 < span < 2.4
+                and abs(p[L_WR][0] - p[R_WR][0]) > (.5 if self.driver else 1.3) * sw)
+        grip = (min(fwd["l"], fwd["r"]) > (.28 if self.driving or self.driver else .45) and .4 < span < 2.4
                 and -1.5 * ws < min(a[1], c[1]) and max(a[1], c[1]) < .8 * ws)
+        if self.driver is False or pace:      # on foot, or running: swinging hands are not a steering wheel
+            grip = high = False
         back = self._for("back", high, t) > .12
         self.driving = bool(grip or high)
         if grip or back:
@@ -198,21 +215,15 @@ class Classifier:
             out["wheel"] = round(float(np.clip(ang / .62, -1, 1)), 3)
             out["drive"] = -1 if back else 1
 
-        # marching and running on the spot. Any one of these is enough, so it also works sitting close, with no legs in view:
-        # knees going up in turn, the bob of the shoulders, or arms pumping. Unfiltered points: smoothing would flatten quick steps.
-        r = track["img"]
-        pace = 0.
-        if not self.driving and not low and t - self.last.get("punch", -9) > .8:
-            if vis[L_KN] > .5 and vis[R_KN] > .5:
-                pace = self._steps("knees", (r[L_KN][1] - r[R_KN][1]) / sw, .11 / s, t, dt, follow=.8)
-            y = (r[L_SH][1] + r[R_SH][1]) / 2 / sw
-            pace = max(pace, self._steps("bob", y, .032 / s, t, dt, per=2., follow=2.5, least=5))
-            if hands and min(r[L_WR][1], r[R_WR][1]) > sc[1] - .05 * sw:
-                pace = max(pace, self._steps("arms", (r[L_WR][1] - r[R_WR][1]) / sw, .16 / s, t, dt, follow=1.2, least=4))
+        if self.driving or low:
+            pace = 0.
         self.pace += (min(pace, 5.) - self.pace) * min(dt * (7 if pace > self.pace else 5), 1)
         going = self.pace if pace else 0.
         out["walk"] = round(max(min(.35 + going / 3.2, 1.) if going > .5 else 0., 1. if self.autowalk else 0.), 2)
+        # quick to start, slow to let go: at a few pictures per second some steps are missed
         if self._for("run", going > 2.35, t) > .25:
+            self.run_t = t
+        if going and t - self.run_t < .7:
             held["sprint"] = True
 
         # combat stance: both fists up in front of the chest (guard pose when finger tracking is off)

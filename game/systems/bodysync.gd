@@ -29,6 +29,7 @@ var _seq := -1
 var _session := ""
 var _want := false
 var _ping := 0.0
+var _role = null            # true in a vehicle, false on foot, null in the menus
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -49,13 +50,18 @@ func start() -> void:
 func stop() -> void:
 	_want = false; Settings.v.cam_enabled = false; send({"cmd": "quit"}); _clear(); _status("Off"); _pid = -1
 
+## Where the webcam add-on may be: beside the game, or where "Extract all" puts it when it was a separate download.
+static func places(base: String) -> Array[String]:
+	var r: Array[String] = [base.path_join("vision-ai"), base.path_join("INDIAVERSE/vision-ai")]
+	for up in [base, base.get_base_dir(), base.get_base_dir().get_base_dir()]: for n in ["INDIAVERSE-Webcam-Addon", "INDIAVERSE-Webcam"]: r.append(up.path_join(n + "/INDIAVERSE/vision-ai")); r.append(up.path_join(n + "/vision-ai"))
+	return r
 func _launch() -> void:
 	var base := OS.get_executable_path().get_base_dir() if OS.has_feature("template") else ProjectSettings.globalize_path("res://").path_join("..").simplify_path()
-	var dir := base.path_join("vision-ai"); var win := OS.get_name() == "Windows"
-	var py := ""
-	for c in ([dir.path_join("runtime/python.exe"), dir.path_join(".venv/Scripts/python.exe")] if win else [dir.path_join(".venv/bin/python")]):
-		if FileAccess.file_exists(c): py = c; break
-	if py == "": _status("Webcam add-on not installed. See vision-ai/README.md. Keyboard controls still work."); return
+	var dir := ""; var win := OS.get_name() == "Windows"; var py := ""
+	for d in places(base):
+		for c in (["runtime/python.exe", ".venv/Scripts/python.exe"] if win else [".venv/bin/python"]):
+			if py == "" and FileAccess.file_exists(d.path_join(c)) and FileAccess.file_exists(d.path_join("main.py")): py = d.path_join(c); dir = d
+	if py == "": _status("The webcam folder \"vision-ai\" is missing beside INDIAVERSE.exe. Keyboard controls still work."); return
 	_pid = OS.create_process(py, ["-I", dir.path_join("main.py"), "--camera", str(Settings.v.cam_index), "--supervised"])
 	_status("Starting camera…" if _pid > 0 else "Could not start the webcam add-on.")
 
@@ -70,7 +76,9 @@ func _clear() -> void: held = {}; walk = 0.0; wheel_valid = false; drive = 0; ar
 func _process(dt: float) -> void:
 	if not _udp.is_bound(): return
 	_ping += dt
-	if _want and _ping > 1.0: _ping = 0.0; send({"cmd": "ping"})
+	var p0 := get_tree().get_first_node_in_group("player"); var role = null if p0 == null or not GameInput.enabled else p0.vehicle != null
+	if role != _role: _role = role; _ping = 9.0      # told at once, so running arms are never taken for a steering wheel
+	if _want and _ping > 1.0: _ping = 0.0; send({"cmd": "ping", "driver": _role})
 	while _udp.get_available_packet_count() > 0:
 		var p := _udp.get_packet()
 		if _udp.get_packet_ip() != "127.0.0.1": continue

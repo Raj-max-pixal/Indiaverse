@@ -24,5 +24,5 @@ mkdir -p "$T2/tools/Lib/site-packages"; for w in "$C"/wheels_wm/*.whl; do unzip 
 find "$T2/tools/Lib/site-packages" -type d \( -name tests -o -name include \) -prune -exec rm -r {} +; find "$T2/tools" \( -name '*.lib' -o -name '*.pyi' \) -delete
 cp -r "$T2/tools/." "$M/python/"; (cd "$R/tools/places" && cp maker.py bake.py overture.py shore.py contact.py states.json places.json map_index.json "$M/"); find "$M" -name __pycache__ -type d -prune -exec rm -r {} +
 cd "$R/build"; rm -f INDIAVERSE-Windows.zip INDIAVERSE-Webcam-Addon.zip INDIAVERSE-WorldMaker.zip
-zip -q -r -5 INDIAVERSE-Windows.zip INDIAVERSE -x 'INDIAVERSE/vision-ai/*' 'INDIAVERSE/world_maker/*' & zip -q -r INDIAVERSE-Webcam-Addon.zip INDIAVERSE/vision-ai & zip -q -r INDIAVERSE-WorldMaker.zip INDIAVERSE/world_maker & wait
+zip -q -r -5 INDIAVERSE-Windows.zip INDIAVERSE -x 'INDIAVERSE/world_maker/*' & zip -q -r INDIAVERSE-WorldMaker.zip INDIAVERSE/world_maker & wait
 ls -la ./*.zip

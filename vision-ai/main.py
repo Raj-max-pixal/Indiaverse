@@ -37,7 +37,9 @@ def main():
                     return
                 if cmd == "calibrate":
                     cls.cal.restart()
-                elif cmd == "config":
+                if "driver" in c:             # in a vehicle, on foot, or null in the menus
+                    cls.driver = c["driver"] if isinstance(c["driver"], bool) else None
+                if cmd == "config":
                     cls.sens = min(max(float(c.get("sensitivity", 1)), .4), 2.)
                     cls.min_conf = min(max(float(c.get("confidence", .6)), .2), .95)
                     cls.stealth = bool(c.get("stealth"))

@@ -38,7 +38,7 @@ func _ready() -> void:
 	if part == "cost": await _cost()
 	if part in ["all", "people"]: await _people()
 	if part in ["all", "police"]: await _police()
-	if part in ["talk", "roads", "rides", "sky", "sea", "surf", "rain", "challan", "flight", "airliner", "life", "hospital", "trains", "bigmap", "jobs", "lives", "maker", "pilot", "pets", "webcam", "wheels"]: await call("_" + part)
+	if part in ["talk", "roads", "rides", "sky", "sea", "surf", "rain", "challan", "flight", "airliner", "life", "hospital", "trains", "bigmap", "jobs", "lives", "maker", "pilot", "pets", "webcam", "wheels", "close"]: await call("_" + part)
 	if part.begins_with("places"): await _places(int(part.trim_prefix("places")))
 	if part.begins_with("fleet"): await _fleet(int(part.trim_prefix("fleet")))
 	if part == "live": await _live()
@@ -263,6 +263,17 @@ func _places(k: int) -> void:
 						main.cam.yaw = atan2(go.x, go.z) + PI + (0.9 * sin(tr * 0.7) if P.velocity.length() < 1.5 and tr > 1 else 0.0); await hold({"forward": 1.0, "sprint": 1.0}, 0.5)
 				ok(d < st.radius - 2, ids[i] + ": mission target can be reached", how)
 		await secs(12); ok(fl and far > 3 and main.vehicles.size() >= 3 and main.traffic.people.size() >= 5, ids[i], "loaded in %.1f s, %d parked, %d driving, %d people, %d spots, walked %.0f m" % [t / 1000.0, main.vehicles.size(), main.traffic.cars.size(), main.traffic.people.size(), World.spots.size(), far])
+
+## Needs the real tracker running on a clip filmed by tests/mocap_close.gd: march, run, then in a vehicle hands forward, hands up.
+func _close() -> void:
+	await at(road.p, road.yaw); BodySync._hello = BodySync.now() + 40      # the clip is the camera: do not start another one
+	GameInput.use_camera(true); ok(GameInput.mode() == GameInput.Mode.HYBRID, "switching the webcam on switches the controls on"); var a := P.global_position; var run := 0.0; var t0 := Time.get_ticks_msec(); var calm := 0.0; var wrong := 0
+	while Time.get_ticks_msec() - t0 < 60000 and not (run > 0 and calm > 0.7):
+		await get_tree().process_frame; var v := Vector2(P.velocity.x, P.velocity.z).length(); run = maxf(run, v); calm = calm + get_process_delta_time() if BodySync.walk == 0 and run > 5 else 0.0; wrong += int(BodySync.drive != 0)
+	ok(P.global_position.distance_to(a) > 8 and run > 5, "seen from close by: marching and running move the player", "%.1f m, up to %.1f m/s" % [P.global_position.distance_to(a), run]); ok(wrong == 0, "running arms are not a steering wheel")
+	await at(road.p, road.yaw); var b := Vehicle.make("bike", Transform3D(Basis(Vector3.UP, road.yaw), road.p), Color.WHITE); main.add_child(b); main.vehicles.append(b); P.enter_vehicle(b); var hi := 0.0; var lo := 0.0; t0 = Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 11000: await get_tree().process_frame; hi = maxf(hi, b.speed); lo = minf(lo, b.speed)
+	printerr("tracker fps ", BodySync.fps, " status ", BodySync.status); ok(hi > 5, "hands forward: the bike goes", "%.0f km/h" % (hi * 3.6)); ok(lo < -1.5, "both hands up: the bike reverses", "%.0f km/h" % (lo * 3.6)); Settings.v.control_mode = 0
 
 ## Needs the real tracker running: vision-ai/main.py --video <clip>. Checks the whole chain, picture to player.
 func _live() -> void:

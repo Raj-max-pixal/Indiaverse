@@ -41,7 +41,7 @@ func _ready() -> void:
 	life.main = self; life.player = player; for n in [life, hubs]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
 	pets.main = self; pets.player = player; pets.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(pets); robot.main = self; add_child(robot); robot.said.connect(func(t): hud.robot(t)); robot.done.connect(func(): hud.toast("Test robot", robot.line))
 	add_child(maker); player.sky = sky_dive; weather.sky = sky; add_child(weather)
-	hud.main = self; menu.main = self; add_child(hud); add_child(menu)
+	hud.main = self; menu.main = self; add_child(hud); add_child(menu); touch.main = self; add_child(touch)
 	missions.objective.connect(hud.set_objective); missions.dialogue.connect(hud.set_dialogue); missions.completed.connect(hud.mission_done); GameState.toast.connect(hud.toast)
 	traffic.law.changed.connect(hud.set_stars); if GameState.has_save(): GameState.load_game()
 	maker.finished.connect(menu.built)
@@ -53,6 +53,7 @@ func _ready() -> void:
 ## Opens the saved place if it is not the current one, then runs f when the streets around the player are ready.
 func _load_then(f: Callable) -> void:
 	state = LOADING; _after_load = Callable(); menu.show_loading(true, Place.index()[GameState.place]); get_tree().paused = false; GameInput.enabled = false; hud.hide(); race.stop(); sky_dive.stop(); fly.stop(); end_talk(); way = PackedVector3Array(); life.leave_place(); pets.clear(); player.leave_vehicle(); player.set_physics_process(false)
+	if Web.on(): menu.add_note("Building the streets. The first time can take a minute: please wait.")
 	await get_tree().process_frame; await get_tree().process_frame
 	if Web.on() and (not World.P or World.P.id != GameState.place):
 		var bad := await Web.fetch(GameState.place, self, func(f): menu.set_loading(f * 0.7)); if bad != "":
@@ -65,6 +66,7 @@ func _load_then(f: Callable) -> void:
 	life.arrive(); if go_to != Vector2.INF: _at_pin()
 	if GameState.position == Vector3.ZERO: GameState.position = spawn_point(); GameState.yaw = PI - deg_to_rad(World.P.head.look)
 	player.respawn = spawn_point(); player.teleport(GameState.position, GameState.yaw); focus.position = GameState.position; world.focus = focus; _t = 0; traffic.fresh = 2.5; _after_load = f
+var touch := Touch.new()
 var go_to := Vector2.INF                 # lat, lon to arrive at
 var fly_in: Dictionary = {}              # arriving in the air: {k, speed}
 func _at_pin() -> void:
@@ -121,10 +123,13 @@ func _plane_line(p: Aeroplane) -> void:
 		hud.say_prompt("[E]  Fly on to %s        %s" % [to, p.hint]); if GameInput.just("interact"): fly_in = {"k": p.kind}; go_to = GameState.pin; var h: float = Geo.dist(GameState.pin, World.P.latlon(p.global_position)) / (p.d.top * 3.6 * 1.6); life.skip(h); travel(Place.at_latlon(GameState.pin))
 	else: hud.say_prompt(p.hint if p.hint != "" else ("[W] [S] nose   [A] [D] turn   [SHIFT] [CTRL] power" if p.flying else ("[F]  Get out" if absf(p.speed) < 2 else "")))
 	hud.air_plane(p); if (GameInput.just("vehicle") or GameInput.just("interact")) and not p.flying and absf(p.speed) < 6: player.want_out = true
-func _resume_input() -> void: get_tree().paused = false; state = PLAY; GameInput.enabled = true; Input.mouse_mode = Input.MOUSE_MODE_CAPTURED; _held = false
+func _resume_input() -> void:
+	get_tree().paused = false; state = PLAY; GameInput.enabled = true; if not Touch.on: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	_held = false
 var _held := false
 ## A browser gives the mouse only after a click, and takes it back with Esc without telling the game.
 func _web_mouse() -> void:
+	if Touch.on: return
 	var c := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	if c: _held = true
 	elif _held: _held = false; pause()

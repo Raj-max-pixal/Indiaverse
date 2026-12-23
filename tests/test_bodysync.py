@@ -21,7 +21,7 @@ def check(name, ok, info=""):
 
 
 def load(name):
-    z = np.load(ROOT / "tests/data" / f"{name}.npz")
+    z = dict(np.load(ROOT / "tests/data" / f"{name}.npz"))
     for i in range(len(z["vis"])):
         hands = [h.astype(float) for h, n in zip(z["hands"][i], range(int(z["nh"][i])))]
         yield {"img": z["img"][i].astype(float), "world": z["world"][i].astype(float), "vis": z["vis"][i].astype(float), "hands": hands}
@@ -109,5 +109,22 @@ o = body(9, hands=.2)
 check("both hands up and tilted: steers in reverse", share(o, lambda q: q["drive"] == -1 and q["wheel"] > .25) > .9)
 c, out = play("man")
 check("hands on the wheel: goes", all(o["drive"] == 1 for t, o in out if 23.9 < t < 25.7))
+
+# Sitting or standing right in front of a laptop: head to waist in view, no legs (game/tests/mocap_close.gd)
+for who in ("close_man", "close_woman"):
+    for step in (1, 2, 3):
+        for told in (False, True):               # does the game say whether the player drives?
+            c, q = Classifier(), []
+            for i, tr in enumerate(load(who)):
+                if i % step == 0:
+                    t = i / 30
+                    c.driver = t > 12.5 if told else None
+                    q.append((t, c.update(tr, t)))
+            part = lambda a, b: [o for t, o in q if a < t < b]
+            tag = f"{who} {30 // step}fps{' told' if told else ''}"
+            check(f"{tag} marching walks", share(part(5.2, 7), lambda o: o["walk"] > 0) > .95)
+            check(f"{tag} running sprints, never a wheel", share(part(9.2, 11), lambda o: "sprint" in o["held"] and not o["drive"]) > .8)
+            check(f"{tag} stands still when still", not any(o["walk"] or o["drive"] or o["events"] for o in part(3, 4) + part(12, 13)))
+            check(f"{tag} hands forward goes, hands up reverses", all(o["drive"] == 1 for o in part(13.7, 15.7)) and all(o["drive"] == -1 for o in part(18.3, 20.6)))
 print(f"\n{len(FAILED)} failed")
 sys.exit(bool(FAILED))
