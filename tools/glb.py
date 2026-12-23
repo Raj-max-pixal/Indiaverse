@@ -24,10 +24,11 @@ class Glb:
         self.images.append({"bufferView": self._view(data), "mimeType": mime, "name": name})
         self.textures.append({"source": len(self.images) - 1}); return len(self.textures) - 1
 
-    def material(self, name, color=(1, 1, 1, 1), tex=None, rough=.8, metal=0., double=False):
+    def material(self, name, color=(1, 1, 1, 1), tex=None, rough=.8, metal=0., double=False, normal=None):
         pbr = {"baseColorFactor": list(color), "roughnessFactor": rough, "metallicFactor": metal}
         if tex is not None: pbr["baseColorTexture"] = {"index": tex}
         self.materials.append({"name": name, "pbrMetallicRoughness": pbr, "doubleSided": double})
+        if normal is not None: self.materials[-1]["normalTexture"] = {"index": normal, "scale": 1.0}
         return len(self.materials) - 1
 
     def primitive(self, pos, nrm, uv, col, idx, mat, joints=None, weights=None):

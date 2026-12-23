@@ -1,4 +1,5 @@
 """Builds INDIAVERSE people from the CC0 MakeHuman base mesh.
+needs Blender's Python module (pip install bpy pillow).
 usage: python build_characters.py <makehuman>/makehuman/data <out dir>
 Clothes, hair and skin are generated here; every bone keeps an identity rest
 rotation, so gameplay code can pose limbs with plain model-space rotations."""
@@ -230,6 +231,71 @@ def denim(size=256):
     a = .82 + .10 * np.sin((x + y) * np.pi / 4) + .12 * (r.random((size, size)) - .5)
     return Image.fromarray((np.repeat(np.clip(a, 0, 1)[..., None], 3, 2) * 255).astype("u1"))
 
+def blur(a, n=3):
+    for _ in range(n):
+        for x in (0, 1): a = (np.roll(a, 1, x) + 2 * a + np.roll(a, -1, x)) / 4
+    return a
+def cloth(name, q, body, img, puff, pin_y, loose=lambda c: 1., size=1024):
+    """Drapes one garment over the body with Blender's cloth simulation, then bakes the folds.
+    Returns the garment on its own texture page, its colour picture and its normal map."""
+    import bpy
+    bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; S = .1; up = lambda a: np.stack([a[:, 0], -a[:, 2], a[:, 1]], 1) * S
+    def obj(nm, pos, tri, uv=None):
+        _, first, inv = np.unique(np.round(pos, 4), axis=0, return_index=True, return_inverse=True); t = inv.ravel()[tri]; ok = (t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 0] != t[:, 2])
+        me = bpy.data.meshes.new(nm); me.from_pydata(up(pos[first]).tolist(), [], t[ok].tolist()); 
+        if uv is not None: me.uv_layers.new(name="weave").data.foreach_set("uv", uv[tri[ok]].astype("f4").ravel())
+        me.validate(); me.polygons.foreach_set("use_smooth", [True] * len(me.polygons)); o = bpy.data.objects.new(nm, me); sc.collection.objects.link(o); return o, first, tri[ok]
+    def only(o):
+        bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o
+    low, first, lt = obj("low", q.pos, q.tri, q.uv)
+    b, _, _ = obj("body", body.pos, body.tri); only(b); m = b.modifiers.new("c", "COLLISION"); b.collision.thickness_outer = .003; b.collision.cloth_friction = 12
+    hi = low.copy(); hi.data = low.data.copy(); hi.name = "hi"; sc.collection.objects.link(hi); only(hi)
+    m = hi.modifiers.new("s", "SUBSURF"); m.levels = 1; m.subdivision_type = "SIMPLE"; bpy.ops.object.modifier_apply(modifier="s")
+    n = len(hi.data.vertices); co = np.zeros(n * 3); hi.data.vertices.foreach_get("co", co); co = co.reshape(-1, 3); z = co[:, 2] / S; g = hi.vertex_groups.new(name="pin"); edge = z.max()
+    for i in range(n): g.add([i], float(np.clip(pin_y(co[i] / S), 0, 1)), "REPLACE")
+    m = hi.modifiers.new("cloth", "CLOTH"); c = m.settings; c.quality = 6; c.mass = .25; c.tension_stiffness = c.compression_stiffness = 12; c.shear_stiffness = 4; c.bending_stiffness = .12; c.air_damping = 3; c.vertex_group_mass = "pin"; c.pin_stiffness = 1; c.shrink_min = -puff
+    m.collision_settings.distance_min = .004; m.collision_settings.collision_quality = 2; m.point_cache.frame_end = 45; sc.frame_end = 45
+    for f in range(1, 46): sc.frame_set(f)
+    dg = bpy.context.evaluated_depsgraph_get(); me = bpy.data.meshes.new_from_object(hi.evaluated_get(dg)); hi.modifiers.clear(); hi.data = me
+    c1 = np.zeros(n * 3); me.vertices.foreach_get("co", c1); c1 = c1.reshape(-1, 3); mv = np.linalg.norm(c1 - co, axis=1); print(f"  {name}: folds move {mv.mean() * 100:.1f} cm on average, {mv.max() * 100:.1f} at most")
+    far = np.minimum(1, .035 / np.maximum(mv, 1e-6)); me.vertices.foreach_set("co", (co + (c1 - co) * far[:, None]).ravel()); only(hi)
+    m = hi.modifiers.new("s", "SUBSURF"); m.levels = 1; m.render_levels = 1; me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
+    # the garment itself follows the drape outwards, so sleeves and legs hang loose in outline too
+    nl = len(low.data.vertices); nv = np.zeros(nl * 3); low.data.vertices.foreach_get("normal", nv); nv = nv.reshape(-1, 3); fix = up(q.nrm[first]) / S; nv *= np.sign((nv * fix).sum(1) + 1e-9)[:, None]
+    d = np.clip(((c1 - co)[:nl] * nv).sum(1), -.002, .022) * np.array([loose(x / S) for x in co[:nl]]); low.data.vertices.foreach_set("co", (co[:nl] + nv * d[:, None]).ravel()); gone = nv * d[:, None] / S; gone = np.stack([gone[:, 0], gone[:, 2], -gone[:, 1]], 1)
+    only(low); low.data.uv_layers.new(name="page"); low.data.uv_layers.active = low.data.uv_layers["page"]; bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.uv.smart_project(angle_limit=1.25, island_margin=.004); bpy.ops.object.mode_set(mode="OBJECT")
+    img.save(f"/tmp/iv_{name}.png"); mat = bpy.data.materials.new("hi"); mat.use_nodes = True; nt = mat.node_tree; t = nt.nodes.new("ShaderNodeTexImage"); t.image = bpy.data.images.load(f"/tmp/iv_{name}.png"); u = nt.nodes.new("ShaderNodeUVMap"); u.uv_map = "weave"; nt.links.new(u.outputs[0], t.inputs[0]); e = nt.nodes.new("ShaderNodeEmission"); nt.links.new(t.outputs[0], e.inputs[0]); nt.links.new(e.outputs[0], nt.nodes["Material Output"].inputs[0]); hi.data.materials.append(mat)
+    m2 = bpy.data.materials.new("low"); m2.use_nodes = True; t2 = m2.node_tree.nodes.new("ShaderNodeTexImage"); m2.node_tree.nodes.active = t2; low.data.materials.append(m2)
+    sc.render.engine = "CYCLES"; sc.cycles.samples = 24; bk = sc.render.bake; bk.use_selected_to_active = True; bk.cage_extrusion = .035; bk.max_ray_distance = .08; bk.margin = 8; b.hide_render = True; pages = {}
+    bpy.ops.object.select_all(action="DESELECT"); hi.select_set(True); low.select_set(True); bpy.context.view_layer.objects.active = low
+    for kind in ("EMIT", "NORMAL", "AO"):
+        im = bpy.data.images.new(kind, size, size, is_data=kind != "EMIT"); t2.image = im; low.data.uv_layers.active = low.data.uv_layers["page"]; bpy.ops.object.bake(type=kind); px = np.zeros(size * size * 4, "f4"); im.pixels.foreach_get(px); pages[kind] = px.reshape(size, size, 4)[::-1, :, :3]
+    os.remove(f"/tmp/iv_{name}.png"); col = np.clip(pages["EMIT"], 0, 1); 
+    bald = pages["NORMAL"].sum(2) < .2; pages["NORMAL"][bald] = (.5, .5, 1); pages["AO"][bald] = 1; col[bald] = col[~bald].mean(0); col = col * (.55 + .45 * np.clip(pages["AO"] * 1.15, 0, 1))
+    nm = pages["NORMAL"] * 2 - 1; bad = nm[..., 2] < .55; wide = np.asarray(Image.fromarray((bad * 255).astype("u1")).filter(ImageFilter.GaussianBlur(5))) / 255.; nm[..., :2] *= (1 - np.clip(wide * 4, 0, 1))[..., None]      # drape and garment disagree here: keep it plain
+    for k in range(2): nm[..., k] = blur(nm[..., k])
+    ln = np.linalg.norm(nm[..., :2], axis=2); nm[..., :2] *= np.minimum(1, .5 / np.maximum(ln, 1e-6))[..., None]; nm[..., 2] = np.sqrt(1 - (nm[..., :2] ** 2).sum(2)); pages["NORMAL"] = nm * .5 + .5
+    me = low.data; uv = np.zeros(len(me.loops) * 2, "f4"); me.uv_layers["page"].data.foreach_get("uv", uv); uv = uv.reshape(-1, 2).copy(); uv[:, 1] = 1 - uv[:, 1]; lv = np.zeros(len(me.loops), int); me.loops.foreach_get("vertex_index", lv)
+    src = first[lv]; key = np.round(np.hstack([src[:, None], uv]), 5); _, ix, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); s2 = src[ix]
+    r = Part(q.pos[s2] + gone[lv[ix]], q.nrm[s2], uv[ix], q.w[s2], inv.reshape(-1, 3), q.col[s2]); pic = lambda a: Image.fromarray((np.clip(a, 0, 1) * 255).astype("u1")); r.renorm(); return r, pic(col), pic(pages["NORMAL"])
+
+def shade(parts, ground=0., rays=48, reach=2.6):
+    """Soft contact shading: every vertex is darkened by how much of the sky the person's own body hides."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    P = np.vstack([p.pos for p in parts]); N = np.vstack([p.nrm for p in parts]); o = 0; T = []
+    for p in parts: T.append(p.tri + o); o += len(p.pos)
+    bvh = BVHTree.FromPolygons([Vector(p) for p in P], [tuple(map(int, t)) for t in np.vstack(T)]); rng = np.random.default_rng(4); d = rng.normal(size=(rays, 3)); d /= np.linalg.norm(d, axis=1)[:, None]; seen = {}; out = np.ones(len(P))
+    for i, (p, n) in enumerate(zip(P, N)):
+        k = (*np.round(p, 2), *np.round(n, 1))
+        if k not in seen:
+            q = d + n * 1.02; q /= np.linalg.norm(q, axis=1)[:, None]; a = Vector(p + n * .05); hit = 0.
+            for r in q: h = bvh.ray_cast(a, Vector(r), reach); hit += (1 - h[3] / reach) if h[0] is not None else 0
+            seen[k] = 1 - hit / rays
+        out[i] = seen[k]
+    o = 0
+    for p in parts: p.col[:, :3] *= (.35 + .65 * np.clip(out[o:o + len(p.pos)] * 1.12, 0, 1))[:, None]; o += len(p.pos)
+
 def build(name, sex, age, race, muscle, weight, kind, outfit, height=1.70):
     v = V.copy(); sx = {"m": "male", "f": "female"}[sex]
     for r, w in race.items(): target(v, f"macrodetails/{r}-{sx}-{age}", w)
@@ -315,13 +381,29 @@ def build(name, sex, age, race, muscle, weight, kind, outfit, height=1.70):
         ys = np.linspace(eye[1] - .4, J["chest"][1] - .3, 16); H.append(tube([[0, y, zb + .02 - .35 * smooth(ys[0], ys[5], y) * 1. - .05] for y in ys], [.17 + .035 * np.sin(i * 2.1) - .006 * i for i in range(16)], "neck", (.10, .085, .08)))
     G = Glb(); scale = .1
     skin_t = G.texture(jpg(bake_skin(v, J, kind)), name=f"{name}_skin"); eye_t = G.texture(jpg(Image.open(f"{DATA}/eyes/materials/brown_eye.png").convert("RGB").resize((256, 256))), name="eye")
-    hair_t = G.texture(jpg(strands()), name="hair_strands"); top_t = G.texture(jpg({"shirt": check, "hero": weave}.get(outfit, weave)()), name=f"{name}_top"); bot_t = G.texture(jpg(denim() if outfit == "hero" else weave()), name=f"{name}_bottom")
+    hair_t = G.texture(jpg(strands()), name="hair_strands"); top_i = {"shirt": check, "hero": weave}.get(outfit, weave)(); bot_i = denim() if outfit == "hero" else weave(); acc_t = G.texture(jpg(bot_i), name=f"{name}_accent")
     parts = [("skin", body, G.material("skin", tex=skin_t, rough=.62)), ("eyes", eyes(v), G.material("eyes", tex=eye_t, rough=.15)), ("hair", join(H), G.material("hair", tex=hair_t, rough=.62, double=True))]
-    for nm, l, t in (("top", top, top_t), ("bottom", bottom, bot_t), ("accent", accent, bot_t), ("dark", dark, None)):
+    for nm, l, t in (("top", top, top_i), ("bottom", bottom, bot_i), ("accent", accent, acc_t), ("dark", dark, None)):
         if l:
             q = join(l)
             if nm != "dark" and not (nm == "accent" and outfit == "hero"): cyl_uv(q)
-            q.renorm(); parts.append((nm, q, G.material(nm, tex=t, rough=.85, double=True)))
+            q.renorm(); kw = {"tex": t}
+            if nm == "top" and outfit == "sari": kw = {"tex": acc_t}       # the narrow border stays as cut
+            elif nm in ("top", "bottom"):
+                hold = J["neck"][1] - .9 if nm == "top" else waist - .1 if outfit == "sari" else q.pos[:, 1].max() - .5
+                def pin(c):       # what holds the cloth up: collar, waistband, and seams between two pieces
+                    k = float(smooth(hold, hold + .4, c[2]))
+                    if nm == "top" and outfit == "kurta": k = max(k, float(1 - smooth(.2, .5, abs(c[2] - waist))))
+                    return .07 + .93 * k
+                def loose(c):
+                    if nm == "top": return .3 + .7 * float(1 - smooth(waist + .6, waist + 1.4, c[2])) if outfit == "hero" else 1.
+                    if outfit in ("sari", "veshti"): return float(smooth(ankle + 1., ankle + 2.6, c[2]) * (1 - smooth(waist - 1.2, waist - .4, c[2])))
+                    if outfit == "kurta": return float(1 - smooth(knee - 1.2, knee - .5, c[2]))
+                    return float(1 - smooth(crotch - 1.4, crotch - .6, c[2]))
+                q, pic, nrm = cloth(f"{name}_{nm}", q, group(v, n, "body"), t, {"veshti": .05, "sari": .04}.get(outfit, .07), pin, loose)
+                kw = {"tex": G.texture(jpg(pic), name=f"{name}_{nm}"), "normal": G.texture(jpg(nrm, 93), name=f"{name}_{nm}_folds")}
+            parts.append((nm, q, G.material(nm, rough=.85, double=True, **kw)))
+    shade([p for _, p, _ in parts])
     prims = []
     for nm, p, m in parts:
         o = np.argsort(-p.w, 1)[:, :4]; w = np.take_along_axis(p.w, o, 1); w /= w.sum(1, keepdims=True); pos = p.pos.copy(); pos[:, 1] += lift
