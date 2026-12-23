@@ -2,6 +2,9 @@
 
 - Frame rate has not been measured on real hardware. The build machine has no GPU. The detailed places are heavier than the v0.1 neighbourhood.
 - The Windows build was tested under Wine, not on a real Windows PC.
+- Racing rivals follow the course and avoid each other and you, but they do not crash or get damaged. Streets are closed to traffic during a race.
+- From the parachute, distant buildings are plain blocks until you get lower.
+- Vehicles in Andhra Pradesh show Telangana number plates.
 - Each place is about 2 km wide with an invisible edge. Places are joined by the Travel page, not by road.
 - Most building heights are estimates, because the map rarely has them. Landmarks are simplified models, and shop names are invented.
 - Map data has gaps: some open ground is really built up, and some walls or gates are missing.

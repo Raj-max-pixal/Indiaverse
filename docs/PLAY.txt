@@ -1,4 +1,4 @@
-INDIAVERSE v0.2.1: South India
+INDIAVERSE v0.3.0: South India
 
 START
 1. Extract the whole zip.
@@ -15,6 +15,13 @@ WASD move, mouse look, Shift sprint, Space jump, C crouch, E talk, buy or sit,
 F get in or out (it brakes for you), or take a vehicle from traffic, left click punch, Q/R dodge,
 B dance, wave, greet, T travel to another place, M control mode, Esc pause and map.
 Full list: Controls in the menu.
+
+RACES AND SKYDIVING
+Press J (or Pause > Races and skydiving). Pick a race or the skydive.
+Race: drive as usual, follow the yellow line on the small map. R puts you back on the road.
+Skydive: Space jumps out, W dives, S slows, A/D turn. Space again opens the parachute;
+then A/D steer, W goes faster, and hold S just before you touch down. Land on the round mark.
+To stop early: Esc > Leave this event. If you fall from somewhere high, Space opens it too.
 
 THE STREET
 People have jobs, moods and memory. Be kind and they greet you; hit someone and they may

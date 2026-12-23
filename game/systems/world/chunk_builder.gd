@@ -33,6 +33,10 @@ func add(n: String, p: Vector3, yaw := 0.0, s := 1.0, c := Color.WHITE, solid_ :
 	if not inst.has(n): inst[n] = []; tint[n] = []
 	inst[n].append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * s), p)); tint[n].append(c)
 	if solid_ != Vector3.ZERO: solids.append([Transform3D(Basis(Vector3.UP, yaw), p + Vector3.UP * solid_.y / 2), solid_])
+func _put(n: String, q: Vector3, yaw: float, up := 0.0, box := Vector3.ZERO) -> void:
+	if not _in(q) or not _free(q.x, q.z) or P.on_road(O + q, 0.35): return
+	q.y = H(q.x, q.z) + (0.14 if _paved else 0.0) + up; add(n, q, yaw, 1, Color.WHITE, box)
+var _paved := false
 func solid(c: Vector3, s: Vector3) -> void: solids.append([Transform3D(base.xf.basis, base.xf * c), s])
 func H(x: float, z: float) -> float: return P.height(x + O.x, z + O.z)
 
@@ -226,7 +230,7 @@ func _streets() -> void:
 	var seen := {}; var city: bool = P.head.kind in ["city", "town"]; var c0 := Vector2i(floori((O.x - 50) / 50), floori((O.z - 50) / 50)); var es: Array[int] = []
 	for x in 3: for z in 3: for e in P.grid.get(c0 + Vector2i(x, z), []): if not seen.has(e): seen[e] = 1; es.append(e)
 	for e in es:
-		var cls := P.ecls(e); var L := P.elen[e]; var w := P.ewidth(e); var paved := P.epaved(e); var rr := RandomNumberGenerator.new(); rr.seed = hash(e) + 7
+		var cls := P.ecls(e); var L := P.elen[e]; var w := P.ewidth(e); var paved := P.epaved(e); _paved = paved; var rr := RandomNumberGenerator.new(); rr.seed = hash(e) + 7
 		if P.ebridge(e): _bridge(e)
 		if cls <= 3 and w > 7 and not P.eoneway(e):      # centre line
 			for m in range(0, int((L - 6) / 6) + 1): var p: Vector3 = P.along(e, 3 + m * 6.0)[0] - O; if _in(p): _dash(e, 3 + m * 6.0, 2.6, 0.0, 0.07, Color(0.84, 0.82, 0.76))
@@ -262,7 +266,19 @@ func _streets() -> void:
 					if not P.on_road(O + p, 1.4, e): add("car", p - n * 0.45, yaw, 1, [Color(0.75, 0.75, 0.73), Color(0.35, 0.04, 0.05), Color(0.25, 0.27, 0.30), Color(0.06, 0.10, 0.22)][rr.randi() % 4], Vector3(1.65, 1.4, 3.8))
 				else:
 					var q: Vector3 = a[0] + n * (w / 2 + 1.1) - O; if not _free(q.x, q.z) or P.on_road(O + q, 0.6): continue
-					q.y = H(q.x, q.z) + (0.15 if paved else 0.02); var tea := rr.randf() < 0.55; add("stall", q, atan2(-n.x, -n.z), 1, Color.WHITE, Vector3(1.8, 2, 1.1)); spots.append(["tea" if tea else "stall", O + q - n * 1.15, atan2(n.x, n.z)]); spots.append(["vendor", O + q + n * 0.75, atan2(-n.x, -n.z)])
+					q.y = H(q.x, q.z) + (0.15 if paved else 0.02); var tea := rr.randf() < 0.55; add("stall", q, atan2(-n.x, -n.z), 1, Color.WHITE, Vector3(1.8, 2, 1.1)); _put("chair", q + t * 1.7 - n * 0.3, yaw + 0.5 + x); _put("chair", q + t * 2.45 + n * 0.1, yaw - 0.6 + x); _put("crate", q - t * 1.35 + n * 0.1, yaw + x); if tea: _put("crate", q - t * 1.38 + n * 0.12, yaw + x + 0.2, 0.25)
+					spots.append(["tea" if tea else "stall", O + q - n * 1.15, atan2(n.x, n.z)]); spots.append(["vendor", O + q + n * 0.75, atan2(-n.x, -n.z)])
+		# things people leave along the street
+		if cls <= 6 and w >= 4.5 and not P.ebridge(e):
+			for m in int(L / (30.0 if city or paved else 85.0)):
+				var a := P.along(e, rr.randf_range(6, maxf(7, L - 6))); var t: Vector3 = a[1]; var sd := -1.0 if rr.randf() < 0.5 else 1.0; var n := t.cross(Vector3.UP).normalized() * sd; var q: Vector3 = a[0] + n * (w / 2 + 1.45) - O; var y := atan2(-n.x, -n.z); var pick := rr.randi() % 7
+				match pick:
+					0, 1: _put("box_a" if pick == 0 else "box_b", q, y, 0.0, Vector3(0.6 if pick == 0 else 0.9, 1.1, 0.4))
+					2: _put("tyre", q, y); _put("tyre", q + t * 0.72, y + 0.3)
+					3: _put("cement", q, y, 0.0, Vector3(0.6, 0.5, 0.7)); _put("cement", q, y + 0.12, 0.17); _put("cement", q + t * 0.02, y - 0.1, 0.34); _put("cement", q + t * 0.6, y + 0.4)
+					4: _put("wood_crate", q, y + PI / 2, 0.0, Vector3(0.55, 0.5, 1.1)); _put("crate", q + t * 1.1, y + 0.3); _put("crate", q + t * 1.12, y + 0.4, 0.25)
+					5: _put("trash", q, y); _put("trash", q + t * 0.55 + n * 0.1, y + 2.0)
+					6: _put("chair", q, y + 0.2); _put("chair", q + t * 0.8, y - 0.25)
 	for b in P.head.stops:      # real bus stops
 		var p := Vector3(b[0], b[1], b[2]) - O; if not _in(p) or not _free(p.x, p.z) or P.on_road(O + p, 0.7): continue
 		base.xf = Transform3D(Basis(Vector3.UP, b[3]), p + Vector3(0, 0.15, 0)); for x in [-1.6, 1.6]: base.box("metal", Vector3(x, 1.25, -0.55), Vector3(0.09, 2.5, 0.09), Color(0.35, 0.37, 0.40))

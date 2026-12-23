@@ -253,7 +253,8 @@ class Racer extends AnimatableBody3D:
 		var all: Array = race.racers.map(func(o): return [o.done(), o.lane, o.speed, o]); if race.player.vehicle: var pd := race.player.global_position - race.at(race.i); all.append([race.mine(), pd.dot(Vector3.UP.cross(c.dir[race.idx(race.i)]).normalized()), race.car.speed, null])
 		for o in all:
 			if o[3] == self: continue
-			var ds: float = (o[0] - done()) * Race.STEP; if ds <= 0 or ds > size.z + 3 + speed * 0.7: continue
+			var ds: float = (o[0] - done()) * Race.STEP; if o[3] and absf(ds) < size.z and absf(o[1] - lane) < size.x + 0.2: lane = clampf(lane + (1.0 if lane > o[1] or lane == o[1] and get_index() > o[3].get_index() else -1.0) * 1.6 * dt, -room - 0.6, room + 0.6); want = minf(want, speed * (0.97 if ds > 0 else 1.0))
+			if ds <= 0 or ds > size.z + 3 + speed * 0.7: continue
 			if absf(o[1] - lane) < size.x + 0.35:
 				if room > size.x * 0.45: want_lane = clampf(o[1] + (size.x + 0.7) * (1 if o[1] < 0 or o[1] == 0 and lane > 0 else -1), -room, room)
 				if ds < size.z + 1.5 + maxf(0, speed - o[2]) * 0.6: want = minf(want, maxf(0, o[2] - 0.4) if ds > size.z + 0.6 else maxf(0, o[2] - 4.0))

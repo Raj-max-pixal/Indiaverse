@@ -121,7 +121,7 @@ func key(k: Key, t := 0.12) -> void:
 	e = e.duplicate(); e.pressed = false; Input.parse_input_event(e); await secs(0.1)
 func _exit() -> void:
 	GameInput.virtual = {}; await secs(0.2)
-	for kind in ["auto", "scooter", "car", "bus"]:
+	for kind in ["auto", "scooter", "car", "bus", "bike", "sport"]:
 		var v: Vehicle = null; for w in main.vehicles: if w.kind == kind: v = w; break
 		var home := v.global_transform
 		for k in [KEY_F, KEY_E]:

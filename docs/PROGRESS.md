@@ -14,6 +14,10 @@ Done in v0.1
 - [x] Webcam add-on with keyboard, webcam and hybrid modes
 - [x] Windows build and automated tests
 
+Done in v0.3
+- [x] Skydiving and parachute, street races in all ten places
+- [x] Vehicles, clothes and street props remade with Blender and Poly Haven
+
 Next
 - [ ] Measure FPS on the target laptop and tune LOW
 - [ ] Try the webcam with real people and tune the gestures
@@ -21,6 +25,6 @@ Next
 
 Not started
 - [ ] Weather, building interiors
-- [ ] Parachute, zombie mode, racing mode
+- [ ] Zombie mode
 - [ ] AI Mission Creator (offline, from safe templates)
 - [ ] Android. Plan after Windows is stable: touch controls, a smaller streaming radius, LOW textures, no webcam add-on (it would need MediaPipe's Android library)

@@ -1,7 +1,7 @@
 class_name Props
 ## Meshes that repeat across the city, drawn with MultiMesh instancing.
 static var _c := {}
-const RANGE := {"neem": 0.0, "rain": 0.0, "palm": 0.0, "oak": 0.0, "jack": 0.0, "far_neem": -1.0, "far_rain": -1.0, "far_palm": -1.0, "far_oak": -1.0, "lamp": 1.5, "pole": 1.6, "tank": 1.4, "boulder_a": 4.0, "boulder_b": 4.0, "stall": 1.2, "shrub_a": 0.7, "fern": 0.45, "rock": 0.6}   # 0: trees up close, -1: their distant photograph
+const RANGE := {"neem": 0.0, "rain": 0.0, "palm": 0.0, "oak": 0.0, "jack": 0.0, "far_neem": -1.0, "far_rain": -1.0, "far_palm": -1.0, "far_oak": -1.0, "lamp": 1.5, "pole": 1.6, "tank": 1.4, "boulder_a": 4.0, "boulder_b": 4.0, "stall": 1.2, "shrub_a": 0.7, "fern": 0.45, "rock": 0.6, "chair": 0.55, "crate": 0.55, "box_a": 0.9, "box_b": 0.9, "tyre": 0.55, "cement": 0.5, "wood_crate": 0.6, "trash": 0.55}   # 0: trees up close, -1: their distant photograph
 static func reset() -> void: for n in _c.keys(): if n.begins_with("far_") or n in ["scooter", "auto", "car", "pole"]: _c.erase(n)
 static func nature(n: String) -> Mesh:
 	var src: Node3D = load("res://assets/nature/%s.glb" % n).instantiate(); var out := ArrayMesh.new()
@@ -38,7 +38,7 @@ static func mesh(n: String) -> Mesh:
 			for i in 9:
 				var a := i * 2.39996; var up := lerpf(0.8, -0.35, i / 8.0); var o := Vector3(cos(a), 0, sin(a)); var sd := Vector3(-sin(a), 0, cos(a)) * 0.75; var p := top; var v := (o + Vector3.UP * up).normalized()
 				for g in 2: var e := p + v * 1.75; b.card("far_palm", p + sd, p - sd, e - sd, e + sd, Vector3.UP + o * 0.4, Color(0.8, 0.8, 0.8) * lerpf(0.7, 1.0, up * 0.5 + 0.5), Rect2(0, 0.5 - g * 0.5, 1, 0.5)); p = e; v = (v + Vector3.DOWN * 0.62).normalized()
-		"boulder_a", "boulder_b", "rock", "shrub_a", "shrub_b", "fern": _c[n] = nature(n); return _c[n]
+		"boulder_a", "boulder_b", "rock", "shrub_a", "shrub_b", "fern", "chair", "crate", "box_a", "box_b", "tyre", "cement", "wood_crate", "trash": _c[n] = nature(n); return _c[n]
 		"grass":     # real blades: no see-through cards, so it stays cheap and crisp
 			for i in 22:
 				var a := i * 2.4; var o := Vector3(cos(a), 0, sin(a)) * r.randf_range(0.0, 0.27); var d := Vector3(cos(a + r.randf()), 0, sin(a + r.randf())); var H := r.randf_range(0.09, 0.25); var wd := Vector3(-d.z, 0, d.x) * 0.008; var m := o + Vector3.UP * H * 0.6 + d * H * 0.12; var t := o + Vector3.UP * H + d * H * 0.42; var c := Color(0.20, 0.27, 0.09).lerp(Color(0.42, 0.44, 0.17), r.randf()); var dk := c.darkened(0.25); var up := Vector3(0, 1, 0) + d * 0.25
