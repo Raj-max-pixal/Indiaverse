@@ -18,6 +18,13 @@ var head_look := Vector2.ZERO
 var talking := 0.0
 var carry := 0.0
 var footstep := Callable()
+var act := ""                 # named gesture from _gesture(), blended in and out
+var down := 0.0             # 0 standing, 1 lying on the ground
+var cross := 0.0            # legs folded while sitting on the ground
+var _act_w := 0.0
+var _act_n := ""
+var _held: BoneAttachment3D
+var _held_n := ""
 var _phase := 0.0
 var _t := 0.0
 var _b := {}
@@ -53,6 +60,67 @@ func _setup() -> void:
 		_dir["u" + s] = (g.call("forearm_" + s) - g.call("upperarm_" + s)).normalized(); _dir["f" + s] = (g.call("hand_" + s) - g.call("forearm_" + s)).normalized()
 	_thigh = g.call("thigh_L").y - g.call("shin_L").y; _shin = g.call("shin_L").y - g.call("foot_L").y; _ankle = g.call("foot_L").y; _foot = g.call("toe_L") - g.call("foot_L")
 
+## Arms [upper, forearm, grip] for right and left, spine bend, head (turn, nod) and crouch for every street gesture.
+func _gesture(n: String) -> Dictionary:
+	var a := sin(_t * 2.0); var b := sin(_t * 5.0); var c := sin(_t * 9.0); var sip := smoothstep(0.35, 0.8, sin(_t * 1.1)); var rest := [Vector3(0.2, -1, 0.05), Vector3(0.1, -1, 0.25), 0.25]
+	match n:
+		"call": return {"r": [Vector3(-0.42, -0.62, 0.42), Vector3(0.20, 0.95, -0.12), 0.8], "l": [Vector3(0.45, -0.85, -0.05 + a * 0.05), Vector3(-0.45, -0.55, 0.6 + a * 0.1), 0.2] if a > -0.4 else rest, "head": Vector2(-0.12 + a * 0.08, 0.05)}
+		"scroll": return {"r": [Vector3(-0.12, -0.92, 0.22), Vector3(0.18, 0.30, 0.90), 0.7], "head": Vector2(-0.05, 0.50), "bend": 0.08}
+		"film": return {"r": [Vector3(-0.05, -0.18, 0.95), Vector3(0.10, 0.32, 0.92), 0.8], "l": [Vector3(0.05, -0.22, 0.92), Vector3(-0.12, 0.32, 0.92), 0.6]}
+		"selfie": return {"r": [Vector3(-0.42, 0.18, 0.85), Vector3(-0.10, 0.45, 0.88), 0.8], "l": [Vector3(0.55, -0.6, 0.2), Vector3(-0.2, 0.9, 0.3), 0.3], "head": Vector2(-0.22, -0.10), "bend": -0.05}
+		"drink": return {"r": [Vector3(-0.22, -0.82, 0.42), Vector3(0.10, 0.10, 0.95).lerp(Vector3(0.22, 0.95, 0.22), sip), 0.8], "head": Vector2(0, -0.18 * sip)}
+		"eat": return {"r": [Vector3(-0.25, -0.75, 0.45), Vector3(0.05, 0.15, 0.95).lerp(Vector3(0.28, 0.95, 0.15), smoothstep(0.2, 0.8, sin(_t * 2.4))), 0.7], "l": [Vector3(0.12, -0.9, 0.3), Vector3(-0.35, 0.10, 0.9), 0.5], "head": Vector2(0, 0.12)}
+		"pray": return {"r": [Vector3(-0.32, -0.78, 0.42), Vector3(0.52, 0.62, 0.55), 0.05], "l": [Vector3(0.32, -0.78, 0.42), Vector3(-0.52, 0.62, 0.55), 0.05], "head": Vector2(0, 0.34), "bend": 0.10}
+		"greet": return {"r": [Vector3(-0.32, -0.80, 0.40), Vector3(0.52, 0.55, 0.60), 0.05], "l": [Vector3(0.32, -0.80, 0.40), Vector3(-0.52, 0.55, 0.60), 0.05], "head": Vector2(0, 0.22 + 0.12 * a), "bend": 0.12}
+		"sweep": return {"r": [Vector3(-0.25 + a * 0.20, -0.85, 0.45), Vector3(0.10 + a * 0.55, -0.75, 0.62), 0.9], "l": [Vector3(0.18 + a * 0.2, -0.80, 0.50), Vector3(-0.35 + a * 0.35, -0.55, 0.65), 0.9], "head": Vector2(a * 0.12, 0.42), "bend": 0.55, "twist": a * 0.22}
+		"read": return {"r": [Vector3(-0.25, -0.85, 0.35), Vector3(0.02, 0.42, 0.88), 0.8], "l": [Vector3(0.25, -0.85, 0.35), Vector3(-0.02, 0.42, 0.88), 0.8], "head": Vector2(a * 0.06, 0.38)}
+		"stretch": return {"r": [Vector3(-0.30, 1, 0), Vector3(0.20, 1, -0.05), 0.6], "l": [Vector3(0.30, 1, 0), Vector3(-0.20, 1, -0.05), 0.6], "bend": -0.12, "side": sin(_t * 1.1) * 0.35, "head": Vector2(0, -0.12)}
+		"yoga": return {"r": [Vector3(-0.35, 1, 0.05), Vector3(0.45, 1, 0.05), 0.0], "l": [Vector3(0.35, 1, 0.05), Vector3(-0.45, 1, 0.05), 0.0], "head": Vector2(0, -0.15)}
+		"dance": return {"r": [Vector3(-0.8, 0.25 * b, 0.35), Vector3(-0.1, 0.85, 0.35 + 0.3 * b), 0.2], "l": [Vector3(0.8, -0.25 * b, 0.35), Vector3(0.1, 0.85, 0.35 - 0.3 * b), 0.2], "side": b * 0.26, "twist": sin(_t * 2.5) * 0.35, "crouch": 0.12 + 0.12 * absf(b), "head": Vector2(a * 0.2, 0)}
+		"wave": return {"r": [Vector3(-0.65, 0.35, 0.25), Vector3(-0.15 + b * 0.35, 1, 0.15), 0.0]}
+		"hail": return {"r": [Vector3(-0.45, 0.15, 0.85), Vector3(-0.35, 0.25 + 0.3 * b, 0.9), 0.0]}
+		"point": return {"r": [Vector3(-0.12, -0.05, 1), Vector3(0.0, 0.05 + 0.12 * c, 1), 0.7], "bend": 0.12}
+		"shout": return {"r": [Vector3(-0.30, -0.10, 0.9), Vector3(0.0, 0.45 + 0.4 * c, 0.9), 0.8], "l": [Vector3(0.45, -0.75, 0.3), Vector3(0.2, 0.1 + 0.3 * b, 0.9), 0.2], "bend": 0.16, "head": Vector2(0, 0.05 * c)}
+		"argue": return {"r": [Vector3(-0.35, -0.75, 0.45), Vector3(-0.35 + 0.3 * b, 0.35 + 0.3 * b, 0.8), 0.1], "l": [Vector3(0.35, -0.75, 0.45), Vector3(0.35 - 0.25 * a, 0.30 + 0.3 * a, 0.8), 0.1], "head": Vector2(0.1 * b, 0.05)}
+		"talk": return {"r": [Vector3(-0.28, -0.85, 0.32), Vector3(-0.12, 0.05 + 0.45 * maxf(0, a), 0.9), 0.15], "head": Vector2(0.06 * a, 0.05 * b)}
+		"laugh": return {"r": [Vector3(-0.25, -0.85, 0.25), Vector3(0.55, 0.05, 0.75), 0.4], "bend": -0.10 + 0.07 * c, "head": Vector2(0, -0.22 + 0.06 * c)}
+		"watch": return {"l": [Vector3(0.10, -0.72, 0.55), Vector3(-0.75, 0.22, 0.55), 0.4], "head": Vector2(0.15, 0.42)}
+		"cower": return {"r": [Vector3(-0.35, 0.05, 0.75), Vector3(0.35, 0.95, -0.15), 0.3], "l": [Vector3(0.35, 0.05, 0.75), Vector3(-0.35, 0.95, -0.15), 0.3], "crouch": 0.95, "bend": 0.45, "head": Vector2(0, 0.55), "side": c * 0.03}
+		"surrender": return {"r": [Vector3(-0.60, 0.35, 0.10), Vector3(-0.05, 1, 0.10), 0.0], "l": [Vector3(0.60, 0.35, 0.10), Vector3(0.05, 1, 0.10), 0.0]}
+		"clap": return {"r": [Vector3(-0.25, -0.72, 0.5), Vector3(0.22 + 0.2 * c, 0.35, 0.85), 0.0], "l": [Vector3(0.25, -0.72, 0.5), Vector3(-0.22 - 0.2 * c, 0.35, 0.85), 0.0]}
+		"load": return {"r": [Vector3(-0.72, 0.62, 0.05), Vector3(0.55, 0.85, 0.0), 0.3]}
+		"akimbo": return {"r": [Vector3(-0.60, -0.78, -0.18), Vector3(0.70, -0.55, 0.42), 0.6], "l": [Vector3(0.60, -0.78, -0.18), Vector3(-0.70, -0.55, 0.42), 0.6], "head": Vector2(a * 0.35, 0)}
+		"fold": return {"r": [Vector3(-0.18, -0.88, 0.38), Vector3(0.92, 0.12, 0.42), 0.4], "l": [Vector3(0.18, -0.88, 0.38), Vector3(-0.92, 0.02, 0.50), 0.4], "head": Vector2(a * 0.2, 0)}
+		"look": return {"head": Vector2(sin(_t * 0.9) * 0.75, sin(_t * 0.5) * 0.10 - 0.05)}
+		"lookup": return {"r": [Vector3(-0.55, 0.35, 0.65), Vector3(0.45, 0.65, 0.2), 0.0], "head": Vector2(a * 0.12, -0.42), "bend": -0.08}
+		"fan": return {"r": [Vector3(-0.35, -0.62, 0.55), Vector3(0.30, 0.82, 0.35 + 0.35 * c), 0.6]}
+		"kneel": return {"r": [Vector3(-0.15, -0.72, 0.65), Vector3(0.05, -0.55, 0.8 + 0.1 * b), 0.2], "l": [Vector3(0.15, -0.72, 0.65), Vector3(-0.05, -0.55, 0.8 - 0.1 * b), 0.2], "crouch": 1.0, "bend": 0.35, "head": Vector2(0, 0.35)}
+		"swim": return {"r": [Vector3(-0.7, 0.2, 0.4 + 0.5 * a), Vector3(-0.35, 0.0, 0.8 * a), 0.0], "l": [Vector3(0.7, 0.2, 0.4 + 0.5 * a), Vector3(0.35, 0.0, 0.8 * a), 0.0], "bend": 0.15, "head": Vector2(0, -0.2)}
+	return {}
+## Puts something in the right hand (or on the head): phone, glass, plate, paper, broom, lathi, bag, load. "" empties it.
+static var _hm := {}
+func hold(n: String) -> void:
+	if n == _held_n: return
+	_held_n = n; if _held: _held.queue_free(); _held = null
+	if n == "": return
+	if not _hm.has(n):
+		var b := MeshBuilder.new(); var f := Color(0.93, 0.90, 0.82)
+		match n:
+			"phone": b.box("flat", Vector3(0, 0.03, 0), Vector3(0.076, 0.155, 0.010), Color(0.05, 0.05, 0.06)); b.box("interior", Vector3(0, 0.03, 0.006), Vector3(0.068, 0.142, 0.002), Color(0.55, 0.75, 1.0), "f")
+			"glass": b.lathe("metal", Vector3(0, -0.05, 0), [Vector2(0.0, 0), Vector2(0.028, 0.0), Vector2(0.036, 0.10), Vector2(0.032, 0.10), Vector2(0.0, 0.085)], 10, Color(0.80, 0.80, 0.78))
+			"plate": b.lathe("metal", Vector3(0, -0.01, 0), [Vector2(0.0, 0), Vector2(0.085, 0.0), Vector2(0.11, 0.02), Vector2(0.09, 0.012), Vector2(0.0, 0.03)], 14, Color(0.78, 0.76, 0.70))
+			"paper": for s in [-1, 1]: b.quad("wire", Vector3(minf(0, s * 0.30), -0.16, 0.06 * (1 if s < 0 else 0)), Vector3(maxf(0, s * 0.30), -0.16, 0.06 * (1 if s > 0 else 0)), Vector3(maxf(0, s * 0.30), 0.26, 0.06 * (1 if s > 0 else 0)), Vector3(minf(0, s * 0.30), 0.26, 0.06 * (1 if s < 0 else 0)), f)
+			"broom": b.lathe("flat", Vector3(0, -0.95, 0), [Vector2(0.10, 0), Vector2(0.05, 0.42), Vector2(0.016, 0.5), Vector2(0.016, 1.15)], 8, Color(0.66, 0.50, 0.25))
+			"lathi": b.lathe("flat", Vector3(0, -0.75, 0), [Vector2(0.016, 0), Vector2(0.018, 1.15)], 7, Color(0.45, 0.28, 0.14))
+			"bag": b.box("flat", Vector3(0, -0.30, 0), Vector3(0.34, 0.34, 0.14), Color(0.70, 0.55, 0.22)); b.box("flat", Vector3(0, -0.06, 0), Vector3(0.18, 0.14, 0.02), Color(0.55, 0.42, 0.16))
+			"load": b.lathe("flat", Vector3(0, 0.05, 0), [Vector2(0.10, 0), Vector2(0.30, 0.10), Vector2(0.33, 0.24), Vector2(0.24, 0.36), Vector2(0.0, 0.42)], 12, Color(0.62, 0.52, 0.36))
+			"cap": b.lathe("flat", Vector3(0, 0, 0), [Vector2(0.118, -0.02), Vector2(0.122, 0.05), Vector2(0.145, 0.09), Vector2(0.0, 0.12)], 14, Color(0.33, 0.26, 0.15)); b.box("flat", Vector3(0, 0.0, 0.13), Vector3(0.17, 0.012, 0.09), Color(0.10, 0.08, 0.06))
+		_hm[n] = b.commit()
+	var m := MeshInstance3D.new(); m.mesh = _hm[n]; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _held = BoneAttachment3D.new(); _held.bone_name = "head" if n == "load" else "hand_R"; skel.add_child(_held)
+	if n == "load": m.position = Vector3(0, 0.20, 0.0)
+	else: var d: Vector3 = _dir["fR"]; var z := -d; var y := (Vector3.BACK - z * Vector3.BACK.dot(z)).normalized(); m.transform = Transform3D(Basis(y.cross(z), y, z), d * 0.085) if n != "bag" else Transform3D(Basis(), d * 0.10)
+	_held.add_child(m)
+func wear_cap() -> void: hold("cap"); var c := _held; _held = null; _held_n = ""; c.bone_name = "head"; c.get_child(0).transform = Transform3D(Basis(), Vector3(0, 0.175, 0.015))
 func punch(side := "") -> void:
 	if _punch < 0: _punch = 0.0; _punch_side = side if side != "" else ("L" if _punch_side == "R" else "R")
 func punching() -> bool: return _punch >= 0
@@ -77,15 +145,18 @@ func animate(dt: float) -> void:
 	if mv > 0.5 and airborne < 0.3 and footstep.is_valid() and (before < PI) != (_phase < PI): footstep.call()
 	amp *= mv; var s := sin(_phase); var c := cos(_phase); var kn := (lerpf(0.95, 1.75, run) if not skirt else 0.75) * mv
 	var br := sin(_t * 1.7) * 0.012; var low := 1e9
-	var cr := crouch * (1.0 - sit)
+	if act != _act_n: _act_w = move_toward(_act_w, 0.0, dt * 5); if _act_w <= 0: _act_n = act
+	else: _act_w = move_toward(_act_w, 1.0 if act != "" else 0.0, dt * 4)
+	var G := _gesture(_act_n) if _act_w > 0 else {}; var gw := _act_w * _act_w * (3 - 2 * _act_w)
+	var cr := maxf(crouch, G.get("crouch", 0.0) * gw) * (1.0 - sit)
 	for side in ["L", "R"]:
 		var q := s if side == "L" else -s; var k := c if side == "L" else -c
 		var th := amp * q + 0.10 * run * mv; var sh := kn * maxf(0.0, k) + 0.08 + 0.18 * run * maxf(0.0, -k)
 		th = lerpf(th, th * 0.6 + 1.15, cr); sh = lerpf(sh, sh * 0.5 + 1.75, cr)
 		if airborne > 0: th = lerpf(th, 0.75 if side == "L" else -0.1, airborne); sh = lerpf(sh, 1.1 if side == "L" else 0.55, airborne)
 		th = lerpf(th, 0.28 if side == "L" else -0.22, stance * (1.0 - mv)); sh = lerpf(sh, 0.38, stance * (1.0 - mv))
-		th = lerpf(th, 1.45, sit); sh = lerpf(sh, 1.45, sit)
-		var ft := clampf(sh - th - 0.25 * run * maxf(0.0, -q), -0.5, 0.6); var splay := (0.05 if side == "L" else -0.05) + (0.10 if side == "L" else -0.10) * (cr + stance * 0.7 + sit * 0.8)
+		th = lerpf(th, 1.45, sit); sh = lerpf(sh, 1.45 + cross * 0.95, sit)
+		var ft := clampf(sh - th - 0.25 * run * maxf(0.0, -q), -0.5, 0.6); var splay := (0.05 if side == "L" else -0.05) + (0.10 if side == "L" else -0.10) * (cr + stance * 0.7 + sit * 0.8 + cross * 7.0)
 		_q("thigh_" + side, Quaternion(Vector3.BACK, splay) * Quaternion(Vector3.RIGHT, -th)); _rx("shin_" + side, sh); _q("foot_" + side, Quaternion(Vector3.RIGHT, th - sh + (sh - th - ft) * 0.6) * Quaternion(Vector3.BACK, -splay))
 		var rest_a := (sh - th - ft) * 0.6
 		var ay := -_thigh * cos(th) - _shin * cos(sh - th); low = minf(low, minf(ay - _ankle, ay + _foot.y * cos(rest_a) - _foot.z * sin(rest_a) - (_ankle + _foot.y)))
@@ -94,19 +165,21 @@ func animate(dt: float) -> void:
 	hy += 0.05 * run * mv * absf(c)
 	skel.set_bone_pose_position(_b.hips, _hips0 + Vector3(0, lerpf(hy, 0.0, sit), 0))
 	_flinch = maxf(0.0, _flinch - dt * 2.0)
-	var tw := s * lerpf(0.10, 0.20, run) * mv; var fwd := lerpf(0.03, 0.20, run) * mv + 0.12 * spr + 0.55 * cr + 0.12 * stance - 0.5 * _flinch + br
+	var tw := s * lerpf(0.10, 0.20, run) * mv; var fwd: float = lerpf(0.03, 0.20, run) * mv + 0.12 * spr + 0.55 * cr + 0.12 * stance - 0.5 * _flinch + br + G.get("bend", 0.0) * gw
+	var gt: float = G.get("twist", 0.0) * gw; var gs: float = G.get("side", 0.0) * gw; var gh: Vector2 = G.get("head", Vector2.ZERO) * gw
 	if _punch >= 0:
 		_punch += dt * 3.2
 		if _punch > 1.0: _punch = -1.0
 	var pk := sin(clampf(_punch, 0, 1) * PI) if _punch >= 0 else 0.0; var px := (1.0 if _punch_side == "R" else -1.0) * pk
 	_q("hips", Quaternion(Vector3.UP, -tw * 0.6 + px * 0.15) * Quaternion(Vector3.BACK, lean * 0.25 + s * 0.02 * mv))
-	_q("spine", Quaternion(Vector3.UP, tw + px * 0.3) * Quaternion(Vector3.RIGHT, fwd * 0.5) * Quaternion(Vector3.BACK, lean * 0.35))
+	_q("spine", Quaternion(Vector3.UP, tw + px * 0.3 + gt) * Quaternion(Vector3.RIGHT, fwd * 0.5) * Quaternion(Vector3.BACK, lean * 0.35 + gs))
 	_q("chest", Quaternion(Vector3.UP, tw * 0.8 + px * 0.35) * Quaternion(Vector3.RIGHT, fwd * 0.5)); _rx("neck", -fwd * 0.4)
-	_q("head", Quaternion(Vector3.UP, head_look.x - tw * 1.2 - px * 0.6) * Quaternion(Vector3.RIGHT, head_look.y - fwd * 0.45 + sin(_t * 3.1) * 0.05 * talking))
+	_q("head", Quaternion(Vector3.UP, head_look.x + gh.x - tw * 1.2 - px * 0.6) * Quaternion(Vector3.RIGHT, head_look.y + gh.y - fwd * 0.45 + sin(_t * 3.1) * 0.05 * talking))
 	for side in ["L", "R"]:
 		var sx := 1.0 if side == "L" else -1.0; var sw := -s * sx * lerpf(0.42, 0.85, run) * mv; var bend := lerpf(0.18 + 0.25 * mv, 1.45, run)
 		var up := Vector3(sx * (0.17 + 0.05 * run), -cos(sw), sin(sw)); var fo := Vector3(sx * lerpf(0.07, -0.18, run), -cos(sw + bend), sin(sw + bend)); var fi := lerpf(0.25, 0.8, run)
 		if talking > 0 and side == "R": var w := talking * (0.5 + 0.5 * sin(_t * 2.6)); up = up.lerp(Vector3(-0.35, -0.8, 0.4), w); fo = fo.lerp(Vector3(-0.1, 0.35, 0.9), w); fi = 0.1
+		if gw > 0 and G.has(side.to_lower()): var g: Array = G[side.to_lower()]; up = up.lerp(g[0], gw); fo = fo.lerp(g[1], gw); fi = lerpf(fi, g[2], gw)
 		if carry > 0: up = up.lerp(Vector3(sx * 0.15, -0.85, 0.35), carry); fo = fo.lerp(Vector3(-sx * 0.22, -0.05, 1.0), carry)
 		if airborne > 0: up = up.lerp(Vector3(sx * 0.75, -0.45, 0.2), airborne); fo = fo.lerp(Vector3(sx * 0.6, 0.0, 0.7), airborne)
 		if stance > 0: up = up.lerp(Vector3(sx * 0.30, -0.75, 0.45), stance); fo = fo.lerp(Vector3(-sx * 0.25, 0.75, 0.60), stance); fi = lerpf(fi, 1.0, stance)

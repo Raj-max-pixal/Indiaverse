@@ -6,7 +6,7 @@ const MODE_NAMES := ["KEYBOARD", "WEBCAM", "HYBRID"]
 const KEYS := {
 	"forward": [KEY_W, KEY_UP], "back": [KEY_S, KEY_DOWN], "left": [KEY_A, KEY_LEFT], "right": [KEY_D, KEY_RIGHT],
 	"jump": [KEY_SPACE], "sprint": [KEY_SHIFT], "crouch": [KEY_CTRL, KEY_C], "walk": [KEY_ALT], "interact": [KEY_E], "vehicle": [KEY_F],
-	"dodge_left": [KEY_Q], "dodge_right": [KEY_R], "stance": [KEY_X], "horn": [KEY_H], "pause": [KEY_ESCAPE, KEY_P], "mode": [KEY_M], "recenter": [KEY_V],
+	"dodge_left": [KEY_Q], "dodge_right": [KEY_R], "stance": [KEY_X], "horn": [KEY_H], "pause": [KEY_ESCAPE, KEY_P], "mode": [KEY_M], "recenter": [KEY_V], "travel": [KEY_T], "emote": [KEY_B],
 }
 const PADS := {"jump": JOY_BUTTON_A, "crouch": JOY_BUTTON_B, "interact": JOY_BUTTON_X, "vehicle": JOY_BUTTON_Y, "sprint": JOY_BUTTON_LEFT_STICK, "pause": JOY_BUTTON_START, "punch": JOY_BUTTON_RIGHT_SHOULDER, "dodge_left": JOY_BUTTON_DPAD_LEFT, "dodge_right": JOY_BUTTON_DPAD_RIGHT, "horn": JOY_BUTTON_LEFT_SHOULDER}
 signal mode_changed(mode: int)

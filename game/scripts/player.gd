@@ -9,7 +9,7 @@ var cam: FollowCamera
 var vehicle: Vehicle = null
 var heading := 0.0
 var stamina := 1.0
-var respawn := Vector3(38, 0.3, 6.6)
+var respawn := Vector3.ZERO
 var carrying := false
 var _shape := CapsuleShape3D.new()
 var _col := CollisionShape3D.new()
@@ -24,9 +24,12 @@ var _hurt := 0.0
 var _punch_hit := false
 var _fall_v := 0.0
 var _parcel: MeshInstance3D
+var _swim := 0.0
+var resting: Array = []         # [kind, position, yaw] of the bench being used
+var resting_yaw := 0.0
 
 func _ready() -> void:
-	collision_layer = 2; collision_mask = 1 | 4 | 8; floor_max_angle = deg_to_rad(58); floor_snap_length = 0.35
+	collision_layer = 2; collision_mask = 1 | 4 | 8 | 16; floor_max_angle = deg_to_rad(58); floor_snap_length = 0.35
 	_shape.radius = 0.3; _shape.height = 1.75; _col.shape = _shape; _col.position.y = 0.875; add_child(_col)
 	rig = CharacterRig.make("hero", {"skin": Color(0.80, 0.66, 0.56), "top": Color(0.10, 0.36, 0.38), "bottom": Color(0.16, 0.20, 0.30)}); add_child(rig)
 	rig.footstep = func(): Sfx.play("step%d" % (randi() % 3), -14 if _crouch else -8, randf_range(0.9, 1.1))
@@ -38,14 +41,19 @@ func teleport(p: Vector3, yaw := 0.0) -> void:
 
 func _set_crouch(on: bool) -> void:
 	if not on and _crouch:   # do not stand up into a ceiling
-		var q := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP, global_position + Vector3.UP * 1.85, 1)
+		var q := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP, global_position + Vector3.UP * 1.85, 17)
 		if get_world_3d().direct_space_state.intersect_ray(q): return
 	_crouch = on; _shape.height = 1.15 if on else 1.75; _col.position.y = _shape.height / 2
 
 func _physics_process(dt: float) -> void:
 	_hurt = maxf(0, _hurt - dt); _dodge_cd = maxf(0, _dodge_cd - dt)
 	if _hurt <= 0 and GameState.health < 100: GameState.health = minf(100, GameState.health + 4 * dt)
-	if vehicle: _ride(); return
+	if vehicle: resting = []; _ride(); return
+	if resting.size() > 0:
+		var at: Vector3 = resting[1]; if GameInput.move_vector().length() > 0.3 or GameInput.just("jump"): resting = []; rig.position = Vector3.ZERO; velocity = Vector3.ZERO; global_position = at + Vector3(sin(resting_yaw), 0.1, cos(resting_yaw)) * 0.6
+		else: resting_yaw = resting[2]; global_position = at; heading = resting_yaw; rig.rotation.y = heading; rig.sit = 1; rig.position.y = -0.36; rig.speed = 0; rig.act = ""; GameState.health = minf(100, GameState.health + 6 * dt); rig.animate(dt); return
+	if GameInput.just("emote"): var em := ["dance", "wave", "greet", "clap", "selfie", ""]; _emote = em[(em.find(_emote) + 1) % 6]; rig.hold("phone" if _emote == "selfie" else "")
+	if GameInput.move_vector().length() > 0.2 and _emote != "": _emote = ""; rig.hold("")
 	var g := GameInput; var mv := g.move_vector(); var dir := Vector3(mv.x, 0, mv.y).rotated(Vector3.UP, cam.yaw)
 	_set_crouch(g.held("crouch")); var sprinting := g.held("sprint") and mv.length() > 0.3 and not _crouch and not carrying and stamina > 0.02
 	stamina = clampf(stamina + (-0.09 if sprinting else 0.16) * dt, 0, 1)
@@ -58,9 +66,11 @@ func _physics_process(dt: float) -> void:
 	var h := Vector3(velocity.x, 0, velocity.z)
 	if _dodge > 0: _dodge -= dt; h = _dodge_dir * 7.5
 	else: h = h.move_toward(dir * top, (22.0 if is_on_floor() else 6.0) * dt)
+	var wet := World.water_level() - global_position.y; _swim = move_toward(_swim, 1.0 if wet > 1.15 else 0.0, dt * 3); if wet > 0.5: var k := 1.9 if sprinting else 1.5; h = h.limit_length(lerpf(3.6, k, clampf(wet - 0.5, 0, 1)))
 	velocity.x = h.x; velocity.z = h.z
 	_coyote = 0.12 if is_on_floor() else _coyote - dt; _jump_buf = 0.12 if g.just("jump") else _jump_buf - dt
-	if _jump_buf > 0 and _coyote > 0: velocity.y = 6.4; _coyote = 0; _jump_buf = 0; Sfx.play("jump", -8)
+	if wet > 1.25: velocity.y = lerpf(velocity.y, (wet - 1.35) * 4.0, 0.2); _fall_v = 0
+	elif _jump_buf > 0 and _coyote > 0: velocity.y = 6.4; _coyote = 0; _jump_buf = 0; Sfx.play("jump", -8)
 	elif not is_on_floor(): velocity.y -= GRAVITY * dt; _fall_v = velocity.y
 	else:
 		if _fall_v < -11: damage((-_fall_v - 11) * 7)
@@ -72,11 +82,11 @@ func _physics_process(dt: float) -> void:
 	elif dir.length() > 0.1: target = atan2(dir.x, dir.z)
 	heading = lerp_angle(heading, target, 1 - exp(-12 * dt)); rig.rotation.y = heading
 	rig.speed = fast if _dodge <= 0 else 0.0; rig.airborne = move_toward(rig.airborne, 0.0 if is_on_floor() else 1.0, dt * 6); rig.crouch = move_toward(rig.crouch, 1.0 if _crouch else 0.0, dt * 6)
-	rig.stance = move_toward(rig.stance, 1.0 if _stance > 0 else 0.0, dt * 6); rig.lean = lerpf(rig.lean, (signf(_dodge_dir.rotated(Vector3.UP, -heading).x) * -0.9) if _dodge > 0 else 0.0, 0.2); rig.sit = 0; rig.carry = move_toward(rig.carry, 1.0 if carrying else 0.0, dt * 5); _parcel.visible = carrying
+	rig.stance = move_toward(rig.stance, 1.0 if _stance > 0 else 0.0, dt * 6); rig.lean = lerpf(rig.lean, (signf(_dodge_dir.rotated(Vector3.UP, -heading).x) * -0.9) if _dodge > 0 else 0.0, 0.2); rig.act = "swim" if _swim > 0.5 else (_emote if fast < 0.3 and _stance <= 0 else ""); rig.sit = 0; rig.carry = move_toward(rig.carry, 1.0 if carrying else 0.0, dt * 5); _parcel.visible = carrying
 	_body(dt); rig.animate(dt); cam.crouch = rig.crouch
 	var lim := World.clamp_pos(global_position)
 	if lim != global_position: global_position = lim
-	if global_position.y < -20: teleport(respawn)
+	var gy := World.ground(global_position); if global_position.y < gy - 1.5: global_position.y = gy + 0.2; velocity.y = 0   # never fall through the world
 
 func _body(dt: float) -> void:
 	var on := GameInput.body_live() and BodySync.arms.size() == 4 and not rig.punching() and not carrying
@@ -92,6 +102,9 @@ func _strike() -> void:
 	for r in get_world_3d().direct_space_state.intersect_shape(q, 4):
 		if r.collider.has_method("on_punched"): r.collider.on_punched(self); Sfx.play("hit", -3); hit_something.emit(r.collider); return
 
+var _emote := ""
+func pace() -> float: return absf(vehicle.speed) if vehicle else Vector2(velocity.x, velocity.z).length()
+func damage_quick(n: float) -> void: _hurt = minf(_hurt, 4.0); if not vehicle: damage(n)     # punches in a fight land one after another
 func damage(n: float) -> void:
 	if _hurt > 4.4 or n <= 0: return
 	_hurt = 5.0; GameState.health -= n; rig.flinch(); Sfx.play("hit", -4, 0.8)
@@ -109,7 +122,7 @@ func teleport_near(v: Vehicle) -> void:
 	var sp := get_world_3d().direct_space_state
 	for side in [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, -1), Vector3(0, 0, 1)]:   # driver's side first, then wherever there is room
 		var off: Vector3 = side * ((v.size.x if side.x != 0 else v.size.z) / 2 + 0.65); var p: Vector3 = v.global_transform * off; p.y = v.global_position.y + 0.25
-		var q := PhysicsShapeQueryParameters3D.new(); var c := CapsuleShape3D.new(); c.radius = 0.3; c.height = 1.6; q.shape = c; q.transform.origin = p + Vector3.UP; q.collision_mask = 13
+		var q := PhysicsShapeQueryParameters3D.new(); var c := CapsuleShape3D.new(); c.radius = 0.3; c.height = 1.6; q.shape = c; q.transform.origin = p + Vector3.UP; q.collision_mask = 29
 		if sp.intersect_shape(q, 1).is_empty(): var y := cam.yaw; teleport(p, v.rotation.y); cam.yaw = y; return
 	teleport(v.global_position + Vector3.UP * (v.size.y + 0.4), v.rotation.y)
 

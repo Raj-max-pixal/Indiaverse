@@ -17,35 +17,57 @@ var _t := 0.0
 var _autosave := 0.0
 var _after_load := Callable()
 var _near: Node = null
+var _eye := Vector3.ZERO
+var _look := 0.0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS; DisplayServer.window_set_min_size(Vector2i(960, 540)) if DisplayServer.get_name() != "headless" else null
 	for n in [sky, world, player, cam, traffic, missions, focus]: n.process_mode = Node.PROCESS_MODE_PAUSABLE
-	add_child(sky); add_child(world); add_child(focus); add_child(menu_cam); menu_cam.far = 900; menu_cam.fov = 55; menu_cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(sky); add_child(world); add_child(focus); add_child(menu_cam); menu_cam.far = 5000; menu_cam.fov = 55; menu_cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	player.add_to_group("player"); add_child(player); cam.target = player; player.cam = cam; add_child(cam)
-	for q in [["auto", 47.0, 4.3, PI / 2, Color.WHITE], ["auto", 53.5, 4.3, PI / 2, Color.WHITE], ["scooter", 32.0, 4.4, PI / 2 + 0.4, Color(0.75, 0.08, 0.08)], ["car", 104.0, -4.15, -PI / 2, Color(0.92, 0.92, 0.9)], ["bus", 200.0, 4.2, PI / 2, Color.WHITE], ["scooter", 324.0, 20.0, 0.0, Color(0.1, 0.45, 0.42)], ["car", 324.2, -96.0, PI, Color(0.55, 0.06, 0.07)], ["auto", 60.0, -84.3, PI / 2, Color.WHITE]]:
-		var v := Vehicle.make(q[0], Transform3D(Basis(Vector3.UP, q[3]), Vector3(q[1], 0, q[2])), q[4]); v.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(v); vehicles.append(v)
 	missions.player = player; add_child(missions); traffic.player = player; add_child(traffic)
-	for s in [ShopSpot.make(Vector3(26, 0, 7.4), "Filter coffee", 10, 40, "Strong, sweet and boiling hot. You feel better."), ShopSpot.make(Vector3(13.3, 0, 7.4), "Beach ice cream", 15, 50, "Mango. Obviously mango."), ShopSpot.make(Vector3(56, 0, 7.4), "Egg puff", 12, 45, "Still warm from the oven."), ShopSpot.make(Vector3(109, 0, 7.4), "Veg meals", 40, 100, "Rice, sambar, rasam, curd. Full recovery.")]: add_child(s)
 	hud.main = self; menu.main = self; add_child(hud); add_child(menu)
 	missions.objective.connect(hud.set_objective); missions.dialogue.connect(hud.set_dialogue); missions.completed.connect(hud.mission_done); GameState.toast.connect(hud.toast)
-	player.teleport(GameState.position, GameState.yaw); focus.position = Vector3(40, 0, 0); world.focus = focus; _load_then(open_menu)
+	traffic.law.changed.connect(hud.set_stars); if GameState.has_save(): GameState.load_game()
+	_load_then(open_menu)
 	var args := OS.get_cmdline_user_args()
 	for a in args: if a.begins_with("--script="): var s: Node = load("res://tests/%s.gd" % a.get_slice("=", 1)).new(); s.set("main", self); add_child(s)
 
-func _load_then(f: Callable) -> void: state = LOADING; _after_load = f; menu.show_loading(true); get_tree().paused = false; GameInput.enabled = false
+## Opens the saved place if it is not the current one, then runs f when the streets around the player are ready.
+func _load_then(f: Callable) -> void:
+	state = LOADING; _after_load = Callable(); menu.show_loading(true, Place.index()[GameState.place]); get_tree().paused = false; GameInput.enabled = false; hud.hide(); player.leave_vehicle(); player.set_physics_process(false)
+	await get_tree().process_frame; await get_tree().process_frame
+	if not World.P or World.P.id != GameState.place:
+		for v in vehicles: if is_instance_valid(v): v.queue_free()
+		vehicles.clear(); traffic.clear(); world.open(GameState.place); traffic.settle(World.P); _park(); missions.people_here()
+	if GameState.position == Vector3.ZERO: GameState.position = spawn_point(); GameState.yaw = PI - deg_to_rad(World.P.head.look)
+	player.respawn = spawn_point(); player.teleport(GameState.position, GameState.yaw); focus.position = GameState.position; world.focus = focus; _t = 0; traffic.fresh = 2.5; _after_load = f
+func spawn_point() -> Vector3: var q: Array = World.P.head.spawn; return Vector3(q[0], World.P.height(q[0], q[2]) + 0.25, q[2])
+## Leaves an auto, a scooter, a car and a bus of yours beside real streets near the start.
+func _park() -> void:
+	var P := World.P; var c := spawn_point(); var used: Array[Vector3] = []
+	for q in [["auto", 10.0, Color.WHITE], ["scooter", 6.0, Color(0.55, 0.05, 0.05)], ["car", 26.0, Color(0.86, 0.86, 0.84)], ["auto", 45.0, Color.WHITE], ["bus", 70.0, Color.WHITE], ["scooter", 120.0, Color(0.08, 0.32, 0.30)], ["car", 160.0, Color(0.45, 0.05, 0.06)]]:
+		for i in 72:
+			var wide := i < 24; var a: float = i * TAU / 24 + q[1]; var b := P.nearest(c + Vector3(cos(a), 0, sin(a)) * (q[1] + (0.0 if wide else 40.0 * (i / 24))), (5 if wide else 8) if q[0] != "bus" else 3, 3); if b[0] < 0 or P.ebridge(b[0]) or P.elen[b[0]] < 14 or P.ewidth(b[0]) < ((5.0 if wide else 3.9) if q[0] != "bus" else 7.0): continue
+			var at := P.along(b[0], clampf(b[1], 6, P.elen[b[0]] - 6)); var t: Vector3 = at[1]; var sz: Vector3 = Vehicle.SPECS[q[0]].size; var p: Vector3 = at[0] + Vector3.UP.cross(t).normalized() * (P.ewidth(b[0]) / 2 - sz.x / 2 - 0.35); p.y = P.height(p.x, p.z) + 0.05
+			if used.any(func(u): return u.distance_to(p) < 9) or p.distance_to(c) > 330 or p.distance_to(c) < 3: continue
+			used.append(p); var v := Vehicle.make(q[0], Transform3D(Basis(Vector3.UP, atan2(t.x, t.z)), p), q[2]); v.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(v); vehicles.append(v); break
 func open_menu() -> void:
-	state = MENU; GameState.health = 100.0; player.leave_vehicle(); cam.active = false; menu_cam.current = true; world.focus = focus; sky.running = false; GameState.hour = 17.1; sky.update(); GameInput.enabled = false; hud.hide(); menu.open("main"); Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; traffic.player = player; player.teleport(Vector3(38, 0.3, 6.6)); player.rig.visible = false; get_tree().paused = false
-func new_game() -> void: GameState.reset(); _enter()
+	state = MENU; GameState.health = 100.0; cam.active = false; menu_cam.current = true; world.focus = focus; sky.running = false; GameState.hour = 16.6; sky.update(); GameInput.enabled = false; hud.hide(); menu.open("main"); Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; player.teleport(spawn_point()); player.rig.visible = false; player.set_physics_process(true); get_tree().paused = false
+	_eye = spawn_point() + Vector3(0, 2.6, 0); _look = -deg_to_rad(World.P.head.look)
+func to_menu() -> void: save(); _load_then(open_menu)
+func new_game(at := "chennai") -> void: GameState.reset(); GameState.place = at; _enter()
 func continue_game() -> void:
 	if GameState.load_game(): _enter()
 	else: hud.toast("Save file unreadable", "Starting a new game instead."); new_game()
-func _enter() -> void:
+func travel(id: String) -> void:
+	if state == MENU: if not GameState.load_game(): GameState.reset()
 	if player.vehicle: player.leave_vehicle()
-	for v in vehicles: v.global_transform = v.home; v.speed = 0; v.reset_physics_interpolation()
-	player.teleport(GameState.position, GameState.yaw); player.rig.visible = true; world.focus = player; sky.running = true; _load_then(_play)
+	GameState.place = id; GameState.position = Vector3.ZERO; GameState.health = 100; menu.close(); _enter()
+func _enter() -> void: _load_then(_play)
 func _play() -> void:
-	state = PLAY; cam.active = true; cam.cam.current = true; menu.close(); hud.show(); missions.begin(); player.teleport(GameState.position, GameState.yaw); _resume_input()
+	state = PLAY; player.rig.visible = true; player.set_physics_process(true); world.focus = player; sky.running = true; cam.active = true; cam.cam.current = true; menu.close(); hud.show(); missions.begin(); player.teleport(GameState.position, GameState.yaw); _resume_input(); var h: Dictionary = World.P.head; if not World.P.id in GameState.visited: GameState.visited.append(World.P.id)
+	hud.arrive(h.name, "%s, %s" % [h.area, h.state])
 	if GameInput.mode() != GameInput.Mode.KEYBOARD: BodySync.start()
 func _resume_input() -> void: get_tree().paused = false; state = PLAY; GameInput.enabled = true; Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 func pause() -> void: state = PAUSED; get_tree().paused = true; GameInput.enabled = false; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; menu.open("pause")
@@ -57,16 +79,15 @@ func _notification(w: int) -> void:
 
 func _process(dt: float) -> void:
 	_t += dt; var pl := state == PLAY
-	Sfx.bed("theme", 0.55 * Settings.v.music if state == MENU else 0.0); var sea := smoothstep(230, 345, player.global_position.x); Sfx.bed("city", (0.5 * (1 - sea * 0.6) * (1 - 0.5 * World.night)) if pl else (0.12 if state == MENU else 0.0)); Sfx.bed("waves", sea * 0.6 if pl else 0.0); Sfx.bed("night", World.night * 0.22 if pl else 0.0)
+	Sfx.bed("theme", 0.55 * Settings.v.music if state == MENU else 0.0); var sea := _sea_near(dt); Sfx.bed("city", (0.5 * (1 - sea * 0.6) * (1 - 0.5 * World.night)) if pl else (0.12 if state == MENU else 0.0)); Sfx.bed("waves", sea * 0.6 if pl else 0.0); Sfx.bed("night", World.night * 0.22 if pl else 0.0)
 	match state:
 		LOADING:
-			var need := 0; var c := world.chunk_of(world.focus.global_position)
-			for x in range(-1, 2): for z in range(-1, 2): var k := c + Vector2i(x, z); if World.LIMIT.has_point(k) and not world.chunks.has(k): need += 1
-			menu.set_loading(1 - need / 9.0); if need == 0 and _t > 0.5: menu.show_loading(false); _after_load.call()
-		MENU: var a := _t * 0.035; menu_cam.global_transform = Transform3D(Basis(), Vector3(8 + 9 * sin(a), 3.1, 2.6)).looking_at(Vector3(50, 4.4, 3.5 + 1.5 * sin(a * 1.7)))
+			var f := world.loading() if world.focus else 0.0; menu.set_loading(f); if f >= 1 and _t > 0.4 and _after_load.is_valid(): var g := _after_load; _after_load = Callable(); menu.show_loading(false); g.call()
+		MENU: menu_cam.global_transform = Transform3D(Basis.from_euler(Vector3(0.05, _look + 0.22 * sin(_t * 0.05), 0)), _eye + Vector3(0, 0.3 * sin(_t * 0.07), 0))
 		PLAY:
 			GameState.playtime += dt; _autosave += dt; if _autosave > 60 and player.is_on_floor(): _autosave = 0; save()
 			if Input.is_action_just_pressed("pause"): pause(); return
+			if Input.is_action_just_pressed("travel"): pause(); menu.open("travel"); return
 			_interact()
 func _interact() -> void:
 	if missions.talking():
@@ -74,10 +95,39 @@ func _interact() -> void:
 		if GameInput.just("interact") or GameInput.just("punch"): missions.advance()
 	elif player.vehicle: hud.set_prompt("")
 	else:
-		var best := 2.3; _near = null; var p := player.global_position
+		var best := 2.0; _near = null; var p := player.global_position; var offer := {}
 		for n in get_tree().get_nodes_in_group("interactable"): var d: float = n.global_position.distance_to(p); if d < best and n.prompt() != "": best = d; _near = n
-		var veh: Vehicle = null; var vb := 1.7
-		for v in vehicles: var q := v.global_transform.affine_inverse() * p; var d := Vector2(maxf(absf(q.x) - v.size.x / 2, 0), maxf(absf(q.z) - v.size.z / 2, 0)).length(); if d < vb and absf(q.y) < 2: vb = d; veh = v
-		hud.set_prompt(_near.prompt() if _near else "", ("Drive " if veh.kind != "scooter" else "Ride ") + veh.spec.name if veh else "")
-		if veh and (GameInput.just("vehicle") or (not _near and GameInput.just("interact"))): player.enter_vehicle(veh)
-		elif _near and GameInput.just("interact"): _near.interact(player)
+		if not _near:
+			for q in World.spots: if q[0] in ["tea", "stall", "shop", "bench"] and q[1].distance_to(p) < 1.7: offer = _offer(q); break
+		var veh: Vehicle = null; var vb := 1.7; var jack: TrafficCar = null
+		for v in vehicles: if is_instance_valid(v): var d := _gap(v, p); if d < vb: vb = d; veh = v
+		if not veh: for c in traffic.cars: if c.speed < 7: var d := _gap(c, p); if d < vb: vb = d; jack = c
+		var say := ""
+		if veh: say = ("Drive " if veh.kind != "scooter" else "Ride ") + veh.spec.name
+		elif jack: say = "Take the " + jack.prompt_name()
+		hud.set_prompt(_near.prompt() if _near else offer.get("label", ""), say); if player.resting.size() > 0: hud.set_prompt("")
+		if GameInput.just("vehicle") and (veh or jack): 
+			if jack: veh = traffic.hijack(jack); vehicles.append(veh)
+			player.enter_vehicle(veh)
+		elif GameInput.just("interact"):
+			if _near: _near.interact(player)
+			elif offer.has("bench"): player.resting = offer.bench
+			elif not offer.is_empty(): _buy(offer)
+			elif veh: player.enter_vehicle(veh)
+func _gap(v: Node3D, p: Vector3) -> float: var q := v.global_transform.affine_inverse() * p; return Vector2(maxf(absf(q.x) - v.size.x / 2, 0), maxf(absf(q.z) - v.size.z / 2, 0)).length() if absf(q.y) < 2 else 99.0
+const FOOD := {"Tamil Nadu": ["Filter coffee", "Sundal"], "Kerala": ["Chaya", "Pazham pori"], "Karnataka": ["Filter kaapi", "Mysuru bonda"], "Telangana": ["Irani chai", "Mirchi bajji"], "Andhra Pradesh": ["Chai", "Punugulu"]}
+func _offer(q: Array) -> Dictionary:
+	var f: Array = FOOD[World.P.head.state]
+	match q[0]:
+		"bench": return {"label": "Sit down", "bench": q}
+		"tea": return {"label": "%s · ₹10" % f[0], "price": 10, "heal": 40, "name": f[0], "reply": "Strong, sweet and boiling hot. You feel better."}
+		"stall": return {"label": "%s · ₹20" % f[1], "price": 20, "heal": 55, "name": f[1], "reply": "Straight from the pan."}
+	return {"label": "Cold drink · ₹25", "price": 25, "heal": 60, "name": "Cold drink", "reply": "Ice cold. Exactly what you needed."}
+func _buy(o: Dictionary) -> void:
+	if GameState.coins < o.price: GameState.toast.emit("Not enough money", "You need ₹%d. Finish a mission to earn more." % o.price); Sfx.play("fail", -10); return
+	GameState.coins -= o.price; GameState.health = minf(100, GameState.health + o.heal); Sfx.play("coin", -6); GameState.toast.emit(o.name, o.reply)
+var _wave := 0.0
+func _sea_near(dt: float) -> float:
+	var want := 0.0; var P := World.P
+	if P and P.sea and player: var p := player.global_position; for i in 8: for r in [25.0, 70.0]: if P.height(p.x + cos(i * 0.785) * r, p.z + sin(i * 0.785) * r) < -0.2: want = maxf(want, 1.0 if r < 30 else 0.45)
+	_wave = move_toward(_wave, want, dt * 0.5); return _wave

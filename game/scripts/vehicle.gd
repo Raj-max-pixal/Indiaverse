@@ -11,6 +11,7 @@ var spec: Dictionary
 var size: Vector3
 var speed := 0.0
 var driver: Player = null
+var stolen := false
 var home := Transform3D()
 var _steer := 0.0
 var _model: Node3D
@@ -36,7 +37,7 @@ static func make(k: String, xf: Transform3D, tint := Color.WHITE) -> Vehicle:
 	var v := Vehicle.new(); v.kind = k; v.spec = SPECS[k]; v.size = v.spec.size; v.transform = xf; v.home = xf; v._model = model(k, tint); v.add_child(v._model); return v
 
 func _ready() -> void:
-	collision_layer = 8; collision_mask = 1 | 8; motion_mode = CharacterBody3D.MOTION_MODE_FLOATING; add_to_group("drivable")
+	collision_layer = 8; collision_mask = 8 | 16; motion_mode = CharacterBody3D.MOTION_MODE_FLOATING; add_to_group("drivable")
 	var c := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = size; c.shape = b; c.position.y = size.y / 2 + 0.32; add_child(c)
 	for w in _model.find_children("wheel*", "", true, false): _wheels.append(w)
 	_engine.stream = Sfx.stream(spec.engine); _engine.unit_size = 5; _engine.max_distance = 60; _engine.volume_db = -14; add_child(_engine)
@@ -59,18 +60,20 @@ func _physics_process(dt: float) -> void:
 	else: speed = move_toward(speed, 0, (1.6 if driver else 6.0) * dt)
 	_steer = lerpf(_steer, -st * spec.steer / (1.0 + absf(speed) * 0.085), 1 - exp(-7 * dt))
 	rotation.y += speed / spec.base * tan(_steer) * dt
+	if World.water_level() - global_position.y > 0.45: speed = move_toward(speed, 0, 22 * dt)      # the sea stops an engine
 	var f := Vector3(sin(rotation.y), 0, cos(rotation.y)); velocity = f * speed; velocity.y = 0
 	var before := global_position; move_and_slide()
 	for i in get_slide_collision_count():
 		var k := get_slide_collision(i); var n := k.get_normal()
 		if absf(n.y) < 0.5 and absf(speed) > 3 and absf(n.dot(f)) > 0.45:
 			if driver and _hit_cd <= 0: Sfx.play("hit", -2, 0.6); _hit_cd = 0.6; if absf(speed) > 9: driver.damage((absf(speed) - 9) * 2.2)
+			if k.get_collider() is TrafficCar: k.get_collider().bumped(driver if driver else self, absf(speed))
 			speed *= -0.18; break
 	if driver: _run_over(f)
 	# ride height and tilt from the ground under each axle and side
 	var sp := get_world_3d().direct_space_state; var h: Array[float] = []; var hz := size.z * 0.38; var hx := size.x * 0.42; var b := Basis(Vector3.UP, rotation.y)
 	for o in [Vector3(hx, 0, hz), Vector3(-hx, 0, hz), Vector3(hx, 0, -hz), Vector3(-hx, 0, -hz)]:
-		var p: Vector3 = global_position + b * o; var r := sp.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.8, p - Vector3.UP * 1.5, 1)); h.append(r.position.y if r else global_position.y)
+		var p: Vector3 = global_position + b * o; var r := sp.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 1.5, p - Vector3.UP * 3.0, 1)); h.append(r.position.y if r else World.ground(p))
 	var a := 1 - exp(-12 * dt); global_position.y = lerpf(global_position.y, (h[0] + h[1] + h[2] + h[3]) / 4, a)
 	var roll := _steer * speed * (0.035 if kind != "scooter" else 0.11)
 	_model.rotation.x = lerp_angle(_model.rotation.x, -atan2((h[0] + h[1] - h[2] - h[3]) / 2, hz * 2), a); _model.rotation.z = lerp_angle(_model.rotation.z, atan2((h[0] + h[2] - h[1] - h[3]) / 2, hx * 2) + (roll if kind != "scooter" else -roll), a)
@@ -86,4 +89,5 @@ func _run_over(f: Vector3) -> void:
 	for n in get_tree().get_nodes_in_group("npc"):
 		var d: Vector3 = n.global_position - global_position; if d.length_squared() > 60: continue
 		var fw := d.dot(f) * signf(speed); var sd := absf(d.dot(f.cross(Vector3.UP)))
-		if fw > 0 and fw < size.z / 2 + absf(speed) * 0.7 and sd < size.x / 2 + 0.7: n.jump_aside(global_position, f)
+		if fw > -size.z / 2 and fw < size.z / 2 + 0.35 and sd < size.x / 2 + 0.25 and absf(speed) > 3.5 and n.has_method("struck"): if n.named == "" and n.state != "down": n.struck(global_position, absf(speed), driver); speed *= 0.8; Sfx.play("hit", -3, 0.7)
+		elif fw > 0 and fw < size.z / 2 + absf(speed) * 0.7 and sd < size.x / 2 + 0.7: n.jump_aside(global_position, f)

@@ -1,6 +1,5 @@
 class_name Npc extends AnimatableBody3D
-## Pedestrian: walks the footpaths, crosses at zebra crossings, reacts to the player and traffic.
-const Y := 0.14
+## The body of one person. Brain decides, this carries it out: walking the real streets, using places, talking, fighting, helping, running away.
 const SKINS := [Color(0.92, 0.76, 0.64), Color(0.78, 0.62, 0.51), Color(0.64, 0.49, 0.40), Color(0.85, 0.69, 0.57)]
 const LOOKS := {
 	"man_shirt": {"top": [Color(0.45, 0.65, 0.90), Color(0.92, 0.85, 0.72), Color(0.85, 0.45, 0.40), Color(0.60, 0.80, 0.62), Color(0.72, 0.56, 0.32)], "bottom": [Color(0.18, 0.18, 0.22), Color(0.36, 0.28, 0.20), Color(0.30, 0.34, 0.42)]},
@@ -8,93 +7,254 @@ const LOOKS := {
 	"woman_sari": {"bottom": [Color(0.78, 0.10, 0.22), Color(0.08, 0.42, 0.38), Color(0.55, 0.16, 0.48), Color(0.95, 0.55, 0.10), Color(0.12, 0.24, 0.55)], "top": [Color(0.95, 0.74, 0.22)], "accent": [Color(0.90, 0.68, 0.20), Color(0.20, 0.45, 0.30), Color(0.85, 0.80, 0.70)]},
 	"woman_kurta": {"top": [Color(0.95, 0.42, 0.45), Color(0.25, 0.60, 0.62), Color(0.96, 0.78, 0.30), Color(0.58, 0.45, 0.78)], "bottom": [Color(0.95, 0.93, 0.88), Color(0.16, 0.16, 0.22)], "accent": [Color(0.98, 0.92, 0.80), Color(0.85, 0.20, 0.35)]},
 }
-const LINES := ["Vanakkam! Hot day, isn't it?", "The filter coffee at Murugan's is worth the walk.", "Beach road is east. Just follow the sea breeze.", "Mind the autos when you cross, thambi.", "Have you seen the gopuram lit up at night?", "Bus is late again. Same story every day.", "Semma weather by the beach this evening.", "You are new here? Welcome to Chennai!"]
-var kind := ""
+const BARK := {"shout": ["Hey! What are you doing?", "Are you mad?", "Aiyo! Stop that!", "Somebody stop this!"], "flee": ["Run!", "Aiyo! Help!", "Move, move!"], "cower": ["Please, no!", "Don't hurt me!"], "fight": ["Come on then!", "You picked the wrong person!", "Try that again!"], "call_police": ["Hello, police? Come fast!", "Police station? There's trouble here!"], "film": ["This is going online!", "Did you all see that?", "I'm recording this!"], "help": ["Are you okay? Slowly, slowly.", "Bring some water!", "Hold my hand, get up."], "chase": ["Thief! Catch that one!", "Stop! Give it back!"], "arrest": ["Stop right there!", "Police! Don't move!"], "near": ["Look where you're going!", "Slow down, boss!", "Is this a race track?"], "angry_driver": ["My vehicle! Get out!", "Who will pay for this?", "Are you blind?"], "sell": ["Hot, hot! Come, come!", "Fresh! Just ten rupees!", "Last few pieces!"], "hail_auto": ["Auto! Auto!"], "thanks": ["Thank you! You saved my bag!", "What a brave person!"]}
+signal acted(what: String)
+var brain: Brain
 var named := ""                  # non-empty for mission characters: they stay put
 var rig: CharacterRig
-var chunk := Vector2i.ZERO
-var corner := 0
+var mgr: Traffic
+var player: Player
+var state := "act"               # act, go, stand, talk, down, or a reaction
+var action := "walk"
+var e := -1                      # street edge being walked
 var dirn := 1
+var s := 0.0
+var side := 1.0
 var goal := Vector3.ZERO
-var state := "walk"
 var speed := 1.3
+var spot: Array = []             # claimed place [kind, position, yaw]
+var partner: Npc = null
+var target: Node3D = null        # who or what a reaction is about
+var post: Array = []             # vendors return to their own stall
+var stolen := false
 var _t := 0.0
 var _heading := 0.0
 var _lod := 0
 var _rng := RandomNumberGenerator.new()
-var player: Player
+var _hit := 0.0
+var _slide := Vector3.ZERO
+var _arrest := 0.0
+var _greeted := 0.0
+var _far := Vector3.ZERO
+var _say: Label3D
 
-static func make(k: String, seed_: int, name_ := "") -> Npc:
-	var n := Npc.new(); n.kind = k; n.named = name_; n._rng.seed = seed_; var t := {"skin": SKINS[n._rng.randi() % 4]}
-	for s in LOOKS[k]: t[s] = LOOKS[k][s][n._rng.randi() % LOOKS[k][s].size()]
-	n.rig = CharacterRig.make(k, t); n.add_child(n.rig); n.speed = n._rng.randf_range(1.0, 1.55) * (0.8 if k in ["man_veshti", "woman_sari"] else 1.0); return n
+static func make(b: Brain, name_ := "") -> Npc:
+	var n := Npc.new(); n.brain = b; b.npc = n; n.named = name_; n._rng.seed = b.id; var t := {"skin": SKINS[n._rng.randi() % 4]}; for q in LOOKS[b.look]: t[q] = LOOKS[b.look][q][n._rng.randi() % LOOKS[b.look][q].size()]
+	if b.job == "police": t.top = Color(0.62, 0.50, 0.30); t.bottom = Color(0.58, 0.46, 0.28)
+	n.rig = CharacterRig.make(b.look, t); n.add_child(n.rig); n.rig.scale = Vector3.ONE * n._rng.randf_range(0.95, 1.05); n.speed = n._rng.randf_range(1.0, 1.55) * (0.8 if b.look in ["man_veshti", "woman_sari"] else 1.0); return n
 func _ready() -> void:
-	sync_to_physics = false; collision_layer = 4; collision_mask = 0; add_to_group("npc"); add_to_group("interactable"); physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	var c := CollisionShape3D.new(); var s := CapsuleShape3D.new(); s.radius = 0.26; s.height = 1.65; c.shape = s; c.position.y = 0.83; add_child(c)
+	sync_to_physics = false; collision_layer = 4; collision_mask = 0; add_to_group("npc"); add_to_group("interactable"); physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; if brain.job == "police": rig.wear_cap()
+	var c := CollisionShape3D.new(); var q := CapsuleShape3D.new(); q.radius = 0.26; q.height = 1.65; c.shape = q; c.position.y = 0.83; add_child(c)
 
-func place(k: Vector2i, cn: int, frac: float) -> void:
-	chunk = k; corner = cn; dirn = 1 if _rng.randf() < 0.5 else -1; var a := _pt(corner); _next(false); global_position = a.lerp(goal, frac); _heading = atan2(goal.x - a.x, goal.z - a.z); rotation.y = _heading
-func _pt(c: int) -> Vector3:
-	var o := Vector2(chunk) * 80; var off := 6.9 + 0.5 * sin(hash(get_instance_id()) % 7)
-	if chunk.x >= ChunkBuilder.SEA_X: return Vector3(o.x + 9.5 + off - 6.9, Y, o.y + (0.0 if c % 4 < 2 else 80.0))
-	return Vector3(o.x + [off, 80 - off, 80 - off, off][c % 4], Y, o.y + [off, off, 80 - off, 80 - off][c % 4])
-func _next(cross := true) -> void:
-	if chunk.x >= ChunkBuilder.SEA_X:
-		if cross: chunk.y += 1 if corner >= 2 else -1
-		corner = 2 if dirn > 0 else 0; if (corner == 2) != (dirn > 0): dirn = -dirn
-		goal = _pt(corner); return
-	if cross and _rng.randf() < 0.35:   # straight over the zebra to the facing corner
-		var dx: int = [-1, 1, 1, -1][corner]; var dz: int = [-1, -1, 1, 1][corner]
-		if _rng.randf() < 0.5: 
-			if chunk.x + dx < ChunkBuilder.SEA_X: chunk.x += dx; corner = [1, 0, 3, 2][corner]; goal = _pt(corner); return
-		else: chunk.y += dz; corner = [3, 2, 1, 0][corner]; goal = _pt(corner); return
-	corner = posmod(corner + dirn, 4); goal = _pt(corner)
+# --- streets ------------------------------------------------------------------
+static func lane(p: Place, e_: int, s_: float, d: int, sd: float) -> Vector3:
+	var a := p.along(e_, s_, d); var w := p.ewidth(e_); var n: Vector3 = a[1].cross(Vector3.UP).normalized(); var q: Vector3 = a[0] + n * sd * ((w / 2 + 0.85) if p.epaved(e_) else maxf(0.3, w / 2 - 0.45)); if not p.ebridge(e_): q.y = p.height(q.x, q.z) + (0.15 if p.epaved(e_) else 0.04)
+	return q
+func place(e_: int, s_: float, d: int) -> void: e = e_; s = s_; dirn = d; side = 1.0 if _rng.randf() < 0.5 else -1.0; global_position = lane(World.P, e, s, dirn, side); var t: Vector3 = World.P.along(e, s, dirn)[1]; _heading = atan2(t.x, t.z); rotation.y = _heading; _ahead(); _think()
+var _away := Vector3.FORWARD
+func _ahead() -> void:           # next point to walk to; at a corner, pick another street
+	var P := World.P; s += 5.0
+	if e < 0: goal = global_position + _away * 6; goal.y = P.height(goal.x, goal.z); return
+	if s >= P.elen[e]:
+		var o: Array[int] = []; for q in P.nodes[P.enode(e, 1 if dirn > 0 else 0)]: if q / 2 != e and P.ecls(q / 2) <= 11 and P.ecls(q / 2) > 0: o.append(q)
+		if o.is_empty(): dirn = -dirn; s = minf(3, P.elen[e]); side = -side
+		else: var q: int = o[_rng.randi() % o.size()]; e = q / 2; dirn = 1 if q % 2 == 0 else -1; s = minf(4.0 + 0.5 * P.ewidth(e), P.elen[e] * 0.5); if _rng.randf() < 0.3: side = -side
+	goal = lane(P, e, s, dirn, side)
+func _resume() -> void:          # back to the nearest street
+	if brain.visitor: _leave(); _think(); return
+	var b := World.P.nearest(global_position, 11, 3); if b[0] >= 0: e = b[0]; s = b[1] if dirn > 0 else World.P.elen[e] - b[1]; s = maxf(0, s); goal = lane(World.P, e, s, dirn, side)
+	_leave(); _think()
+func _leave() -> void:
+	if spot.size() > 0: mgr.taken.erase(spot[1]); spot = []
+	if partner and is_instance_valid(partner) and partner.partner == self: partner.partner = null; partner._t = minf(partner._t, 0.6)
+	partner = null; rig.sit = 0; rig.cross = 0; rig.position = Vector3.ZERO
 
-func prompt() -> String: return "" if state in ["flee", "hurt"] or kind == "" else "Talk" + (" to " + named if named != "" else "")
+# --- choosing -----------------------------------------------------------------
+func _think() -> void:
+	if named != "": state = "stand"; return
+	var near := {}; for q in World.spots: if q[1].distance_squared_to(global_position) < 1100 and not mgr.taken.has(q[1]) and (q[0] != "vendor" or post == q): near[q[0]] = q
+	if brain.visitor: var q := mgr.view_spot(global_position); if q.size() > 0: near["view"] = q
+	var pal := _pal(); var a := brain.choose(near, pal != null); if post.size() > 0 and global_position.distance_to(post[1]) > 1.5: a = "sell"
+	_do(a, near, pal)
+func _pal() -> Npc:
+	for o in mgr.people: if o != self and o.named == "" and o.partner == null and o.state == "act" and o.action in ["walk", "stroll", "wait", "stand", "look_around", "phone_scroll", "check_time"] and o.global_position.distance_squared_to(global_position) < 150 and o.brain.job != "police": return o
+	return null
+func _do(a: String, near := {}, pal: Npc = null) -> void:
+	_leave(); action = a; var d: Array = Brain.DO[a]; _t = _rng.randf_range(d[3], d[4]); state = "act"; rig.act = ""; rig.hold(d[1])
+	if a == "chat" and pal: partner = pal; pal._leave(); pal.partner = self; pal.action = "chat"; pal.state = "act"; pal._t = _t + 0.5; pal.rig.hold(""); goal = pal.global_position
+	elif d[2] != "":
+		var q: Array = post if d[2] == "vendor" and post.size() > 0 else near.get(d[2], [])
+		if q.is_empty():
+			action = "walk"
+		else:
+			spot = q
+			mgr.taken[q[1]] = self
+			state = "go"
+			goal = q[1]
+	elif a in Brain.MOVING: rig.act = d[0]
+	else: rig.act = d[0]; if a == "sit_ground": goal = global_position
+func say(k: String) -> void: bark(BARK[k][_rng.randi() % BARK[k].size()])
+func bark(t: String) -> void:
+	if not _say: _say = Label3D.new(); _say.billboard = BaseMaterial3D.BILLBOARD_ENABLED; _say.font = Style.font(false, 600); _say.font_size = 40; _say.outline_size = 14; _say.pixel_size = 0.0045; _say.position.y = 2.05; _say.modulate = Style.CREAM; _say.outline_modulate = Style.INK; _say.no_depth_test = false; _say.visibility_range_end = 22; add_child(_say)
+	_say.text = t; _say.visible = true; Sfx.at("talk", global_position, -4, _rng.randf_range(0.85, 1.25)); get_tree().create_timer(2.8).timeout.connect(func(): if is_instance_valid(_say) and _say.text == t: _say.visible = false)
+
+# --- the player and the world acting on this person ---------------------------
+func prompt() -> String: return "" if state in ["flee", "down", "fight", "arrest", "steal", "cower"] else "Talk" + (" to " + named if named != "" else "")
 func interact(p: Player) -> void:
-	if named != "": Missions.current.talk_to(self); return
-	if state == "walk" or state == "idle": state = "talk"; _t = 3.5; GameState.toast.emit("", LINES[_rng.randi() % LINES.size()]); Sfx.play("talk", -6, _rng.randf_range(0.9, 1.2)); player = p
-func scare(p: Vector3, r: float) -> void:
-	if named == "" and global_position.distance_to(p) < r and state == "walk": state = "idle"; _t = 0.8; rig.flinch()
-func on_punched(p: Player) -> void:
-	rig.flinch(); player = p
+	player = p; if named != "": Missions.current.talk_to(self); return
+	_leave(); state = "talk"; _t = 4.0; rig.act = "greet" if brain.opinion > 0.3 else "talk"; rig.hold(""); GameState.toast.emit("%s, %s" % [brain.name, brain.job], brain.line()); Sfx.play("talk", -6, _rng.randf_range(0.9, 1.2)); brain.opinion = minf(1.0, brain.opinion + 0.07); brain.needs.social = maxf(0, brain.needs.social - 0.3)
+func scare(p: Vector3, r: float) -> void: if named == "" and state == "act" and global_position.distance_to(p) < r * 0.6: rig.flinch()
+## Something happened nearby. who caused it, victim is the person hurt.
+func perceive(ev: String, at: Vector3, who: Node3D, victim: Npc = null) -> void:
+	if named != "" or state in ["down", "arrest", "steal", "fight", "help"] or victim == self: return
+	var d := global_position.distance_to(at); if d > 32: return
+	if victim: brain.opinion = maxf(-1, brain.opinion - 0.25) if who is Player else brain.opinion
+	_start(brain.react(ev, d, false), who, at, victim)
+func _start(k: String, who: Node3D, at: Vector3, victim: Npc = null) -> void:
+	if k == "ignore": return
+	if k == "flinch": rig.flinch(); return
+	_leave(); target = who; _far = at; rig.hold(""); state = k; rig.act = {"shout": "shout", "cower": "cower", "call_police": "call", "film": "film", "watch": "look"}.get(k, ""); _t = {"flee": 8.0, "cower": 6.0, "shout": 3.5, "call_police": 5.0, "film": 10.0, "watch": 9.0, "help": 14.0, "fight": 16.0, "chase": 14.0, "arrest": 60.0}.get(k, 4.0) * _rng.randf_range(0.8, 1.2); acted.emit(k)
+	if k in ["call_police", "film"]: rig.hold("phone")
+	if k == "arrest": rig.hold("lathi")
+	if k == "help": target = victim if victim else null; if not target: state = "watch"
+	if k == "flee": _flee_from(at)
+	if k in BARK and _rng.randf() < 0.75: say(k)
+func _flee_from(at: Vector3) -> void:
+	_away = ((global_position - at) * Vector3(1, 0, 1)).normalized(); if e < 0: _ahead(); return
+	var d := (global_position - at) * Vector3(1, 0, 1); var P := World.P; var t: Vector3 = P.along(e, s, dirn)[1]; if t.dot(d) < 0: dirn = -dirn; s = P.elen[e] - s
+	_ahead()
+func on_punched(p: Node3D) -> void:
+	rig.flinch(); Sfx.at("hit", global_position, -4, 1.0); if p is Player: player = p
 	if named != "": GameState.toast.emit(named, "Aiyo! What was that for?"); return
-	state = "flee"; _t = 6.0; get_tree().call_group("npc", "scare", global_position, 7.0)
+	if state == "down": return
+	var thief := stolen; brain.health -= 34 + _rng.randf() * 14; if p is Player and not thief: brain.opinion = maxf(-1, brain.opinion - 0.6)
+	if thief: mgr.recovered(self, p); _fall((global_position - p.global_position).normalized() * 2.5, 12); return
+	var cop := brain.job == "police"; mgr.crime("assault_police" if cop else "assault", p, global_position); mgr.event("punch", global_position, p, self)
+	if brain.health <= 0: mgr.event("hurt", global_position, p, self); mgr.crime("knockout", p, global_position); _fall((global_position - p.global_position).normalized() * 2.0, _rng.randf_range(10, 16)); return
+	if state != "fight": var k := brain.react("punch", 0.5, true); _start("fight" if cop else (k if k in ["flee", "cower", "fight", "shout", "call_police"] else "flee"), p, p.global_position)
+func struck(from: Vector3, v: float, by: Node3D) -> void:      # hit by a vehicle
+	if state == "down": return
+	brain.health -= v * 6; brain.opinion = maxf(-1, brain.opinion - 0.5); Sfx.at("hit", global_position, 0, 0.7); var d := (global_position - from).normalized(); d.y = 0; _fall(d * minf(v, 9) * 0.8, 9 + v); mgr.event("hurt", global_position, by, self); if by is Player: mgr.crime("hit_and_run", by, global_position)
+func _fall(push: Vector3, t: float) -> void: _leave(); stolen = false; state = "down"; _t = t; _slide = push; rig.act = ""; rig.hold(""); acted.emit("down"); if push.length() > 0.1: _heading = atan2(-push.x, -push.z)
 func jump_aside(from: Vector3, f: Vector3) -> void:
-	if state == "aside" or named != "": return
-	var side := f.cross(Vector3.UP).normalized(); if side.dot(global_position - from) < 0: side = -side
-	state = "aside"; _t = 0.55; goal = global_position + side * 2.6; rig.flinch()
+	if state in ["aside", "down"] or named != "": return
+	_leave(); var q := f.cross(Vector3.UP).normalized(); if q.dot(global_position - from) < 0: q = -q
+	state = "aside"; _t = 0.55; goal = global_position + q * 2.6; rig.flinch(); rig.act = ""; if _rng.randf() < 0.6: say("near")
+func steal_run() -> void: _leave(); _away = Vector3(sin(_heading), 0, cos(_heading)); stolen = true; state = "steal"; _t = 32; rig.act = ""; rig.hold("bag"); s = maxf(0, s); _ahead()
 
+# --- every frame ---------------------------------------------------------------
 func _physics_process(dt: float) -> void:
 	if not player: player = get_tree().get_first_node_in_group("player"); if not player: return
-	var d := global_position.distance_squared_to(player.global_position); _lod += 1; var every := 1 if d < 900 else (2 if d < 3000 else 4)
+	var pp := player.global_position; var d := global_position.distance_squared_to(pp); _lod += 1; var every := 1 if d < 900 or state in ["fight", "arrest"] else (2 if d < 3000 else 4)
 	if _lod % every: return
-	dt *= every; _t -= dt; var v := 0.0; var face := _heading; var to := goal - global_position; to.y = 0
+	dt *= every; _t -= dt; _hit -= dt; _greeted -= dt; var v := 0.0; var face := _heading; var to := (goal - global_position) * Vector3(1, 0, 1); var down := 0.0; var cr := 0.0
 	match state:
-		"walk":
-			if named != "": state = "stand"
-			elif to.length() < 0.4:
-				_next()
-				if _rng.randf() < 0.18: state = "idle"; _t = _rng.randf_range(2, 6)
-			else:
-				v = speed; face = atan2(to.x, to.z); var pd := player.global_position - global_position; var fw := Vector3(sin(_heading), 0, cos(_heading))
-				if pd.length() < 1.3 and pd.dot(fw) > 0.3: face += 0.9 if pd.dot(fw.cross(Vector3.UP)) > 0 else -0.9; v *= 0.7
-				if _crossing() and _car_near(): v = 0.0
-		"idle": if _t <= 0: state = "walk"
+		"act":
+			brain.tick(dt)
+			if action in Brain.MOVING:
+				if to.length() < 0.5: _ahead()
+				else: v = {"jog": 3.0, "stroll": 0.8, "phone_walk": 1.0, "carry_load": 0.9, "patrol": 1.1}.get(action, speed); face = atan2(to.x, to.z); if to.length() > 7 and mgr.car_near(global_position + to.normalized() * 3.5): v = 0.0
+				var q := _avoid(pp); face += q; if q != 0: v *= 0.7
+				if d < 9 and _greeted <= 0 and absf(brain.opinion) > 0.45:
+					_greeted = 40
+					if brain.opinion > 0: rig.act = "wave"; bark(Brain.HELLO.get(World.P.head.state, "Hello") + "!"); _t = minf(_t, 1.6)
+					else: _start("flee" if brain.brave < 0.5 else "shout", player, pp)
+			elif action == "chat":
+				if not is_instance_valid(partner): _t = 0
+				else:
+					var q := (partner.global_position - global_position) * Vector3(1, 0, 1); face = atan2(q.x, q.z); if q.length() > 1.25: v = speed if q.length() > 1.6 else 0.6
+					else: var turn := int(Time.get_ticks_msec() / 2600 + (brain.id if brain.id > partner.brain.id else partner.brain.id)) % 2 == (0 if brain.id > partner.brain.id else 1); rig.act = ("laugh" if int(Time.get_ticks_msec() / 5200) % 4 == 3 else ("argue" if brain.temper > 0.75 else "talk")) if turn else ("laugh" if int(Time.get_ticks_msec() / 5200) % 4 == 3 else "")
+			elif action == "sit_ground": rig.sit = move_toward(rig.sit, 1.0, dt * 2); rig.cross = rig.sit; rig.position.y = -0.80 * rig.sit
+			elif spot.size() > 0:
+				face = spot[2]
+				if action == "view_rest": rig.sit = move_toward(rig.sit, 1.0, dt * 2); rig.cross = rig.sit; rig.position.y = -0.80 * rig.sit
+				if spot[0] == "bench": rig.sit = move_toward(rig.sit, 1.0, dt * 2); rig.position.y = -0.36 * rig.sit
+			elif action == "sell" and _rng.randf() < dt * 0.15: say("sell")
+			if action == "hail_auto" and _t < 0 and _rng.randf() < 0.5: say("hail_auto")
+			if _t <= 0:
+				brain.satisfied(action)
+				if action in Brain.MOVING: _think()
+				else: _resume()
+		"go":
+			if to.length() < 0.35: state = "act"; global_position.x = goal.x; global_position.z = goal.z; rig.act = Brain.DO[action][0]
+			else: v = speed; face = atan2(to.x, to.z) + _avoid(pp)
+			if _t < -25: _resume()
 		"stand", "talk":
-			if d < 16: face = atan2(player.global_position.x - global_position.x, player.global_position.z - global_position.z)
+			if d < 16: face = atan2(pp.x - global_position.x, pp.z - global_position.z)
 			elif has_meta("yaw"): face = get_meta("yaw")
-			rig.talking = move_toward(rig.talking, 1.0 if _t > 0 and state == "talk" else 0.0, dt * 3); if state == "talk" and _t <= 0: state = "walk" if named == "" else "stand"
-		"flee":
-			face = atan2(to.x, to.z); v = 4.2; if to.length() < 0.5: _next(false)
-			if _t <= 0: state = "walk"
-		"aside": face = atan2(to.x, to.z); v = 4.5 if to.length() > 0.2 else 0.0; if _t <= 0: state = "idle"; _t = 1.2; _next(false)
+			if named != "": rig.act = "talk" if state == "talk" and _t > 0 else ""
+			if state == "talk" and _t <= 0:
+				if named != "":
+					state = "stand"
+				else:
+					_resume()
+		"flee", "steal":
+			v = 4.4 if state == "flee" else 5.0; if to.length() < 0.7: _ahead()
+			face = atan2(to.x, to.z); 
+			if _t <= 0:
+				if stolen: mgr.escaped(self)
+				_resume()
+		"cower": cr = 0.0; if _t <= 0: _start("flee", target, _far)
+		"shout", "film", "call_police", "watch":
+			var at := target.global_position if is_instance_valid(target) else _far; var q := (at - global_position) * Vector3(1, 0, 1); face = atan2(q.x, q.z)
+			if state == "watch" and q.length() > 6.5: v = 1.6
+			elif state != "shout" and q.length() < 3.0 and target is Player: v = -1.0
+			if _t <= 0:
+				if state == "call_police": mgr.reported()
+				_resume()
+		"help":
+			if not is_instance_valid(target) or target.state != "down": brain.kind = minf(1, brain.kind + 0.02); _resume()
+			else:
+				var q := (target.global_position - global_position) * Vector3(1, 0, 1); face = atan2(q.x, q.z)
+				if q.length() > 1.1: v = 3.4
+				else: rig.act = "kneel"; target._t -= dt * 1.5
+				if _t <= 0: _resume()
+		"fight", "chase", "arrest":
+			v = _pursue(dt); var q := ((target.global_position if is_instance_valid(target) else _far) - global_position) * Vector3(1, 0, 1); face = atan2(q.x, q.z)
+		"aside":
+			face = atan2(to.x, to.z); v = 4.5 if to.length() > 0.2 else 0.0
+			if _t <= 0:
+				if brain.temper > 0.6: _start("shout", player, pp)
+				else: _resume()
+		"down":
+			down = 1.0; global_position += _slide * dt; _slide = _slide.move_toward(Vector3.ZERO, dt * 8)
+			if _t <= 0: brain.health = maxf(brain.health, 45); state = "act"; action = "stand"; _t = 1.5; if brain.opinion < -0.2: _start("flee" if brain.brave < 0.7 else "call_police", player, pp)
+	rig.down = move_toward(rig.down, down, dt * (3.5 if down > 0 else 1.2)); rig.rotation.x = -rig.down * PI / 2; if rig.down > 0: rig.position.y = 0.12 * rig.down
 	_heading = lerp_angle(_heading, face, 1 - exp(-7 * dt)); rotation.y = _heading
-	if v > 0: global_position += Vector3(sin(_heading), 0, cos(_heading)) * v * dt
-	var lx := fposmod(global_position.x, 80); var lz := fposmod(global_position.z, 80); global_position.y = move_toward(global_position.y, Y if (lx > 5 and lx < 75 and lz > 5 and lz < 75) or global_position.x > 325 else 0.0, dt * 1.5)
-	if named == "": rig.talking = 0.0 if state != "talk" else rig.talking
-	rig.speed = lerpf(rig.speed, v, 0.25); if d < 6400: rig.animate(dt)
-func _crossing() -> bool: var lx := fposmod(global_position.x, 80); var lz := fposmod(global_position.z, 80); return minf(minf(lx, 80 - lx), minf(lz, 80 - lz)) > 4.6 and (goal - global_position).length() < 14 and minf(minf(lx, 80 - lx), minf(lz, 80 - lz)) < 6.0
-func _car_near() -> bool:
-	for c in get_tree().get_nodes_in_group("traffic"): if c.speed > 1 and c.global_position.distance_squared_to(global_position + (goal - global_position).normalized() * 5) < 80: return true
-	return false
+	if v != 0: global_position += Vector3(sin(_heading), 0, cos(_heading)) * v * dt
+	global_position.y = move_toward(global_position.y, _floor(), dt * 3.0)
+	rig.speed = lerpf(rig.speed, absf(v), 0.25); rig.stance = move_toward(rig.stance, 1.0 if state == "fight" else 0.0, dt * 4); if d < 6400: rig.animate(dt)
+func _floor() -> float:
+	if spot.size() > 0 and state == "act": return spot[1].y
+	var P := World.P; var h := P.height(global_position.x, global_position.z)
+	if e < 0: return maxf(h, goal.y) + 0.02 if absf(goal.y - h) < 1.5 else h + 0.02
+	var b := P.along(e, s, dirn); if P.ebridge(e): return b[0].y + 0.06
+	var lat: float = absf(((global_position - b[0]) * Vector3(1, 0, 1)).dot(b[1].cross(Vector3.UP).normalized())); return h + (0.15 if P.epaved(e) and lat > P.ewidth(e) / 2 and lat < P.ewidth(e) / 2 + 2.4 else 0.04)
+func _avoid(pp: Vector3) -> float:   # side-step the player and each other instead of walking through
+	var f := Vector3(sin(_heading), 0, cos(_heading)); var o := pp - global_position; var best := 1.35
+	if o.length() > best or o.dot(f) < 0.2:
+		for q in mgr.people: if q != self and q != partner: var z: Vector3 = q.global_position - global_position; if z.length_squared() < 1.1 and z.dot(f) > 0.2: o = z; break
+	if o.length() > best or o.dot(f) < 0.2 or absf(o.y) > 1.5: return 0.0
+	return 0.9 if o.dot(f.cross(Vector3.UP)) > 0 else -0.9
+func _pursue(dt: float) -> float:
+	if not is_instance_valid(target) or _t <= 0 and state != "arrest": _resume(); return 0.0
+	var P := target as Player; var q := (target.global_position - global_position) * Vector3(1, 0, 1); var L := q.length(); var ride := P != null and P.vehicle != null
+	if state == "arrest":
+		if mgr.law.stars() == 0: _resume(); return 0.0
+		mgr.law.sees(L < 40)
+		if P and L < (2.6 if ride else 1.5) and P.pace() < 2.2:
+			_arrest += dt; rig.act = "point"; if _arrest > 1.1: _arrest = 0; mgr.law.bust(P)
+		else: _arrest = maxf(0, _arrest - dt); rig.act = ""
+		return 5.3 if L > 1.2 else 0.0
+	if ride and state == "fight" or L > 22: _resume(); return 0.0
+	if state == "chase" and L < 1.3:
+		if target is Npc: target._fall(q.normalized(), 6); mgr.recovered(target, self); _resume(); return 0.0
+		state = "fight"; _t = 8
+	if L < 1.15 and state == "fight":
+		if _hit <= 0:
+			_hit = _rng.randf_range(0.8, 1.5); rig.punch(); Sfx.at("swing", global_position, -8, 1.0)
+			if P: P.damage_quick(6 + 5 * brain.brave)
+			elif target.has_method("on_punched"): target.on_punched(self)
+		if brain.health < 38: _start("flee", target, target.global_position)
+		return 0.0
+	return 4.6 if L > 3 else 2.2

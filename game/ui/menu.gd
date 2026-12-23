@@ -8,12 +8,16 @@ var tab := "Graphics"
 var _load := Control.new()
 var _bar := ColorRect.new()
 var _live: Array[Callable] = []
+var _cap: Label
+var _title: Label
 
 func _ready() -> void:
 	layer = 5; process_mode = Node.PROCESS_MODE_ALWAYS; for c in [root, _load]: add_child(c); c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var bg := ColorRect.new(); bg.color = Style.INK; bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); _load.add_child(bg); var t := Style.label("INDIAVERSE", 72, Style.MARI, true, 800); _load.add_child(t); t.set_anchors_preset(Control.PRESET_BOTTOM_LEFT); t.offset_left = 72; t.offset_top = -190
-	var s := Style.label("Building the neighbourhood…", 18, Style.DIM); _load.add_child(s); s.set_anchors_preset(Control.PRESET_BOTTOM_LEFT); s.offset_left = 76; s.offset_top = -88; _bar.color = Style.VERM; _load.add_child(_bar); _bar.set_anchors_preset(Control.PRESET_BOTTOM_LEFT); _bar.offset_top = -8; _bar.offset_bottom = 0; root.hide()
-func show_loading(on: bool) -> void: _load.visible = on; if on: root.hide()
+	_cap = Style.label("Building the neighbourhood…", 18, Style.DIM); _load.add_child(_cap); _cap.set_anchors_preset(Control.PRESET_BOTTOM_LEFT); _cap.offset_left = 76; _cap.offset_top = -88; _title = t; _bar.color = Style.VERM; _load.add_child(_bar); _bar.set_anchors_preset(Control.PRESET_BOTTOM_LEFT); _bar.offset_top = -8; _bar.offset_bottom = 0; root.hide()
+func show_loading(on: bool, info := {}) -> void:
+	_load.visible = on; if on: root.hide()
+	if not info.is_empty(): _title.text = info.name; _cap.text = "%s, %s  ·  %.3f° N  %.3f° E" % [info.area, info.state, info.lat, info.lon]
 func set_loading(f: float) -> void: _bar.size.x = _load.size.x * f
 func close() -> void: root.hide(); page = ""
 func _back() -> void: open(from)
@@ -25,8 +29,10 @@ func open(p: String) -> void:
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 2); root.add_child(v); v.position = Vector2(64, 0); v.anchor_bottom = 1; v.offset_left = 64; v.offset_right = 1190; v.offset_top = 36; v.offset_bottom = -28
 	match p:
 		"main": _main(v)
-		"pause": _head(v, "Paused", World.place_name(main.player.global_position)); _btn(v, "Resume", main.resume); _btn(v, "Save game", _save); _btn(v, "Settings", open.bind("settings")); _btn(v, "Controls", open.bind("controls")); _btn(v, "Webcam setup", open.bind("webcam")); _btn(v, "Save and quit to menu", func(): main.save(); main.open_menu())
+		"pause": _head(v, "Paused", World.place_name(main.player.global_position)); _btn(v, "Resume", main.resume); _btn(v, "Travel", open.bind("travel")); _btn(v, "Map", open.bind("map")); _btn(v, "Save game", _save); _btn(v, "Settings", open.bind("settings")); _btn(v, "Controls", open.bind("controls")); _btn(v, "Webcam setup", open.bind("webcam")); _btn(v, "Save and quit to menu", main.to_menu)
 		"settings": _settings(v)
+		"travel": _travel(v)
+		"map": _map(v)
 		"controls": _controls(v)
 		"webcam": _webcam(v)
 		"credits": _credits(v)
@@ -36,9 +42,9 @@ func _head(v: Control, t: String, sub := "") -> void: v.add_child(Style.label(t,
 func _gap(v: Control, h: float) -> void: var c := Control.new(); c.custom_minimum_size.y = h; v.add_child(c)
 func _save() -> void: main.hud.toast("Saved", "Your progress is safe.") if main.save() else main.hud.toast("Could not save", "Check that your disk is not full.")
 func _main(v: VBoxContainer) -> void:
-	_gap(v, 26); var t := Style.label("INDIAVERSE", 92, Style.MARI, true, 800); t.add_theme_color_override("font_shadow_color", Style.VERM); t.add_theme_constant_override("shadow_offset_x", 4); t.add_theme_constant_override("shadow_offset_y", 4); v.add_child(t); v.add_child(Style.label("வணக்கம் சென்னை  ·  Chapter one: Chennai", 21, Style.CREAM, false, 600)); _gap(v, 26)
+	_gap(v, 26); var t := Style.label("INDIAVERSE", 92, Style.MARI, true, 800); t.add_theme_color_override("font_shadow_color", Style.VERM); t.add_theme_constant_override("shadow_offset_x", 4); t.add_theme_constant_override("shadow_offset_y", 4); v.add_child(t); v.add_child(Style.label("வணக்கம்  ·  നമസ്കാരം  ·  ನಮಸ್ಕಾರ  ·  నమస్కారం  ·  South India", 21, Style.CREAM, false, 600)); _gap(v, 26)
 	var has := GameState.has_save(); if has: _btn(v, "Continue", main.continue_game)
-	_btn(v, "Start game" if not has else "New game", main.new_game if not has else open.bind("confirm") if false else main.new_game); _btn(v, "Settings", open.bind("settings")); _btn(v, "Controls", open.bind("controls")); _btn(v, "Webcam setup", open.bind("webcam")); _btn(v, "Credits", open.bind("credits")); _btn(v, "Exit", func(): get_tree().quit())
+	_btn(v, "Start game" if not has else "New game", main.new_game); _btn(v, "Travel to a place", open.bind("travel")); _btn(v, "Settings", open.bind("settings")); _btn(v, "Controls", open.bind("controls")); _btn(v, "Webcam setup", open.bind("webcam")); _btn(v, "Credits", open.bind("credits")); _btn(v, "Exit", func(): get_tree().quit())
 	var s := Control.new(); s.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(s); v.add_child(Style.label("v%s prototype   ·   %s" % [ProjectSettings.get_setting("application/config/version"), RenderingServer.get_video_adapter_name()], 14, Style.DIM))
 func _row(v: Control, name_: String, w: Control, note := "") -> void:
 	var h := HBoxContainer.new(); var l := Style.label(name_, 19, Style.CREAM, false, 500); l.custom_minimum_size.x = 300; h.add_child(l); h.add_child(w); if note != "": var n := Style.label("   " + note, 15, Style.DIM); h.add_child(n)
@@ -52,6 +58,20 @@ func _toggle(v: Control, name_: String, key: String, note := "", after := Callab
 func _slide(v: Control, name_: String, key: String, lo: float, hi: float, st: float, fmt: String, mul := 1.0, after := Callable()) -> void:
 	var h := HBoxContainer.new(); var s := HSlider.new(); s.min_value = lo; s.max_value = hi; s.step = st; s.value = Settings.v[key]; s.custom_minimum_size = Vector2(280, 34); s.add_theme_stylebox_override("slider", Style.box(Color(Style.CREAM, 0.25), 3, 3)); s.add_theme_stylebox_override("grabber_area", Style.box(Style.MARI, 3, 3)); s.add_theme_stylebox_override("grabber_area_highlight", Style.box(Style.MARI, 3, 3)); var l := Style.label("  " + fmt % (s.value * mul), 17, Style.CREAM, false, 600)
 	s.value_changed.connect(func(x): Settings.put(key, int(x) if Settings.v[key] is int else x); l.text = "  " + fmt % (x * mul); if after.is_valid(): after.call()); h.add_child(s); h.add_child(l); _row(v, name_, h)
+func _travel(v: VBoxContainer) -> void:
+	_head(v, "Travel", "Ten real places, built from open map data. Each is about two kilometres wide."); var sc := ScrollContainer.new(); sc.size_flags_vertical = Control.SIZE_EXPAND_FILL; sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; v.add_child(sc); var g := GridContainer.new(); g.columns = 5; g.add_theme_constant_override("h_separation", 12); g.add_theme_constant_override("v_separation", 12); g.size_flags_horizontal = Control.SIZE_EXPAND_FILL; sc.add_child(g); var ix := Place.index()
+	for id in ix:
+		var b := Style.button("", 17, main.travel.bind(id)); b.custom_minimum_size = Vector2(208, 236); g.add_child(b); var t := TextureRect.new(); t.texture = load(Place.DIR + id + "_map.jpg"); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; t.position = Vector2(8, 8); t.size = Vector2(192, 150); t.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(t)
+		b.add_theme_stylebox_override("normal", Style.box(Color(Style.PLUM, 0.85), 5, 8)); b.add_theme_stylebox_override("hover", Style.box(Style.VERM, 5, 8)); var n := Style.label(ix[id].name, 20, Style.MARI, false, 700); n.position = Vector2(10, 160); b.add_child(n); var a := Style.label(ix[id].area, 14, Style.CREAM); a.position = Vector2(10, 187); a.size = Vector2(190, 20); a.clip_text = true; b.add_child(a); var st := Style.label(ix[id].state + ("  ·  visited" if id in GameState.visited else ""), 13, Style.DIM); st.position = Vector2(10, 207); b.add_child(st)
+	_gap(v, 6); _btn(v, "Back", _back, 20)
+func _map(v: VBoxContainer) -> void:
+	var P := World.P; _head(v, P.head.name, P.head.area); var t := TextureRect.new(); t.texture = load(Place.DIR + P.id + "_map.jpg"); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.custom_minimum_size = Vector2(500, 500); t.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; v.add_child(t)
+	t.draw.connect(func():
+		var f := func(x: float, z: float) -> Vector2: return Vector2((x / P.R + 1) / 2, (z / P.R + 1) / 2) * t.size
+		for l in P.head.landmarks: if l.name != "": var q: Vector2 = f.call(l.p[0], l.p[2]); t.draw_circle(q, 5, Style.INK); t.draw_circle(q, 3.5, Style.MARI); t.draw_string_outline(Style.font(false, 600), q + Vector2(8, 5), l.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 5, Style.INK); t.draw_string(Style.font(false, 600), q + Vector2(8, 5), l.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Style.CREAM)
+		var m: Vector3 = main.missions.marker; if m != Vector3.INF: t.draw_circle(f.call(m.x, m.z), 7, Style.VERM, false, 2.5)
+		var p: Vector2 = f.call(main.player.global_position.x, main.player.global_position.z); t.draw_circle(p, 7, Style.CREAM); t.draw_circle(p, 5, Style.VERM))
+	_btn(v, "Back", _back, 20)
 func _settings(v: VBoxContainer) -> void:
 	_head(v, "Settings"); var tabs := HBoxContainer.new(); v.add_child(tabs)
 	for t in ["Graphics", "World", "Input & audio"]: var b := Style.button(t, 19, func(): tab = t; open("settings")); if t == tab: b.add_theme_stylebox_override("normal", Style.box(Color.TRANSPARENT, 0, 16, Style.MARI, 0)); b.add_theme_color_override("font_color", Style.MARI); tabs.add_child(b)
@@ -59,14 +79,14 @@ func _settings(v: VBoxContainer) -> void:
 	match tab:
 		"Graphics":
 			var ps: Array = Settings.PRESETS.keys(); _pick(v, "Quality preset", ps, ps.find(Settings.v.preset), func(i): Settings.use_preset(ps[i]), "Custom" if Settings.v.preset == "CUSTOM" else "")
-			var hs := [540, 720, 1080, 1440, 2160]; _pick(v, "3D resolution", ["540p", "720p", "1080p", "1440p", "4K"], hs.find(Settings.v.target_height), func(i): Settings.put("target_height", hs[i]), "capped to your screen")
+			var hs := [540, 720, 900, 1080, 1440, 2160]; _pick(v, "3D resolution", ["540p", "720p", "900p", "1080p", "1440p", "4K"], hs.find(Settings.v.target_height), func(i): Settings.put("target_height", hs[i]), "capped to your screen")
 			_toggle(v, "Adaptive resolution", "adaptive", "lowers 3D resolution when under 30 FPS"); _pick(v, "Shadows", ["Off", "Low", "Medium", "High"], Settings.v.shadows, func(i): Settings.put("shadows", i)); _pick(v, "Texture detail", ["Low", "Medium", "High"], Settings.v.texture, func(i): Settings.put("texture", i)); _pick(v, "Anti-aliasing", ["Off", "2×", "4×"], Settings.v.msaa, func(i): Settings.put("msaa", i)); _toggle(v, "Glow", "glow"); _toggle(v, "V-Sync", "vsync"); _toggle(v, "Show FPS", "show_fps"); _toggle(v, "Fullscreen", "fullscreen")
-		"World": _slide(v, "View distance", "view_chunks", 1, 6, 1, "%d m", 80); _slide(v, "Detail distance", "detail_range", 40, 260, 10, "%d m"); _slide(v, "Pedestrians", "npcs", 0, 40, 1, "%d"); _slide(v, "Traffic", "traffic", 0, 28, 1, "%d"); _slide(v, "Field of view", "fov", 55, 95, 1, "%d°")
+		"World": _slide(v, "View distance", "view_chunks", 1, 5, 1, "%d m", 100); _slide(v, "Detail distance", "detail_range", 40, 260, 10, "%d m"); _slide(v, "Pedestrians", "npcs", 0, 70, 1, "%d"); _slide(v, "Traffic", "traffic", 0, 28, 1, "%d"); _slide(v, "Field of view", "fov", 55, 95, 1, "%d°")
 		_: _slide(v, "Mouse sensitivity", "mouse_sens", 0.2, 3.0, 0.05, "%.2f"); _toggle(v, "Invert vertical look", "invert_y"); _slide(v, "Volume", "volume", 0, 1, 0.05, "%d%%", 100); _slide(v, "Menu music", "music", 0, 1, 0.05, "%d%%", 100)
 	_gap(v, 10); _btn(v, "Back", _back, 20)
 func _controls(v: VBoxContainer) -> void:
 	_head(v, "Controls"); _pick(v, "Control mode", ["Keyboard", "Webcam", "Hybrid"], GameInput.mode(), func(i): GameInput.set_mode(i), "press M in game to switch"); _gap(v, 8); var g := GridContainer.new(); g.columns = 4; g.add_theme_constant_override("h_separation", 30); g.add_theme_constant_override("v_separation", 1); v.add_child(g)
-	for q in [["W A S D", "Move, or steer when driving"], ["Raise right arm", "Raise right arm"], ["Mouse", "Look around"], ["Raise left arm", "Raise left arm"], ["Shift", "Sprint"], ["Punch forward", "Punch"], ["Alt", "Walk slowly"], ["Lean left or right", "Dodge"], ["Space", "Jump, or handbrake"], ["Squat", "Crouch"], ["Ctrl or C", "Crouch"], ["Jump", "Jump"], ["E", "Talk, buy, continue"], ["Both fists up", "Combat stance"], ["F", "Get in or out of a vehicle"], ["Hold right palm above head", "Interact"], ["Left click", "Punch"], ["March on the spot", "Walk (webcam mode)"], ["Q and R", "Dodge left and right"], ["Hold left palm above head", "Auto-walk on or off (webcam mode)"], ["X", "Combat stance"], ["Turn your head", "Turn the camera (webcam mode)"], ["H", "Horn"], ["Hold an invisible wheel", "Steer a vehicle"], ["V", "Camera behind you"], ["", ""], ["Esc", "Pause"], ["", ""]]: g.add_child(Style.label(q[0], 17, Style.MARI, false, 700)); g.add_child(Style.label(q[1], 17))
+	for q in [["W A S D", "Move, or steer when driving"], ["Raise right arm", "Raise right arm"], ["Mouse", "Look around"], ["Raise left arm", "Raise left arm"], ["Shift", "Sprint"], ["Punch forward", "Punch"], ["Alt", "Walk slowly"], ["Lean left or right", "Dodge"], ["Space", "Jump, or handbrake"], ["Squat", "Crouch"], ["Ctrl or C", "Crouch"], ["Jump", "Jump"], ["E", "Talk, buy, continue"], ["Both fists up", "Combat stance"], ["F", "Get in or out, take a vehicle from traffic"], ["Hold right palm above head", "Interact"], ["Left click", "Punch"], ["March on the spot", "Walk (webcam mode)"], ["Q and R", "Dodge left and right"], ["Hold left palm above head", "Auto-walk on or off (webcam mode)"], ["X", "Combat stance"], ["Turn your head", "Turn the camera (webcam mode)"], ["H", "Horn"], ["Hold an invisible wheel", "Steer a vehicle"], ["V", "Camera behind you"], ["", ""], ["Esc", "Pause"], ["", ""], ["T", "Travel to another place"], ["", ""], ["B", "Dance, wave, greet"], ["", ""]]: g.add_child(Style.label(q[0], 17, Style.MARI, false, 700)); g.add_child(Style.label(q[1], 17))
 	_gap(v, 12); _btn(v, "Back", _back, 20)
 func _webcam(v: VBoxContainer) -> void:
 	_head(v, "Webcam setup", "Your camera is processed on this PC only. No picture is saved or sent anywhere."); var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 32); v.add_child(h); var L := VBoxContainer.new(); h.add_child(L); var cfg := BodySync.push_config
@@ -76,7 +96,7 @@ func _webcam(v: VBoxContainer) -> void:
 	BodySync.preview.connect(con); pr.tree_exiting.connect(func(): BodySync.preview.disconnect(con)); _live.append(func(): st.text = BodySync.status + ("\n%d%% confidence, %d FPS, %s" % [BodySync.confidence * 100, BodySync.fps, "calibrated" if BodySync.calibrated else "not calibrated"] if BodySync.linked() else ""); var g: Array[String] = []; for k in BodySync.counts: g.append("%s ×%d" % [str(k).replace("_", " "), BodySync.counts[k]]); ge.text = "   ".join(g))
 	_gap(v, 6); _btn(v, "Back", _back, 20)
 func _credits(v: VBoxContainer) -> void:
-	_head(v, "Credits"); for t in ["INDIAVERSE is an original game. Its streets, shops, people and temple are fictional and only inspired by Chennai.", "Made with Godot Engine (MIT licence) and Blender.", "People are built from the MakeHuman base mesh, released as CC0 by the MakeHuman community.", "Body tracking by Google MediaPipe (Apache 2.0) and OpenCV (Apache 2.0).", "Typefaces: Anek Tamil and Baloo Thambi 2 by Ek Type (SIL Open Font Licence).", "Buildings, vehicles, textures, music and sound effects were generated for this project."]: var l := Style.label(t, 19); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.custom_minimum_size.x = 820; v.add_child(l); _gap(v, 6)
+	_head(v, "Credits"); for t in ["INDIAVERSE is an original game. Streets, building outlines, water and land use are real; shops, people and house designs are invented, and most building heights are estimates.", "Map data © OpenStreetMap contributors and Overture Maps Foundation (ODbL). Terrain: Mapzen terrain tiles, from SRTM and other public elevation data.", "Ground, wall, sky, rock and leaf photographs: Poly Haven (CC0).", "Made with Godot Engine (MIT licence) and Blender.", "People are built from the MakeHuman base mesh, released as CC0 by the MakeHuman community.", "Body tracking by Google MediaPipe (Apache 2.0) and OpenCV (Apache 2.0).", "Typefaces: the Anek family and Baloo Thambi 2 by Ek Type (SIL Open Font Licence).", "Landmarks, vehicles, music and sound effects were generated for this project."]: var l := Style.label(t, 19); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.custom_minimum_size.x = 820; v.add_child(l); _gap(v, 6)
 	_btn(v, "Back", _back, 20)
 func _process(_dt: float) -> void: if root.visible: for c in _live: c.call()
 func _input(e: InputEvent) -> void:

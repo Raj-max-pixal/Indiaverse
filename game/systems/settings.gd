@@ -3,13 +3,13 @@ extends Node
 signal changed
 const PATH := "user://settings.cfg"
 const PRESETS := {
-	"LOW": {"target_height": 720, "shadows": 1, "view_chunks": 2, "detail_range": 65.0, "npcs": 8, "traffic": 6, "texture": 0, "msaa": 0, "glow": false},
-	"MEDIUM": {"target_height": 1080, "shadows": 2, "view_chunks": 3, "detail_range": 100.0, "npcs": 16, "traffic": 10, "texture": 1, "msaa": 1, "glow": true},
-	"HIGH": {"target_height": 1440, "shadows": 3, "view_chunks": 4, "detail_range": 150.0, "npcs": 24, "traffic": 16, "texture": 2, "msaa": 2, "glow": true},
-	"ULTRA": {"target_height": 2160, "shadows": 3, "view_chunks": 5, "detail_range": 220.0, "npcs": 32, "traffic": 22, "texture": 2, "msaa": 2, "glow": true},
+	"LOW": {"target_height": 900, "shadows": 1, "view_chunks": 1, "detail_range": 65.0, "npcs": 14, "traffic": 7, "texture": 1, "msaa": 0, "glow": false},
+	"MEDIUM": {"target_height": 1080, "shadows": 2, "view_chunks": 2, "detail_range": 100.0, "npcs": 24, "traffic": 12, "texture": 1, "msaa": 1, "glow": true},
+	"HIGH": {"target_height": 1440, "shadows": 3, "view_chunks": 3, "detail_range": 150.0, "npcs": 38, "traffic": 16, "texture": 2, "msaa": 2, "glow": true},
+	"ULTRA": {"target_height": 2160, "shadows": 3, "view_chunks": 4, "detail_range": 220.0, "npcs": 60, "traffic": 22, "texture": 2, "msaa": 2, "glow": true},
 }
 var v := {
-	"preset": "LOW", "target_height": 720, "shadows": 1, "view_chunks": 2, "detail_range": 65.0, "npcs": 8, "traffic": 6, "texture": 0, "msaa": 0, "glow": false,
+	"preset": "LOW", "target_height": 900, "shadows": 1, "view_chunks": 1, "detail_range": 65.0, "npcs": 14, "traffic": 7, "texture": 1, "msaa": 0, "glow": false,
 	"adaptive": true, "vsync": true, "show_fps": true, "fullscreen": true, "fov": 68.0, "mouse_sens": 1.0, "invert_y": false, "volume": 0.8, "music": 0.6,
 	"control_mode": 0, "cam_index": 0, "cam_enabled": false, "cam_preview": true, "cam_sensitivity": 1.0, "cam_confidence": 0.6, "cam_hands": true, "cam_face": false, "stealth_turn": false,
 }

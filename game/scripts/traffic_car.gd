@@ -1,48 +1,70 @@
 class_name TrafficCar extends AnimatableBody3D
-## Follows the left-hand lanes of the street grid, queues, and yields at junctions.
-const CRUISE := {"auto": 7.5, "car": 9.5, "bus": 7.0, "scooter": 8.5}
+## Drives the real street network on the left, slows for bends, queues, yields at junctions and has a driver with a mind.
+const CRUISE := {"auto": 9.0, "car": 13.0, "bus": 9.5, "scooter": 11.0}
+const STREET := [16.0, 12.5, 11.0, 9.5, 8.0, 6.5, 5.0]
+const NEED := {"auto": 4.0, "car": 5.0, "bus": 7.0, "scooter": 3.2}
 var kind := "auto"
-var a := Vector2i.ZERO
-var b := Vector2i.ZERO
-var next := Vector2i.ZERO
-var speed := 6.0
+var tint := Color.WHITE
+var brain: Brain
+var e := -1
+var dirn := 1
+var s := 0.0
+var nxt := -1                   # node entry of the next street: edge * 2 + end
+var speed := 5.0
 var stuck := 0.0
+var size: Vector3
+var mgr: Traffic
+var halted := 0.0
 var _curve: Array = []
 var _u := 0.0
+var _len := 1.0
 var _wheels: Array[Node3D] = []
+var _model: Node3D
 var _rng := RandomNumberGenerator.new()
-var mgr: Traffic
-var size: Vector3
-static func make(k: String, seed_: int) -> TrafficCar:
-	var c := TrafficCar.new(); c.kind = k; c._rng.seed = seed_; c.size = Vehicle.SPECS[k].size; var paint := [Color(0.92, 0.92, 0.90), Color(0.55, 0.06, 0.07), Color(0.10, 0.18, 0.36), Color(0.60, 0.62, 0.65), Color(0.12, 0.12, 0.13)]
-	var m := Vehicle.model(k, paint[c._rng.randi() % 5] if k in ["car", "scooter"] else Color.WHITE); c.add_child(m)
-	for w in m.find_children("wheel*", "", true, false): c._wheels.append(w)
-	var seat = Vehicle.SPECS[k].seat
-	if seat != null: var r := CharacterRig.make("man_shirt", {"skin": Npc.SKINS[1], "top": Color(0.80, 0.68, 0.42) if k == "auto" else Npc.LOOKS.man_shirt.top[c._rng.randi() % 5], "bottom": Color(0.2, 0.2, 0.24)}); c.add_child(r); r.position = seat; r.sit = 1; r.animate(0.01)
+var _lane := 1.0
+static func make(k: String, b: Brain) -> TrafficCar:
+	var c := TrafficCar.new(); c.kind = k; c.brain = b; c._rng.seed = b.id * 7 + 1; c.size = Vehicle.SPECS[k].size; var paint := [Color(0.86, 0.86, 0.84), Color(0.45, 0.05, 0.06), Color(0.08, 0.14, 0.28), Color(0.50, 0.52, 0.55), Color(0.10, 0.10, 0.11), Color(0.30, 0.10, 0.06)]
+	c.tint = paint[c._rng.randi() % 6] if k in ["car", "scooter"] else Color.WHITE; c._model = Vehicle.model(k, c.tint); c.add_child(c._model); for w in c._model.find_children("wheel*", "", true, false): c._wheels.append(w)
+	var seat = Vehicle.SPECS[k].seat; if seat != null: var r := CharacterRig.make("man_shirt", {"skin": Npc.SKINS[c._rng.randi() % 4], "top": Color(0.80, 0.68, 0.42) if k == "auto" else Npc.LOOKS.man_shirt.top[c._rng.randi() % 5], "bottom": Color(0.2, 0.2, 0.24)}); r.name = "driver"; c.add_child(r); r.position = seat; r.sit = 1; r.animate(0.01)
 	return c
 func _ready() -> void:
-	sync_to_physics = false; collision_layer = 8; collision_mask = 0; add_to_group("traffic"); physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	var c := CollisionShape3D.new(); var s := BoxShape3D.new(); s.size = size; c.shape = s; c.position.y = size.y / 2 + 0.3; add_child(c)
-static func lane(p: Vector2i, q: Vector2i, end: bool) -> Vector3:
-	var d := Vector2(q - p); var l := Vector2(d.y, -d.x) * 2.1; var o := (Vector2(q) * 80 - d * 9 if end else Vector2(p) * 80 + d * 9) + l; return Vector3(o.x, 0, o.y)
-func start(p: Vector2i, q: Vector2i, f: float) -> void: a = p; b = q; _pick(); global_position = lane(a, b, false).lerp(lane(a, b, true), f); var d := Vector2(b - a); rotation.y = atan2(d.x, d.y); _curve = []
+	sync_to_physics = false; collision_layer = 8; collision_mask = 0; add_to_group("traffic"); physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; var c := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = size; c.shape = b; c.position.y = size.y / 2 + 0.3; add_child(c)
+static func usable(P: Place, q: int, k: String) -> bool: var x := q / 2; return P.ecls(x) <= 6 and P.ewidth(x) >= NEED[k] and not (P.eoneway(x) and q % 2 == 1)
+func at(s_: float) -> Array:
+	var P := World.P; var a := P.along(e, s_, dirn); var w := P.ewidth(e); var off := (w * 0.25 if not P.eoneway(e) else (0.0 if w < 6 else w * 0.2 * _lane)); var q: Vector3 = a[0] + Vector3.UP.cross(a[1]).normalized() * minf(off, w / 2 - size.x / 2 - 0.2); if not P.ebridge(e): q.y = P.height(q.x, q.z)
+	q.y += 0.05; return [q, a[1]]
+func _trim() -> float: return minf(World.P.elen[e] * 0.35, 3.0 + World.P.ewidth(e) * 0.5)
+func start(e_: int, d: int, f: float) -> void: e = e_; dirn = d; _lane = 1.0 if _rng.randf() < 0.6 else -1.0; s = lerpf(_trim(), World.P.elen[e] - _trim(), f); _pick(); var a := at(s); global_position = a[0]; rotation.y = atan2(a[1].x, a[1].z)
 func _pick() -> void:
-	var o: Array[Vector2i] = []; for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]: var n: Vector2i = b + d; if n != a and mgr.valid(n): o.append(n); if d == b - a: o.append(n)
-	next = o[_rng.randi() % o.size()] if o.size() > 0 else a
+	var P := World.P; var o: Array[int] = []; var back := e * 2 + (1 if dirn > 0 else 0); var t: Vector3 = P.along(e, P.elen[e], dirn)[1]
+	for q in P.nodes[P.enode(e, 1 if dirn > 0 else 0)]:
+		if q == back or not usable(P, q, kind): continue
+		o.append(q); var n: Vector3 = P.along(q / 2, 0, 1 if q % 2 == 0 else -1)[1]; if n.dot(t) > 0.8: o.append(q); 
+		if P.ecls(q / 2) <= P.ecls(e): o.append(q)
+	nxt = o[_rng.randi() % o.size()] if o.size() > 0 else back
 func _physics_process(dt: float) -> void:
-	var f := Vector3(sin(rotation.y), 0, cos(rotation.y)); var want: float = CRUISE[kind]; var gap := mgr.gap_ahead(self, f)
-	want = minf(want, maxf(0, gap - 1.6) * 1.1)
+	var P := World.P; var f := Vector3(sin(rotation.y), 0, cos(rotation.y)); halted -= dt; var want: float = minf(CRUISE[kind], STREET[clampi(P.ecls(e), 0, 6)]) * (0.8 + 0.4 * brain.temper); var gap := mgr.gap_ahead(self, f); want = minf(want, maxf(0, gap - 1.8 + brain.temper) * 1.1); if halted > 0: want = 0
+	var end := P.elen[e] - _trim(); var node := P.enode(e, 1 if dirn > 0 else 0)
 	if _curve.is_empty():
-		var e := lane(a, b, true); var left := (e - global_position).dot(f)
-		if left < 14 and not mgr.claim(b, self): want = minf(want, maxf(0, left - 0.6) * 0.8)
-		if left <= 0.15: if mgr.claim(b, self): var s := lane(b, next, false); var c := Vector3(b.x * 80, 0, b.y * 80); var straight := (next - b) == (b - a); _curve = [global_position, (global_position + s) / 2 if straight else _corner(global_position, f, s, c), s]; _u = 0
-	else: want = minf(want, 5.0 if (next - b) != (b - a) else want)
-	speed = move_toward(speed, want, (9.0 if want < speed else 2.6) * dt); var mv := speed * dt
-	if _curve.is_empty(): var e := lane(a, b, true); var t := e - global_position; if t.length() > 0.05: global_position += t.normalized() * minf(mv, t.length()); rotation.y = lerp_angle(rotation.y, atan2(t.x, t.z) if t.length() > 1.0 else rotation.y, 0.2)
-	if not _curve.is_empty():
-		var L: float = (_curve[1] - _curve[0]).length() + (_curve[2] - _curve[1]).length(); _u += mv / maxf(L * 0.92, 0.1); var p := _bez(minf(_u, 1.0)); var t := _bez(minf(_u + 0.03, 1.03)) - p; global_position = p; if t.length() > 0.001: rotation.y = atan2(t.x, t.z)
-		if _u >= 1: mgr.release(b, self); a = b; b = next; _curve = []; _pick()
+		var left := end - s; var ahead: Vector3 = at(minf(s + 9, P.elen[e]))[1]; want = minf(want, lerpf(3.0, 16.0, clampf(ahead.dot(f), 0, 1)))
+		if left < 14: want = minf(want, 5.5)
+		if left < 14 and P.nodes[node].size() > 2 and not mgr.claim(node, self): want = minf(want, maxf(0, left - 0.6) * 0.8)
+		if left <= 0.2 and (P.nodes[node].size() <= 2 or mgr.claim(node, self)):
+			var p0 := global_position; e = nxt / 2; dirn = 1 if nxt % 2 == 0 else -1; s = _trim(); var a := at(s); var L := p0.distance_to(a[0]); _curve = [p0, p0 + f * L * 0.45, a[0] - a[1] * L * 0.45, a[0], node]; _len = maxf(L * 1.1, 0.5); _u = 0
+	else: want = minf(want, 5.0)
+	speed = move_toward(speed, want, (9.0 if want < speed else 2.6) * dt); var mv := speed * dt; var before := global_position; var d := f
+	if _curve.is_empty(): s += mv; var a := at(s); global_position = a[0]; d = a[1]
+	else:
+		_u += mv / _len; var u := minf(_u, 1.0); global_position = _bez(u); d = _bez(u + 0.03) - _bez(u - 0.03); if not P.ebridge(e): global_position.y = P.height(global_position.x, global_position.z) + 0.05
+		if _u >= 1: mgr.release(_curve[4], self); _curve = []; _pick()
+	if Vector2(d.x, d.z).length() > 0.001: rotation.y = lerp_angle(rotation.y, atan2(d.x, d.z), 1 - exp(-10 * dt))
+	var hz := size.z * 0.4; var h0 := P.height(global_position.x + f.x * hz, global_position.z + f.z * hz); var h1 := P.height(global_position.x - f.x * hz, global_position.z - f.z * hz); _model.rotation.x = lerp_angle(_model.rotation.x, 0.0 if P.ebridge(e) else -atan2(h0 - h1, hz * 2), 0.2)
 	for w in _wheels: Vehicle.spin(w, mv, 0)
-	stuck = stuck + dt if speed < 0.3 else 0.0; if stuck > 3 and stuck < 3 + dt * 1.5 and _rng.randf() < 0.5: mgr.honk(self)
-func _corner(p: Vector3, f: Vector3, s: Vector3, _c: Vector3) -> Vector3: return p + f * (s - p).dot(f)
-func _bez(u: float) -> Vector3: return _curve[0] * (1 - u) * (1 - u) + _curve[1] * 2 * u * (1 - u) + _curve[2] * u * u
+	stuck = stuck + dt if speed < 0.3 else 0.0; if stuck > 2.5 - brain.temper and stuck < 2.6 - brain.temper + dt * 1.5 and _rng.randf() < 0.3 + brain.temper * 0.6: mgr.honk(self)
+	if stuck > 7: stuck = 0.0 if halted <= 0 and _curve.is_empty() and gap > 3 else stuck
+func _bez(u: float) -> Vector3: var a: Vector3 = _curve[0]; return a.bezier_interpolate(_curve[1], _curve[2], _curve[3], u)
+## Rammed by the player: the driver stops, and an angry one gets out.
+func bumped(by: Node3D, v: float) -> void:
+	if halted > 0: return
+	halted = 6.0; speed = 0; mgr.honk(self); if v > 4 and brain.temper > 0.35 and _model: mgr.driver_out(self, by, false)
+func prompt_name() -> String: return Vehicle.SPECS[kind].name

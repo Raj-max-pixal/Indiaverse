@@ -1,46 +1,133 @@
 class_name Traffic extends Node3D
-## Keeps a ring of pedestrians and vehicles alive around the player.
+## The city's life: which residents are out, where vehicles drive, who saw what, and small street events.
 var player: Player
+var law := Law.new()
 var cars: Array[TrafficCar] = []
 var people: Array[Npc] = []
+var residents: Array[Brain] = []          # the same people come back, and remember you
+var taken := {}                           # used places: position -> person
+var thief: Npc = null
+var victim: Npc = null
+var honks := AudioStreamPlayer3D.new()
+var stats := {}                           # action -> times seen, for the tests
+var fresh := 0.0                          # just arrived: fill the street at once instead of from afar
 var _claims := {}
 var _t := 0.0
+var _event := 70.0
 var _rng := RandomNumberGenerator.new()
-var honks := AudioStreamPlayer3D.new()
-func _ready() -> void: _rng.seed = 77; honks.unit_size = 6; honks.volume_db = -10; add_child(honks)
-func valid(n: Vector2i) -> bool: return n.x > World.LIMIT.position.x and n.x <= ChunkBuilder.SEA_X and n.y > World.LIMIT.position.y and n.y < World.LIMIT.end.y
-func claim(n: Vector2i, c: TrafficCar) -> bool:
-	var q = _claims.get(n); var now := Time.get_ticks_msec()
-	if q == null or not is_instance_valid(q[0]) or q[0] == c or now - q[1] > 9000: _claims[n] = [c, now if q == null or not is_instance_valid(q[0]) or q[0] != c else q[1]]; return true
+func _ready() -> void: _rng.seed = 77; honks.unit_size = 6; honks.volume_db = -10; add_child(honks); add_child(law)
+func clear() -> void:
+	for o in cars + people: o.queue_free()
+	cars.clear(); people.clear(); taken.clear(); _claims.clear(); thief = null; law.clear()
+func settle(P: Place) -> void:            # a new place has its own people
+	clear(); residents.clear(); for i in 90: residents.append(Brain.make(hash(P.id) + i * 131, P.head.state, "street vendor" if i < 16 else ("police" if i < 20 else "")))
+
+# --- who saw it ---------------------------------------------------------------
+func event(kind: String, at: Vector3, who: Node3D, hurt: Npc = null) -> void: for o in people.duplicate(): if is_instance_valid(o): o.perceive(kind, at, who, hurt)
+func crime(kind: String, who: Node3D, at: Vector3) -> void:
+	if not who is Player: return
+	var cop := false; for o in people: if o.brain.job == "police" and o.global_position.distance_to(at) < 35: cop = true
+	law.add(kind, cop)
+	if law.stars() > 0: _dispatch()
+func reported() -> void: if law.pending > 0.3 or law.stars() > 0: law.report(); GameState.toast.emit("Someone called the police", "Get out of sight, or face them."); _dispatch()
+func _dispatch() -> void:
+	for o in people: if o.brain.job == "police" and o.state != "arrest" and o.state != "down" and o.global_position.distance_to(player.global_position) < 70: o._start("arrest", player, player.global_position)
+
+# --- vehicles -----------------------------------------------------------------
+func claim(n: int, c: TrafficCar) -> bool:
+	var q = _claims.get(n); var now := Time.get_ticks_msec(); var free: bool = q == null or not is_instance_valid(q[0])
+	if free or q[0] == c or now - q[1] > 7000: _claims[n] = [c, now if free or q[0] != c else q[1]]; return true
 	return false
-func release(n: Vector2i, c: TrafficCar) -> void: if _claims.has(n) and _claims[n][0] == c: _claims.erase(n)
+func release(n: int, c: TrafficCar) -> void: if _claims.has(n) and is_instance_valid(_claims[n][0]) and _claims[n][0] == c: _claims.erase(n)
 func honk(c: TrafficCar) -> void: honks.global_position = c.global_position; honks.stream = Sfx.stream(Vehicle.SPECS[c.kind].horn); honks.play()
+func car_near(p: Vector3) -> bool:
+	for c in cars: if c.speed > 1.5 and c.global_position.distance_squared_to(p) < 30: return true
+	return false
 func gap_ahead(c: Node3D, f: Vector3) -> float:
 	var best := 99.0; var p := c.global_position; var sd := f.cross(Vector3.UP); var hz: float = c.size.z / 2; var hx: float = c.size.x / 2
-	var chk := func(q: Vector3, l: float, w: float) -> float: var d := q - p; var z := d.dot(f); return z - hz - l if z > 0 and z < 30 and absf(d.dot(sd)) < hx + w else 99.0
-	for o in cars: if o != c: var same := absf(f.dot(Vector3(sin(o.rotation.y), 0, cos(o.rotation.y)))); best = minf(best, chk.call(o.global_position, lerpf(o.size.x, o.size.z, same) / 2, lerpf(o.size.z, o.size.x, same) / 2 + 0.3))
-	if player.vehicle == null: best = minf(best, chk.call(player.global_position, 0.8, 0.7))
+	var chk := func(q: Vector3, l: float, w: float) -> float: var d := q - p; var z := d.dot(f); return z - hz - l if z > 0 and z < 30 and absf(d.dot(sd)) < hx + w and absf(d.y) < 4 else 99.0
+	for o in cars: if o != c: var same := absf(f.dot(Vector3(sin(o.rotation.y), 0, cos(o.rotation.y)))); best = minf(best, chk.call(o.global_position, lerpf(o.size.x, o.size.z, same) / 2, lerpf(o.size.z, o.size.x, same) / 2 + 0.2))
+	if player.vehicle == null: best = minf(best, chk.call(player.global_position, 0.8, 0.6))
 	for o in get_tree().get_nodes_in_group("drivable"): if o.global_position.distance_squared_to(p) < 1200: best = minf(best, chk.call(o.global_position, o.size.z / 2, o.size.x / 2))
-	for o in people: if o.global_position.y < 0.1 and o.global_position.distance_squared_to(p) < 500: best = minf(best, chk.call(o.global_position, 0.8, 0.65))
+	for o in people: if o.global_position.distance_squared_to(p) < 400: best = minf(best, chk.call(o.global_position, 0.8, 0.35))
 	return best
+## The driver gets out: thrown out by a carjacker, or angry about a crash.
+func driver_out(c: TrafficCar, by: Node3D, jacked: bool) -> Npc:
+	var n := Npc.make(c.brain); n.mgr = self; n.player = player; add_child(n); var sd := c.global_basis.x * (c.size.x / 2 + 0.6); var p := c.global_position + sd; p.y = World.ground(p) + 0.1; n.global_position = p; n._resume(); people.append(n); var r := c.get_node_or_null("driver"); if r: r.visible = false
+	n.brain.opinion = maxf(-1, n.brain.opinion - 0.7); if jacked: n._fall(sd.normalized() * 2.5, 2.5) if n.brain.brave < 0.6 else n._start("chase", by, by.global_position)
+	else: n._start("fight" if n.brain.temper * n.brain.brave > 0.42 else "shout", by, by.global_position)
+	n.say("angry_driver"); return n
+## GTA's favourite button: take the vehicle from traffic.
+func hijack(c: TrafficCar) -> Vehicle:
+	var v := Vehicle.make(c.kind, c.global_transform, c.tint); driver_out(c, player, true); cars.erase(c); for k in _claims.keys(): if is_instance_valid(_claims[k][0]) and _claims[k][0] == c: _claims.erase(k)
+	c.queue_free(); get_parent().add_child(v); v.process_mode = Node.PROCESS_MODE_PAUSABLE; v.stolen = true; crime("theft", player, v.global_position); event("theft", v.global_position, player); return v
+
+# --- a pickpocket now and then --------------------------------------------------
+func start_theft() -> bool:
+	var o := people.filter(func(n): return n.state == "act" and n.named == "" and n.brain.job != "police" and n.global_position.distance_to(player.global_position) < 40 and n.brain.look != "woman_sari")
+	if o.size() < 2: return false
+	thief = o[0]; victim = o[1]; thief.global_position = victim.global_position + Vector3(2.4, 0, 1.2); thief._resume(); thief.steal_run(); victim._start("chase", thief, thief.global_position); GameState.toast.emit("Pickpocket!", "Someone grabbed a bag. Stop the thief."); return true
+func recovered(t: Npc, by: Node3D) -> void:
+	if t != thief: return
+	thief = null; t.stolen = false
+	if by is Player: GameState.coins += 60; GameState.toast.emit("Thief stopped", "The owner thanks you with ₹60."); Sfx.play("coin", -5); if is_instance_valid(victim): victim.brain.opinion = 1.0; victim._resume(); victim.say("thanks"); victim.rig.act = "greet"
+	if by is Player: for o in people: if o.global_position.distance_to(t.global_position) < 25: o.brain.opinion = minf(1, o.brain.opinion + 0.3)
+func escaped(t: Npc) -> void: t.stolen = false; if t == thief: thief = null
+
+# --- keeping the street alive --------------------------------------------------
 func _physics_process(dt: float) -> void:
-	_t -= dt; if _t > 0 or not player: return
-	_t = 0.15; var p := player.global_position
-	for i in range(cars.size() - 1, -1, -1): if cars[i].global_position.distance_to(p) > 190 or (cars[i].stuck > 25 and cars[i].global_position.distance_to(p) > 40) or cars.size() > Settings.v.traffic: release(cars[i].b, cars[i]); cars[i].queue_free(); cars.remove_at(i)
-	for i in range(people.size() - 1, -1, -1): if people[i].global_position.distance_to(p) > 120 or people.size() > Settings.v.npcs: people[i].queue_free(); people.remove_at(i)
+	_t -= dt; if _t > 0 or not player or not World.P or residents.is_empty(): return
+	_t = 0.15; var p := player.global_position; _event -= 0.15
+	for i in range(cars.size() - 1, -1, -1): var d := cars[i].global_position.distance_to(p); if d > 200 or (cars[i].stuck > 5 and d > 60) or cars.size() > Settings.v.traffic: cars[i].queue_free(); cars.remove_at(i)
+	for i in range(people.size() - 1, -1, -1): var o := people[i]; var away := o.global_position.distance_to(p); if away > 85 or people.size() > Settings.v.npcs + 3 * law.stars() and (away > 30 or Settings.v.npcs == 0): o._leave(); o.brain.npc = null; o.queue_free(); people.remove_at(i)
+	for k in taken.keys(): if not is_instance_valid(taken[k]): taken.erase(k)
 	if cars.size() < Settings.v.traffic: _add_car(p)
-	if people.size() < Settings.v.npcs: _add_npc(p)
-	for c in cars: if c.speed > 3.5 and not player.vehicle:
+	fresh -= 0.15; for i in (12 if fresh > 0 else 1): if people.size() < Settings.v.npcs + 2 * law.stars(): _add_visitor(p) if law.stars() == 0 and _rng.randf() < 0.5 and people.filter(func(o): return o.brain.visitor).size() < Settings.v.npcs * 0.55 else _add_npc(p)
+	if _event <= 0: _event = 90.0 + 80.0 * _rng.randf(); if law.stars() == 0 and not player.vehicle and GameState.playtime > 60: start_theft()
+	for c in cars:
+		if c.speed < 3.5 or player.vehicle: continue
 		var d := player.global_position - c.global_position; var f := Vector3(sin(c.rotation.y), 0, cos(c.rotation.y)); if absf(d.y) < 1 and d.dot(f) > 0 and d.dot(f) < c.size.z / 2 + 0.7 and absf(d.dot(f.cross(Vector3.UP))) < c.size.x / 2 + 0.25: player.damage(c.speed * 3); player.velocity += f * c.speed + Vector3.UP * 3
+## A free place to stand with a monument in view, reachable in a straight line from where the visitor is now.
+func view_spot(from: Vector3, first := false) -> Array:
+	var L: Dictionary = {}; var bd := 190.0
+	for l in World.P.head.landmarks: var d := Vector2(l.p[0] - from.x, l.p[2] - from.z).length(); if l.type != "houseboat" and d < bd: bd = d; L = l
+	if L.is_empty(): return []
+	var sp := get_world_3d().direct_space_state; var c := Vector3(L.p[0], 0, L.p[2])
+	for i in 8:
+		var a := _rng.randf() * TAU; var q: Vector3 = c + Vector3(cos(a), 0, sin(a)) * (L.clear + _rng.randf_range(4, 45)) if first and i % 2 == 0 else (from + Vector3(cos(a), 0, sin(a)) * _rng.randf_range(12, 60)) if first else from + Vector3(cos(a), 0, sin(a)) * _rng.randf_range(3, 14); var h := World.P.height(q.x, q.z)
+		if h < World.water_level() + 0.3 or not first and Vector2(q.x - c.x, q.z - c.z).length() > 190: continue
+		if World.P.land_at(q.x, q.z) > 15 or absf(World.P.height(q.x + 1.5, q.z) - h) > 0.8 or absf(World.P.height(q.x, q.z + 1.5) - h) > 0.8: continue
+		var r := sp.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(q.x, h + 25, q.z), Vector3(q.x, h - 1, q.z), 17)); if r.is_empty() or r.position.y > h + 0.6: continue
+		q.y = r.position.y; if not first and not sp.intersect_ray(PhysicsRayQueryParameters3D.create(from + Vector3.UP * 0.9, q + Vector3.UP * 0.9, 16)).is_empty(): continue
+		return ["view", q, atan2(c.x - q.x, c.z - q.z)]
+	return []
+func _add_visitor(p: Vector3) -> void:
+	var q := view_spot(p, true); if q.is_empty() or q[1].distance_to(p) > 80 or q[1].distance_to(p) < 9: return
+	var b: Brain = null; for i in 30: var c: Brain = residents[_rng.randi() % residents.size()]; if not is_instance_valid(c.npc) and c.job in ["tourist", "student", "home maker", "retired", "devotee", "office worker"]: b = c; break
+	if not b: return
+	b.visitor = true; var n := Npc.make(b); n.mgr = self; n.player = player; add_child(n); people.append(n); n.e = -1; n.goal = q[1]; n.global_position = q[1]; n._heading = q[2]; n._think(); n.acted.connect(func(a): stats[a] = stats.get(a, 0) + 1)
+func _edge(p: Vector3, r: float) -> int:
+	var q := p + Vector3(_rng.randf_range(-r, r), 0, _rng.randf_range(-r, r)); var g: PackedInt32Array = World.P.grid.get(Vector2i(floori(q.x / 50), floori(q.z / 50)), PackedInt32Array()); return g[_rng.randi() % g.size()] if g.size() > 0 else -1
 func _add_car(p: Vector3) -> void:
-	var n := Vector2i(roundi(p.x / 80), roundi(p.z / 80)) + Vector2i(_rng.randi_range(-2, 2), _rng.randi_range(-2, 2)); var d: Vector2i = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)][_rng.randi() % 4]
-	if not valid(n) or not valid(n + d): return
-	var f := _rng.randf_range(0.1, 0.8); var s := TrafficCar.lane(n, n + d, false).lerp(TrafficCar.lane(n, n + d, true), f); var far := s.distance_to(p); if far < (28 if cars.size() < 5 else 60) or far > 180: return
-	for c in cars: if c.global_position.distance_to(s) < 14: return
-	for o in get_tree().get_nodes_in_group("drivable"): if o.global_position.distance_to(s) < 9: return
-	var c := TrafficCar.make(["auto", "auto", "car", "car", "scooter", "scooter", "scooter", "bus"][_rng.randi() % 8], _rng.randi()); c.mgr = self; add_child(c); c.start(n, n + d, f); cars.append(c)
+	var P := World.P; var k: String = ["auto", "auto", "car", "car", "scooter", "scooter", "scooter", "bus"][_rng.randi() % 8]; var e := _edge(p, 170); if e < 0 or P.elen[e] < 12: return
+	var d := 0 if P.eoneway(e) or _rng.randf() < 0.5 else 1; if not TrafficCar.usable(P, e * 2 + d, k): return
+	var f := _rng.randf(); var at := P.along(e, P.elen[e] * f, 1 if d == 0 else -1); var far: float = at[0].distance_to(p); if far < (30 if cars.size() < 4 else 65) or far > 185: return
+	for c in cars: if c.global_position.distance_to(at[0]) < 13: return
+	for o in get_tree().get_nodes_in_group("drivable"): if o.global_position.distance_to(at[0]) < 9: return
+	var c := TrafficCar.make(k, Brain.make(_rng.randi() & 0xffffff, P.head.state, "driver")); c.mgr = self; add_child(c); c.start(e, 1 if d == 0 else -1, f); cars.append(c)
 func _add_npc(p: Vector3) -> void:
-	var k := Vector2i(floori(p.x / 80), floori(p.z / 80)) + Vector2i(_rng.randi_range(-1, 1), _rng.randi_range(-1, 1)); if k.x > ChunkBuilder.SEA_X or not World.LIMIT.has_point(k): return
-	var n := Npc.make(["man_shirt", "man_shirt", "man_veshti", "woman_sari", "woman_sari", "woman_kurta"][_rng.randi() % 6], _rng.randi()); add_child(n); n.place(k, [0, 2][_rng.randi() % 2] if k.x == 4 else _rng.randi() % 4, _rng.randf())
-	var far := n.global_position.distance_to(p); if far < (7 if people.size() < 6 else 25) or far > 110: n.queue_free(); return
-	n.player = player; people.append(n)
+	var b: Brain = null; var post: Array = []; var P := World.P; var cops := 0; var sellers := 0; for o in people: cops += int(o.brain.job == "police"); sellers += int(o.post.size() > 0)
+	if law.stars() == 0 or cops >= 2 * law.stars(): for q in World.spots: if sellers < Settings.v.npcs * 0.35 and q[0] == "vendor" and not taken.has(q[1]) and q[1].distance_to(p) < 60 and _rng.randf() < 0.5: post = q; break
+	var want := "street vendor" if post.size() > 0 and GameState.hour > 6 and GameState.hour < 22 else ("police" if cops < 2 * law.stars() or cops == 0 and _rng.randf() < 0.02 else "")
+	for i in 40: var c: Brain = residents[_rng.randi() % residents.size()]; if not is_instance_valid(c.npc) and (c.job == want if want != "" else not c.job in ["street vendor", "police"]): b = c; break
+	if not b: return
+	b.visitor = false; var e := _edge(p, 32 if fresh > 0 else 60); if e < 0 or P.ecls(e) > 10 or P.ecls(e) == 0: return
+	var sp := _rng.randf() * P.elen[e]; var at := Npc.lane(P, e, sp, 1, 1.0); var far := at.distance_to(p)
+	if want != "street vendor" and (far < (5 if fresh > 0 else (8 if people.size() < 6 else 28)) or far > 75): return
+	if absf(at.y - p.y) > 40: return
+	var n := Npc.make(b); n.mgr = self; n.player = player; add_child(n); people.append(n); if b.health < 60: b.health = 80
+	if want == "street vendor": n.post = post
+	n.place(e, sp, 1 if _rng.randf() < 0.5 else -1)
+	if post.size() > 0 and want == "street vendor": n._do("sell", {"vendor": post}); n.global_position = post[1]
+	if b.job == "police" and law.stars() > 0: n._start("arrest", player, p)
+	n.acted.connect(func(a): stats[a] = stats.get(a, 0) + 1)
