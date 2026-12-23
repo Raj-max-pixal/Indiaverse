@@ -29,10 +29,13 @@ func open(p: String) -> void:
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 2); root.add_child(v); v.position = Vector2(64, 0); v.anchor_bottom = 1; v.offset_left = 64; v.offset_right = 1190; v.offset_top = 36; v.offset_bottom = -28
 	match p:
 		"main": _main(v)
-		"pause": _head(v, "Paused", World.place_name(main.player.global_position)); _btn(v, "Resume", main.resume); _btn(v, "Travel", open.bind("travel")); _btn(v, "Map", open.bind("map")); _btn(v, "Save game", _save); _btn(v, "Settings", open.bind("settings")); _btn(v, "Controls", open.bind("controls")); _btn(v, "Webcam setup", open.bind("webcam")); _btn(v, "Save and quit to menu", main.to_menu)
+		"pause":
+			_head(v, "Paused", World.place_name(main.player.global_position)); _btn(v, "Resume", main.resume); _btn(v, "Travel", open.bind("travel")); _btn(v, "Races and skydiving", open.bind("events")); if main.race.active() or main.player.air: _btn(v, "Leave this event", func(): main.resume(); main.race.stop(); main.quit_dive())
+			_btn(v, "Map", open.bind("map")); _btn(v, "Save game", _save); _btn(v, "Settings", open.bind("settings")); _btn(v, "Controls", open.bind("controls")); _btn(v, "Webcam setup", open.bind("webcam")); _btn(v, "Save and quit to menu", main.to_menu)
 		"settings": _settings(v)
 		"travel": _travel(v)
 		"map": _map(v)
+		"events": _events(v)
 		"controls": _controls(v)
 		"webcam": _webcam(v)
 		"credits": _credits(v)
@@ -64,6 +67,12 @@ func _travel(v: VBoxContainer) -> void:
 		var b := Style.button("", 17, main.travel.bind(id)); b.custom_minimum_size = Vector2(208, 236); g.add_child(b); var t := TextureRect.new(); t.texture = load(Place.DIR + id + "_map.jpg"); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; t.position = Vector2(8, 8); t.size = Vector2(192, 150); t.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(t)
 		b.add_theme_stylebox_override("normal", Style.box(Color(Style.PLUM, 0.85), 5, 8)); b.add_theme_stylebox_override("hover", Style.box(Style.VERM, 5, 8)); var n := Style.label(ix[id].name, 20, Style.MARI, false, 700); n.position = Vector2(10, 160); b.add_child(n); var a := Style.label(ix[id].area, 14, Style.CREAM); a.position = Vector2(10, 187); a.size = Vector2(190, 20); a.clip_text = true; b.add_child(a); var st := Style.label(ix[id].state + ("  ·  visited" if id in GameState.visited else ""), 13, Style.DIM); st.position = Vector2(10, 207); b.add_child(st)
 	_gap(v, 6); _btn(v, "Back", _back, 20)
+func _events(v: VBoxContainer) -> void:
+	var P := World.P; var co := Race.course(P); _head(v, "Races and skydiving", "%s.  %d races, %d won.  %d jumps%s." % [P.head.name, GameState.races, GameState.wins, GameState.jumps, ", best %.0f m from the mark" % GameState.best_jump if GameState.best_jump >= 0 else ""])
+	_btn(v, "Skydive from %d m" % Skydive.HEIGHT, main.begin_event.bind("skydive"))
+	_gap(v, 6); v.add_child(Style.label("Street races: %s, %.1f km, five rivals. First place wins ₹%d." % ["%d laps" % (1 if co.len > 1900 else 2) if co.loop else "one sprint", co.len * (1 if not co.loop or co.len > 1900 else 2) / 1000.0, Race.PRIZE[0]] if not co.is_empty() else "The streets here are too narrow for a race.", 17, Style.DIM))
+	if not co.is_empty(): for k in Race.KINDS: var t: float = GameState.best.get("%s/%s" % [P.id, k], 0.0); _btn(v, Race.KINDS[k] + ("     best %d:%05.2f" % [int(t) / 60, fmod(t, 60)] if t > 0 else ""), main.begin_event.bind(k))
+	_gap(v, 6); _btn(v, "Back", _back if from == "main" else main.resume, 20)
 func _map(v: VBoxContainer) -> void:
 	var P := World.P; _head(v, P.head.name, P.head.area); var t := TextureRect.new(); t.texture = load(Place.DIR + P.id + "_map.jpg"); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.custom_minimum_size = Vector2(500, 500); t.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; v.add_child(t)
 	t.draw.connect(func():

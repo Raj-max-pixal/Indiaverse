@@ -41,6 +41,12 @@ static func use_place(p: Place) -> void:
 	_m["signs"] = shader(SIGN, {"tex": load(T + "signs_%s.jpg" % {"Tamil Nadu": "ta", "Kerala": "ml", "Karnataka": "kn", "Telangana": "te", "Andhra Pradesh": "te"}[p.head.state])})
 static func set_loaded(c: Vector2i, on: bool) -> void: mask_img.set_pixel(c.x, c.y, Color(1, 0, 0) if on else Color(0, 0, 0)); mask.update(mask_img)
 
+## Car body paint with a clear lacquer coat, and dark window glass you can see through.
+static func car(n: String, tint := Color.WHITE) -> Material:
+	var k := "car_" + n + (tint.to_html() if n == "paint" else ""); if _m.has(k): return _m[k]
+	if n == "glass": _m[k] = shader("shader_type spatial; render_mode cull_disabled, depth_draw_never, specular_schlick_ggx; void fragment(){ float f=pow(1.0-abs(dot(normalize(NORMAL),normalize(VIEW))),3.0); ALBEDO=vec3(0.020,0.028,0.030); ROUGHNESS=0.04; METALLIC=0.0; SPECULAR=0.75; ALPHA=mix(0.42,0.92,f); }")
+	else: var s := StandardMaterial3D.new(); s.vertex_color_use_as_albedo = true; s.vertex_color_is_srgb = true; s.albedo_color = tint; s.roughness = 0.34; s.metallic = 0.25; s.clearcoat_enabled = true; s.clearcoat = 1.0; s.clearcoat_roughness = 0.05; _m[k] = s
+	return _m[k]
 static func get_mat(n: String) -> Material:
 	if _m.has(n): return _m[n]
 	var r: Material

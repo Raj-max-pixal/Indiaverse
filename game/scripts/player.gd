@@ -7,6 +7,7 @@ const GRAVITY := 18.0
 var rig: CharacterRig
 var cam: FollowCamera
 var vehicle: Vehicle = null
+var air: Skydive = null              # set while in the air with a parachute
 var heading := 0.0
 var stamina := 1.0
 var respawn := Vector3.ZERO
@@ -49,6 +50,7 @@ func _physics_process(dt: float) -> void:
 	_hurt = maxf(0, _hurt - dt); _dodge_cd = maxf(0, _dodge_cd - dt)
 	if _hurt <= 0 and GameState.health < 100: GameState.health = minf(100, GameState.health + 4 * dt)
 	if vehicle: resting = []; _ride(); return
+	if air: resting = []; air.tick(dt); return
 	if resting.size() > 0:
 		var at: Vector3 = resting[1]; if GameInput.move_vector().length() > 0.3 or GameInput.just("jump"): resting = []; rig.position = Vector3.ZERO; velocity = Vector3.ZERO; global_position = at + Vector3(sin(resting_yaw), 0.1, cos(resting_yaw)) * 0.6
 		else: resting_yaw = resting[2]; global_position = at; heading = resting_yaw; rig.rotation.y = heading; rig.sit = 1; rig.position.y = -0.36; rig.speed = 0; rig.act = ""; GameState.health = minf(100, GameState.health + 6 * dt); rig.animate(dt); return
@@ -84,6 +86,7 @@ func _physics_process(dt: float) -> void:
 	rig.speed = fast if _dodge <= 0 else 0.0; rig.airborne = move_toward(rig.airborne, 0.0 if is_on_floor() else 1.0, dt * 6); rig.crouch = move_toward(rig.crouch, 1.0 if _crouch else 0.0, dt * 6)
 	rig.stance = move_toward(rig.stance, 1.0 if _stance > 0 else 0.0, dt * 6); rig.lean = lerpf(rig.lean, (signf(_dodge_dir.rotated(Vector3.UP, -heading).x) * -0.9) if _dodge > 0 else 0.0, 0.2); rig.act = "swim" if _swim > 0.5 else (_emote if fast < 0.3 and _stance <= 0 else ""); rig.sit = 0; rig.carry = move_toward(rig.carry, 1.0 if carrying else 0.0, dt * 5); _parcel.visible = carrying
 	_body(dt); rig.animate(dt); cam.crouch = rig.crouch
+	if velocity.y < -8 and not is_on_floor() and wet < -20 and sky: sky.drop()
 	var lim := World.clamp_pos(global_position)
 	if lim != global_position: global_position = lim
 	var gy := World.ground(global_position); if global_position.y < gy - 1.5: global_position.y = gy + 0.2; velocity.y = 0   # never fall through the world
@@ -102,6 +105,7 @@ func _strike() -> void:
 	for r in get_world_3d().direct_space_state.intersect_shape(q, 4):
 		if r.collider.has_method("on_punched"): r.collider.on_punched(self); Sfx.play("hit", -3); hit_something.emit(r.collider); return
 
+var sky: Skydive
 var _emote := ""
 func pace() -> float: return absf(vehicle.speed) if vehicle else Vector2(velocity.x, velocity.z).length()
 func damage_quick(n: float) -> void: _hurt = minf(_hurt, 4.0); if not vehicle: damage(n)     # punches in a fight land one after another

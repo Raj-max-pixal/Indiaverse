@@ -32,6 +32,9 @@ func _ready() -> void:
 	if part in ["all", "body"]: await _body()
 	if part in ["all", "streets"]: await _streets()
 	if part in ["all", "exit"]: await _exit()
+	if part in ["all", "race", "dive"]: await call("_" + part) if part != "all" else null
+	if part.begins_with("clear"): await _clear(int(part.trim_prefix("clear")))
+	if part.begins_with("race-"): await _drive_race(part.get_slice("-", 1), part.get_slice("-", 2))
 	if part == "cost": await _cost()
 	if part in ["all", "people"]: await _people()
 	if part in ["all", "police"]: await _police()
@@ -128,6 +131,61 @@ func _exit() -> void:
 			await key(KEY_F); await secs(0.2); await key(KEY_W, 2.5); var fast := v.speed; await key(k); await secs(4.0); ok(fast > 4 and P.vehicle == null, n + ": get out while moving", "from %.0f km/h, now %.0f" % [fast * 3.6, v.speed * 3.6])
 			if P.vehicle: P.leave_vehicle(); await secs(0.3)
 		v.global_transform = home; v.speed = 0      # clear the road for the next one
+func _race() -> void:
+	for id in Place.index():
+		var W := Place.load_place(id); var t := Time.get_ticks_msec(); var c := Race.course(W); t = Time.get_ticks_msec() - t; ok(not c.is_empty(), id + ": has a course", "" if c.is_empty() else "%s, %d m, narrowest %.1f m, found in %d ms" % ["loop" if c.loop else "sprint", c.len, Array(c.w).min(), t]); if c.is_empty(): continue
+		var gap := 0.0; var bend := 0.0; var wet := 0; for i in c.pts.size() - (0 if c.loop else 1): gap = maxf(gap, c.pts[i].distance_to(c.pts[(i + 1) % c.pts.size()])); bend = maxf(bend, absf(c.curve[i])); wet += int(W.sea and c.pts[i].y < 0.2 and not c.bridge[i])
+		ok(gap < 6 and wet == 0, id + ": course is joined up and dry", "largest step %.1f m, tightest bend %.1f m radius" % [gap, 1.0 / maxf(bend, 0.001)])
+## Sweeps a car-sized box along every course: walls, poles and trees must leave a way through.
+func _clear(group: int) -> void:
+	var ids := Place.index().keys(); for z in ids.size():
+		if z % 4 != group: continue
+		var id: String = ids[z]; if World.P.id != id: main.travel(id); while main.state != 2 or World.P.id != id: await get_tree().process_frame
+		var R: Race = main.race; R.c = Race.course(World.P); var sp := get_viewport().world_3d.direct_space_state; var b := BoxShape3D.new(); b.size = Vector3(2.0, 1.0, 3.0); var bad := []; var side := 0; P.set_physics_process(false)
+		for i in range(0, R.n()):
+			if i % 20 == 0: P.global_position = R.c.pts[i] + Vector3.UP * 3; while not main.world.ready_at(R.c.pts[i]) or main.world.pending() > 0: await get_tree().process_frame
+			if i % 20 == 0: await get_tree().physics_frame; await get_tree().physics_frame
+			var d: Vector3 = R.c.dir[i]; var w: float = R.c.w[i] / 2 - 1.1; var free := []
+			for l in [0.0, w * 0.5, -w * 0.5, w, -w]:
+				var q := PhysicsShapeQueryParameters3D.new(); q.shape = b; q.collision_mask = 16; q.transform = Transform3D(Basis(Vector3.UP, atan2(d.x, d.z)), R.at(i, l) + Vector3.UP * 1.1); var h := sp.intersect_shape(q, 1)
+				if h.is_empty(): free.append(l)
+				elif l == 0.0 and OS.get_environment("DBG") != "": var co: CollisionObject3D = h[0].collider; var own := co.shape_owner_get_owner(co.shape_find_owner(h[0].shape)) as CollisionShape3D; print("  hit ", own.shape.get_class() if own else "?", " ", own.shape.size if own and own.shape is BoxShape3D else "", " at ", own.global_position.snapped(Vector3.ONE * 0.1) if own else "", " bridge ", R.c.bridge[i])
+			if free.is_empty(): bad.append([i, R.c.pts[i].snapped(Vector3.ONE), snappedf(R.c.w[i], 0.1)])
+			elif not 0.0 in free: side += 1; if OS.get_environment("DBG") != "": print(id, " middle blocked at ", i, " ", R.c.pts[i].snapped(Vector3.ONE), " free ", free)
+		P.set_physics_process(true); ok(bad.is_empty(), id + ": course is clear of obstacles", "%d blocked %s, %d with a blocked middle" % [bad.size(), str(bad.slice(0, 12)), side])
+## Drives a whole race with the same keys a player has.
+func _drive_race(id: String, kind: String) -> void:
+	if World.P.id != id: main.travel(id); while main.state != 2 or World.P.id != id: await get_tree().process_frame
+	Settings.v.npcs = 14; Settings.v.traffic = 7; GameState.coins = 0; main.pause(); main.begin_event(kind); var R: Race = main.race; ok(R.state == Race.LOADING and P.vehicle == R.car and R.racers.size() == 5, "on the grid", "%s, %.0f m, %d laps" % [kind, R.c.len, R.laps])
+	while R.state == Race.LOADING: await get_tree().process_frame
+	var g := R.car.global_position; GameInput.virtual = {"forward": 1.0}; await secs(2.0); ok(R.car.global_position.distance_to(g) < 0.5 and main.traffic.cars.is_empty(), "held until GO, streets closed"); var v := Race.speeds(R.c, kind); var t := 0.0; var worst := 0.0; var places := {}; var resets := 0; var slow := 0.0; var last := 0; var touch := INF; var tight := INF
+	while R.state in [Race.COUNT, Race.RUN] and t < 420:
+		t += 1.0 / 60; var c := R.car; var k := R.idx(R.i); var a := R.at(R.i + 1.5 + absf(c.speed) * 0.17) - c.global_position; var e := wrapf(atan2(a.x, a.z) - c.rotation.y, -PI, PI); var want: float = v[k] * 0.93
+		GameInput.virtual = {"left": clampf(e * 3, 0, 1), "right": clampf(-e * 3, 0, 1), "forward": 1.0 if c.speed < want else 0.0, "back": 1.0 if c.speed > want + 1.5 else 0.0}; slow = slow + 1.0 / 60 if R.i == last and R.state == Race.RUN and R.time > 4 else minf(slow, 0.0); last = R.i
+		if slow > 4 or R._off > 3: print("reset at sample %d of %d, lap %d, %.0f m off, speed %.1f, road %.1f m, bend %.3f" % [R.i, R.n(), R.lap, c.global_position.distance_to(R.at(R.i)), c.speed, R.c.w[k], R.c.curve[k]]); resets += 1; slow = -2.0; R._off = 0; R.back_on_road()
+		if fmod(t, 40) < 0.017 and OS.get_environment("DBG") != "": print("t %.0f i %d lap %d off %.1f v %.1f" % [t, R.i, R.lap, c.global_position.distance_to(R.at(R.i)), c.speed])
+		for i in 5: for j in i: var q := R.racers[i]; var w := R.racers[j]; if q.speed > 2: touch = minf(touch, q.global_position.distance_to(w.global_position))
+		places[R.place] = 1; await get_tree().physics_frame
+	GameInput.virtual = {}; ok(R.state == Race.DONE, "finished by driving with the keys", "place %d of 6 in %.1f s, positions seen %s, %d resets, rivals never closer than %.1f m" % [R.result, R.time, places.keys(), resets, touch]); ok(resets <= 3, "course can be driven without getting stuck")
+	ok(GameState.coins >= Race.PRIZE[R.result - 1] and GameState.best.has(id + "/" + kind), "prize and best time", "₹%d" % GameState.coins); var fin := R.racers.map(func(r): return "%s %.0f%%" % [r.who, 100 * r.done() / R.total()]); print("rivals: ", fin); await secs(9.5); ok(R.state == Race.OFF and not main.traffic.closed and P.vehicle != null, "back to normal, vehicle is yours"); P.want_out = true; await secs(1.5); ok(P.vehicle == null, "can get out")
+func _dive() -> void:
+	for id in ["chennai", "munnar", "jatayu"]:
+		if World.P.id != id: main.travel(id); while main.state != 2 or World.P.id != id: await get_tree().process_frame
+		await secs(0.5); GameState.coins = 0; GameState.health = 100; main.pause(); main.begin_event("skydive"); var D := main.sky_dive as Skydive; ok(D.state == Skydive.PLANE and D.height() > 800, id + ": in the plane", "%.0f m up, mark %.0f m from the start, %d corners near it" % [D.height(), D.target.distance_to(main.spawn_point()), D._built(D.target, 14)])
+		var tg := D.target; while (D._plane.global_position - tg).dot(D._dir) < -230: await get_tree().physics_frame
+		await tap("jump"); ok(D.state == Skydive.FALL, "jumps out"); await secs(7); var v := -P.velocity.y; ok(v > 40 and v < 56, "reaches falling speed", "%.0f km/h" % (v * 3.6)); await hold({"forward": 1.0}, 3); ok(-P.velocity.y > v + 5, "dives faster", "%.0f km/h" % (-P.velocity.y * 3.6))
+		while D.height() > 400: await get_tree().physics_frame
+		await tap("jump"); ok(D.state == Skydive.CHUTE, "parachute opens"); await secs(4); ok(-P.velocity.y < 7, "slows down", "%.1f m/s at %.0f m" % [-P.velocity.y, D.height()]); var h0 := P.heading; await hold({"left": 1.0}, 2); ok(wrapf(P.heading - h0, -PI, PI) > 0.8, "steers left")
+		var t := 0.0; while D.state == Skydive.CHUTE and t < 200:       # fly to the mark, then circle down onto it
+			t += 1.0 / 60; var a := tg - P.global_position; a.y = 0; var e := wrapf(atan2(a.x, a.z) - P.heading, -PI, PI); var reach := D.height() / 5.0 * 9.0; var spiral := a.length() < 45 and D.height() > 60 and reach > a.length() + 60
+			GameInput.virtual = {"left": 0.8 if spiral else clampf(e * 2, 0, 1), "right": 0.0 if spiral else clampf(-e * 2, 0, 1), "back": 1.0 if D.height() < 6.5 or a.length() < 8 and D.height() < 40 else 0.0}; await get_tree().physics_frame
+		GameInput.virtual = {}; await secs(0.6); var miss := Vector2(P.global_position.x - tg.x, P.global_position.z - tg.z).length(); ok(D.state == Skydive.OFF and P.air == null and P.is_on_floor() and P.rig.visible, "lands and walks away", "%.0f m from the mark" % miss); ok(GameState.health > 60 and GameState.coins >= 30 and miss < 40, "safe landing pays", "₹%d, health %.0f" % [GameState.coins, GameState.health]); var q := P.global_position; await hold({"forward": 1.0}, 1); ok(P.global_position.distance_to(q) > 1.5, "can walk after landing")
+	# --- no parachute, automatic opening, cliff jump, quitting
+	main.pause(); main.begin_event("skydive"); await secs(1); await tap("jump"); main.sky_dive.target = Vector3.INF; GameState.coins = 100; while P.air: await get_tree().physics_frame
+	await secs(0.3); ok(GameState.coins == 80, "hitting the ground without a parachute knocks you out", "₹%d left" % GameState.coins)
+	main.pause(); main.begin_event("skydive"); await secs(1); await tap("jump"); while main.sky_dive.state == Skydive.FALL: await get_tree().physics_frame
+	ok(main.sky_dive.state == Skydive.CHUTE and main.sky_dive.height() > 60, "safety device opens it", "at %.0f m" % main.sky_dive.height()); main.quit_dive(); await secs(0.5); ok(P.air == null and P.is_on_floor(), "leaving the jump puts you on the ground")
+	P.teleport(P.global_position + Vector3.UP * 90); await secs(1.2); ok(P.air != null, "falling from a height becomes free fall"); await tap("jump"); await secs(3); ok(main.sky_dive.state == Skydive.CHUTE, "backpack parachute works anywhere"); main.quit_dive()
 ## Time spent in game code, by part. Not a frame rate: drawing is not included.
 func _cost() -> void:
 	for q in [[0, 0], [14, 0], [0, 24], [12, 24], [7, 14]]:

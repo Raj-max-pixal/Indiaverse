@@ -2,7 +2,9 @@ class_name Vehicle extends CharacterBody3D
 ## Arcade vehicle: bicycle steering, grip-limited turning, ray-cast ride height.
 const SPECS := {
 	"auto": {"size": Vector3(1.3, 1.5, 2.6), "top": 14.0, "acc": 4.6, "brake": 11.0, "base": 1.8, "steer": 0.62, "seat": Vector3(0, -0.20, 0.0), "cam_dist": 5.2, "cam_height": 1.9, "engine": "engine_auto", "horn": "horn_auto", "name": "auto-rickshaw"},
-	"car": {"size": Vector3(1.65, 1.35, 3.8), "top": 25.0, "acc": 6.5, "brake": 15.0, "base": 2.4, "steer": 0.56, "seat": null, "cam_dist": 6.0, "cam_height": 1.8, "engine": "engine_car", "horn": "horn_auto", "name": "car"},
+	"car": {"size": Vector3(1.65, 1.35, 3.8), "top": 25.0, "acc": 6.5, "brake": 15.0, "base": 2.4, "steer": 0.56, "seat": Vector3(-0.36, -0.24, -0.06), "cam_dist": 6.0, "cam_height": 1.8, "engine": "engine_car", "horn": "horn_auto", "name": "car"},
+	"sport": {"size": Vector3(1.88, 1.1, 4.3), "top": 42.0, "acc": 13.0, "brake": 24.0, "base": 2.6, "steer": 0.56, "seat": Vector3(-0.36, -0.36, -0.28), "cam_dist": 5.8, "cam_height": 1.55, "engine": "engine_car", "horn": "horn_auto", "name": "sports car"},
+	"bike": {"size": Vector3(0.7, 1.2, 2.1), "top": 31.0, "acc": 9.5, "brake": 16.0, "base": 1.44, "steer": 0.55, "seat": Vector3(0, 0.02, -0.38), "cam_dist": 4.4, "cam_height": 1.75, "engine": "engine_auto", "horn": "horn_auto", "name": "motorbike"},
 	"bus": {"size": Vector3(2.5, 2.6, 9.4), "top": 17.0, "acc": 2.6, "brake": 8.0, "base": 5.4, "steer": 0.68, "seat": null, "cam_dist": 11.5, "cam_height": 3.6, "engine": "engine_bus", "horn": "horn_bus", "name": "city bus"},
 	"scooter": {"size": Vector3(0.6, 1.2, 1.8), "top": 17.0, "acc": 5.5, "brake": 11.0, "base": 1.25, "steer": 0.6, "seat": Vector3(0, -0.12, -0.42), "cam_dist": 4.2, "cam_height": 1.7, "engine": "engine_car", "horn": "horn_auto", "name": "scooter"},
 }
@@ -12,6 +14,7 @@ var size: Vector3
 var speed := 0.0
 var driver: Player = null
 var stolen := false
+var frozen := false        # held on the starting grid
 var home := Transform3D()
 var _steer := 0.0
 var _model: Node3D
@@ -26,6 +29,7 @@ static func model(k: String, tint := Color.WHITE) -> Node3D:
 	for mi: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false):
 		for i in mi.mesh.get_surface_count():
 			var n: String = mi.mesh.surface_get_material(i).resource_name
+			if n in ["glass", "paint"]: mi.set_surface_override_material(i, Mats.car(n, tint)); continue
 			if n == "signs": mi.set_surface_override_material(i, Mats.get_mat("signs"))
 			elif n in ["lamp", "tail"]: mi.set_surface_override_material(i, Mats.get_mat(n))
 			else:
@@ -48,7 +52,7 @@ func _physics_process(dt: float) -> void:
 	if not driver and absf(speed) < 0.05: 
 		if _engine.playing: _engine.stop(); _lamp.visible = false
 		return
-	var th := GameInput.throttle() if driver else 0.0; var st := GameInput.steer() if driver else 0.0
+	var th := GameInput.throttle() if driver and not frozen else 0.0; var st := GameInput.steer() if driver else 0.0
 	if driver:
 		if not _engine.playing: _engine.play()
 		_engine.pitch_scale = 0.75 + absf(speed) / spec.top * 1.25 + absf(th) * 0.12; _lamp.visible = World.night > 0.35
@@ -66,8 +70,8 @@ func _physics_process(dt: float) -> void:
 	for i in get_slide_collision_count():
 		var k := get_slide_collision(i); var n := k.get_normal()
 		if absf(n.y) < 0.5 and absf(speed) > 3 and absf(n.dot(f)) > 0.45:
-			if driver and _hit_cd <= 0: Sfx.play("hit", -2, 0.6); _hit_cd = 0.6; if absf(speed) > 9: driver.damage((absf(speed) - 9) * 2.2)
-			if k.get_collider() is TrafficCar: k.get_collider().bumped(driver if driver else self, absf(speed))
+			if driver and _hit_cd <= 0: Sfx.play("hit", -2, 0.6); _hit_cd = 0.6; if absf(speed) > 9 and not frozen and get_parent().race.state != Race.RUN: driver.damage((absf(speed) - 9) * 2.2)
+			if k.get_collider() is TrafficCar or k.get_collider() is Race.Racer: k.get_collider().bumped(driver if driver else self, absf(speed))
 			speed *= -0.18; break
 	if driver: _run_over(f)
 	# ride height and tilt from the ground under each axle and side

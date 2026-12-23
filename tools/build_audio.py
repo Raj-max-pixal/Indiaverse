@@ -37,3 +37,7 @@ for i in range(0, len(seq), 4): add(int(i * bt * SR), pluck(S, 3.5, .5)); add(in
 for i in range(len(seq)):
     u = T(.25); add(int(i * bt * SR), np.sin(2 * np.pi * (95 if i % 4 else 70) * u) * np.exp(-u * 16) * (.55 if i % 2 == 0 else .2))
 q = np.arange(L) / SR; m = lambda f: np.round(f * L / SR) * SR / L; x += .06 * (np.sin(2 * np.pi * m(S) * q) + .6 * np.sin(2 * np.pi * m(S * 1.5) * q)) * (1 + .3 * np.sin(2 * np.pi * m(.25) * q)); save("theme", x, .6)
+
+# rushing air for freefall and the parachute (own random stream, so the sounds above never change)
+R2 = np.random.default_rng(31); t = T(8.5); no = R2.standard_normal(len(t)); save("wind", loop(bp(no, 90, 700) * (1 + .25 * np.sin(2 * np.pi * t / 4)) + bp(no, 700, 3200) * .35 * (1 + .4 * np.sin(2 * np.pi * t / 2)), .5), .6)
+u = T(.9); save("chute", bp(R2.standard_normal(len(u)), 80, 900) * np.exp(-u * 5) + .8 * np.sin(2 * np.pi * 60 * u) * np.exp(-u * 14), .8); u = T(.9); save("beep", (np.sin(2 * np.pi * 440 * u) + .3 * np.sin(2 * np.pi * 880 * u)) * np.exp(-u * 5), .4)

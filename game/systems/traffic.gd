@@ -11,6 +11,7 @@ var victim: Npc = null
 var honks := AudioStreamPlayer3D.new()
 var stats := {}                           # action -> times seen, for the tests
 var fresh := 0.0                          # just arrived: fill the street at once instead of from afar
+var closed := false                       # streets closed for a race: nobody drives, crime waits
 var _claims := {}
 var _t := 0.0
 var _event := 70.0
@@ -25,7 +26,7 @@ func settle(P: Place) -> void:            # a new place has its own people
 # --- who saw it ---------------------------------------------------------------
 func event(kind: String, at: Vector3, who: Node3D, hurt: Npc = null) -> void: for o in people.duplicate(): if is_instance_valid(o): o.perceive(kind, at, who, hurt)
 func crime(kind: String, who: Node3D, at: Vector3) -> void:
-	if not who is Player: return
+	if closed or not who is Player: return
 	var cop := false; for o in people: if o.brain.job == "police" and o.global_position.distance_to(at) < 35: cop = true
 	law.add(kind, cop)
 	if law.stars() > 0: _dispatch()
@@ -83,9 +84,10 @@ func _physics_process(dt: float) -> void:
 	for i in range(cars.size() - 1, -1, -1): var d := cars[i].global_position.distance_to(p); if d > 200 or (cars[i].stuck > 5 and d > 60) or cars.size() > Settings.v.traffic: cars[i].queue_free(); cars.remove_at(i)
 	for i in range(people.size() - 1, -1, -1): var o := people[i]; var away := o.global_position.distance_to(p); if away > 85 or people.size() > Settings.v.npcs + 3 * law.stars() and (away > 30 or Settings.v.npcs == 0): o._leave(); o.brain.npc = null; o.queue_free(); people.remove_at(i)
 	for k in taken.keys(): if not is_instance_valid(taken[k]): taken.erase(k)
-	if cars.size() < Settings.v.traffic: _add_car(p)
+	if closed: law.clear()
+	elif cars.size() < Settings.v.traffic: _add_car(p)
 	fresh -= 0.15; for i in (12 if fresh > 0 else 1): if people.size() < Settings.v.npcs + 2 * law.stars(): _add_visitor(p) if law.stars() == 0 and _rng.randf() < 0.5 and people.filter(func(o): return o.brain.visitor).size() < Settings.v.npcs * 0.55 else _add_npc(p)
-	if _event <= 0: _event = 90.0 + 80.0 * _rng.randf(); if law.stars() == 0 and not player.vehicle and GameState.playtime > 60: start_theft()
+	if _event <= 0: _event = 90.0 + 80.0 * _rng.randf(); if law.stars() == 0 and not closed and not player.air and not player.vehicle and GameState.playtime > 60: start_theft()
 	for c in cars:
 		if c.speed < 3.5 or player.vehicle: continue
 		var d := player.global_position - c.global_position; var f := Vector3(sin(c.rotation.y), 0, cos(c.rotation.y)); if absf(d.y) < 1 and d.dot(f) > 0 and d.dot(f) < c.size.z / 2 + 0.7 and absf(d.dot(f.cross(Vector3.UP))) < c.size.x / 2 + 0.25: player.damage(c.speed * 3); player.velocity += f * c.speed + Vector3.UP * 3
@@ -111,7 +113,7 @@ func _add_visitor(p: Vector3) -> void:
 func _edge(p: Vector3, r: float) -> int:
 	var q := p + Vector3(_rng.randf_range(-r, r), 0, _rng.randf_range(-r, r)); var g: PackedInt32Array = World.P.grid.get(Vector2i(floori(q.x / 50), floori(q.z / 50)), PackedInt32Array()); return g[_rng.randi() % g.size()] if g.size() > 0 else -1
 func _add_car(p: Vector3) -> void:
-	var P := World.P; var k: String = ["auto", "auto", "car", "car", "scooter", "scooter", "scooter", "bus"][_rng.randi() % 8]; var e := _edge(p, 170); if e < 0 or P.elen[e] < 12: return
+	var P := World.P; var k: String = ["auto", "auto", "car", "car", "scooter", "scooter", "bike", "bus"][_rng.randi() % 8]; var e := _edge(p, 170); if e < 0 or P.elen[e] < 12: return
 	var d := 0 if P.eoneway(e) or _rng.randf() < 0.5 else 1; if not TrafficCar.usable(P, e * 2 + d, k): return
 	var f := _rng.randf(); var at := P.along(e, P.elen[e] * f, 1 if d == 0 else -1); var far: float = at[0].distance_to(p); if far < (30 if cars.size() < 4 else 65) or far > 185: return
 	for c in cars: if c.global_position.distance_to(at[0]) < 13: return

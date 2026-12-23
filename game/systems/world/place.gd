@@ -114,6 +114,21 @@ func nearest(p: Vector3, mx := 8, reach := 2) -> Array:
 						s += ep[i].distance_to(ep[i + 1])
 		if best[0] >= 0 and best[2] < r * 50: break
 	return best
+## Is p on the surface of any motor road, other than edge skip? Keeps poles, trees and parked vehicles out of side streets.
+func on_road(p: Vector3, margin := 0.0, skip := -1, bridges := false) -> bool:
+	var q := Vector2(p.x, p.z); var c := Vector2i(floori(p.x / 50), floori(p.z / 50)); var seen := {skip: true}
+	for x in range(c.x - 1, c.x + 2):
+		for z in range(c.y - 1, c.y + 2):
+			for e in grid.get(Vector2i(x, z), []):
+				if seen.has(e) or ecls(e) > 8 or ebridge(e) and not bridges: continue
+				seen[e] = true; var o := ei[e * 8 + 2]; var lim := ewidth(e) / 2 + margin
+				for i in range(o, o + ei[e * 8 + 3] - 1): if Geometry2D.get_closest_point_to_segment(q, Vector2(ep[i].x, ep[i].z), Vector2(ep[i + 1].x, ep[i + 1].z)).distance_to(q) < lim: return true
+	return false
+## How many building corners of chunk k lie within r of w.
+func corners_near(k: Vector2i, w: Vector2, r: float) -> int:
+	var sp := span("bld", k); var c := 0
+	for q in range(sp.x, sp.x + sp.y): for i in range(bi[q * 6], bi[q * 6] + bi[q * 6 + 1]): if bv[i].distance_squared_to(w) < r * r: c += 1
+	return c
 func street_name(p: Vector3) -> String:
 	var b := nearest(p, 9, 1)
 	if b[0] >= 0 and ename(b[0]) != "" and b[2] < 40: return ename(b[0])

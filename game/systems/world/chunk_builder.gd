@@ -241,25 +241,30 @@ func _streets() -> void:
 		var lamp := cls <= 5 and (paved or city); var s0 := rr.randf_range(3, 16); var k := 0
 		while s0 < L - 3 and (lamp or cls <= 5):         # lamps on one side, power poles with sagging wires on the other
 			var a := P.along(e, s0); var t: Vector3 = a[1]; var n := t.cross(Vector3.UP).normalized(); var q: Vector3 = a[0] + n * (w / 2 + 0.55) - O; k += 1
-			if lamp and _in(q) and _free(q.x, q.z): q.y = H(q.x, q.z) + (0.14 if paved else 0.0); add("lamp", q, atan2(-n.x, -n.z), 1, Color.WHITE, Vector3(0.2, 3, 0.2)); lights.append(O + q + Vector3(0, 6.1, 0) - n * 1.7)
+			if lamp and _in(q) and _free(q.x, q.z) and not P.on_road(O + q, 0.15): q.y = H(q.x, q.z) + (0.14 if paved else 0.0); add("lamp", q, atan2(-n.x, -n.z), 1, Color.WHITE, Vector3(0.2, 3, 0.2)); lights.append(O + q + Vector3(0, 6.1, 0) - n * 1.7)
 			var pq: Vector3 = a[0] - n * (w / 2 + 0.45) - O
-			if cls >= 3 and _in(pq) and _free(pq.x, pq.z):
+			if cls >= 3 and _in(pq) and _free(pq.x, pq.z) and not P.on_road(O + pq, 0.15):
 				pq.y = H(pq.x, pq.z) + (0.14 if paved else 0.0); add("pole", pq, atan2(-n.x, -n.z), 1, Color.WHITE, Vector3(0.3, 4, 0.3)); var a2 := P.along(e, minf(s0 + 34, L)); var n2: Vector3 = a2[1].cross(Vector3.UP).normalized(); var q2: Vector3 = a2[0] - n2 * (w / 2 + 0.45) - O; q2.y = H(q2.x, q2.z) + 0.1
-				if L > 20 and _free(q2.x, q2.z): _wires(pq, q2, n)
+				if L > 20 and _free(q2.x, q2.z) and not P.on_road(O + q2, 0.15): _wires(pq, q2, n)
 			s0 += 34.0
 		# parked vehicles, carts and benches
 		if cls <= 5 and w >= 5:
 			for m in int(L / (26.0 if city else 70.0)):
 				var s := rr.randf_range(6, maxf(7, L - 8)); var sd := -1.0 if rr.randf() < 0.5 else 1.0; var a := P.along(e, s); var t: Vector3 = a[1]; var n := t.cross(Vector3.UP).normalized() * sd; var x := rr.randf(); var p: Vector3 = a[0] + n * (w / 2 - 0.55) - O; if not _in(p): continue
 				var yaw := atan2(t.x, t.z) + (PI if sd < 0 else 0.0); p.y = H(p.x, p.z) + 0.04
-				if x < 0.62: for g in rr.randi_range(1, 4): var pp := p + t * g * 0.85; pp.y = H(pp.x, pp.z) + 0.04; add("scooter", pp, yaw + 0.9 + rr.randf_range(-0.1, 0.1), 1, [Color(0.55, 0.05, 0.05), Color(0.08, 0.12, 0.28), Color(0.75, 0.75, 0.72), Color(0.08, 0.08, 0.09), Color(0.08, 0.32, 0.30)][rr.randi() % 5], Vector3(0.6, 1, 1.5))
-				elif w >= 7.5 and x < 0.78: add("auto", p - n * 0.25, yaw, 1, Color.WHITE, Vector3(1.3, 1.6, 2.6))
-				elif w >= 8 and x < 0.90: add("car", p - n * 0.45, yaw, 1, [Color(0.75, 0.75, 0.73), Color(0.35, 0.04, 0.05), Color(0.25, 0.27, 0.30), Color(0.06, 0.10, 0.22)][rr.randi() % 4], Vector3(1.65, 1.4, 3.8))
+				if x < 0.62:
+					for g in rr.randi_range(1, 4):
+						var pp := p + t * g * 0.85; pp.y = H(pp.x, pp.z) + 0.04; if P.on_road(O + pp, 0.6, e): continue
+						add("scooter", pp, yaw + 0.9 + rr.randf_range(-0.1, 0.1), 1, [Color(0.55, 0.05, 0.05), Color(0.08, 0.12, 0.28), Color(0.75, 0.75, 0.72), Color(0.08, 0.08, 0.09), Color(0.08, 0.32, 0.30)][rr.randi() % 5], Vector3(0.6, 1, 1.5))
+				elif w >= 7.5 and x < 0.78:
+					if not P.on_road(O + p, 1.0, e): add("auto", p - n * 0.25, yaw, 1, Color.WHITE, Vector3(1.3, 1.6, 2.6))
+				elif w >= 8 and x < 0.90:
+					if not P.on_road(O + p, 1.4, e): add("car", p - n * 0.45, yaw, 1, [Color(0.75, 0.75, 0.73), Color(0.35, 0.04, 0.05), Color(0.25, 0.27, 0.30), Color(0.06, 0.10, 0.22)][rr.randi() % 4], Vector3(1.65, 1.4, 3.8))
 				else:
-					var q: Vector3 = a[0] + n * (w / 2 + 1.1) - O; if not _free(q.x, q.z): continue
+					var q: Vector3 = a[0] + n * (w / 2 + 1.1) - O; if not _free(q.x, q.z) or P.on_road(O + q, 0.6): continue
 					q.y = H(q.x, q.z) + (0.15 if paved else 0.02); var tea := rr.randf() < 0.55; add("stall", q, atan2(-n.x, -n.z), 1, Color.WHITE, Vector3(1.8, 2, 1.1)); spots.append(["tea" if tea else "stall", O + q - n * 1.15, atan2(n.x, n.z)]); spots.append(["vendor", O + q + n * 0.75, atan2(-n.x, -n.z)])
 	for b in P.head.stops:      # real bus stops
-		var p := Vector3(b[0], b[1], b[2]) - O; if not _in(p) or not _free(p.x, p.z): continue
+		var p := Vector3(b[0], b[1], b[2]) - O; if not _in(p) or not _free(p.x, p.z) or P.on_road(O + p, 0.7): continue
 		base.xf = Transform3D(Basis(Vector3.UP, b[3]), p + Vector3(0, 0.15, 0)); for x in [-1.6, 1.6]: base.box("metal", Vector3(x, 1.25, -0.55), Vector3(0.09, 2.5, 0.09), Color(0.35, 0.37, 0.40))
 		base.box("metal", Vector3(0, 2.52, 0), Vector3(3.7, 0.09, 1.5), Color(0.62, 0.16, 0.13), "fblrtd"); base.box("flat", Vector3(0, 1.35, -0.58), Vector3(3.1, 1.3, 0.04), Color(0.30, 0.45, 0.52)); base.box("concrete", Vector3(0, 0.44, -0.3), Vector3(2.6, 0.08, 0.42), Color.WHITE, "fblrtd"); for x in [-1.0, 1.0]: base.box("concrete", Vector3(x, 0.2, -0.3), Vector3(0.14, 0.42, 0.36))
 		solid(Vector3(0, 1.2, -0.58), Vector3(3.2, 2.4, 0.12)); var f := base.xf.basis.z; spots.append(["bus", O + p + f * 0.7 + Vector3(0, 0.15, 0), b[3]]); spots.append(["bench", O + base.xf * Vector3(-0.6, 0, -0.2), b[3]]); spots.append(["bench", O + base.xf * Vector3(0.6, 0, -0.2), b[3]]); base.xf = Transform3D()
@@ -277,13 +282,17 @@ func _bridge(e: int) -> void:
 		var a := P.ep[i] - O; var b := P.ep[i + 1] - O; if not _in((a + b) / 2): continue
 		var na := ((P.ep[i + 1] - P.ep[maxi(i - 1, o)]) * Vector3(1, 0, 1)).normalized().cross(Vector3.UP); var nb := ((P.ep[mini(i + 2, o + n - 1)] - P.ep[i]) * Vector3(1, 0, 1)).normalized().cross(Vector3.UP); var u := Vector3(0, 0.06, 0); var A := a + na * w + u; var B := b + nb * w + u; var D := b - nb * w + u; var E := a - na * w + u; var dn := Vector3(0, 0.7 if big else 0.3, 0)
 		base.quad("asphalt" if big else "concrete", A, E, D, B, Color(0.55, 0.55, 0.56)); base.quad("concrete", B - dn, A - dn, A, B); base.quad("concrete", E - dn, D - dn, D, E); base.quad("concrete", A - dn, B - dn, D - dn, E - dn, Color(0.5, 0.5, 0.5)); floor_.append_array([A, E, D, A, D, B, A, D, E, A, B, D])
-		for s in [[A, B, na, nb], [D, E, -nb, -na]]: var h := Vector3(0, 0.95, 0); base.quad("plaster", s[1], s[0], s[0] + h, s[1] + h, Color(0.86, 0.84, 0.76)); base.quad("plaster", s[0] - s[2] * 0.2, s[1] - s[3] * 0.2, s[1] - s[3] * 0.2 + h, s[0] - s[2] * 0.2 + h, Color(0.86, 0.84, 0.76)); base.quad("concrete", s[1] + h, s[0] + h, s[0] - s[2] * 0.2 + h, s[1] - s[3] * 0.2 + h, Color(0.7, 0.68, 0.62)); hull.append_array([s[0], s[1], s[1] + h, s[0], s[1] + h, s[0] + h])
+		for s in [[A, B, na, nb], [D, E, -nb, -na]]:
+			if [0.0, 0.25, 0.5, 0.75, 1.0].any(func(t): return P.on_road(O + s[0].lerp(s[1], t), -0.1, e, true)): continue      # no wall across a street that joins the bridge
+			var h := Vector3(0, 0.95, 0); base.quad("plaster", s[1], s[0], s[0] + h, s[1] + h, Color(0.86, 0.84, 0.76)); base.quad("plaster", s[0] - s[2] * 0.2, s[1] - s[3] * 0.2, s[1] - s[3] * 0.2 + h, s[0] - s[2] * 0.2 + h, Color(0.86, 0.84, 0.76)); base.quad("concrete", s[1] + h, s[0] + h, s[0] - s[2] * 0.2 + h, s[1] - s[3] * 0.2 + h, Color(0.7, 0.68, 0.62)); hull.append_array([s[0], s[1], s[1] + h, s[0], s[1] + h, s[0] + h])
 
 func _plants() -> void:
 	var s := P.span("tree", C)
 	for i in range(s.x, s.x + s.y):
 		var o := i * 5; var t := int(P.trees[o + 3]); var k := P.trees[o + 4]; var p := Vector3(P.trees[o], P.trees[o + 1], P.trees[o + 2]) - O; var yaw := fposmod(p.x * 7.3, TAU)
+		if t == 6 and P.on_road(O + p, 1.6 * k): continue
 		if t == 6: add("boulder_a" if i % 3 else "boulder_b", p - Vector3(0, 0.18 * k, 0), yaw, k * (0.9 if i % 3 else 2.4), Color.WHITE.darkened(fposmod(i * 0.37, 0.25)), Vector3(1.7, 1.15, 2.0) * k * 0.9); continue
+		if P.on_road(O + p, 0.35): continue
 		add(["neem", "rain", "palm", "oak", "jack"][t], p, yaw, k, _green(i), Vector3(0.45, 3, 0.45)); if t != 3 or i % 3 == 0: add(["far_neem", "far_rain", "far_palm", "far_oak", "far_neem"][t], p, yaw, k, _green(i))
 	var kind := P.land_at(O.x, O.z) & 15; var n := {"village": 22, "hill": 18, "ruins": 16, "town": 6, "city": 3}[P.head.kind] as int
 	for i in n:

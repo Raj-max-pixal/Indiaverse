@@ -28,6 +28,8 @@ func _ready() -> void:
 	var ob := VBoxContainer.new(); ob.add_theme_constant_override("separation", -2); _put(ob, 0, 0, 216, 26, 520, 90); ob.add_child(_title); _obj.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _obj.custom_minimum_size.x = 420; ob.add_child(_obj); ob.add_child(_timer)
 	_right(_coins, 24, 22); _right(_mode, 24, 58); _right(_fps, 24, 80); _put(_bars, 0, 1, 24, -62, 300, 44); _bars.draw.connect(_draw_bars); _put(_stars, 1, 0, -340, 104, 316, 30); _stars.draw.connect(_draw_stars)
 	_speed.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; _put(_speed, 1, 1, -264, -84, 240, 60)
+	for l in [_big, _pos, _rt]: l.add_theme_color_override("font_outline_color", Style.INK); l.add_theme_constant_override("outline_size", 14 if l == _big else 8); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_put(_big, 0.5, 0.5, -400, -190, 800, 180); _put(_pos, 0.5, 0, -300, 16, 600, 54); _put(_rt, 0.5, 0, -300, 70, 600, 30); _big.hide()
 	_prompt.add_theme_stylebox_override("panel", Style.box(Color(Style.INK, 0.82), 6, 16)); _prompt.add_child(_pl); root.add_child(_prompt); _prompt.anchor_left = 0.5; _prompt.anchor_right = 0.5; _prompt.anchor_top = 1; _prompt.anchor_bottom = 1; _prompt.offset_top = -128; _prompt.offset_bottom = -92; _prompt.grow_horizontal = Control.GROW_DIRECTION_BOTH; _prompt.hide()
 	_dlg.add_theme_stylebox_override("panel", Style.box(Color(Style.INK, 0.90), 8, 24)); var dv := VBoxContainer.new(); dv.add_child(_who); dv.add_child(_line); _line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _line.custom_minimum_size = Vector2(640, 58); _dlg.add_child(dv); root.add_child(_dlg); _dlg.anchor_left = 0.5; _dlg.anchor_right = 0.5; _dlg.anchor_top = 1; _dlg.anchor_bottom = 1; _dlg.offset_bottom = -146; _dlg.offset_top = -260; _dlg.grow_horizontal = Control.GROW_DIRECTION_BOTH; _dlg.grow_vertical = Control.GROW_DIRECTION_BEGIN; _dlg.hide()
 	root.add_child(_toasts); _toasts.anchor_left = 1; _toasts.anchor_right = 1; _toasts.offset_left = -384; _toasts.offset_right = -24; _toasts.offset_top = 142; _toasts.add_theme_constant_override("separation", 8)
@@ -47,6 +49,18 @@ func _draw_stars() -> void:
 		var c := Vector2(300 - (2 - i) * 30.0, 14); var p := PackedVector2Array(); for k in 10: var a := -PI / 2 + k * PI / 5; p.append(c + Vector2(cos(a), sin(a)) * (12.0 if k % 2 == 0 else 5.0))
 		draw_star(p, i < _star_n)
 func draw_star(p: PackedVector2Array, on: bool) -> void: _stars.draw_colored_polygon(p, Style.MARI if on else Color(Style.INK, 0.6)); p.append(p[0]); _stars.draw_polyline(p, Style.INK, 2.0, true)
+var _big := Style.label("", 150, Style.MARI, true, 800)
+var _pos := Style.label("", 46, Style.MARI, true, 800)
+var _rt := Style.label("", 24, Style.CREAM, true, 800)
+func big(t: String) -> void:
+	if t != "": _clear_banner()
+	_big.text = t; _big.visible = t != ""
+func _clear_banner() -> void:
+	for c in _banner.get_children(): c.queue_free()
+func race_line(p: String, t: String) -> void: _pos.text = p; _rt.text = t
+func say_prompt(t: String) -> void: _prompt.visible = t != ""; _pl.text = t
+func air_line(h: float, v: float, d: float) -> void: _pos.text = "%d m" % h; _rt.text = "falling %d km/h" % (v * 3.6) + ("    mark %d m away" % d if d >= 0 else "")
+func big_done(t: String, sub: String) -> void: mission_done("", 0); var c := _banner.get_children().filter(func(x): return not x.is_queued_for_deletion()); c[0].text = t; c[1].text = sub
 func arrive(t: String, sub: String) -> void:
 	for c in _banner.get_children(): c.queue_free()
 	for q in [[t, 62, Style.CREAM, true], [sub, 22, Style.MARI, false]]: var l := Style.label(q[0], q[1], q[2], q[3], 800); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.add_theme_color_override("font_outline_color", Style.INK); l.add_theme_constant_override("outline_size", 12); _banner.add_child(l)
@@ -67,6 +81,8 @@ func _process(_dt: float) -> void:
 	_hp = lerpf(_hp, GameState.health, 0.15); _bars.queue_redraw(); if Engine.get_process_frames() % 3 == 0: map.queue_redraw()
 	var h := int(GameState.hour); _coins.text = "₹%d    %02d:%02d" % [GameState.coins, h, int(fmod(GameState.hour, 1.0) * 60)]
 	_fps.visible = Settings.v.show_fps; _fps.text = "%d FPS   %d MB graphics" % [Engine.get_frames_per_second(), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576]; var live := "" if GameInput.mode() == 0 else ("  camera tracking" if BodySync.tracking() else "  camera not tracking, keyboard active"); _mode.text = GameInput.MODE_NAMES[GameInput.mode()] + live; _mode.add_theme_color_override("font_color", Style.CREAM if GameInput.mode() == 0 else (Style.TEAL.lightened(0.4) if BodySync.tracking() else Style.MARI))
+	var busy: bool = main.player.air != null or main.race.active(); _obj.visible = not busy; _title.visible = not busy
+	if not busy and _pos.text != "": race_line("", "")
 	_place.text = World.place_name(main.player.global_position); var v: Vehicle = main.player.vehicle; _speed.text = "%d km/h" % roundi(absf(v.speed) * 3.6) if v else ""; var t: float = main.missions.time_left; _timer.text = "%d:%02d" % [int(t) / 60, int(t) % 60] if t >= 0 else ""; _timer.visible = t >= 0
 	_cam.visible = GameInput.mode() != 0 and Settings.v.cam_preview and BodySync.tracking()
 
@@ -88,10 +104,13 @@ class MiniMap extends Control:
 						seen[e] = 1; var o := P.ei[e * 8 + 2]; var k := P.ecls(e); var w := clampf(P.ewidth(e) * z, 1.5, 12.0); var col := Color(Style.CREAM, 0.62) if k <= 3 else Color(Style.DIM, 0.45 if k <= 8 else 0.22)
 						var a: Vector2 = to.call(P.ep[o].x, P.ep[o].z)
 						for i in range(o + 1, o + P.ei[e * 8 + 3]): var b: Vector2 = to.call(P.ep[i].x, P.ep[i].z); seg.call(a, b, col, w); a = b
+			var rc: Race = main.race; if rc.active():
+				var a: Vector2 = to.call(rc.c.pts[0].x, rc.c.pts[0].z); for i in range(2, rc.n() + (2 if rc.c.loop else 0), 2): var q: Vector3 = rc.c.pts[i % rc.n()]; var b: Vector2 = to.call(q.x, q.z); seg.call(a, b, Style.MARI, 3.5); a = b
+				for r in rc.racers: var q: Vector2 = to.call(r.global_position.x, r.global_position.z); if q.length() < R - 5: draw_circle(c + q, 4.5, Style.INK); draw_circle(c + q, 3.2, Color(0.4, 0.75, 1.0))
 			for l in P.head.landmarks: if l.name != "": var q: Vector2 = to.call(l.p[0], l.p[2]); if q.length() < R - 8: draw_circle(c + q, 5, Style.INK); draw_circle(c + q, 3.5, Style.TEAL.lightened(0.3))
 		for o in main.traffic.people: if o.brain.job == "police" and main.traffic.law.stars() > 0 or o.stolen: var q: Vector2 = to.call(o.global_position.x, o.global_position.z); if q.length() < R - 5: draw_circle(c + q, 4, Color(0.35, 0.6, 1.0) if not o.stolen else Style.VERM)
 		for v in main.vehicles: if is_instance_valid(v): var q: Vector2 = to.call(v.global_position.x, v.global_position.z); if q.length() < R - 6 and v != main.player.vehicle: draw_rect(Rect2(c + q - Vector2(3, 3), Vector2(6, 6)), Style.CREAM)
-		var m: Vector3 = main.missions.marker
+		var m: Vector3 = main.sky_dive.target if main.player.air else (Vector3.INF if main.race.active() else main.missions.marker)
 		if m != Vector3.INF: var q: Vector2 = to.call(m.x, m.z); q = q.limit_length(R - 9); draw_colored_polygon([c + q + Vector2(0, -9), c + q + Vector2(8, 0), c + q + Vector2(0, 9), c + q + Vector2(-8, 0)], Style.INK); draw_colored_polygon([c + q + Vector2(0, -6), c + q + Vector2(5.5, 0), c + q + Vector2(0, 6), c + q + Vector2(-5.5, 0)], Style.MARI)
 		var h: float = -main.player.heading + yaw + PI; var ar := [Vector2(0, -9), Vector2(6.5, 7), Vector2(0, 3.5), Vector2(-6.5, 7)]; var pts := PackedVector2Array(); for a in ar: pts.append(c + a.rotated(h))
 		draw_colored_polygon(pts, Style.VERM)

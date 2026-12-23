@@ -1,8 +1,8 @@
 class_name TrafficCar extends AnimatableBody3D
 ## Drives the real street network on the left, slows for bends, queues, yields at junctions and has a driver with a mind.
-const CRUISE := {"auto": 9.0, "car": 13.0, "bus": 9.5, "scooter": 11.0}
+const CRUISE := {"auto": 9.0, "car": 13.0, "bus": 9.5, "scooter": 11.0, "bike": 13.0, "sport": 14.0}
 const STREET := [16.0, 12.5, 11.0, 9.5, 8.0, 6.5, 5.0]
-const NEED := {"auto": 4.0, "car": 5.0, "bus": 7.0, "scooter": 3.2}
+const NEED := {"auto": 4.0, "car": 5.0, "bus": 7.0, "scooter": 3.2, "bike": 3.2, "sport": 5.0}
 var kind := "auto"
 var tint := Color.WHITE
 var brain: Brain
@@ -26,9 +26,13 @@ var _gap := 99.0
 var _tick := randi() % 5
 static func make(k: String, b: Brain) -> TrafficCar:
 	var c := TrafficCar.new(); c.kind = k; c.brain = b; c._rng.seed = b.id * 7 + 1; c.size = Vehicle.SPECS[k].size; var paint := [Color(0.86, 0.86, 0.84), Color(0.45, 0.05, 0.06), Color(0.08, 0.14, 0.28), Color(0.50, 0.52, 0.55), Color(0.10, 0.10, 0.11), Color(0.30, 0.10, 0.06)]
-	c.tint = paint[c._rng.randi() % 6] if k in ["car", "scooter"] else Color.WHITE; c._model = Vehicle.model(k, c.tint); c.add_child(c._model); for w in c._model.find_children("wheel*", "", true, false): c._wheels.append(w)
-	var seat = Vehicle.SPECS[k].seat; if seat != null: var r := CharacterRig.make("man_shirt", {"skin": Npc.SKINS[c._rng.randi() % 4], "top": Color(0.80, 0.68, 0.42) if k == "auto" else Npc.LOOKS.man_shirt.top[c._rng.randi() % 5], "bottom": Color(0.2, 0.2, 0.24)}); r.name = "driver"; c.add_child(r); r.position = seat; r.sit = 1; r.animate(0.01)
+	c.tint = paint[c._rng.randi() % 6] if k in ["car", "scooter", "bike"] else Color.WHITE; c._model = Vehicle.model(k, c.tint); c.add_child(c._model); for w in c._model.find_children("wheel*", "", true, false): c._wheels.append(w)
+	var r := driver(k, b.id); if r: c.add_child(r)
 	return c
+## Whoever sits at the wheel, dressed from a number so the same driver always looks the same.
+static func driver(k: String, sd: int) -> CharacterRig:
+	var seat = Vehicle.SPECS[k].seat; if seat == null: return null
+	var g := RandomNumberGenerator.new(); g.seed = sd; var r := CharacterRig.make("man_shirt", {"skin": Npc.SKINS[g.randi() % 4], "top": Color(0.80, 0.68, 0.42) if k == "auto" else Npc.LOOKS.man_shirt.top[g.randi() % 5], "bottom": Color(0.2, 0.2, 0.24)}); r.name = "driver"; r.position = seat; r.sit = 1; r.animate(0.01); r.mesh.visibility_range_end = 60; return r
 func _ready() -> void:
 	sync_to_physics = false; collision_layer = 8; collision_mask = 0; add_to_group("traffic"); physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; var c := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = size; c.shape = b; c.position.y = size.y / 2 + 0.3; add_child(c)
 static func usable(P: Place, q: int, k: String) -> bool: var x := q / 2; return P.ecls(x) <= 6 and P.ewidth(x) >= NEED[k] and not (P.eoneway(x) and q % 2 == 1)

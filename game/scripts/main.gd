@@ -9,6 +9,8 @@ var cam := FollowCamera.new()
 var missions := Missions.new()
 var traffic := Traffic.new()
 var hud := Hud.new()
+var race := Race.new()
+var sky_dive := Skydive.new()
 var menu := Menu.new()
 var menu_cam := Camera3D.new()
 var focus := Node3D.new()
@@ -25,7 +27,8 @@ func _ready() -> void:
 	for n in [sky, world, player, cam, traffic, missions, focus]: n.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(sky); add_child(world); add_child(focus); add_child(menu_cam); menu_cam.far = 5000; menu_cam.fov = 55; menu_cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	player.add_to_group("player"); add_child(player); cam.target = player; player.cam = cam; add_child(cam)
-	missions.player = player; add_child(missions); traffic.player = player; add_child(traffic)
+	missions.player = player; add_child(missions); traffic.player = player; add_child(traffic); for n in [race, sky_dive]: n.player = player; n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
+	player.sky = sky_dive
 	hud.main = self; menu.main = self; add_child(hud); add_child(menu)
 	missions.objective.connect(hud.set_objective); missions.dialogue.connect(hud.set_dialogue); missions.completed.connect(hud.mission_done); GameState.toast.connect(hud.toast)
 	traffic.law.changed.connect(hud.set_stars); if GameState.has_save(): GameState.load_game()
@@ -35,7 +38,7 @@ func _ready() -> void:
 
 ## Opens the saved place if it is not the current one, then runs f when the streets around the player are ready.
 func _load_then(f: Callable) -> void:
-	state = LOADING; _after_load = Callable(); menu.show_loading(true, Place.index()[GameState.place]); get_tree().paused = false; GameInput.enabled = false; hud.hide(); player.leave_vehicle(); player.set_physics_process(false)
+	state = LOADING; _after_load = Callable(); menu.show_loading(true, Place.index()[GameState.place]); get_tree().paused = false; GameInput.enabled = false; hud.hide(); race.stop(); sky_dive.stop(); player.leave_vehicle(); player.set_physics_process(false)
 	await get_tree().process_frame; await get_tree().process_frame
 	if not World.P or World.P.id != GameState.place:
 		for v in vehicles: if is_instance_valid(v): v.queue_free()
@@ -46,7 +49,7 @@ func spawn_point() -> Vector3: var q: Array = World.P.head.spawn; return Vector3
 ## Leaves an auto, a scooter, a car and a bus of yours beside real streets near the start.
 func _park() -> void:
 	var P := World.P; var c := spawn_point(); var used: Array[Vector3] = []
-	for q in [["auto", 10.0, Color.WHITE], ["scooter", 6.0, Color(0.55, 0.05, 0.05)], ["car", 26.0, Color(0.86, 0.86, 0.84)], ["auto", 45.0, Color.WHITE], ["bus", 70.0, Color.WHITE], ["scooter", 120.0, Color(0.08, 0.32, 0.30)], ["car", 160.0, Color(0.45, 0.05, 0.06)]]:
+	for q in [["auto", 10.0, Color.WHITE], ["scooter", 6.0, Color(0.55, 0.05, 0.05)], ["car", 26.0, Color(0.86, 0.86, 0.84)], ["auto", 45.0, Color.WHITE], ["bus", 70.0, Color.WHITE], ["scooter", 120.0, Color(0.08, 0.32, 0.30)], ["car", 160.0, Color(0.45, 0.05, 0.06)], ["bike", 14.0, Color(0.05, 0.05, 0.06)], ["sport", 34.0, Color(0.62, 0.02, 0.02)]]:
 		for i in 72:
 			var wide := i < 24; var a: float = i * TAU / 24 + q[1]; var b := P.nearest(c + Vector3(cos(a), 0, sin(a)) * (q[1] + (0.0 if wide else 40.0 * (i / 24))), (5 if wide else 8) if q[0] != "bus" else 3, 3); if b[0] < 0 or P.ebridge(b[0]) or P.elen[b[0]] < 14 or P.ewidth(b[0]) < ((5.0 if wide else 3.9) if q[0] != "bus" else 7.0): continue
 			var at := P.along(b[0], clampf(b[1], 6, P.elen[b[0]] - 6)); var t: Vector3 = at[1]; var sz: Vector3 = Vehicle.SPECS[q[0]].size; var p: Vector3 = at[0] + Vector3.UP.cross(t).normalized() * (P.ewidth(b[0]) / 2 - sz.x / 2 - 0.35); p.y = P.height(p.x, p.z) + 0.05
@@ -82,19 +85,23 @@ func _notification(w: int) -> void:
 func _process(dt: float) -> void:
 	_t += dt; var pl := state == PLAY
 	Sfx.bed("theme", 0.55 * Settings.v.music if state == MENU else 0.0); var sea := _sea_near(dt); Sfx.bed("city", (0.5 * (1 - sea * 0.6) * (1 - 0.5 * World.night)) if pl else (0.12 if state == MENU else 0.0)); Sfx.bed("waves", sea * 0.6 if pl else 0.0); Sfx.bed("night", World.night * 0.22 if pl else 0.0)
+	Sfx.bed("wind", clampf((player.velocity.length() - 4) / 45.0, 0.06, 1.0) if pl and player.air else 0.0)
 	match state:
 		LOADING:
 			var f := world.loading() if world.focus else 0.0; menu.set_loading(f); if f >= 1 and _t > 0.4 and _after_load.is_valid(): var g := _after_load; _after_load = Callable(); menu.show_loading(false); g.call()
 		MENU: menu_cam.global_transform = Transform3D(Basis.from_euler(Vector3(0.05, _look + 0.22 * sin(_t * 0.05), 0)), _eye + Vector3(0, 0.3 * sin(_t * 0.07), 0))
 		PLAY:
-			GameState.playtime += dt; _autosave += dt; if _autosave > 60 and player.is_on_floor(): _autosave = 0; save()
+			GameState.playtime += dt; _autosave += dt; if _autosave > 60 and player.is_on_floor() and not race.active() and not player.air: _autosave = 0; save()
 			if Input.is_action_just_pressed("pause"): pause(); return
 			if Input.is_action_just_pressed("travel"): pause(); menu.open("travel"); return
+			if Input.is_action_just_pressed("events"): pause(); menu.open("events"); return
 			_interact()
 func _interact() -> void:
 	if missions.talking():
 		_near = null; hud.set_prompt("Continue")
 		if GameInput.just("interact") or GameInput.just("punch"): missions.advance()
+	elif player.air: hud.set_prompt("", ""); _air_prompt()
+	elif race.active(): hud.set_prompt("")
 	elif player.vehicle:
 		hud.set_prompt("", "Get out" if absf(player.vehicle.speed) < 6 else "")
 		if GameInput.just("vehicle") or GameInput.just("interact"): player.want_out = true
@@ -130,6 +137,17 @@ func _offer(q: Array) -> Dictionary:
 func _buy(o: Dictionary) -> void:
 	if GameState.coins < o.price: GameState.toast.emit("Not enough money", "You need ₹%d. Finish a mission to earn more." % o.price); Sfx.play("fail", -10); return
 	GameState.coins -= o.price; GameState.health = minf(100, GameState.health + o.heal); Sfx.play("coin", -6); GameState.toast.emit(o.name, o.reply)
+func _air_prompt() -> void:
+	var h := sky_dive.height(); hud.air_line(h, -player.velocity.y if sky_dive.state != Skydive.PLANE else 0.0, Vector2(player.global_position.x - sky_dive.target.x, player.global_position.z - sky_dive.target.z).length() if sky_dive.target != Vector3.INF else -1.0)
+	hud.say_prompt({Skydive.PLANE: "[SPACE]  Jump out", Skydive.FALL: "[SPACE]  Open the parachute" if h < 500 or sky_dive.target == Vector3.INF else "[W] dive   [S] slow down   [A] [D] turn", Skydive.CHUTE: "[S]  Pull both brakes now for a soft landing" if h < 14 else "[A] [D] steer   [W] faster   [S] brake"}.get(sky_dive.state, ""))
+## Gives up a jump: back to the start of the place, safe on the ground.
+func quit_dive() -> void: if player.air: sky_dive.stop(); player.teleport(spawn_point())
+## Closes the menu and starts a race or a skydive in this place.
+func begin_event(k: String) -> void:
+	resume(); if missions.talking(): return
+	race.stop(); sky_dive.stop()
+	if k == "skydive": sky_dive.start()
+	else: race.start(k)
 var _wave := 0.0
 func _sea_near(dt: float) -> float:
 	var want := 0.0; var P := World.P

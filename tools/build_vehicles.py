@@ -5,10 +5,24 @@ import numpy as np
 from mathutils import Vector, Matrix
 from glb import Glb
 OUT = sys.argv[1]
-MATS = {"paint": (.35, .1), "matte": (.85, 0), "metal": (.3, .8), "glass": (.06, .3), "lamp": (.2, 0), "tail": (.3, 0), "signs": (.6, 0)}
+MATS = {"paint": (.35, .1), "matte": (.85, 0), "metal": (.3, .8), "glass": (.06, .3), "lamp": (.2, 0), "tail": (.3, 0), "signs": (.6, 0), "trim": (.7, 0), "cloth": (.95, 0)}
+from mathutils.bvhtree import BVHTree
+def ambient(P, N, tri, ground=0., rays=40, reach=1.1):
+    """Ambient occlusion per vertex: how much sky each point sees past the vehicle itself and the road."""
+    vs = [Vector(p) for p in P]; bvh = BVHTree.FromPolygons(vs, [tuple(t) for t in tri]); rng = np.random.default_rng(4); d = rng.normal(size=(rays, 3)); d /= np.linalg.norm(d, axis=1)[:, None]; out = np.ones(len(P)); seen = {}
+    for i, (p, n) in enumerate(zip(P, N)):
+        k = (*np.round(p, 2), *np.round(n, 1))
+        if k in seen: out[i] = seen[k]; continue
+        q = d + n * 1.02; q /= np.linalg.norm(q, axis=1)[:, None]; o = Vector(p + n * .006); hit = 0.
+        for r_ in q:
+            h = bvh.ray_cast(o, Vector(r_), reach)
+            if h[0] is not None: hit += 1 - .55 * h[3] / reach
+            elif ground is not None and r_[1] < -.02 and (o.y - ground) / -r_[1] < reach: hit += .55
+        seen[k] = out[i] = 1 - hit / rays
+    return out
 
 class Veh:
-    def __init__(s, name): s.name = name; s.parts = {}; s.nodes = {"body": Vector()}
+    def __init__(s, name, ground=0., ao=True, dust=1.): s.name = name; s.ground = ground; s.ao = ao; s.dust = dust; s.parts = {}; s.nodes = {"body": Vector()}
     def add(s, me, mat, col, node="body", uv=None):
         me.calc_loop_triangles(); n = len(me.loop_triangles); li = np.zeros(n * 3, int); me.loop_triangles.foreach_get("loops", li)
         lv = np.zeros(len(me.loops), int); me.loops.foreach_get("vertex_index", lv); co = np.zeros(len(me.vertices) * 3); me.vertices.foreach_get("co", co)
@@ -50,17 +64,43 @@ class Veh:
             P = np.array(pts, float); n = np.cross(P[1] - P[0], P[2] - P[0]); n /= np.linalg.norm(n); P = P[[0, 1, 2, 0, 2, 3]]; sw = lambda a: np.stack([a[:, 0], a[:, 2], -a[:, 1]], 1)
             s.parts.setdefault(node, {}).setdefault(mat, []).append((sw(P), sw(np.tile(n, (6, 1))), U, np.tile(np.array([*col, 1.]), (6, 1)))); bpy.data.meshes.remove(me)
         else: s.add(me, mat, col, node)
-    def wheel(s, name, c, r, w, hub=(.55, .56, .58), spokes=False):
-        s.nodes[name] = Vector(c); s.cyl(c, r, w, "X", "matte", (.045, .045, .05), 26, bevel=.035 * r / .3, node=name)
-        s.cyl(c, r * .62, w * 1.03, "X", "metal", hub, 20, bevel=.01, node=name); s.cyl(c, r * .2, w * 1.12, "X", "matte", (.12, .12, .13), 10, node=name)
-        for i in range(5): a = i * 1.2566; s.cyl((c[0], c[1] + math.cos(a) * r * .4, c[2] + math.sin(a) * r * .4), r * .1, w * 1.05, "X", "matte", (.08, .08, .09), 8, node=name)
+    def wheel(s, name, c, r, w, hub=(.55, .56, .58), spokes=0, side=0, n=28):
+        s.nodes[name] = Vector(c); R = r * .66 if not spokes else r * .72; T = (.05, .05, .055)
+        prof = [(R, -.40), (R * 1.04, -.5), (r * .90, -.52), (r * .975, -.44), (r, -.30), (r, .30), (r * .975, .44), (r * .90, .52), (R * 1.04, .5), (R, .40)]
+        bm = bmesh.new(); rings = [[bm.verts.new((c[0] + x * w, c[1] + math.cos(a) * q, c[2] + math.sin(a) * q)) for q, x in prof] for a in np.linspace(0, 2 * math.pi, n, endpoint=False)]
+        for i in range(n):
+            for j in range(len(prof) - 1): bm.faces.new((rings[i][j], rings[i][j + 1], rings[(i + 1) % n][j + 1], rings[(i + 1) % n][j]))
+        s.mesh(bm, "matte", T, node=name, angle=30)
+        for x in (-.16, .16): s.cyl((c[0] + x * w, c[1], c[2]), r * 1.002, w * .05, "X", "matte", (.018, .018, .02), n, node=name)       # tread grooves
+        bm = bmesh.new(); rim = [(R, -.42), (R * .93, -.44), (R * .88, -.30), (R * .86, .30), (R * .93, .44), (R, .42)]; rings = [[bm.verts.new((c[0] + x * w, c[1] + math.cos(a) * q, c[2] + math.sin(a) * q)) for q, x in rim] for a in np.linspace(0, 2 * math.pi, n, endpoint=False)]
+        for i in range(n):
+            for j in range(len(rim) - 1): bm.faces.new((rings[i][j], rings[i][j + 1], rings[(i + 1) % n][j + 1], rings[(i + 1) % n][j]))
+        me = bpy.data.meshes.new("r"); bm.to_mesh(me); bm.free(); bm = bmesh.new(); bm.from_mesh(me); s.mesh(bm, "metal", hub, node=name, angle=40); bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.reverse_faces(bm, faces=bm.faces); m2 = bpy.data.meshes.new("r2"); bm.to_mesh(m2); bm.free(); s.add(m2, "metal", hub, name)
+        if spokes:
+            s.cyl(c, r * .42, w * .10, "X", "metal", (.32, .32, .34), 24, node=name); s.cyl(c, r * .15, w * .80, "X", "metal", hub, 14, bevel=.006, node=name)
+            for i in range(spokes):
+                a = i * 2 * math.pi / spokes; q = Vector((0, math.cos(a), math.sin(a))); o = Vector(c)
+                for e in ((-.33, .33) if not side else (.33 * side,)):
+                    if spokes > 12: s.rod(o + q * r * .13 + Vector((e * w, 0, 0)), o + Vector((0, math.cos(a + .25), math.sin(a + .25))) * R * .9, r * .008, "metal", hub, 4, node=name)
+                    else: s.box(o + q * R * .52 + Vector((e * w, 0, 0)), (w * .13, R * .16, R * .92), "metal", hub, .006, (a - math.pi / 2, 0, 0), node=name)
+        else:
+            s.cyl(c, R * .90, w * .66, "X", "metal", hub, 26, bevel=.012, node=name); s.cyl(c, r * .24, w * .98, "X", "metal", tuple(h * .8 for h in hub), 16, bevel=.01, node=name)
+            for i in range(8): a = i * math.pi / 4; s.cyl((c[0], c[1] + math.cos(a) * R * .66, c[2] + math.sin(a) * R * .66), r * .055, w * .69, "X", "matte", (.03, .03, .03), 8, node=name)
     def save(s):
         G = Glb(); ids = {k: G.material(k, rough=v[0], metal=v[1], double=k in ("glass", "signs")) for k, v in MATS.items()}; root = []; tris = 0
+        A = []
         for node, ms in s.parts.items():
-            pr = []
-            for m, l in ms.items():
-                a = [np.vstack([x[i] for x in l]) for i in range(4)]; key = np.round(np.hstack(a), 4); _, ix, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); inv = inv.ravel(); tris += len(inv) // 3
-                pr.append(G.primitive(a[0][ix], a[1][ix], a[2][ix], a[3][ix], inv, ids[m]))
+            off = np.array([s.nodes[node].x, s.nodes[node].z, -s.nodes[node].y])
+            for m, l in ms.items(): A.append((node, m, [np.vstack([x[i] for x in l]) for i in range(4)], off))
+        P = np.vstack([a[2][0] + a[3] for a in A]); N = np.vstack([a[2][1] for a in A]); solid = np.concatenate([np.full(len(a[2][0]) // 3, a[1] != "glass") for a in A]); T = np.arange(len(P)).reshape(-1, 3)[solid]
+        ao = ambient(P, N, T, s.ground) if s.ao else np.ones(len(P)); k = 0; prims = {}
+        for node, m, a, off in A:
+            n = len(a[0]); w = ao[k:k + n]; k += n
+            if m not in ("glass", "signs", "lamp", "tail"):
+                y = a[0][:, 1] + off[1]; dirt = np.clip(1 - y / .55, 0, 1) * s.dust; c = a[3][:, :3] * (.22 + .78 * w[:, None] ** 1.2); a[3][:, :3] = c * (1 - .45 * dirt[:, None]) + np.array([.33, .26, .19]) * .45 * dirt[:, None] * (.4 + .6 * w[:, None])
+            key = np.round(np.hstack(a), 3); _, ix, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); inv = inv.ravel(); tris += len(inv) // 3
+            prims.setdefault(node, []).append(G.primitive(a[0][ix], a[1][ix], a[2][ix], a[3][ix], inv, ids[m]))
+        for node, pr in prims.items():
             G.meshes.append({"name": f"{s.name}_{node}", "primitives": pr}); p = s.nodes[node]; G.nodes.append({"name": node, "mesh": len(G.meshes) - 1, "translation": [p.x, p.z, -p.y]}); root.append(len(G.nodes) - 1)
         G.nodes.append({"name": s.name, "children": root}); G.save(f"{OUT}/{s.name}.glb", [len(G.nodes) - 1]); print(s.name, tris, "tris", os.path.getsize(f"{OUT}/{s.name}.glb") // 1024, "KB")
 
@@ -99,44 +139,272 @@ def loft(st):
         for i in range(n): j = (i + 1) % n; bm.faces.new((a[i], a[j], b[j], b[i]))
     bm.faces.new(rings[0][::-1]); bm.faces.new(rings[-1]); return bm
 
+def cr(P, t):
+    """Catmull-Rom through rows of P at parameter t."""
+    P = np.asarray(P, float); n = len(P); i = min(int(t), n - 2); f = t - i; g = lambda k: P[min(max(k, 0), n - 1)]; a, b, c, d = g(i - 1), g(i), g(i + 1), g(i + 2)
+    m0 = (c - a) * .5; m1 = (d - b) * .5; lim = lambda m: np.clip(m, -1.4 * np.abs(c - b) - .004, 1.4 * np.abs(c - b) + .004); m0, m1 = lim(m0), lim(m1); f2, f3 = f * f, f * f * f
+    return (2 * f3 - 3 * f2 + 1) * b + (f3 - 2 * f2 + f) * m0 + (-2 * f3 + 3 * f2) * c + (f3 - f2) * m1
+
+class Shell:
+    """One smooth car skin. Every station is (y, eight (x, z) points from the sill over the shoulder and roof to the centre line)."""
+    def __init__(s, st): s.Y = [[q[0]] for q in st]; s.S = [np.array(q[1], float).ravel() for q in st]
+    def at(s, u, v): y = cr(s.Y, u)[0]; x, z = cr(cr(s.S, u).reshape(-1, 2), v); return Vector((max(x, 0.), y, z))
+    def nrm(s, u, v): e = .02; a = s.at(u + e, v) - s.at(u - e, v); b = s.at(u, v + e) - s.at(u, v - e); n = b.cross(a); n.normalize(); return n if n.x + n.z > 0 else -n
+    def build(s, V, glass, paint, cut, seal=(.02, .02, .022), inner=(.13, .125, .12), nu=5, nv=3, skip=None):
+        n = len(s.S); us = sorted(set(np.round([i + k / nu for i in range(n - 1) for k in range(nu)] + [n - 1] + [x for g in glass for e in g[:2] for x in (e - .05, e, e + .05)], 4))); vs = sorted(set(np.round([i + k / nv for i in range(7) for k in range(nv)] + [7] + [x for g in glass for e in g[2:4] for x in (e - .05, e, e + .05) if x < 7], 4)))
+        us = [u for u in us if 0 <= u <= n - 1]; vs = [v for v in vs if 0 <= v <= 7]; kinds = {"paint": bmesh.new(), "glass": bmesh.new(), "trim": bmesh.new(), "in": bmesh.new()}; pts = [[s.at(u, v) for v in vs] for u in us]; nr = [[s.nrm(u, v) for v in vs] for u in us]
+        for i in range(len(us) - 1):
+            for j in range(len(vs) - 1):
+                u = (us[i] + us[i + 1]) / 2; v = (vs[j] + vs[j + 1]) / 2; k = "paint"
+                for g in glass:
+                    if g[0] < u < g[1] and g[2] < v < g[3]: k = "glass"
+                    elif g[0] - .051 < u < g[1] + .051 and g[2] - .051 < v < g[3] + .051 and k == "paint": k = "trim"
+                q = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
+                for sx in (1, -1):
+                    f = [pts[a][b].copy() - (nr[a][b] * .008 if k == "glass" else Vector()) for a, b in q]
+                    for p in f: p.x *= sx
+                    if (f[0] - f[2]).length < 1e-5: continue
+                    f = f if sx > 0 else f[::-1]; uniq = [p for a, p in enumerate(f) if (p - f[a - 1]).length > 1e-5]
+                    if len(uniq) > 2: bm = kinds[k]; bm.faces.new([bm.verts.new(p) for p in uniq])
+                    if k != "glass" and v > .8:
+                        h = [pts[a][b] - nr[a][b] * .028 for a, b in q]; h = [Vector((max(p.x, 0) * sx, p.y, p.z)) for p in h]; h = h[::-1] if sx > 0 else h; uniq = [p for a, p in enumerate(h) if (p - h[a - 1]).length > 1e-5]
+                        if len(uniq) > 2: bm = kinds["in"]; bm.faces.new([bm.verts.new(p) for p in uniq])
+        for i, fl in ((0, False), (-1, True)):      # close the nose and the tail
+            for j in range(len(vs) - 1):
+                a, b = pts[i][j], pts[i][j + 1]; f = [a, b, Vector((-b.x, b.y, b.z)), Vector((-a.x, a.y, a.z))]; f = f if fl else f[::-1]; uniq = [p for n_, p in enumerate(f) if (p - f[n_ - 1]).length > 1e-5]
+                if len(uniq) > 2: kinds["paint"].faces.new([kinds["paint"].verts.new(p) for p in uniq])
+        for k, bm in kinds.items():
+            bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=.0006); c = {"paint": paint, "glass": GL, "trim": seal, "in": inner}[k]
+            me = bpy.data.meshes.new(k); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(k, me); bpy.context.scene.collection.objects.link(o)
+            if k in ("paint", "in"):
+                for x in cut: m = o.modifiers.new("c", "BOOLEAN"); m.object = x; m.operation = "DIFFERENCE"; m.solver = "EXACT"; m.use_self = False
+            dg = bpy.context.evaluated_depsgraph_get(); e = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); bpy.data.objects.remove(o)
+            if k in ("paint", "in"):      # the skin is open, so drop what the cutters left inside the arches
+                b = bmesh.new(); b.from_mesh(e); C = [(x.location if x.location.length else sum((q.co for q in x.data.vertices), Vector()) / len(x.data.vertices)) for x in cut]; R = max((q.co - C[0]).yz.length for q in cut[0].data.vertices) + .002
+                bmesh.ops.delete(b, geom=[f for f in b.faces if any(all((q.co - c).yz.length < R for q in f.verts) for c in C)], context="FACES"); b.to_mesh(e); b.free()
+            for f in e.polygons: f.use_smooth = True
+            e.set_sharp_from_angle(angle=math.radians(38)); V.add(e, {"in": "cloth"}.get(k, k), c)
+    def strip(s, V, a, b, w=.007, mat="trim", col=(.015, .015, .017), n=14, lift=.002, mirror=True):
+        """A panel gap or trim line on the skin from (u, v) a to b."""
+        for sx in ((1, -1) if mirror else (1,)):
+            bm = bmesh.new(); L = []
+            for i in range(n + 1):
+                t = i / n; u, v = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t; p = s.at(u, v); q = s.nrm(u, v); e = .02; d = s.at(a[0] + (b[0] - a[0]) * (t + e), a[1] + (b[1] - a[1]) * (t + e)) - p; k = d.cross(q); k.normalize(); p = p + q * lift
+                L.append([bm.verts.new(((p + k * w * m).x * sx, (p + k * w * m).y, (p + k * w * m).z)) for m in (-.5, .5)])
+            for i in range(n): f = (L[i][0], L[i][1], L[i + 1][1], L[i + 1][0]); bm.faces.new(f if sx < 0 else f[::-1])
+            me = bpy.data.meshes.new("s"); bm.to_mesh(me); bm.free(); me.update(); V.add(me, mat, col)
+
+def arches(V, ax, xs, r, w=.16, wide=.03):
+    for y in ax:
+        for x in (-xs, xs):       # dark tub behind each wheel
+            bm = bmesh.new(); n = 22; R = []
+            for i in range(n + 1):
+                a = -.25 + (math.pi + .5) * i / n; R.append([bm.verts.new((x * k, y + math.cos(a) * r, r * .86 + math.sin(a) * r)) for k in (.62, 1.0)])
+            for i in range(n): f = (R[i][0], R[i][1], R[i + 1][1], R[i + 1][0]); bm.faces.new(f if x > 0 else f[::-1])
+            me = bpy.data.meshes.new("a"); bm.to_mesh(me); bm.free(); b = bmesh.new(); b.from_mesh(me); bmesh.ops.reverse_faces(b, faces=b.faces); m2 = bpy.data.meshes.new("a2"); b.to_mesh(m2); b.free(); V.add(me, "trim", (.02, .02, .02)); V.add(m2, "trim", (.02, .02, .02))
+
+def fender(V, c, r, w, a0, a1, mat, col, n=12):
+    bm = bmesh.new(); L = []; P = [(-.5, -.06), (-.42, .01), (-.2, .035), (.2, .035), (.42, .01), (.5, -.06)]
+    for i in range(n + 1): a = a0 + (a1 - a0) * i / n; L.append([bm.verts.new((c[0] + x * w, c[1] + math.cos(a) * (r + h * 1.3), c[2] + math.sin(a) * (r + h * 1.3))) for x, h in P])
+    for i in range(n):
+        for j in range(5): bm.faces.new((L[i][j], L[i][j + 1], L[i + 1][j + 1], L[i + 1][j]))
+    me = bpy.data.meshes.new("f"); bm.to_mesh(me); bm.free(); b = bmesh.new(); b.from_mesh(me); bmesh.ops.reverse_faces(b, faces=b.faces); m2 = bpy.data.meshes.new("f2"); b.to_mesh(m2); b.free()
+    for q in (me, m2):
+        for f in q.polygons: f.use_smooth = True
+        V.add(q, mat, col)
+def seat(V, x, y, z, col, w=.50, back=.62, lean=-.22):
+    V.box((x, y, z), (w, .50, .15), "cloth", col, .05, (.06, 0, 0), seg=3); V.box((x, y + .30, z + .33), (w * .94, .13, back), "cloth", col, .055, (lean, 0, 0), seg=3); V.box((x, y + .40, z + .33 + back * .62), (w * .5, .09, .17), "cloth", col, .04, (lean, 0, 0), seg=3)
+    for k in (-1, 1): V.box((x + k * w * .45, y - .01, z + .03), (.08, .46, .15), "cloth", tuple(c * .8 for c in col), .035, (.06, 0, 0))
+
+def wheel_in(V, c, r=.175, tilt=1.12):
+    n = 20; M = Matrix.Translation(c) @ Matrix.Rotation(tilt, 4, "X"); P = [M @ Vector((math.cos(i * 2 * math.pi / n) * r, math.sin(i * 2 * math.pi / n) * r, 0)) for i in range(n)]
+    for i in range(n): V.rod(P[i], P[(i + 1) % n], .014, "trim", (.03, .03, .03), 6)
+    for a in (0, 2.1, 4.2): V.rod(M @ Vector((0, 0, .0)), M @ Vector((math.cos(a - .5) * r, math.sin(a - .5) * r, 0)), .012, "trim", (.05, .05, .05), 5)
+    V.rod(M @ Vector((0, 0, .03)), M @ Vector((0, 0, -.28)), .03, "trim", (.04, .04, .04), 8)
+
+def cabin(V, y0, y1, w, floor, dash, belt, front, rear=None, col=(.16, .14, .13), sw=(-.36, 0), back=.62):
+    V.box((0, (y0 + y1) / 2, floor), (w * 1.8, y1 - y0, .04), "cloth", (.07, .07, .07), .01); V.box((0, dash, belt - .10), (w * 1.72, .34, .24), "trim", (.075, .075, .08), .07, (-.12, 0, 0), seg=3); V.box((sw[0], dash + .10, belt + .02), (.34, .16, .07), "trim", (.05, .05, .055), .03)
+    V.box((0, dash + .16, belt - .13), (.22, .03, .13), "lamp", (.10, .16, .20), .01); V.box((0, front - .05, floor + .16), (.17, .8, .22), "trim", (.07, .07, .075), .04); V.rod((0, front - .34, floor + .25), (0, front - .36, floor + .40), .012, "metal", CH); V.cyl((0, front - .36, floor + .42), .024, .05, "Z", "trim", (.03, .03, .03), 10)
+    for x in (-.36, .36): seat(V, x, front, floor + .24, col, back=back)
+    if rear is not None:
+        V.box((0, rear, floor + .26), (w * 1.55, .50, .16), "cloth", col, .05, (.06, 0, 0), seg=3); V.box((0, rear + .30, floor + .56), (w * 1.5, .14, .56), "cloth", col, .05, (-.24, 0, 0), seg=3)
+    wheel_in(V, (sw[0], dash + .30, belt - .06))
+
+def plate(v, y0, z0, y1, z1, w=.25):
+    v.quad([(-w, y0, z0), (w, y0, z0), (w, y0, z0 + w * .44), (-w, y0, z0 + w * .44)], "signs", (1, 1, 1), (1552, 1920, 2048, 2048)); v.quad([(w, y1, z1), (-w, y1, z1), (-w, y1, z1 + w * .44), (w, y1, z1 + w * .44)], "signs", (1, 1, 1), (1552, 1920, 2048, 2048))
+
+def lens(v, sh, u0, u1, v0, v1, mat, col, bezel=(.03, .03, .035), lift=.006, n=8):
+    """A lamp that follows the body surface, in a dark bezel."""
+    for sx in (1, -1):
+        for g, m, c, l in ((.10, "trim", bezel, lift * .5), (0, mat, col, lift)):
+            bm = bmesh.new(); G = [[bm.verts.new((lambda p: (p.x * sx, p.y, p.z))(sh.at(u, w) + sh.nrm(u, w) * l)) for w in np.linspace(v0 - g, v1 + g, n)] for u in np.linspace(u0 - g, u1 + g, n)]
+            for i in range(n - 1):
+                for j in range(n - 1): f = (G[i][j], G[i + 1][j], G[i + 1][j + 1], G[i][j + 1]); bm.faces.new(f if sx > 0 else f[::-1])
+            me = bpy.data.meshes.new("l"); bm.to_mesh(me); bm.free()
+            for f in me.polygons: f.use_smooth = True
+            v.add(me, mat if m == mat else m, c)
+
+def side(w, lo, belt, rw, top, tum=.05, crown=.03, mid=.0):
+    """Eight section points: sill, side, shoulder, window line, roof edge, roof, centre."""
+    return [(w * .80, lo), (w - .035, lo + .05), (w + mid, lo + (belt - lo) * .42), (w - .008, belt - .13), (w - tum, belt), (rw, top - .055), (rw * .72, top - .012), (0, top + crown * .4)]
+def nose(w, lo, hi, crown=.03, r=.07): return [(w * .80, lo), (w - .03, lo + .05), (w, lo + (hi - lo) * .42), (w - .01, hi - .14), (w - r * .7, hi - .035), (w - r * 2.0, hi), (w * .5, hi + crown * .7), (0, hi + crown)]
+
 def car():
-    v = Veh("car"); P = (1, 1, 1); r = .31; ax = (-1.22, 1.20); cw = [cutter((x, y, r), r * 1.17, .52) for x in (-.80, .80) for y in ax]
-    def sec(w, lo, hi, tuck=.06): return [(w - .10, lo), (w - .01, lo + .10), (w, (lo + hi) / 2), (w - .02, hi - .10), (w - tuck - .05, hi)]
-    v.mesh(loft([(-1.92, sec(.62, .34, .66)), (-1.84, sec(.74, .24, .76)), (-1.55, sec(.82, .20, .87)), (-.85, sec(.84, .20, .96)), (0, sec(.85, .20, .97)), (.95, sec(.85, .20, .98)), (1.55, sec(.83, .22, .97)), (1.82, sec(.76, .28, .92)), (1.88, sec(.66, .36, .84))]), "paint", P, sub=2, cut=cw, angle=50)
-    cab = lambda g: [(-.98, [(.62 + g, .90), (.60 + g, .93)]), (-.35, [(.72 + g, .92), (.56 + g, 1.38 + g)]), (-.05, [(.74 + g, .92), (.57 + g, 1.45 + g)]), (.80, [(.74 + g, .92), (.57 + g, 1.45 + g)]), (1.35, [(.72 + g, .92), (.55 + g, 1.36 + g)]), (1.72, [(.64 + g, .90), (.60 + g, .96)])]
-    v.mesh(loft(cab(0)), "glass", GL, bevel=.03, angle=30)
-    v.mesh(loft([(-.36, [(.50, 1.38), (.44, 1.41)]), (-.05, [(.585, 1.44), (.50, 1.50)]), (.80, [(.585, 1.44), (.50, 1.50)]), (1.40, [(.57, 1.36), (.48, 1.41)])]), "paint", P, bevel=.02)
+    v = Veh("car"); P = (1, 1, 1); r = .315; ax = (-1.20, 1.18); cw = [cutter((x, y, r * .95), r * 1.16, .46) for x in (-.80, .80) for y in ax]; W = .84
+    sh = Shell([(-1.93, nose(.58, .30, .62, .01, .06)), (-1.88, nose(.70, .23, .72, .015)), (-1.74, nose(.79, .19, .80, .02)), (-1.36, nose(W - .015, .18, .895, .03)), (-.86, nose(W, .18, .965, .035)),
+                (-.22, side(W, .18, .97, .585, 1.455)), (.52, side(W, .18, .985, .60, 1.50)), (1.24, side(W, .18, 1.0, .575, 1.455)), (1.70, side(W - .03, .22, 1.02, .60, 1.10, .06)), (1.84, nose(.76, .26, .98, .01, .05)), (1.89, nose(.66, .34, .74, .005, .05))])
+    g = [(4.10, 4.90, 5.30, 7.01), (4.42, 5.42, 4.16, 4.86), (5.54, 6.36, 4.16, 4.86), (6.47, 6.92, 4.20, 4.84), (7.10, 7.86, 5.22, 7.01)]; sh.build(v, g, P, cw); arches(v, ax, W - .04, r * 1.16)
+    for u in (4.36, 5.48, 6.42): sh.strip(v, (u, 1.05), (u, 4.10))
+    sh.strip(v, (4.36, 1.05), (6.42, 1.05)); sh.strip(v, (1.5, 5.0), (4.02, 5.0)); sh.strip(v, (7.95, 4.6), (7.95, 7), w=.008); sh.strip(v, (3.3, 2.05), (6.9, 2.05), w=.03, col=(.05, .05, .055), lift=.006)
+    for u in (4.86 + .45, 6.22): p = sh.at(u, 3.45); n = Vector((1, 0, 0)); [v.box((x * (p.x + .012), p.y, p.z), (.022, .17, .028), "metal", CH, .009) for x in (1, -1)]
+    lens(v, sh, .75, 1.95, 3.1, 4.4, "lamp", (.95, .96, .98)); lens(v, sh, 8.05, 9.0, 2.7, 4.4, "tail", (.62, .02, .02)); v.box((0, -1.925, .60), (.86, .05, .085), "trim", (.02, .02, .022), .02); v.box((0, -1.915, .40), (1.05, .07, .15), "trim", (.03, .03, .032), .03)
+    for z in (.36, .40, .44): v.box((0, -1.95, z), (.96, .02, .012), "metal", (.3, .3, .32), .004)
+    v.box((0, -1.952, .60), (.13, .02, .05), "metal", CH, .012)
     for x in (-1, 1):
-        for a, b, w in (((.655, -.95, .93), (.575, -.33, 1.40), .035), ((.752, .30, .93), (.585, .30, 1.45), .035), ((.752, 1.02, .93), (.58, .98, 1.44), .045), ((.665, 1.66, .95), (.565, 1.34, 1.38), .05), ((.575, -.33, 1.41), (.585, 1.34, 1.40), .025)): v.rod((x * a[0], a[1], a[2]), (x * b[0], b[1], b[2]), w, "paint" if w != .035 or a[1] < 0 else "matte", P if w != .035 or a[1] < 0 else BLK)
-        v.box((x * .93, -.62, 1.0), (.18, .10, .13), "paint", P, .04, seg=3); v.box((x * .60, -1.86, .66), (.30, .12, .13), "lamp", (1, .97, .9), .04, (0, 0, -x * .35), seg=3); v.box((x * .70, 1.83, .76), (.18, .12, .24), "tail", (.75, .02, .02), .04, seg=3)
-        for y in (.05, .82): v.box((x * .862, y, .83), (.03, .16, .03), "metal", CH, .01)
-        v.box((x * .85, .0, .27), (.05, 1.7, .10), "matte", BLK, .02)
-        for y in (-.42, .30, 1.02): v.box((x * .853, y, .60), (.012, .012, .56), "matte", BLK, .002)
-    v.box((0, -1.925, .62), (.72, .04, .10), "matte", BLK, .015); v.box((0, -1.90, .38), (1.1, .08, .13), "matte", BLK, .03); v.box((0, 1.87, .42), (1.2, .08, .16), "matte", BLK, .03)
-    v.quad([(-.25, -1.955, .43), (.25, -1.955, .43), (.25, -1.955, .54), (-.25, -1.955, .54)], "signs", (1, 1, 1), (1552, 1920, 2048, 2048)); v.quad([(.25, 1.915, .60), (-.25, 1.915, .60), (-.25, 1.915, .71), (.25, 1.915, .71)], "signs", (1, 1, 1), (1552, 1920, 2048, 2048))
-    for n, x, y in (("wheel_fl", -.72, ax[0]), ("wheel_fr", .72, ax[0]), ("wheel_rl", -.72, ax[1]), ("wheel_rr", .72, ax[1])): v.wheel(n, (x, y, r), r, .20)
+        v.box((x * (W + .075), -.66, 1.02), (.19, .11, .125), "paint", P, .045, seg=4); v.box((x * (W + .075), -.598, 1.02), (.15, .012, .09), "metal", (.7, .75, .8), .01); v.rod((x * (W - .06), -.64, .97), (x * (W + .02), -.65, .99), .018, "trim", BLK); v.cyl((x * .62, -1.90, .36), .05, .04, "Y", "lamp", (1, .95, .8), 14)
+    v.box((0, 1.875, .36), (1.15, .06, .16), "trim", (.035, .035, .038), .03); v.rod((-.40, 1.80, .24), (-.40, 1.94, .24), .024, "metal", CH, 10); v.rod((.0, 1.30, 1.49), (.0, 1.42, 1.66), .004, "trim", BLK, 5)
+    for x in (-.28, .10): v.rod((x, -.86, 1.0), (x + .34, -.60, 1.165), .007, "trim", BLK, 5)
+    plate(v, -1.957, .485, 1.912, .52); cabin(v, -.85, 1.3, .80, .27, -.62, .97, .10, .82, (.30, .25, .20)); v.box((0, 0, .20), (1.35, 3.3, .06), "trim", (.03, .03, .03), .02)
+    for n, x, y, k in (("wheel_fl", -.725, ax[0], -1), ("wheel_fr", .725, ax[0], 1), ("wheel_rl", -.725, ax[1], -1), ("wheel_rr", .725, ax[1], 1)): v.wheel(n, (x, y, r), r, .19, spokes=7, side=k)
+    v.save()
+
+def sport():
+    v = Veh("sport", dust=.35); P = (1, 1, 1); r = .335; ax = (-1.32, 1.30); cw = [cutter((x, y, r * .97), r * 1.13, .56) for x in (-.88, .88) for y in ax]; W = .945
+    sh = Shell([(-2.18, nose(.66, .20, .40, .01, .05)), (-2.10, nose(.82, .13, .50, .015)), (-1.86, nose(.92, .11, .61, .03)), (-1.32, nose(W, .11, .76, .015, .10)), (-.70, nose(W - .02, .12, .82, .035, .10)),
+                (.08, side(W - .02, .12, .84, .52, 1.165, .10)), (.55, side(W - .01, .12, .87, .525, 1.175, .11)), (1.05, side(W + .01, .13, .92, .47, 1.10, .13)), (1.75, side(W, .17, .93, .58, .985, .10, .01)), (2.08, nose(.87, .22, .93, .01, .05)), (2.15, nose(.78, .30, .74, .0, .05))])
+    g = [(4.08, 4.92, 5.25, 7.01), (4.46, 6.30, 4.16, 4.86), (6.42, 6.90, 4.24, 4.76), (7.10, 7.86, 5.25, 7.01)]; sh.build(v, g, P, cw); arches(v, ax, W - .04, r * 1.13)
+    for u in (4.34, 6.36): sh.strip(v, (u, 1.05), (u, 4.10))
+    sh.strip(v, (4.34, 1.05), (6.36, 1.05)); sh.strip(v, (1.7, 5.1), (4.0, 5.1)); sh.strip(v, (0.6, 7), (4.0, 7), w=.30, mat="paint", col=(.05, .05, .06), lift=.003, mirror=False); sh.strip(v, (4.95, 7), (7.05, 7), w=.30, mat="paint", col=(.05, .05, .06), lift=.003, mirror=False); sh.strip(v, (7.9, 7), (9.0, 7), w=.30, mat="paint", col=(.05, .05, .06), lift=.003, mirror=False)
+    lens(v, sh, 1.2, 2.3, 3.5, 4.7, "lamp", (.96, .98, 1.0)); lens(v, sh, 8.75, 9.35, 2.9, 4.4, "tail", (.70, .02, .02))
+    v.box((0, -2.15, .27), (1.15, .12, .17), "trim", (.015, .015, .017), .03); v.box((0, -2.20, .135), (1.62, .24, .022), "trim", (.02, .02, .022), .008); v.box((0, 2.13, .33), (1.25, .10, .20), "trim", (.02, .02, .022), .03)
+    for i in range(5): v.box((-.4 + i * .2, 2.16, .27), (.016, .16, .16), "trim", (.03, .03, .032), .004)
+    for x in (-1, 1):
+        for q in (.30, .42): v.cyl((x * q, 2.19, .34), .045, .12, "Y", "metal", CH, 16, bevel=.008)
+        v.box((x * (W + .07), -.46, .92), (.20, .11, .10), "paint", P, .04, seg=4); v.rod((x * (W - .10), -.44, .86), (x * (W + .02), -.45, .90), .014, "trim", BLK); v.box((x * .66, 1.92, 1.07), (.022, .22, .22), "trim", (.03, .03, .033), .008); v.box((x * (W - .005), .0, .135), (.06, 1.75, .05), "trim", (.02, .02, .022), .015); v.box((x * (W + .004), 1.02 - .28, .60), (.025, .30, .14), "trim", (.012, .012, .014), .02); v.box((x * .82, 1.95, 1.19), (.02, .34, .14), "paint", P, .008)
+    v.box((0, 1.95, 1.19), (1.64, .30, .032), "paint", P, .012, (.10, 0, 0), seg=3)
+    plate(v, -2.223, .23, 2.187, .52, .24); cabin(v, -.70, 1.05, .84, .20, -.38, .82, .32, None, (.42, .05, .05), back=.44); v.box((0, 0, .15), (1.5, 3.9, .05), "trim", (.03, .03, .03), .02)
+    for n, x, y, k in (("wheel_fl", -.80, ax[0], -1), ("wheel_fr", .80, ax[0], 1), ("wheel_rl", -.80, ax[1], -1), ("wheel_rr", .80, ax[1], 1)): v.wheel(n, (x, y, r), r, .27, (.20, .20, .215), 10, k)
     v.save()
 
 def bus():
-    v = Veh("bus"); Rd = (.72, .035, .03); Cr = (.96, .83, .52); L = 4.7; r = .48; ax = (-2.9, 2.5); cw = [cutter((x, y, r), r * 1.18, .8) for x in (-1.15, 1.15) for y in ax]
-    v.prism([(-L, .42), (L, .42), (L, 1.42), (-L, 1.42)], 2.5, "paint", Rd, bevel=.10, seg=3, cut=cw); v.box((0, 0, 1.44), (2.52, L * 2 + .02, .10), "paint", Cr, .02)
-    v.prism([(-L + .05, 1.40), (L - .04, 1.40), (L - .10, 2.32), (-L + .16, 2.32)], 2.40, "glass", GL, bevel=.05); v.prism([(-L + .12, 2.28), (L - .06, 2.28), (L - .10, 2.72), (L - .5, 2.86), (-L + .6, 2.86), (-L + .14, 2.70)], 2.50, "paint", Cr, bevel=.12, seg=4)
-    for x in (-1.215, 1.215):
-        for y in np.linspace(-L + .95, L - .1, 8): v.box((x, y, 1.86), (.07, .13, .98), "paint", Cr, .02)
-        for z in (1.62, 1.80, 1.98): v.rod((x * 1.005, -L + 1.1, z), (x * 1.005, L - .2, z), .012, "metal", CH, 6)
-        v.box((x * .985, -L + .12, 1.86), (.10, .14, .98), "paint", Cr, .03); v.box((x * .985, L - .10, 1.86), (.10, .14, .98), "paint", Cr, .03); v.box((x * .72, -L - .02, .80), (.30, .08, .30), "metal", CH, .05); v.cyl((x * .72, -L - .06, .80), .11, .03, "Y", "lamp", (1, .96, .86)); v.box((x * .82, L + .01, .95), (.16, .04, .42), "tail", (.75, .02, .02), .015)
-        v.rod((x, -L, 2.2), (x * 1.18, -L - .28, 2.15), .018, "matte", BLK); v.box((x * 1.2, -L - .28, 1.98), (.20, .05, .34), "matte", BLK, .03); v.box((x * 1.03, -.2, 1.02), (.02, 5.0, .07), "paint", Cr, .005)
-    for y in (-3.95, 3.75): v.box((-1.245, y, 1.32), (.04, .85, 1.75), "matte", (.07, .07, .08), .02); v.rod((-1.28, y, .65), (-1.28, y, 2.1), .018, "metal", CH)
-    v.box((0, -L, .52), (2.4, .22, .24), "matte", (.12, .12, .13), .05); v.box((0, L, .52), (2.4, .22, .24), "matte", (.12, .12, .13), .05); v.box((0, -L - .01, 1.10), (1.0, .04, .30), "matte", BLK, .02)
+    v = Veh("bus"); Rd = (.70, .035, .03); Cr = (.96, .83, .52); L = 4.7; r = .48; ax = (-2.9, 2.5); cw = [cutter((x, y, r), r * 1.18, .8) for x in (-1.15, 1.15) for y in ax]
+    for x in (-1, 1): v.prism([(-L, .42), (L, .42), (L, 1.42), (-L, 1.42)], .09, "paint", Rd, x=x * 1.205, bevel=.02, seg=2, cut=cw)
+    v.box((0, L - .05, .92), (2.40, .10, 1.0), "paint", Rd, .04, seg=3); v.box((0, -L + .05, .92), (2.40, .10, 1.0), "paint", Rd, .05, seg=3); v.box((0, 0, .62), (2.34, L * 2 - .1, .05), "cloth", (.16, .15, .14), .01); v.box((0, 0, .46), (2.2, L * 2 - .3, .10), "trim", (.04, .04, .04), .02)
+    v.prism([(-L + .10, 2.30), (L - .06, 2.30), (L - .10, 2.72), (L - .5, 2.86), (-L + .6, 2.86), (-L + .12, 2.70)], 2.50, "paint", Cr, bevel=.12, seg=4); v.box((0, 0, 2.285), (2.3, L * 2 - .4, .02), "cloth", (.62, .58, .48), .005)
+    arches(v, ax, 1.24, r * 1.18)
+    for x in (-1.205, 1.205):
+        v.box((x, 0, 1.44), (.10, L * 2, .08), "paint", Cr, .02); v.box((x * 1.035, -.2, 1.02), (.02, 5.0, .07), "paint", Cr, .005); v.box((x * 1.03, 0, .56), (.02, L * 2 - .2, .04), "metal", (.5, .5, .5), .005)
+        for y in list(np.linspace(-L + 1.75, L - .1, 8)): v.box((x, y, 1.86), (.075, .11, .92), "paint", Cr, .02)
+        for z in (1.62, 1.79, 1.96): v.rod((x * 1.01, -L + 1.75, z), (x * 1.01, L - .15, z), .012, "metal", CH, 6)
+        v.box((x * .985, -L + .10, 1.86), (.12, .12, .96), "paint", Cr, .04); v.box((x * .60, -L - .02, .80), (.34, .08, .30), "metal", CH, .05); v.cyl((x * .60, -L - .06, .80), .115, .03, "Y", "lamp", (1, .96, .85), 20); v.box((x * .90, -L - .02, .80), (.12, .06, .22), "tail", (.95, .45, .05), .03); v.box((x * .85, L + .01, .85), (.16, .04, .30), "tail", (.75, .02, .02), .03)
+        v.rod((x, -L, 2.2), (x * 1.18, -L - .28, 2.15), .018, "trim", BLK); v.box((x * 1.2, -L - .28, 1.98), (.20, .05, .34), "trim", BLK, .03)
+    v.quad([(-1.14, -L + .06, 1.44), (1.14, -L + .06, 1.44), (1.12, -L + .16, 2.31), (-1.12, -L + .16, 2.31)], "glass", GL); v.quad([(1.14, L - .06, 1.44), (-1.14, L - .06, 1.44), (-1.12, L - .10, 2.31), (1.12, L - .10, 2.31)], "glass", GL); v.box((0, -L + .10, 1.87), (.05, .05, .90), "paint", Cr, .015)
+    for x in (-1.205, 1.205): v.quad([(x, -L + .20, 1.48), (x, -L + 1.68, 1.48), (x, -L + 1.68, 2.30), (x, -L + .24, 2.30)] if x < 0 else [(x, -L + 1.68, 1.48), (x, -L + .20, 1.48), (x, -L + .24, 2.30), (x, -L + 1.68, 2.30)], "glass", GL)
+    for i, y in enumerate(np.linspace(-L + 2.35, L - .75, 8)):       # seats: three on one side, two on the other
+        for x, w in ((-.66, .98), (.80, .72)): v.box((x, y, 1.02), (w, .42, .10), "cloth", (.10, .20, .34), .035); v.box((x, y + .22, 1.36), (w, .08, .62), "cloth", (.10, .20, .34), .035, (-.12, 0, 0)); v.rod((x - w / 2 + .03, y + .26, 1.70), (x + w / 2 - .03, y + .26, 1.70), .016, "metal", CH, 6); v.box((x, y, .82), (.06, .30, .36), "metal", (.35, .35, .36), .01)
+    for x in (-.12, .40):
+        v.rod((x, -L + 1.8, 2.16), (x, L - .4, 2.16), .015, "metal", CH, 6)
+        for y in (-2.0, 1.0, 3.6): v.rod((x, y, .64), (x, y, 2.28), .016, "metal", CH, 6)
+    v.box((-.72, -L + 1.15, 1.02), (.50, .46, .12), "cloth", (.12, .11, .10), .04); v.box((-.72, -L + 1.42, 1.34), (.50, .10, .58), "cloth", (.12, .11, .10), .04, (-.12, 0, 0)); v.box((0, -L + .42, 1.26), (2.2, .42, .20), "trim", (.09, .09, .095), .05); wheel_in(v, (-.72, -L + .80, 1.42), .25, .55); v.box((.10, -L + .75, .92), (.7, .9, .55), "trim", (.11, .10, .10), .08)
+    for y in (-3.95, 3.75): v.box((1.255, y, 1.32), (.03, .85, 1.75), "trim", (.07, .07, .08), .02); v.rod((1.29, y, .65), (1.29, y, 2.1), .018, "metal", CH)
+    v.box((0, -L, .52), (2.4, .22, .24), "trim", (.12, .12, .13), .05); v.box((0, L, .52), (2.4, .22, .24), "trim", (.12, .12, .13), .05); v.box((0, -L - .01, 1.12), (.95, .04, .34), "trim", BLK, .02)
+    for i in range(5): v.box((0, -L - .035, 1.0 + i * .06), (.88, .012, .018), "metal", (.45, .45, .46), .004)
     for i in range(7): v.rod((.55, L + .10, .75 + i * .30), (.95, L + .10, .75 + i * .30), .015, "metal", (.2, .2, .22), 6)
     for x in (.55, .95): v.rod((x, L + .10, .6), (x, L + .10, 2.95), .018, "metal", (.2, .2, .22), 6)
-    v.box((0, .4, 2.98), (2.0, 5.2, .03), "matte", (.16, .16, .17), .005)
     for y in np.linspace(-2.1, 2.9, 6):
-        for x in (-1, 1): v.rod((x, y, 2.86), (x, y, 3.12), .014, "matte", BLK, 6)
-    for x in (-1, 1): v.rod((x, -2.2, 3.12), (x, 3.0, 3.12), .016, "matte", BLK, 6)
-    v.box((0, -L - .0, 2.50), (1.7, .12, .36), "matte", BLK, .03); v.quad([(-.8, -L - .065, 2.36), (.8, -L - .065, 2.36), (.8, -L - .065, 2.64), (-.8, -L - .065, 2.64)], "signs", (1, 1, 1), (1552, 1792, 2048, 1920)); v.quad([(.3, L + .015, 2.42), (-1.0, L + .015, 2.42), (-1.0, L + .015, 2.66), (.3, L + .015, 2.66)], "signs", (1, 1, 1), (1552, 1792, 2048, 1920))
+        for x in (-1, 1): v.rod((x, y, 2.80), (x, y, 3.12), .014, "trim", BLK, 6)
+        v.rod((-1, y, 2.93), (1, y, 2.93), .012, "trim", BLK, 6)
+    for x in (-1, 1): v.rod((x, -2.2, 3.12), (x, 3.0, 3.12), .016, "trim", BLK, 6)
+    v.box((0, -L + .02, 2.50), (1.7, .14, .36), "trim", BLK, .03); v.quad([(-.8, -L - .055, 2.36), (.8, -L - .055, 2.36), (.8, -L - .055, 2.64), (-.8, -L - .055, 2.64)], "signs", (1, 1, 1), (1552, 1792, 2048, 1920)); v.quad([(.8, L + .0, 2.40), (-.8, L + .0, 2.40), (-.8, L + .0, 2.66), (.8, L + .0, 2.66)], "signs", (1, 1, 1), (1552, 1792, 2048, 1920))
     v.quad([(-.3, -L - .115, .45), (.3, -L - .115, .45), (.3, -L - .115, .59), (-.3, -L - .115, .59)], "signs", (1, 1, 1), (1552, 1920, 2048, 2048)); v.quad([(.3, L + .115, .45), (-.3, L + .115, .45), (-.3, L + .115, .59), (.3, L + .115, .59)], "signs", (1, 1, 1), (1552, 1920, 2048, 2048))
     for n, x, y in (("wheel_fl", -1.05, ax[0]), ("wheel_fr", 1.05, ax[0]), ("wheel_rl", -1.05, ax[1]), ("wheel_rr", 1.05, ax[1])): v.wheel(n, (x, y, r), r, .30, (.5, .1, .08))
+    v.save()
+
+def bike():
+    v = Veh("bike"); P = (1, 1, 1); K = (.035, .035, .038); r = .315
+    def pod(c, d, mat, col, sub=3, taper=0, **k):
+        bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1); bmesh.ops.scale(bm, vec=d, verts=bm.verts)
+        for q in bm.verts: f = q.co.y / d[1] + .5; q.co.x *= 1 - taper * f; q.co.z *= 1 - taper * .45 * f; q.co += Vector(c)
+        v.mesh(bm, mat, col, sub=sub, **k)
+    pod((0, -.10, .86), (.40, .78, .34), "paint", P, taper=.45); v.cyl((0, -.14, 1.015), .035, .03, "Z", "metal", CH, 16, bevel=.006)
+    for x in (-1, 1): v.box((x * .163, -.12, .86), (.012, .26, .11), "metal", (.62, .5, .2), .005)
+    pod((0, .42, .86), (.34, .62, .16), "cloth", (.12, .065, .04)); pod((0, .84, .90), (.27, .40, .13), "cloth", (.12, .065, .04)); fender(v, (0, .72, r), r + .055, .19, .15, 2.5, "paint", P); fender(v, (0, -.72, r), r + .035, .15, .55, 2.75, "paint", P); v.box((0, .74, .76), (.16, .62, .10), "trim", K, .02)
+    v.cyl((0, -.02, .42), .17, .30, "X", "metal", (.45, .45, .47), 26, bevel=.03); v.cyl((0, .26, .42), .13, .27, "X", "metal", (.40, .40, .42), 24, bevel=.03); v.box((0, .12, .38), (.24, .46, .24), "metal", (.36, .36, .38), .04)
+    for i in range(8): v.box((0, -.07, .535 + i * .026), (.215 - .004 * i, .225, .012), "metal", (.30, .30, .31), .004)
+    v.box((0, -.07, .76), (.17, .18, .05), "metal", (.5, .5, .52), .02); v.rod((-.10, -.16, .70), (-.13, -.30, .52), .021, "metal", CH, 10); v.rod((-.13, -.30, .52), (-.14, -.08, .26), .021, "metal", CH, 10); v.rod((-.14, -.08, .26), (-.17, .48, .27), .022, "metal", CH, 10); v.cyl((-.18, .82, .30), .048, .78, "Y", "metal", CH, 18, bevel=.012)
+    for x in (-.095, .095): v.rod((x, -.72, .31), (x, -.44, .98), .021, "metal", CH, 10); v.rod((x, -.55, .72), (x, -.44, .98), .032, "trim", K, 10); v.rod((x * 1.5, .70, .33), (x * 1.5, .52, .76), .030, "metal", (.12, .12, .12), 10); v.rod((x * .9, .12, .30), (x, .72, .31), .020, "trim", K, 8); v.rod((x * .6, -.36, .86), (x * 1.1, -.18, .30), .018, "trim", K, 8); v.rod((x * 1.05, .10, .72), (x * 1.1, .86, .78), .016, "trim", K, 8)
+    v.cyl((0, -.56, .93), .105, .15, "Y", "metal", (.08, .08, .085), 24, bevel=.02, r2=.07); v.cyl((0, -.64, .93), .095, .02, "Y", "lamp", (1, .96, .86), 24); v.box((0, 1.09, .62), (.12, .05, .08), "tail", (.75, .02, .02), .02)
+    v.rod((-.12, -.46, 1.03), (.12, -.46, 1.03), .013, "metal", CH, 10)
+    for x in (-1, 1): v.rod((x * .12, -.46, 1.03), (x * .30, -.36, 1.12), .013, "metal", CH, 10); v.rod((x * .30, -.36, 1.12), (x * .41, -.28, 1.11), .018, "trim", K, 10); v.rod((x * .28, -.37, 1.12), (x * .36, -.46, 1.27), .006, "metal", CH, 6); v.cyl((x * .37, -.465, 1.30), .055, .014, "Y", "metal", (.10, .10, .11), 18); v.rod((x * .12, .22, .30), (x * .24, .22, .30), .016, "trim", K, 8); v.cyl((x * .14, -.60, .84), .032, .05, "Y", "tail", (.95, .45, .05), 12)
+    v.cyl((-.06, -.50, 1.07), .045, .04, "Z", "metal", K, 16); v.cyl((.06, -.50, 1.07), .045, .04, "Z", "metal", K, 16); v.rod((.12, .10, .28), (.22, .26, .03), .010, "metal", CH, 6)
+    v.quad([(.11, 1.135, .40), (-.11, 1.135, .40), (-.11, 1.115, .50), (.11, 1.115, .50)], "signs", (1, 1, 1), (1552, 1920, 2048, 2048))
+    v.wheel("wheel_f", (0, -.72, r), r, .10, (.62, .62, .64), 18); v.wheel("wheel_r", (0, .72, r), r, .13, (.62, .62, .64), 18); v.save()
+
+def plane():
+    """A high-wing skydiving plane with the cargo door open on its left side."""
+    v = Veh("plane", ground=None, dust=0., ao=False); Wh = (.92, .92, .90); Or = (.95, .42, .04); G = (.03, .22, .24)
+    def ring(y, w, lo, hi, n=20): return [(math.cos(a) * w * (1 if abs(math.cos(a)) < .8 else 1), y, (lo + hi) / 2 + math.sin(a) * (hi - lo) / 2) for a in np.linspace(0, 2 * math.pi, n, endpoint=False)]
+    st = [(-4.6, .30, .95, 1.55), (-4.3, .50, .75, 1.75), (-3.4, .68, .62, 1.92), (-2.6, .78, .55, 2.25), (-1.8, .84, .52, 2.45), (0, .86, .52, 2.48), (1.4, .84, .55, 2.46), (3.0, .62, .95, 2.36), (4.8, .32, 1.45, 2.22), (5.9, .12, 1.80, 2.12)]
+    R = [ring(*q) for q in st]; bm = bmesh.new(); col = {"paint": bmesh.new(), "glass": bmesh.new(), "cloth": bmesh.new()}; n = 20
+    dense = [np.array([cr([np.array(R[k][i]) for k in range(len(R))], u) for i in range(n)]) for u in np.linspace(0, len(R) - 1, 64)]
+    for a in range(63):
+        for i in range(n):
+            j = (i + 1) % n; q = [Vector(dense[a][i]), Vector(dense[a + 1][i]), Vector(dense[a + 1][j]), Vector(dense[a][j])]; c = sum(q, Vector()) / 4; k = "paint"
+            if .25 < c.y < 1.65 and c.x > .3 and .80 < c.z < 2.2: continue        # the open door
+            if -2.55 < c.y < -1.72 and c.z > 1.72 and c.z < 2.33: k = "glass"
+            elif abs(c.x) > .5 and 1.55 < c.z < 2.05 and -1.6 < c.y < 2.2 and (c.y * 1.4) % 1 < .62: k = "glass"
+            col[k].faces.new([col[k].verts.new(p) for p in q]); col["cloth"].faces.new([col["cloth"].verts.new((p.x * .975, p.y, 1.5 + (p.z - 1.5) * .975)) for p in q[::-1]]) if k == "paint" else None
+    for k, b in col.items():
+        bmesh.ops.remove_doubles(b, verts=b.verts, dist=.001); me = bpy.data.meshes.new(k); b.to_mesh(me); b.free()
+        for f in me.polygons: f.use_smooth = True
+        v.add(me, k, {"paint": Wh, "glass": GL, "cloth": (.35, .34, .32)}[k])
+    v.box((0, .3, .72), (1.45, 5.0, .05), "cloth", (.20, .20, .21), .01); v.box((-.52, .3, .95), (.40, 3.6, .10), "cloth", (.35, .08, .06), .03); v.cyl((0, -4.62, 1.25), .20, .50, "Y", "metal", CH, 24, r2=.04)
+    def wing(y, z, span, c0, c1, t, colr, tip=0.):
+        prof = [(-.5, 0), (-.46, .35), (-.30, .62), (0, .55), (.5, .02), (.5, -.02), (0, -.22), (-.36, -.28)]
+        for x in (-1, 1):
+            bm = bmesh.new(); A = [bm.verts.new((0, y + p * c0, z + q * t)) for p, q in prof]; B = [bm.verts.new((x * span, y + p * c1, z + q * t * .7 + tip)) for p, q in prof]; m = len(prof)
+            for i in range(m): bm.faces.new((A[i], A[(i + 1) % m], B[(i + 1) % m], B[i]))
+            bm.faces.new(B); v.mesh(bm, "paint", colr, bevel=.01, angle=50)
+    wing(-.55, 2.50, 7.4, 1.75, 1.15, .22, Wh, .16); wing(5.45, 2.0, 2.5, 1.05, .70, .10, Wh)
+    for x in (-1, 1): v.rod((x * .78, -.75, .85), (x * 3.4, -.60, 2.52), .045, "paint", Wh, 10); v.box((x * 6.6, -.30, 2.66), (1.4, 1.2, .012), "paint", Or, .004); v.rod((x * .6, -.4, .60), (x * 1.35, -.4, .24), .05, "metal", (.4, .4, .42), 8); v.cyl((x * 1.40, -.4, .22), .24, .16, "X", "trim", K0, 22, bevel=.03); v.box((x * .872, 1.9, 1.25), (.01, 3.6, .14), "paint", Or, .003); v.box((x * .862, -.7, 1.22), (.012, 2.4, .10), "paint", G, .003)
+    v.prism([(4.7, 2.15), (5.9, 2.05), (6.35, 3.75), (5.65, 3.75)], .09, "paint", Or, bevel=.02); v.rod((0, -3.4, .7), (0, -3.5, .24), .05, "metal", (.4, .4, .42), 8); v.cyl((0, -3.5, .20), .20, .13, "X", "trim", K0, 20, bevel=.03)
+    v.nodes["prop"] = Vector((0, -4.78, 1.25))
+    for i in range(3): a = i * 2.0944; v.box((math.cos(a) * .62, -4.78, 1.25 + math.sin(a) * .62), (1.22, .03, .15), "trim", (.05, .05, .055), .01, (.35, -a, 0), node="prop")
+    v.save()
+K0 = (.03, .03, .032)
+
+def chute():
+    """A nine-cell ram-air canopy, 8 m wide, arched, with its lines gathered at the harness (origin = shoulders)."""
+    v = Veh("chute", ground=None, dust=0., ao=False); cells = 9; span = 8.4; H = 6.4; cols = [(.96, .42, .03), (.98, .93, .80), (.04, .42, .40)]
+    def pos(s, c, up): a = s * .62; R_ = span / 1.24; return Vector((math.sin(a) * R_, -1.35 + c * 2.9, H + (math.cos(a) - 1) * R_ + up - c * .35))
+    th = lambda c: .40 * (1 - c) ** .8 * min(1, (c + .06) * 5); nn = 6; mm = 10
+    for i in range(cells):
+        bm = bmesh.new(); T, B = [], []
+        for k in range(nn + 1):
+            s = -1 + 2 * (i + k / nn) / cells; puff = math.sin(math.pi * k / nn); T.append([bm.verts.new(pos(s, c, th(c) * (.80 + .38 * puff))) for c in np.linspace(0, 1, mm + 1)]); B.append([bm.verts.new(pos(s, c, -.10 * puff * (1 - c))) for c in np.linspace(.05, 1, mm + 1)])
+        for k in range(nn):
+            for j in range(mm): bm.faces.new((T[k][j], T[k][j + 1], T[k + 1][j + 1], T[k + 1][j])); bm.faces.new((B[k][j], B[k + 1][j], B[k + 1][j + 1], B[k][j + 1]))
+        me = bpy.data.meshes.new("c"); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free()
+        for f in me.polygons: f.use_smooth = True
+        v.add(me, "cloth", cols[(0, 0, 0, 1, 1, 1, 2, 2, 2)[i]])
+    for i in range(cells + 1):
+        s = -1 + 2 * i / cells; x = 1 if s > 0 else -1
+        for c in (.10, .38, .66, .97): v.rod(pos(s, c, 0), (x * .22, -.02 + c * .06, 1.55), .006, "trim", (.75, .74, .70), 3)
+    for x in (-1, 1): v.rod((x * .22, 0, 1.56), (x * .17, 0, .05), .016, "cloth", (.05, .05, .06), 6)
+    v.save()
+
+def arch():
+    """Start and finish arch, 10 m inside; the banner takes a painted sign from the game."""
+    v = Veh("arch", dust=0., ao=False); a, b = (.93, .10, .05), (.98, .70, .06); n = 26; w, h = 5.4, 5.2; P = []
+    for i in range(n + 1): t = math.pi * i / n; e = .42; P.append(Vector((-math.copysign(abs(math.cos(t)) ** e, math.cos(t)) * w, 0, abs(math.sin(t)) ** e * h)))
+    for i in range(n): v.rod(P[i], P[i + 1], .36, "cloth", a if (i // 2) % 2 else b, 20)
+    for i in range(1, n):
+        bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=20, v_segments=10, radius=.362); bm.transform(Matrix.Translation(P[i])); v.mesh(bm, "cloth", a if (i // 2) % 2 else b)
+    v.box((0, 0, 4.35), (6.4, .10, 1.0), "cloth", (.06, .03, .05), .02)
+    for y in (-.056, .056):
+        for i in range(16):
+            for j in range(4): v.box((-3.0 + i * .4, y, 3.90 + j * .1 + (.70 if j > 1 else 0)), (.4, .004, .1), "cloth", (.95, .95, .93) if (i + j) % 2 else (.03, .03, .03), 0)
+    for x in (-1, 1): v.box((x * w, 0, .12), (1.1, 1.3, .24), "trim", (.08, .08, .09), .04)
     v.save()
 
 def scooter():
@@ -146,4 +414,5 @@ def scooter():
     for x in (-.30, .30): v.rod((x, -.42, 1.02), (x * 1.2, -.46, 1.20), .008, "metal", CH, 6); v.cyl((x * 1.22, -.46, 1.22), .05, .015, "Y", "matte", BLK, 12)
     v.rod((.16, .35, .28), (.17, .95, .36), .035, "metal", CH); v.rod((-.16, .10, .30), (-.24, .22, .02), .012, "metal", CH); v.wheel("wheel_f", (0, -.62, .23), .23, .09); v.wheel("wheel_r", (0, .62, .23), .23, .10); v.save()
 
-bpy.ops.wm.read_factory_settings(use_empty=True); auto(); car(); bus(); scooter()
+bpy.ops.wm.read_factory_settings(use_empty=True); ALL = {f.__name__: f for f in (auto, car, sport, bus, scooter, bike, plane, chute, arch)}
+for k in sys.argv[2:] or ALL: ALL[k]()

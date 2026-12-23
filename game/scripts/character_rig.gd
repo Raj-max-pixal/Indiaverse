@@ -96,6 +96,8 @@ func _gesture(n: String) -> Dictionary:
 		"lookup": return {"r": [Vector3(-0.55, 0.35, 0.65), Vector3(0.45, 0.65, 0.2), 0.0], "head": Vector2(a * 0.12, -0.42), "bend": -0.08}
 		"fan": return {"r": [Vector3(-0.35, -0.62, 0.55), Vector3(0.30, 0.82, 0.35 + 0.35 * c), 0.6]}
 		"kneel": return {"r": [Vector3(-0.15, -0.72, 0.65), Vector3(0.05, -0.55, 0.8 + 0.1 * b), 0.2], "l": [Vector3(0.15, -0.72, 0.65), Vector3(-0.05, -0.55, 0.8 - 0.1 * b), 0.2], "crouch": 1.0, "bend": 0.35, "head": Vector2(0, 0.35)}
+		"skydive": return {"r": [Vector3(-1, 0.10 + 0.03 * c, -0.25), Vector3(-0.35, 1, -0.35 + 0.04 * c), 0.1], "l": [Vector3(1, 0.10 - 0.03 * c, -0.25), Vector3(0.35, 1, -0.35 - 0.04 * c), 0.1], "head": Vector2(0, -0.55), "bend": -0.18}
+		"chute": return {"r": [Vector3(-0.42, 0.95, 0.12), Vector3(0.12, 1, 0.10), 0.95], "l": [Vector3(0.42, 0.95, 0.12), Vector3(-0.12, 1, 0.10), 0.95], "head": Vector2(a * 0.15, 0.18)}
 		"swim": return {"r": [Vector3(-0.7, 0.2, 0.4 + 0.5 * a), Vector3(-0.35, 0.0, 0.8 * a), 0.0], "l": [Vector3(0.7, 0.2, 0.4 + 0.5 * a), Vector3(0.35, 0.0, 0.8 * a), 0.0], "bend": 0.15, "head": Vector2(0, -0.2)}
 	return {}
 ## Puts something in the right hand (or on the head): phone, glass, plate, paper, broom, lathi, bag, load. "" empties it.
