@@ -3,7 +3,7 @@
   maker.py LAT LON OUT_DIR [--name NAME] [--area AREA] [--r 1200] [--airport] [--id ID] [--keep RAW_DIR]
   maker.py --fetch RAW_DIR KEY...      downloads raw data for entries of places.json
 Only the chosen coordinates leave the PC, as requests for map files. Progress is written to OUT_DIR/<id>.progress"""
-import argparse, json, math, os, shutil, sys, tempfile, time, urllib.request, io
+import argparse, json, math, os, shutil, sys, tempfile, threading, time, urllib.request, io
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -48,8 +48,14 @@ def download(key, la, lo, r, raw, ix, say=lambda f, t: None):
     raw.mkdir(parents=True, exist_ok=True); b = bounds(la, lo, r); n = [0]
 
     def one(t):
-        if t == "dem": height(la, lo, r, raw / f"{key}_dem.npy")
-        else: (raw / f"{key}_{t}.json").write_text(json.dumps(overture.fetch(ix, t, b), default=str))
+        for i in range(4):            # a dropped connection is tried again
+            try:
+                if t == "dem": height(la, lo, r, raw / f"{key}_dem.npy")
+                else: (raw / f"{key}_{t}.json").write_text(json.dumps(overture.fetch(ix, t, b), default=str))
+                break
+            except Exception:
+                if i == 3: raise
+                time.sleep(1 + 2 * i)
         n[0] += 1; say(n[0] / 8, "Downloading streets, houses and land")
     with ThreadPoolExecutor(4) as ex: list(ex.map(one, TYPES + ("dem",)))
 
@@ -75,7 +81,10 @@ def main():
     if not (6 < a.lat < 37.5 and 68 < a.lon < 97.5): sys.exit("That point is outside India")
     key = a.id or f"x{round(a.lat * 1e4)}_{round(a.lon * 1e4)}"; out = Path(a.out); out.mkdir(parents=True, exist_ok=True); t0 = time.time(); a.r = min(max(a.r, 600), 2700) // 100 * 100
 
+    lock = threading.Lock()          # the download threads all report here
+
     def say(f, t, **k):
+      with lock:
         p = out / f"{key}.progress"; q = out / f"{key}.progress.tmp"; q.write_text(json.dumps({"f": round(f, 3), "text": t, "t": round(time.time() - t0, 1), **k})); os.replace(q, p); print(round(time.time() - t0, 1), t, flush=True)
     raw = Path(tempfile.mkdtemp(prefix="indiaverse_"))
     try:
@@ -84,10 +93,10 @@ def main():
         ix = overture.index(cache, lambda t: say(.04, "Reading the map index of India (only this once)")); say(.08, "Downloading streets, houses and land")
         download(key, a.lat, a.lon, a.r * 1.1 + 100, raw, ix, lambda f, t: say(.08 + .32 * f, t))
         if not any(r["subtype"] == "road" for r in json.loads((raw / f"{key}_segment.json").read_text())): raise RuntimeError("There are no mapped roads here. Pick a spot nearer to a village or a road.")
-        say(.42, "Laying out streets and houses"); import bake, shore
-        c = auto({"name": a.name, "at": [a.lat, a.lon], "r": a.r, "airport": a.airport, "release": ix["release"], **({"area": a.area} if a.area else {})}, raw, key); b = bake.Bake(key, raw, c); b.say = lambda f, t: say(.42 + .5 * f, t); line = b.run(raw)
-        say(.94, "Measuring the water"); shore.bake(str(raw / f"{key}.place")); Image.open(raw / f"{key}_map.png").convert("RGB").resize((512, 512)).save(raw / f"{key}_map.jpg", quality=84)
-        for e in (".sea", "_map.jpg", ".place"):
+        say(.42, "Laying out streets and houses"); import bake, contact, shore
+        c = auto({"name": a.name, "at": [a.lat, a.lon], "r": a.r, "airport": a.airport, "roomy": True, "release": ix["release"], **({"area": a.area} if a.area else {})}, raw, key); b = bake.Bake(key, raw, c); b.say = lambda f, t: say(.42 + .5 * f, t); line = b.run(raw)
+        say(.94, "Measuring the water"); shore.bake(str(raw / f"{key}.place")); contact.bake(str(raw / f"{key}.place")); Image.open(raw / f"{key}_map.png").convert("RGB").resize((512, 512)).save(raw / f"{key}_map.jpg", quality=84)
+        for e in (".sea", ".occ", "_map.jpg", ".place"):
             if (raw / f"{key}{e}").exists(): shutil.copy(raw / f"{key}{e}", out / f"{key}{e}")
         say(1, "Ready", done=True, id=key, info=line)
     except Exception as e:

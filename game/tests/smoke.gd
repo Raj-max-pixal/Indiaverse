@@ -38,7 +38,7 @@ func _ready() -> void:
 	if part == "cost": await _cost()
 	if part in ["all", "people"]: await _people()
 	if part in ["all", "police"]: await _police()
-	if part in ["talk", "roads", "rides", "sky", "sea", "surf", "rain", "challan", "flight", "airliner", "life", "hospital", "trains", "bigmap", "jobs", "lives"]: await call("_" + part)
+	if part in ["talk", "roads", "rides", "sky", "sea", "surf", "rain", "challan", "flight", "airliner", "life", "hospital", "trains", "bigmap", "jobs", "lives", "maker"]: await call("_" + part)
 	if part.begins_with("places"): await _places(int(part.trim_prefix("places")))
 	if part.begins_with("fleet"): await _fleet(int(part.trim_prefix("fleet")))
 	if part == "live": await _live()
@@ -187,7 +187,7 @@ func _dive() -> void:
 		GameInput.virtual = {}; await secs(0.6); var miss := Vector2(P.global_position.x - tg.x, P.global_position.z - tg.z).length(); ok(D.state == Skydive.OFF and P.air == null and P.is_on_floor() and P.rig.visible, "lands and walks away", "%.0f m from the mark" % miss); ok(GameState.health > 60 and GameState.coins >= 30 and miss < 40, "safe landing pays", "₹%d, health %.0f" % [GameState.coins, GameState.health]); var q := P.global_position; await hold({"forward": 1.0}, 1); ok(P.global_position.distance_to(q) > 1.5, "can walk after landing")
 	# --- no parachute, automatic opening, cliff jump, quitting
 	main.pause(); main.begin_event("skydive"); await secs(1); await tap("jump"); main.sky_dive.target = Vector3.INF; GameState.coins = 100; while P.air: await get_tree().physics_frame
-	await secs(0.3); ok(GameState.coins == 80, "hitting the ground without a parachute knocks you out", "₹%d left" % GameState.coins)
+	await secs(0.3); ok(GameState.coins < 100 and main.life.room != null, "hitting the ground without a parachute ends in hospital", "₹%d left" % GameState.coins)
 	main.pause(); main.begin_event("skydive"); await secs(1); await tap("jump"); while main.sky_dive.state == Skydive.FALL: await get_tree().physics_frame
 	ok(main.sky_dive.state == Skydive.CHUTE and main.sky_dive.height() > 60, "safety device opens it", "at %.0f m" % main.sky_dive.height()); main.quit_dive(); await secs(0.5); ok(P.air == null and P.is_on_floor(), "leaving the jump puts you on the ground")
 	P.teleport(P.global_position + Vector3.UP * 90); await secs(1.2); ok(P.air != null, "falling from a height becomes free fall"); await tap("jump"); await secs(3); ok(main.sky_dive.state == Skydive.CHUTE, "backpack parachute works anywhere"); main.quit_dive()
@@ -240,7 +240,7 @@ func _police() -> void:
 		await secs(0.5)
 	ok(GameState.coins < 500 and L.stars() == 0, "standing still gets you arrested and fined", "₹%d left" % GameState.coins)
 	L.add("theft", true); var s := L.stars(); for o in T.people.duplicate(): if o.brain.job == "police": o._leave(); T.people.erase(o); o.queue_free()
-	Settings.v.npcs = 0; L._seen = 0; await secs(9); ok(s > 0 and L.stars() == 0, "hiding makes the police give up"); GameState.health = 10; P._hurt = 0; P.damage(50); await secs(0.2); ok(GameState.health == 100, "blackout respawns the player")
+	Settings.v.npcs = 0; L._seen = 0; await secs(9); ok(s > 0 and L.stars() == 0, "hiding makes the police give up"); GameState.health = 10; P._hurt = 0; P.damage(50); await secs(0.4); ok(GameState.health > 40 and main.life.room != null, "a blackout ends in hospital")
 
 ## Opens three or four of the ten places and checks that a person can stand, that streets and vehicles exist and that people live there.
 func _places(k: int) -> void:
@@ -390,8 +390,8 @@ func _sea() -> void:
 	ok(f != null, "a launch with a crew"); if not f: return
 	var end := 1e9; for q in f.route: end = minf(end, Vector2(q.x - r.x, q.z - r.z).length())
 	ok(end < 260, "the launch serves the Vivekananda rock", "%.0f m from the memorial" % end)
-	await at(f.global_position + Vector3(0, 5, 30)); var q0 := f.global_position; var dry := 0; for i in 40: await secs(0.5); P.global_position = f.global_position + Vector3(0, 4, 40); P.velocity = Vector3.ZERO; dry += int(f.aground)
-	ok(f.global_position.distance_to(q0) > 40 and dry == 0, "and it is under way", "%.0f m in 20 s" % f.global_position.distance_to(q0))
+	await at(f.global_position + Vector3(0, 5, 30)); var q0 := f.global_position; var dry := 0; var far := 0.0; for i in 80: await secs(0.5); far = maxf(far, f.global_position.distance_to(q0)); P.global_position = f.global_position + Vector3(0, 4, 40); P.velocity = Vector3.ZERO; dry += int(f.aground)
+	ok(far > 40 and dry == 0, "and it is under way", "%.0f m in 40 s, with its stop" % far)
 func _surf() -> void:
 	await _goto("chennai"); main.begin_event("surf"); await secs(0.3); var b := P.vehicle as Boat; ok(b != null and b.kind == "surf", "surfing starts on the board"); if not b: return
 	Sea.big = 1.0; var o: Vector3; var got := 0.0; var best := 0.0; var far := 0.0; var a := b.global_position; var pts := 0.0; var rides := 0; var was := false
@@ -506,11 +506,17 @@ func _trains() -> void:
 		ok(seen, id + ": it stops at a station and opens its doors", "" if not is_instance_valid(tr) else "%.0f -> %.0f m" % [p0, tr.s]); if seen: ok(P.is_on_floor(), id + ": the platform carries the player", P.global_position.y - World.ground(P.global_position))
 func _bigmap() -> void:
 	await _open("nagercoil"); ok(Place.index().size() >= 35, "places on the map", Place.index().size()); main.pause(); main.menu.open("map"); await secs(0.5); var b: BigMap = main.menu._big; ok(b != null, "the map opens"); ok(Geo.search("Nagercoil").size() > 0, "search finds Nagercoil", Geo.search("Nagercoil").slice(0, 2))
-	for q in [["Chennai", 13.0632, 80.2822, "chennai"], ["Agra", 27.1740, 78.0421, "agra"], ["Vattakottai", 8.124, 77.565, ""]]: var ll := Vector2(q[1], q[2]); var u := Geo.km(ll.x, ll.y); var v := Geo.latlon(u); ok(v.distance_to(ll) < 0.0005 and Place.at_latlon(ll) == q[3], "pin on " + q[0], [v, Place.at_latlon(ll)])
+	for q in [["Chennai", 13.0362, 80.2735, "chennai"], ["Agra", 27.1740, 78.0421, "agra"], ["Vattakottai", 8.124, 77.565, ""]]: var ll := Vector2(q[1], q[2]); var u := Geo.km(ll.x, ll.y); var v := Geo.latlon(u); ok(v.distance_to(ll) < 0.0005 and Place.at_latlon(ll) == q[3], "pin on " + q[0], [v, Place.at_latlon(ll)])
 	var u := Geo.km(8.0866, 77.5508); b.set_pin(u, "Test"); await secs(0.2); ok(main.travel_pin(GameState.pin), "travel to the pin"); await secs(0.3); while main.state != 2: await get_tree().process_frame
 	await secs(0.5); var w := World.P.from_latlon(GameState.pin); ok(World.P.id == "kanyakumari" and Vector2(w.x - P.global_position.x, w.z - P.global_position.z).length() < 60 and P.is_on_floor(), "standing at the pin", "%.0f m from it" % Vector2(w.x - P.global_position.x, w.z - P.global_position.z).length())
 func _lives() -> void:
 	Settings.v.npcs = 20; await _open("nagercoil"); await secs(3); var T: Traffic = main.traffic; var w := 0; var h := 0
 	for b in T.residents: w += int(b.work.size() > 0); h += int(b.home != Vector3.INF)
 	ok(w > 5, "people with a workplace", w); ok(h > 5, "people with a home", h)
-
+## Needs the internet and INDIAVERSE_MAKER="python|maker.py"
+func _maker() -> void:
+	ok(Maker.available(), "the World Maker is there"); main.pause(); main.menu.open("map"); await secs(0.3); var ll := Vector2(8.3230, 77.3400); main.menu._big.set_pin(Geo.km(ll.x, ll.y), "Test village"); await secs(0.2)
+	var out := ["", "?"]; main.maker.finished.connect(func(id, e): out[0] = id; out[1] = e); main.menu._size = 0; main.menu._build(ll, Geo.km(ll.x, ll.y), "Kanniyakumari"); ok(main.maker.busy, "building starts"); var t0 := Time.get_ticks_msec()
+	while out[1] == "?" and Time.get_ticks_msec() - t0 < 80000: await get_tree().process_frame
+	ok(out[1] == "", "built from the live map", "%s %s in %.0f s" % [out[0], out[1], (Time.get_ticks_msec() - t0) / 1000.0]); ok(Place.at_latlon(ll) == out[0], "it is on the map"); main.travel_pin(ll); await secs(0.3); while main.state != 2: await get_tree().process_frame
+	await secs(1); ok(World.P.id == out[0] and P.is_on_floor(), "standing in the new place", "%s, %d streets, %d homes" % [World.P.head.name, World.P.elen.size(), main.life.homes().size()])

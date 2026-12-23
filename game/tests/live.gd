@@ -36,12 +36,14 @@ func _apron() -> void:
 	await go("trivandrum_airport", 9.0); for v in main.vehicles: if v is Aeroplane and v.kind == "airliner": await face(v.global_position, v.rotation.y, 34, 0.3, 18, 0.0); await shot("apron"); return
 func _station() -> void:
 	await go("nagercoil", 8.6); var f: Dictionary = main.life.nearest("rail", Vector3(-1500, 0, -1700)); print(f); await face(Life.at(f), f.yaw, 16, 0.3); await shot("station_door"); if f.has("halt"): await look(f.halt + Vector3(0, 0.1, 0), 40, -0.06); await shot("platform"); await look(f.halt + Vector3(0, 0.1, 0), 220, -0.06); await shot("platform2")
-	var T: Array = main.hubs.trains; main.hubs._wait = 0; await fr(4); if T.size() > 0 and f.has("halt"):
-		var t: Train = T[0]; var h: Dictionary = {}
-		for q in t.L.halts: if q.f == f: h = q
-		if h.size() > 0: t.s = t._along(h.s) + h.len / 2 - 25; t._place(); await get_tree().create_timer(7.0).timeout; var q := Hubs.at(h.f.has("halt") and t.L, h.s) if false else Hubs.at(t.L, h.s); var d: Vector3 = q[1]; await look(f.halt + Vector3(0, 0.1, 0), fposmod(rad_to_deg(atan2(d.x, -d.z)), 360), -0.04); await shot("train")
+func _train() -> void:
+	await go("nagercoil", 8.6); main.hubs._wait = 0; await fr(6)
+	for t: Train in main.hubs.trains:
+		if t.L.halts.is_empty(): continue
+		var h: Dictionary = t.L.halts[0]; t.s = t._along(h.s) + minf(t.total, h.len) / 2 - 12; t.speed = 5; t._place(); var q := Hubs.at(t.L, h.s); var d: Vector3 = q[1]
+		await look(h.f.halt + Vector3(0, 0.1, 0), fposmod(rad_to_deg(atan2(d.x, -d.z)), 360), -0.04); await get_tree().create_timer(5.0).timeout; print(t.at_halt.size(), " doors ", t.doors, " near ", t.near(main.player.global_position)); await shot("train"); return
 func _metro() -> void:
-	await go("delhi", 9.0); for f in main.life.facilities("metro"): if f.has("halt"): print(f.n); await look(f.halt + Vector3(0, 0.1, 0), 30, -0.05); await shot("metro"); await face(Vector3(f.c[0], World.ground(Vector3(f.c[0], 0, f.c[1])), f.c[1]), f.yaw, 45, 0.3, 0, 0.1); await shot("metro_street"); return
+	await go(OS.get_environment("CITY"), 9.0); for f in main.life.facilities("metro"): if f.has("halt"): print(f.n); await look(f.halt + Vector3(0, 0.1, 0), 30, -0.05); await shot("metro"); await face(Vector3(f.c[0], World.ground(Vector3(f.c[0], 0, f.c[1])), f.c[1]), f.yaw, 45, 0.3, 0, 0.1); await shot("metro_street"); return
 func _india() -> void:
 	await go("delhi", 9.0); await shot("delhi"); await go("mumbai", 17.0); await shot("mumbai"); await go("agra", 7.0); await shot("agra")
 func _front(id: String, h: float, n: String) -> void:

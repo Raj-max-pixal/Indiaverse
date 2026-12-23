@@ -31,7 +31,7 @@ func mission() -> Dictionary: return data.missions[GameState.mission] if GameSta
 func step() -> Dictionary: var m := mission(); return m.steps[GameState.step] if not m.is_empty() and GameState.step < m.steps.size() else {}
 func begin() -> void:
 	time_left = -1; _arm = 0.5; var s := step(); marker = Vector3.INF; player.carrying = false
-	if s.is_empty(): _beam.hide(); objective.emit("Explore South India. Press T to travel.", "Free roam"); return
+	if s.is_empty(): _beam.hide(); objective.emit("Explore India. Press M for the map.", "Free roam"); return
 	for i in GameState.step:
 		var q: Dictionary = mission().steps[i]
 		if q.get("gives") == "parcel": player.carrying = true

@@ -269,7 +269,9 @@ class Bake:
                 if g.area < .55 * a0 or g.area < 9: continue
             g = shapely.geometry.polygon.orient(Polygon(g.exterior).simplify(0.45), -1.0)     # clockwise in map space = outward normals to the right
             if g.geom_type != "Polygon" or g.area < 9 or len(g.exterior.coords) < 4: continue
-            ctr = g.centroid; ix, iz = int((ctr.x + R) / FINE), int((ctr.y + R) / FINE)
+            ctr = g.centroid
+            if max(abs(ctr.x), abs(ctr.y)) > R - 1: continue
+            ix, iz = int((ctr.x + R) / FINE), int((ctr.y + R) / FINE)
             if wr[iz, ix] and c["kind"] != "village": continue
             hsh = zlib.crc32(b["id"].encode()); u = (hsh % 1000) / 1000
             fl = b.get("num_floors"); lo_, hi_ = c["floors"]
@@ -429,6 +431,11 @@ class Bake:
         for l in LM:
             if l["p"][1] is None: l["p"][1] = float(self.at(T, l["p"][0], l["p"][2]))
         sx, sz = self.xy(*c["spawn"]); d = [(LineString(e["p"]).distance(Point(sx, sz)), e) for e in E if e["c"] < 9 and not e["br"]]; e = min(d, key=lambda q: q[0])[1]
+        if c.get("roomy"):            # old towns have lanes narrower than a person's elbow room: start at the nearest open stretch
+            room = lambda x, z: float(bd[min(max(int((z + R) / FINE), 0), bd.shape[0] - 1), min(max(int((x + R) / FINE), 0), bd.shape[1] - 1)])
+            for _, k in sorted(d, key=lambda q: q[0])[:400]:
+                l = LineString(k["p"]); p = l.interpolate(l.project(Point(sx, sz)))
+                if room(p.x, p.y) > k["w"] / 2 + 2.6: e = k; break
         g = LineString(e["p"]); s = g.project(Point(sx, sz)); q = g.interpolate(s); q2 = g.interpolate(min(g.length, s + 1)) if s + 1 < g.length else g.interpolate(s); q1 = g.interpolate(max(0, s - 1)); dv = np.array([q2.x - q1.x, q2.y - q1.y]); dv /= max(np.hypot(*dv), 1e-6); nr = np.array([-dv[1], dv[0]]); 
         if c.get("look") is None: c["look"] = round(math.degrees(math.atan2(dv[0], -dv[1]))) % 360
         best = max((1, -1), key=lambda t: (bd[int((q.y + nr[1] * t * (e["w"] / 2 + 1) + R) / FINE), int((q.x + nr[0] * t * (e["w"] / 2 + 1) + R) / FINE)]))

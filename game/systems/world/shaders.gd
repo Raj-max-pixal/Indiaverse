@@ -1,6 +1,7 @@
 class_name Shaders
 ## Shader sources. They run on both the laptop (Compatibility) and the Forward+ renderer.
-const COMMON := "global uniform float night; global uniform float rain; uniform highp sampler2D hmap : filter_nearest, repeat_disable; uniform highp vec3 place; // R, grid, N
+const COMMON := "global uniform float night; global uniform float rain; uniform highp sampler2D hmap : filter_nearest, repeat_disable; uniform highp vec3 place; uniform sampler2D occ : filter_linear_mipmap, repeat_disable, hint_default_black; // place: R, grid, N; occ: near a wall, share of street
+vec2 near(vec2 p){ vec2 u=(p+place.x)/(2.0*place.x); return (u.x<0.0||u.y<0.0||u.x>1.0||u.y>1.0)?vec2(0.0):texture(occ,u).rg; }
 float hgt(vec2 p){ highp vec2 q=clamp((p+place.x)/place.y,vec2(0.0),vec2(place.z-1.001)); ivec2 i=ivec2(q); vec2 f=q-vec2(i); return mix(mix(texelFetch(hmap,i,0).r,texelFetch(hmap,i+ivec2(1,0),0).r,f.x),mix(texelFetch(hmap,i+ivec2(0,1),0).r,texelFetch(hmap,i+ivec2(1,1),0).r,f.x),f.y); }
 vec3 gnorm(vec2 p){ return normalize(vec3(hgt(p-vec2(4.0,0.0))-hgt(p+vec2(4.0,0.0)),8.0,hgt(p-vec2(0.0,4.0))-hgt(p+vec2(0.0,4.0)))); }
 "
@@ -21,6 +22,7 @@ void fragment(){
  float rg=0.95; vec3 nm=texture(nrm,uv).xyz;
  if(c==3){ float hh=(gn.y<0.985)?w.y/max(0.25,sqrt(1.0-gn.y*gn.y))*1.0:w.x*0.7+w.z*0.7; float r=abs(fract(hh/1.35+n2.x*0.18)-0.5)*2.0; float gap=smoothstep(0.80,0.97,r)*(1.0-0.55*smoothstep(60.0,220.0,d)); a=mix(a*vec3(0.92,1.06,0.75),vec3(0.055,0.050,0.025),gap*0.85); a*=0.85+0.3*n2.y+0.25*big.b; }
  if(c==4){ float r=abs(fract((w.x*0.2+w.z)*0.55)-0.5)*2.0; a*=1.0-0.25*smoothstep(0.7,1.0,r)*(1.0-far); }
+ if(c!=3&&c!=7){ vec2 oc=near(w.xz+n2*0.8); float bare=smoothstep(0.02,0.30,oc.g)*(0.75+0.5*n2.y); a=mix(a,mix(vec3(0.40,0.33,0.255),vec3(0.31,0.29,0.265),step(0.5,big.r))*(0.62+0.75*dot(a,vec3(0.6))),clamp(bare,0.0,1.0)*0.75*(1.0-far*0.4)); a=mix(a,vec3(dot(a,vec3(0.33)))*vec3(1.06,1.0,0.92),smoothstep(0.03,0.35,oc.r)*0.45); a*=1.0-0.62*smoothstep(0.02,0.62,near(w.xz).r); }
  if(street) a=vec3(0.115,0.115,0.118)*(0.85+0.3*big.r);
  if(sea&&w.y<0.0){ vec2 q1=texture(noise,w.xz*0.11+vec2(TIME*0.021,TIME*0.013)).rg; vec2 q2=texture(noise,w.xz*0.13-vec2(TIME*0.017,TIME*0.023)).gr; float ca=pow(1.0-min(1.0,abs(q1.x-q2.x)*5.0),6.0); a*=1.0+1.5*ca*smoothstep(0.0,-0.5,w.y)*smoothstep(-5.0,-1.0,w.y)*(1.0-night); a*=exp(w.y*vec3(0.42,0.10,0.08)); }
  if(sea){ float wet=smoothstep(1.35,0.25,w.y+n1.x*0.5); a*=mix(1.0,0.52,wet); rg=mix(rg,0.28,wet); }
@@ -33,6 +35,9 @@ varying highp vec3 w;
 void vertex(){ VERTEX.y+=lift; w=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz; NORMAL=gnorm(w.xz); TANGENT=normalize(vec3(NORMAL.y,-NORMAL.x,0.0)); BINORMAL=normalize(cross(NORMAL,TANGENT)); }
 void fragment(){ float d=length(CAMERA_POSITION_WORLD-w); vec3 a=texture(alb,w.xz*scale).rgb; vec4 n=texture(noise,w.xz*0.031); vec4 m=texture(noise,w.xz*0.0061+0.3); float far=smoothstep(12.0,80.0,d); a=mix(a,texture(alb,w.zx*scale*0.21).rgb,0.3+0.35*far)*tint; a*=0.78+0.44*m.r;
  float p=smoothstep(0.60,0.64,n.g)*patchy; a=mix(a,a*0.62,p*0.7); a=mix(a,vec3(0.36,0.29,0.21)*(0.7+0.6*n.r),smoothstep(0.58,0.80,n.b*0.6+m.b*0.5)*0.42*patchy); float rg=rough-0.18*p;
+ vec2 oc=near(w.xz); if(slab==0.0&&patchy>0.9){ vec2 k2=texture(noise,w.xz*0.21).rg; float ed=1.0-smoothstep(0.42,0.84,oc.g+(k2.x-0.5)*0.42+(n.r-0.5)*0.30); a=mix(a,vec3(0.40,0.325,0.245)*(0.62+0.55*k2.y),ed*0.86); rg=mix(rg,0.96,ed); a=mix(a,a*vec3(0.70,0.70,0.72),smoothstep(0.97,1.0,oc.g)*(1.0-smoothstep(0.40,0.62,texture(noise,w.xz*0.013+0.7).g))*0.35); }
+ if(slab>0.0){ vec2 st=texture(noise,w.xz*0.13+0.2).rg; a*=1.0-0.42*smoothstep(0.50,0.78,st.r); a=mix(a,vec3(0.36,0.30,0.235)*(0.6+0.6*st.g),0.30+0.35*smoothstep(0.45,0.75,st.g)); }
+ a*=1.0-0.58*smoothstep(0.03,0.62,oc.r);
  if(slab>0.0){ vec2 q=w.xz*slab; vec2 g=abs(fract(q)-0.5); float e=smoothstep(0.47,0.495,max(g.x,g.y))*(1.0-smoothstep(10.0,34.0,d)); a*=1.0-0.28*e; a*=0.88+0.24*fract(sin(dot(floor(q),vec2(12.9,78.2)))*437.5); }
  float pud=0.0; if(rain>0.01){ vec2 r1=texture(noise,w.xz*0.047+0.6).rg; pud=rain*smoothstep(0.50-0.06*rain,0.57,r1.x*0.7+m.g*0.3); a*=mix(1.0,mix(0.50,0.90,night),rain); a=mix(a,a*0.55,pud); rg=mix(rg,0.30,rain); rg=mix(rg,mix(0.035,0.13,night),pud); }
  ALBEDO=a; ROUGHNESS=rg; SPECULAR=mix(0.42,0.62,rain); vec3 nn=texture(nrm,w.xz*scale).xyz; if(pud>0.0){ vec2 rp=texture(noise,w.xz*0.9+vec2(TIME*0.9,-TIME*0.7)).rg-texture(noise,w.xz*0.9-vec2(TIME*0.8,TIME*0.6)).rg; nn=mix(nn,vec3(0.5+rp*0.10,1.0),pud); } NORMAL_MAP=nn; NORMAL_MAP_DEPTH=0.9*(1.0-far*0.7)*mix(1.0,0.6,rain); }"
@@ -46,7 +51,7 @@ void vertex(){ pc=COLOR; style=floor(UV2.x/1000.0); dim=vec2(UV2.x-style*1000.0,
  w=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz; vec3 N=NORMAL; vec3 T=abs(N.y)>0.9?vec3(1.0,0.0,0.0):normalize(cross(vec3(0.0,1.0,0.0),N)); vec3 v=CAMERA_POSITION_WORLD-w; vt=vec3(dot(v,T),v.y,dot(v,N)); TANGENT=T; BINORMAL=cross(N,T); }
 void fragment(){
  vec2 p=UV; float px=max(fwidth(p.x),fwidth(p.y)); vec4 gr=texture(noise,vec2(p.x*0.09+pc.a*7.0,p.y*0.035+pc.a*3.0)); vec4 bl=texture(noise,w.xz*0.02+w.y*0.031+pc.a); 
- bool st=style>4.5&&style<6.5; vec3 paint=pc.rgb; vec2 tuv=vec2(p.x,-p.y)*(st?0.33:0.42); vec3 tx=st?texture(stone,tuv).rgb*1.7:texture(plaster,tuv).rgb*1.22; vec3 a=paint*tx; float rg=0.93; float sp=0.3; vec3 em=vec3(0.0); vec3 nm=texture(pnrm,tuv).xyz; float nd=0.75; float ao=1.0;
+ bool st=style>4.5&&style<6.5; vec3 paint=pc.rgb; { float lu=dot(paint,vec3(0.30,0.55,0.15)); float hk=h1(vec2(pc.a*37.0,pc.a*11.0+3.0)); paint=mix(vec3(lu),paint,0.74); if(!st&&hk>0.52) paint=mix(paint,mix(vec3(0.60,0.555,0.47),vec3(0.60,0.59,0.56),fract(hk*17.0)),0.66); paint=mix(paint,paint*1.12+0.03,smoothstep(0.35,0.75,gr.b)*0.6); } vec2 tuv=vec2(p.x,-p.y)*(st?0.33:0.42); vec3 tx=st?texture(stone,tuv).rgb*1.7:texture(plaster,tuv).rgb*1.22; vec3 a=paint*tx; float rg=0.93; float sp=0.3; vec3 em=vec3(0.0); vec3 nm=texture(pnrm,tuv).xyz; float nd=0.75; float ao=1.0;
  float drip=smoothstep(0.50,0.82,gr.r)*smoothstep(0.0,2.5,p.y); float top=smoothstep(2.6,0.0,dim.y-p.y); a*=1.0-0.42*drip*(0.35+0.65*top); a=mix(a,vec3(0.17,0.165,0.14),top*smoothstep(0.44,0.75,gr.g)*0.60); a=mix(a,vec3(0.33,0.27,0.20)*(0.6+tx.r*0.5),smoothstep(1.3,0.0,p.y+gr.b*0.8-0.4)*0.55); a*=0.86+0.28*bl.r;
  if(!is_far){ float bare=smoothstep(0.70,0.74,bl.b*0.55+gr.b*0.5)*step(0.35,pc.a); a=mix(a,vec3(0.40,0.37,0.33)*tx.r,bare*0.7); }
  float fh=3.2; float fl=floor(p.y/fh); float fy=p.y-fl*fh; bool body=p.y>0.0&&p.y<dim.y-0.86&&dim.x>1.9&&style<4.5&&style!=2.0; if(style==5.0&&stripes&&p.y<5.2){ float sw=1.0-smoothstep(5.0,5.2,p.y); a=mix(a,mix(vec3(0.50,0.045,0.03),vec3(0.80,0.77,0.70),step(0.5,fract(p.x/1.3)))*tx*0.62*(1.0-0.35*drip),sw); }
@@ -73,6 +78,7 @@ void fragment(){
     a=mix(a,g,inw); rg=mix(rg,gr2,inw); sp=mix(sp,gs,inw); em=ge*inw; nd*=1.0-inw;
    } } }
  if(style==2.0){ float rr=sin(p.x*60.0)*0.5+0.5; a=mix(vec3(0.42,0.44,0.45),paint*0.8,0.45)*(0.7+0.4*rr*(1.0-smoothstep(0.02,0.06,px)))*(0.75+0.4*gr.r); a=mix(a,vec3(0.30,0.14,0.07),smoothstep(0.55,0.8,gr.g)*0.6); rg=0.55; nd=0.0; }
+ a*=1.0-0.40*smoothstep(0.55,0.0,p.y)*step(-0.2,p.y); a*=1.0-0.22*smoothstep(0.9,0.0,dim.y-p.y)*float(style<4.5);
  ALBEDO=a; ROUGHNESS=rg; SPECULAR=sp; EMISSION=em; NORMAL_MAP=nm; NORMAL_MAP_DEPTH=nd*(1.0-smoothstep(0.03,0.12,px)); }"
 ## Flat roofs: stained concrete in world space. COLOR = tint; also used for tiled roofs through 'mode'.
 const ROOF := "shader_type spatial; render_mode diffuse_burley, cull_disabled; uniform sampler2D alb : source_color, filter_linear_mipmap_anisotropic, repeat_enable; uniform sampler2D nrm : filter_linear_mipmap_anisotropic, repeat_enable; uniform sampler2D noise : filter_linear_mipmap, repeat_enable; uniform sampler2D mask : filter_nearest, repeat_disable; uniform bool is_far=false; uniform float half_size=1000.0; uniform float chunks=20.0; uniform float scale=0.3; varying highp vec3 w; varying vec3 c;

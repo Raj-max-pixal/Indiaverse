@@ -119,6 +119,7 @@ func go_in(f: Dictionary) -> void:
 	out_at = front(f); DayNight.indoors = true; main.sky.update(); player.teleport(room.position + room.enter, PI); player.cam.pitch = -0.12; main.end_talk(); Sfx.play("click", -8); if f.t == "home": GameState.toast.emit("Home", "Bed, wardrobe, kitchen. The game is saved when you sleep.")
 func go_out(to := Vector3.INF) -> void:
 	if not room: return
+	if _wake > 0: _wake = 0; player.rig.down = 0; player.rig.rotation = Vector3.ZERO; player.set_physics_process(true)
 	close(); _blink(); var y: float = room.f.yaw; room.queue_free(); room = null; DayNight.indoors = false; main.sky.update(); player.teleport(out_at if to == Vector3.INF else to, y); main.traffic.fresh = 2.5
 func _blink() -> void: _fade.color.a = 1.0; var t := create_tween(); t.tween_interval(0.12); t.tween_property(_fade, "color:a", 0.0, 0.45)
 func _inside() -> bool:

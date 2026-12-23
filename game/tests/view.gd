@@ -4,7 +4,7 @@ func arg(n: String, d: String) -> String:
 	for a in OS.get_cmdline_user_args(): if a.begins_with("--%s=" % n): return a.trim_prefix("--%s=" % n)
 	return d
 func _ready() -> void:
-	Settings.use_preset(arg("preset", "MEDIUM")); Settings.v.adaptive = false; Settings.v.vsync = false; Settings.apply(); get_viewport().disable_3d = true
+	Place.index(); Settings.use_preset(arg("preset", "MEDIUM")); Settings.v.adaptive = false; Settings.v.vsync = false; Settings.apply(); get_viewport().disable_3d = true
 	var w := World.new(); add_child(w); var sky := DayNight.new(); add_child(sky); sky.running = false; var cam := Camera3D.new(); cam.fov = float(arg("fov", "65")); cam.far = 6000; add_child(cam); cam.current = true; w.focus = cam
 	for q in arg("v", "a:chennai@spawn").split(";", false):
 		var n := q.get_slice(":", 0); var r := q.get_slice(":", 1); var id := r.get_slice("@", 0); var c := r.get_slice("@", 1); var t0 := Time.get_ticks_msec(); w.open(id); var t1 := Time.get_ticks_msec(); var P := World.P; GameState.hour = 9.5
