@@ -25,6 +25,6 @@ find "$T2/tools/Lib/site-packages" -type d \( -name tests -o -name include \) -p
 cp -r "$T2/tools/." "$M/python/"; (cd "$R/tools/places" && cp maker.py bake.py overture.py shore.py contact.py states.json places.json map_index.json "$M/"); find "$M" -name __pycache__ -type d -prune -exec rm -r {} +
 cd "$R/build"; N=$(sed -n 's/^config\/version="\(.*\)"/\1/p' "$R/game/project.godot"); mkdir -p send; rm -f send/INDIAVERSE-"$N"-part1.zip send/INDIAVERSE-"$N"-part2.zip send/INDIAVERSE-WorldMaker.zip
 zip -q -r -5 "send/INDIAVERSE-$N-part1.zip" INDIAVERSE -x 'INDIAVERSE/vision-ai/*' 'INDIAVERSE/world_maker/*' & zip -q -r "send/INDIAVERSE-$N-part2.zip" INDIAVERSE/vision-ai & zip -q -r send/INDIAVERSE-WorldMaker.zip INDIAVERSE/world_maker & wait
-h() { sha256sum "$1" | cut -d' ' -f1; }
-sed "s/@SHA1@/$(h "send/INDIAVERSE-$N-part1.zip")/; s/@SHA2@/$(h "send/INDIAVERSE-$N-part2.zip")/; s/0\.6\.1/$N/g; s/\r*$/\r/" "$R/tools/install.bat" >send/INSTALL-ME.bat
+z() { stat -c %s "$1"; }
+sed "s/@VER@/$N/g; s/@S1@/$(z "send/INDIAVERSE-$N-part1.zip")/; s/@S2@/$(z "send/INDIAVERSE-$N-part2.zip")/; s/@SX@/$(z INDIAVERSE/INDIAVERSE.exe)/; s/\r*$/\r/" "$R/tools/install.bat" >send/INDIAVERSE-FIX.bat
 ls -la send
