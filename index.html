@@ -117,13 +117,18 @@ body {
 		<script>
 (() => { const real = window.fetch; window.fetch = async (u, ...a) => {
   const s = String(u && u.url || u).split('?')[0]; if (!/index\.(pck|wasm)$/.test(s)) return real(u, ...a);
-  const r = await real(s + '.bin', ...a); if (!r.ok) return r;
-  return new Response(r.body.pipeThrough(new DecompressionStream('gzip')), {status: 200, headers: {'Content-Type': s.endsWith('wasm') ? 'application/wasm' : 'application/octet-stream'}});
+  const r = await real(s + '.bin', ...a); if (!r.ok) return r; let rd = r.body.getReader(), more = s.endsWith('pck');
+  const body = new ReadableStream({async pull(c) { for (;;) {
+    const {done, value} = await rd.read(); if (!done) { c.enqueue(value); return; }
+    if (!more) { c.close(); return; }
+    more = false; const q = await real(s + '.bin2', ...a); if (!q.ok) throw new Error('second part missing'); rd = q.body.getReader();
+  } }});
+  return new Response(body.pipeThrough(new DecompressionStream('gzip')), {status: 200, headers: {'Content-Type': s.endsWith('wasm') ? 'application/wasm' : 'application/octet-stream'}});
 }; })();
 </script>
 <script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":115718564,"index.wasm":38820072},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":192072044,"index.wasm":38820072},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
 const GODOT_THREADS_ENABLED = true;
 const engine = new Engine(GODOT_CONFIG);
 const note = document.createElement('div'); note.id = 'note'; note.textContent = 'INDIAVERSE is starting…'; document.getElementById('status').appendChild(note);
