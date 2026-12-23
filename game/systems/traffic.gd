@@ -30,6 +30,12 @@ func settle(P: Place) -> void:            # a new place has its own people
 		var q: Array = P.head.stops[i]; var at := Vector3(q[0], 0, q[2]); var b := P.nearest(at, 6, 2); if b[0] < 0 or b[2] > 14: continue
 		var a := P.along(b[0], b[1]); var left := Vector3.UP.cross(a[1]).dot((at - a[0]) * Vector3(1, 0, 1)) > 0; if not _stops.has(b[0]): _stops[b[0]] = []
 		_stops[b[0]].append([b[1], i, 1 if left else -1])
+	var k := 1000      # running buses also halt in the street in front of every bus stand
+	for f in P.head.get("facilities", []):
+		if not f.has("bays"): continue
+		var b := P.nearest(Vector3(f.bays[1], 0, f.bays[3]), 6, 2); if b[0] < 0 or P.elen[b[0]] < 14: continue
+		if not _stops.has(b[0]): _stops[b[0]] = []
+		for side in [1, -1]: k += 1; _stops[b[0]].append([clampf(b[1], 5, P.elen[b[0]] - 5), k, side])
 	residents.clear(); for i in 90: residents.append(Brain.make(hash(P.id) + i * 131, P.head.state, "street vendor" if i < 16 else ("police" if i < 20 else "")))
 	_settle_lives(P)
 const WORKS := {"office worker": ["office", "bank", "govt", "rail", "metro", "airport"], "student": ["school", "college"], "labourer": ["grocery", "fuel", "food", "mall", "hotel"], "home maker": [], "retired": [], "driver": ["bus"], "police": ["police"], "tourist": ["hotel"]}

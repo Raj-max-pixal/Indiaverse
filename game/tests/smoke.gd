@@ -38,7 +38,7 @@ func _ready() -> void:
 	if part == "cost": await _cost()
 	if part in ["all", "people"]: await _people()
 	if part in ["all", "police"]: await _police()
-	if part in ["talk", "roads", "rides", "sky", "sea", "surf", "rain", "challan", "flight", "airliner", "life", "hospital", "trains", "bigmap", "jobs", "lives", "maker", "pilot", "pets", "webcam", "wheels", "close"]: await call("_" + part)
+	if part in ["talk", "roads", "rides", "sky", "sea", "surf", "rain", "challan", "flight", "airliner", "life", "stands", "shopping", "living", "phone", "hospital", "trains", "bigmap", "jobs", "lives", "maker", "pilot", "pets", "webcam", "wheels", "close"]: await call("_" + part)
 	if part.begins_with("places"): await _places(int(part.trim_prefix("places")))
 	if part.begins_with("fleet"): await _fleet(int(part.trim_prefix("fleet")))
 	if part == "live": await _live()
@@ -473,15 +473,80 @@ func _life() -> void:
 		if not P.is_on_floor(): bad.append([k, "no floor"])
 		for q in L.room.spots:
 			P.teleport(L.room.position + q[0]); await secs(0.15); await tap("interact"); await secs(0.1); if L.asking(): L.close()
+			if main.store.on: main.store.close()
+			if L.busy.size() > 0: L._stop_busy()
 			if L.room == null: break
 		if L.shift.size() > 0: L._end_shift(false, "")
 		if L.room: L.go_out(); await secs(0.2)
 	ok(bad.is_empty() and n > 8, "every kind of building opens: %d kinds" % n, bad)
 	var hs: Array = L.homes(); ok(hs.size() >= 3, "houses to rent", hs.size()); var h: Dictionary = hs[0]; GameState.coins = 2000; GameState.home = {}; P.teleport(Life.front(h, 0.6)); await secs(0.4); await tap("interact"); await secs(0.2); ok(await _answer("Rent it"), "the owner offers the house"); await secs(0.5); ok(L.is_mine(h) and L.room != null and GameState.coins < 2000, "rented and inside", GameState.home)
-	GameState.hour = 21.0; var day: int = GameState.day; L._sleep(); await secs(0.6); ok(GameState.day == day + 1 and absf(GameState.hour - 6.5) < 0.2, "sleep until morning", "day %d, %.1f h" % [GameState.day, GameState.hour])
+	GameState.hour = 21.0; var day: int = GameState.day; L._sleep(); await secs(5.0); ok(GameState.day == day + 1 and absf(GameState.hour - 6.5) < 0.2, "sleep until morning", "day %d, %.1f h" % [GameState.day, GameState.hour])
 	GameState.hunger = 0.8; L.eat(0.5); ok(GameState.hunger < 0.35, "eating helps"); GameState.bank.open = true; var tot := L.have(); L._move(-200, "Bank") if GameState.bank.balance >= 200 else L._move(200, "Bank"); ok(L.have() == tot, "moving money keeps the sum", [GameState.coins, GameState.bank.balance])
 	var c: int = GameState.coins; main.save(); var home: Dictionary = GameState.home.duplicate(); GameState.reset(); main.continue_game(); await secs(0.3); while main.state != 2: await get_tree().process_frame
 	await secs(0.5); ok(GameState.coins == c and absf(GameState.home.get("x", 0) - home.x) < 0.1 and GameState.day == day + 1 and P.global_position.y < 500, "saved and loaded", [GameState.coins, GameState.day])
+func _press(root: Node, t: String) -> bool:      # touches the button that says t
+	for b in root.find_children("*", "Button", true, false): if b.is_visible_in_tree() and (b.text.begins_with(t) or b.find_children("*", "Label", true, false).any(func(l): return l.text.begins_with(t))): b.pressed.emit(); await secs(0.15); return true
+	return false
+func _fake(t: String) -> void: var p: Vector3 = main.spawn_point(); main.life.go_in({"t": t, "n": "", "p": [p.x, p.y, p.z], "yaw": 0.0}); await secs(0.2)
+func _spot(what: String) -> Array: return main.life.room.spots.filter(func(q): return q[1] == what)[0]
+func _use(what: String) -> void: P.teleport(main.life.room.position + _spot(what)[0] + Vector3.UP * 0.05); await secs(0.3); await tap("interact"); await secs(0.3)
+func _stands() -> void:
+	for id in ["nagercoil", "madurai", "ooty"]:
+		main.travel(id); await secs(0.5)
+		while main.state != main.PLAY or World.P.id != id: await secs(0.2)
+		var F: Array = World.P.head.facilities.filter(func(f): return f.t == "bus"); ok(F.size() > 0 and F.all(func(f): return f.has("bays")), "%s: every bus stand has bays" % id, F.size())
+		for f in F:
+			var q: Array = f.bays; var c := Vector3(q[1], q[2], q[3]); var fw := Vector3(sin(q[4]), 0, cos(q[4])); P.teleport(c + fw * 15.0 + Vector3.UP * 0.4, q[4] + PI); main.traffic.fresh = 1.0; await secs(2.0)
+			var b: Array = main.vehicles.filter(func(v): return is_instance_valid(v) and v.kind == "bus" and Vector2(v.global_position.x - c.x, v.global_position.z - c.z).length() < 16); ok(b.size() >= mini(2, int(q[0])) and b.all(func(v): return absf(v.global_position.y - World.P.height(v.global_position.x, v.global_position.z)) < 0.7 and absf(v.rotation.x) < 0.2), "%s has buses" % (f.n if f.n != "" else "stand"), b.size())
+		var v: Vehicle = main.vehicles.filter(func(z): return is_instance_valid(z) and z.kind == "bus" and z.get_child_count() > 3)[-1]; var a := v.global_position; P.enter_vehicle(v); GameInput.virtual = {"forward": 1.0}; await secs(4.0); GameInput.virtual = {}; ok(v.global_position.distance_to(a) > 4.0, "a parked bus can be driven out of its bay", v.global_position.distance_to(a)); P.leave_vehicle(); await secs(0.3)
+func _shopping() -> void:
+	var L: Life = main.life; var bad := []; GameState.coins = 900000; var bought := 0
+	for t in Goods.SOLD:
+		if t == "snacks": continue
+		await _fake(t); if L.room == null or L.room.kind != "store": bad.append([t, "no shop"]); continue
+		await _use("shop"); if not main.store.on: bad.append([t, "counter"]); continue
+		for id in Goods.ids(t).slice(0, 3):
+			var q := Goods.info(id); if Goods.owned(id) and Goods.one_time(id): continue
+			var had: int = GameState.coins; if not await _press(main.store, q.n): bad.append([t, id, "no button"]); continue
+			if Goods.one_time(id) and not q.slot in ["phone", "home"] or q.slot == "hair": if GameState.coins != had: bad.append([id, "paid for trying"])
+			if GameState.coins == had: await _press(main.store, q.n)
+			if had - GameState.coins != q.p: bad.append([id, "paid", had - GameState.coins, q.p])
+			if q.slot in ["outfit", "shoes", "cap", "eyes", "wrist", "back", "neck", "ears", "phone", "hair"] and not Goods.worn(id): bad.append([id, "not worn"])
+			bought += 1
+		main.store.close(); await secs(0.1); if P.look == "" or P.rig.mesh == null: bad.append([t, "no body"])
+	ok(bad.is_empty() and bought > 30, "every kind of shop sells its own things: %d bought" % bought, bad)
+	GameState.coins = 10; GameState.bank.balance = 0; await _fake("jewel"); await _use("shop"); var w: Dictionary = GameState.worn.duplicate(); await _press(main.store, "Gold chain"); await _press(main.store, "Gold chain"); main.store.close(); ok(GameState.coins == 10 and not Goods.owned("chain") and GameState.worn == w, "without money nothing is bought or kept on", GameState.worn)
+	for i in Goods.OUTFITS.size(): GameState.outfit = i; Goods.dress(P); if P.look != Goods.OUTFITS[i][4]: bad.append(i)
+	ok(bad.is_empty(), "all %d outfits can be worn" % Goods.OUTFITS.size(), bad); await _fake("mall"); ok(L.room.spots.filter(func(q): return q[1] == "shop").size() == 8, "the mall has its shops")
+	for q in L.room.spots.filter(func(z): return z[1] == "shop"):
+		P.teleport(L.room.position + q[0] + Vector3.UP * 0.05); await secs(0.25); await tap("interact"); await secs(0.1); if not main.store.on or main.store._t != q[3][0]: bad.append(q)
+		main.store.close(); await secs(0.05)
+	ok(bad.is_empty(), "every shop of the mall opens", bad); L.go_out(); await secs(0.3); main.save(); var b: Dictionary = GameState.bag.duplicate(); var o: int = GameState.outfit; GameState.reset(); GameState.load_game(); ok(GameState.bag.hash() == b.hash() or GameState.bag.size() == b.size() and GameState.outfit == o, "bag, shoes and clothes are saved", GameState.bag.size())
+func _living() -> void:
+	var L: Life = main.life; await _fake("home"); GameState.coins = 500; GameState.energy = 0.3; GameState.hunger = 0.9; var p0 := P.global_position
+	var y: float = L.room.position.y
+	# walk from the front door through every door of the house
+	for leg in [Vector3(-0.9, 0, 1.2), Vector3(-0.9, 0, -1.2), Vector3(-0.9, 0, 1.0), Vector3(1.6, 0, 1.2), Vector3(1.6, 0, -1.2), Vector3(1.6, 0, 1.0), Vector3(1.4, 0, 2.4), Vector3(3.3, 0, 2.4), Vector3(4.6, 0, 1.4), Vector3(4.6, 0, -1.2)]:
+		for i in 420:
+			var d: Vector3 = L.room.position + leg - P.global_position; d.y = 0; if d.length() < 0.25: break
+			main.cam.yaw = atan2(-d.x, -d.z); GameInput.virtual = {"forward": 0.6}; await get_tree().physics_frame
+		GameInput.virtual = {}; var e: Vector3 = L.room.position + leg - P.global_position; e.y = 0; if e.length() > 0.4: ok(false, "could not walk to", leg); break
+	ok(P.global_position.distance_to(L.room.position + Vector3(4.6, 0, -1.2)) < 0.6, "walked through hall, bedroom, bathroom, kitchen and study")
+	await _use("tv"); ok(L.busy.has("tv") and L.room.tvs[0].channel == 0 and P.rig.sit == 1.0, "sits and watches television"); for i in 3: await tap("interact"); await secs(0.3)
+	ok(L.room.tvs[0].channel == 3, "channels change", L.room.tvs[0].channel); await tap("vehicle"); await secs(0.3); ok(L.busy.is_empty() and P.rig.sit == 0.0 and P.is_on_floor(), "stands up")
+	var en: float = GameState.energy; await _use("bath"); ok(L.room._spray.emitting, "the shower runs"); await secs(6.2); ok(GameState.energy > en and L.busy.is_empty() and not L.room._spray.emitting, "bathed", GameState.energy)
+	await _use("cook"); await secs(8); ok(GameState.hunger < 0.25 and L.busy.is_empty(), "cooked and ate", GameState.hunger); await _use("wash"); await secs(2.6); await _use("fridge"); await secs(3.4); var sk: int = GameState.skill; await _use("study"); await secs(3.4); ok(GameState.skill == sk + 1, "studied")
+	GameState.hour = 21.5; var day: int = GameState.day; await _use("sleep"); await secs(0.8); ok(P.rig.down == 1.0, "lies in bed"); await secs(4.5); ok(GameState.day == day + 1 and P.rig.down == 0.0 and P.is_on_floor() and absf(P.global_position.y - y) < 0.3, "slept till morning", GameState.hour)
+	await _use("exit"); ok(L.room == null and P.global_position.y < 500, "back in the street"); await _fake("cinema"); GameState.coins = 500; await _use("seat"); ok(L.busy.get("film", false) and GameState.coins == 380 and L.room.tvs[0].channel == 3, "watches a film"); await secs(12); await tap("vehicle"); await secs(0.3); L.go_out()
+func _phone() -> void:
+	var F: Phone = main.phone; GameState.coins = 500000; GameState.bank = {"open": true, "balance": 1000, "log": []}; await tap("phone"); ok(F.on and P.rig._held_n == "phone" and not GameInput.enabled, "the phone is in the hand"); var bad := []
+	for q in Phone.APPS: if not q[0] in ["map", "trip", "race", "set", "cam"]: F.show_app(q[0]); await secs(0.2); if F._page.get_child_count() == 0: bad.append(q[0])
+	ok(bad.is_empty(), "the apps open", bad); F.show_app("shop"); await _press(F, "Mobiles"); ok(await _press(F, "Kural Neo"), "a new phone is in the shop app"); ok(GameState.orders.size() == 1 and GameState.coins == 500000 - 12999, "ordered and paid", GameState.orders); GameState.orders[0][1] = 0; await secs(0.2); ok(Goods.worn("phone_b"), "delivered and in use", GameState.worn)
+	F.show_app("bank"); F.show_app("cab"); var n := F._page.find_children("*", "Button", true, false).size(); ok(n >= 3, "places for the cab", n); var p0 := P.global_position; for b in F._page.find_children("*", "Button", true, false): if "km" in b.text: b.pressed.emit(); break
+	await secs(1.0); ok(P.global_position.distance_to(p0) > 30 and not F.on, "the cab brought us", P.global_position.distance_to(p0)); await tap("phone"); await secs(0.2); F.show_app("call"); await _press(F, "Rent: Auto"); await secs(0.3); ok(F.on or main.vehicles.any(func(v): return is_instance_valid(v) and v.kind == "auto" and v.global_position.distance_to(P.global_position) < 40), "a hired auto stands near, or the phone says why not", "phone still open: %s" % F.on)
+	if not F.on: await tap("phone"); await secs(0.2)
+	F.show_app("cam"); await secs(0.3); ok(F.shooting and P._emote == "selfie", "selfie"); if DisplayServer.get_name() != "headless": var f: String = await F.snap(); ok(FileAccess.file_exists(f), "photo saved", f)
+	F.close(); F.open("music"); F.play(0); await secs(0.3); ok(F._player.playing, "music plays"); F.show_app("snake"); await secs(3.0); ok(F._sn.size() >= 3, "snake moves"); F.show_app("map"); await secs(0.2); ok(main.state == main.PAUSED and not F.on, "maps opens the big map"); main.resume(); await secs(0.2); ok(GameInput.enabled and P._emote == "", "back in the street")
 func _jobs() -> void:
 	await _open("nagercoil"); var L: Life = main.life; Settings.v.traffic = 0
 	for k in L.jobs.jobs:
@@ -517,7 +582,7 @@ func _trains() -> void:
 		ok(seen, id + ": it stops at a station and opens its doors", "" if not is_instance_valid(tr) else "%.0f -> %.0f m" % [p0, tr.s]); if seen: ok(P.is_on_floor(), id + ": the platform carries the player", P.global_position.y - World.ground(P.global_position))
 func _bigmap() -> void:
 	await _open("nagercoil"); ok(Place.index().size() >= 35, "places on the map", Place.index().size()); main.pause(); main.menu.open("map"); await secs(0.5); var b: BigMap = main.menu._big; ok(b != null, "the map opens"); ok(Geo.search("Nagercoil").size() > 0, "search finds Nagercoil", Geo.search("Nagercoil").slice(0, 2))
-	for q in [["Chennai", 13.0362, 80.2735, "chennai"], ["Agra", 27.1740, 78.0421, "agra"], ["Vattakottai", 8.124, 77.565, ""]]: var ll := Vector2(q[1], q[2]); var u := Geo.km(ll.x, ll.y); var v := Geo.latlon(u); ok(v.distance_to(ll) < 0.0005 and Place.at_latlon(ll) == q[3], "pin on " + q[0], [v, Place.at_latlon(ll)])
+	for q in [["Chennai", 13.0362, 80.2735, "chennai"], ["Agra", 27.1740, 78.0421, "agra"], ["Ethamozhi", 8.1215, 77.3880, "ethamozhi"], ["empty country", 9.3, 77.9, ""]]: var ll := Vector2(q[1], q[2]); var u := Geo.km(ll.x, ll.y); var v := Geo.latlon(u); ok(v.distance_to(ll) < 0.0005 and Place.at_latlon(ll) == q[3], "pin on " + q[0], [v, Place.at_latlon(ll)])
 	var u := Geo.km(8.0866, 77.5508); b.set_pin(u, "Test"); await secs(0.2); ok(main.travel_pin(GameState.pin), "travel to the pin"); await secs(0.3); while main.state != 2: await get_tree().process_frame
 	await secs(0.5); var w := World.P.from_latlon(GameState.pin); ok(World.P.id == "kanyakumari" and Vector2(w.x - P.global_position.x, w.z - P.global_position.z).length() < 60 and P.is_on_floor(), "standing at the pin", "%.0f m from it" % Vector2(w.x - P.global_position.x, w.z - P.global_position.z).length())
 func _lives() -> void:
@@ -526,10 +591,10 @@ func _lives() -> void:
 	ok(w > 5, "people with a workplace", w); ok(h > 5, "people with a home", h)
 ## Needs the internet and INDIAVERSE_MAKER="python|maker.py"
 func _maker() -> void:
-	ok(Maker.available(), "the World Maker is there"); main.pause(); main.menu.open("map"); await secs(0.3); var ll := Vector2(8.3230, 77.3400); main.menu._big.set_pin(Geo.km(ll.x, ll.y), "Test village"); await secs(0.2)
-	var out := ["", "?"]; main.maker.finished.connect(func(id, e): out[0] = id; out[1] = e); main.menu._size = 0; main.menu._build(ll, Geo.km(ll.x, ll.y), "Kanniyakumari"); ok(main.maker.busy, "building starts"); var t0 := Time.get_ticks_msec()
+	ok(Maker.available(), "the World Maker is there"); main.pause(); main.menu.open("map"); await secs(0.3); var ll := Vector2(9.9690, 77.7890); main.menu._big.set_pin(Geo.km(ll.x, ll.y), "Test village"); await secs(0.2)
+	var out := ["", "?"]; main.maker.finished.connect(func(id, e): out[0] = id; out[1] = e); main.menu._size = 0; await _press(main.menu._side, "Go there"); ok(main.maker.busy, "building starts"); var t0 := Time.get_ticks_msec()
 	while out[1] == "?" and Time.get_ticks_msec() - t0 < 80000: await get_tree().process_frame
-	ok(out[1] == "", "built from the live map", "%s %s in %.0f s" % [out[0], out[1], (Time.get_ticks_msec() - t0) / 1000.0]); ok(Place.at_latlon(ll) == out[0], "it is on the map"); main.travel_pin(ll); await secs(0.3); while main.state != 2: await get_tree().process_frame
+	ok(out[1] == "", "built from the live map", "%s %s in %.0f s" % [out[0], out[1], (Time.get_ticks_msec() - t0) / 1000.0]); ok(Place.at_latlon(ll) == out[0], "it is on the map"); await secs(0.3); while main.state != 2: await get_tree().process_frame
 	await secs(1); ok(World.P.id == out[0] and P.is_on_floor(), "standing in the new place", "%s, %d streets, %d homes" % [World.P.head.name, World.P.elen.size(), main.life.homes().size()])
 func _pilot() -> void:       # both jobs of an airport
 	await _open("trivandrum_airport"); var L: Life = main.life; Settings.v.traffic = 0; var f := L.nearest("airport", P.global_position); ok(not f.is_empty(), "the airport has a terminal")

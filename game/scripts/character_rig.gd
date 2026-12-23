@@ -2,7 +2,7 @@ class_name CharacterRig extends Node3D
 ## Procedural animation for the generated people. Bones have identity rest
 ## rotations, so poses are written as model-space directions (+Z = forward, +X = left).
 const DIR := "res://assets/characters/%s.glb"
-const SKIRTS := ["man_veshti", "woman_sari", "woman_elder"]
+const SKIRTS := ["hero_veshti", "man_veshti", "woman_sari", "woman_elder"]
 var skel: Skeleton3D
 var mesh: MeshInstance3D
 var speed := 0.0            # m/s along the ground
@@ -108,14 +108,15 @@ func _gesture(n: String) -> Dictionary:
 	return {}
 ## Puts something in the right hand (or on the head): phone, glass, plate, paper, broom, lathi, bag, load. "" empties it.
 static var _hm := {}
+var phone_col := Color(0.05, 0.05, 0.06)
 func hold(n: String) -> void:
 	if n == _held_n: return
 	_held_n = n; if _held: _held.queue_free(); _held = null
 	if n == "": return
-	if not _hm.has(n):
+	var key := n if n != "phone" else "phone" + phone_col.to_html(); if not _hm.has(key):
 		var b := MeshBuilder.new(); var f := Color(0.93, 0.90, 0.82)
 		match n:
-			"phone": b.box("flat", Vector3(0, 0.03, 0), Vector3(0.076, 0.155, 0.010), Color(0.05, 0.05, 0.06)); b.box("interior", Vector3(0, 0.03, 0.006), Vector3(0.068, 0.142, 0.002), Color(0.55, 0.75, 1.0), "f")
+			"phone": b.box("flat", Vector3(0, 0.03, 0), Vector3(0.076, 0.155, 0.010), phone_col); b.box("interior", Vector3(0, 0.03, 0.006), Vector3(0.068, 0.142, 0.002), Color(0.55, 0.75, 1.0), "f")
 			"glass": b.lathe("metal", Vector3(0, -0.05, 0), [Vector2(0.0, 0), Vector2(0.028, 0.0), Vector2(0.036, 0.10), Vector2(0.032, 0.10), Vector2(0.0, 0.085)], 10, Color(0.80, 0.80, 0.78))
 			"plate": b.lathe("metal", Vector3(0, -0.01, 0), [Vector2(0.0, 0), Vector2(0.085, 0.0), Vector2(0.11, 0.02), Vector2(0.09, 0.012), Vector2(0.0, 0.03)], 14, Color(0.78, 0.76, 0.70))
 			"paper": for s in [-1, 1]: b.quad("wire", Vector3(minf(0, s * 0.30), -0.16, 0.06 * (1 if s < 0 else 0)), Vector3(maxf(0, s * 0.30), -0.16, 0.06 * (1 if s > 0 else 0)), Vector3(maxf(0, s * 0.30), 0.26, 0.06 * (1 if s > 0 else 0)), Vector3(minf(0, s * 0.30), 0.26, 0.06 * (1 if s < 0 else 0)), f)
@@ -124,8 +125,8 @@ func hold(n: String) -> void:
 			"bag": b.box("flat", Vector3(0, -0.30, 0), Vector3(0.34, 0.34, 0.14), Color(0.70, 0.55, 0.22)); b.box("flat", Vector3(0, -0.06, 0), Vector3(0.18, 0.14, 0.02), Color(0.55, 0.42, 0.16))
 			"load": b.lathe("flat", Vector3(0, 0.05, 0), [Vector2(0.10, 0), Vector2(0.30, 0.10), Vector2(0.33, 0.24), Vector2(0.24, 0.36), Vector2(0.0, 0.42)], 12, Color(0.62, 0.52, 0.36))
 			"cap": b.lathe("flat", Vector3(0, 0, 0), [Vector2(0.118, -0.02), Vector2(0.122, 0.05), Vector2(0.145, 0.09), Vector2(0.0, 0.12)], 14, Color(0.33, 0.26, 0.15)); b.box("flat", Vector3(0, 0.0, 0.13), Vector3(0.17, 0.012, 0.09), Color(0.10, 0.08, 0.06))
-		_hm[n] = b.commit()
-	var m := MeshInstance3D.new(); m.mesh = _hm[n]; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _held = BoneAttachment3D.new(); _held.bone_name = "head" if n == "load" else "hand_R"; skel.add_child(_held)
+		_hm[key] = b.commit()
+	var m := MeshInstance3D.new(); m.mesh = _hm[key]; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _held = BoneAttachment3D.new(); _held.bone_name = "head" if n == "load" else "hand_R"; skel.add_child(_held)
 	if n == "load": m.position = Vector3(0, 0.20, 0.0)
 	else: var d: Vector3 = _dir["fR"]; var z := -d; var y := (Vector3.BACK - z * Vector3.BACK.dot(z)).normalized(); m.transform = Transform3D(Basis(y.cross(z), y, z), d * 0.085) if n != "bag" else Transform3D(Basis(), d * 0.10)
 	_held.add_child(m)

@@ -15,6 +15,7 @@ var fly := FlyView.new()
 var weather := Weather.new()
 var life := Life.new()
 var hubs := Hubs.new()
+var stands := BusStand.new()
 var maker := Maker.new()
 var pets := Pets.new()
 var robot := Playtester.new()
@@ -38,10 +39,10 @@ func _ready() -> void:
 	add_child(sky); add_child(world); add_child(focus); add_child(menu_cam); menu_cam.far = 5000; menu_cam.fov = 55; menu_cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	player.add_to_group("player"); add_child(player); cam.target = player; player.cam = cam; add_child(cam)
 	missions.player = player; add_child(missions); traffic.player = player; add_child(traffic); for n in [race, sky_dive, fly]: n.player = player; n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
-	life.main = self; life.player = player; for n in [life, hubs]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
+	life.main = self; life.player = player; stands.main = self; for n in [life, hubs, stands]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
 	pets.main = self; pets.player = player; pets.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(pets); robot.main = self; add_child(robot); robot.said.connect(func(t): hud.robot(t)); robot.done.connect(func(): hud.toast("Test robot", robot.line))
 	add_child(maker); player.sky = sky_dive; weather.sky = sky; add_child(weather)
-	hud.main = self; menu.main = self; add_child(hud); add_child(menu); touch.main = self; add_child(touch)
+	hud.main = self; menu.main = self; add_child(hud); add_child(menu); store.main = self; phone.main = self; add_child(store); add_child(phone); touch.main = self; add_child(touch)
 	missions.objective.connect(hud.set_objective); missions.dialogue.connect(hud.set_dialogue); missions.completed.connect(hud.mission_done); GameState.toast.connect(hud.toast)
 	traffic.law.changed.connect(hud.set_stars); if GameState.has_save(): GameState.load_game()
 	maker.finished.connect(menu.built)
@@ -62,11 +63,13 @@ func _load_then(f: Callable) -> void:
 			_load_then(open_menu); return
 	if not World.P or World.P.id != GameState.place:
 		for v in vehicles: if is_instance_valid(v): v.queue_free()
-		vehicles.clear(); traffic.clear(); world.open(GameState.place); hubs.open(World.P); traffic.settle(World.P); _park(); missions.people_here()
+		vehicles.clear(); traffic.clear(); world.open(GameState.place); hubs.open(World.P); stands.open(World.P); traffic.settle(World.P); _park(); missions.people_here()
 	life.arrive(); if go_to != Vector2.INF: _at_pin()
 	if GameState.position == Vector3.ZERO: GameState.position = spawn_point(); GameState.yaw = PI - deg_to_rad(World.P.head.look)
 	player.respawn = spawn_point(); player.teleport(GameState.position, GameState.yaw); focus.position = GameState.position; world.focus = focus; _t = 0; traffic.fresh = 2.5; _after_load = f
 var touch := Touch.new()
+var store := Store.new()                # a shop counter
+var phone := Phone.new()
 var go_to := Vector2.INF                 # lat, lon to arrive at
 var fly_in: Dictionary = {}              # arriving in the air: {k, speed}
 func _at_pin() -> void:
@@ -135,6 +138,8 @@ func _web_mouse() -> void:
 	elif _held: _held = false; pause()
 	elif Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT): Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 func pause() -> void: state = PAUSED; get_tree().paused = true; GameInput.enabled = false; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; menu.open("pause")
+## A shop or the phone takes the keys and shows the mouse; the street goes on.
+func busy(yes: bool) -> void: GameInput.enabled = not yes; if not Touch.on: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if yes else Input.MOUSE_MODE_CAPTURED
 func resume() -> void: menu.close(); _resume_input()
 func save() -> bool: return missions.save()
 func _notification(w: int) -> void:
@@ -153,7 +158,9 @@ func _process(dt: float) -> void:
 			if Web.on(): _web_mouse(); if state != PLAY: return
 			GameState.playtime += dt; _autosave += dt; if _autosave > 60 and player.is_on_floor() and not race.active() and not player.air and not fly.on: _autosave = 0; save()
 			var vv := player.vehicle; hud.rush(0.0 if not vv or vv is Aeroplane else clampf((absf(vv.speed) - 20) / 22.0, 0, 1) * 0.8 + vv.boost * 0.6, race.boost if race.state in [Race.RUN, Race.COUNT] else -1.0)
+			if store.on or phone.on: hud.set_prompt(""); return
 			if Input.is_action_just_pressed("pause"): pause(); return
+			if GameInput.just("phone") and not (race.active() or fly.on or player.air or life.busy.size() > 0 or missions.talking() or partner or life.asking()): phone.open(); return
 			if Input.is_action_just_pressed("travel"): pause(); menu.open("travel"); return
 			if Input.is_action_just_pressed("events") and not fly.on: pause(); menu.open("events"); return
 			if GameInput.just("map"): pause(); menu.open("map"); return

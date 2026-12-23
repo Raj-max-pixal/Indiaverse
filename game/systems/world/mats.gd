@@ -70,7 +70,7 @@ static func get_mat(n: String) -> Material:
 		"daylight": r = shader("shader_type spatial; render_mode unshaded; global uniform float night; varying vec3 c; void vertex(){ c=COLOR.rgb; } void fragment(){ ALBEDO=c*mix(1.5,0.05,night)*(0.75+0.25*UV.y); }")
 		"screen": r = shader("shader_type spatial; render_mode unshaded; varying vec3 c; void vertex(){ c=COLOR.rgb; } void fragment(){ float l=step(0.35,fract(UV.y*9.0))*step(fract(floor(UV.y*9.0)*0.37)*0.5+0.35,1.0-UV.x*0.8); ALBEDO=mix(c*0.35,c*1.1+0.1,l); }")
 		"room_light": r = shader("shader_type spatial; render_mode unshaded; varying vec3 c; void vertex(){ c=COLOR.rgb; } void fragment(){ ALBEDO=c*1.35; }")
-		"blob": r = shader("shader_type spatial; render_mode unshaded, blend_mul, depth_draw_never, shadows_disabled; void fragment(){ vec2 q=abs(UV*2.0-1.0); float d=max(q.x,q.y); float e=length(max(q-0.45,0.0))/0.55; float a=(1.0-smoothstep(0.0,1.0,e))*0.62; ALBEDO=vec3(1.0-a); }")
+		"blob": r = shader("shader_type spatial; render_mode unshaded, blend_mix, depth_draw_never, shadows_disabled; void fragment(){ vec2 q=abs(UV*2.0-1.0); float d=max(q.x,q.y); float e=length(max(q-0.45,0.0))/0.55; float a=(1.0-smoothstep(0.0,1.0,e))*0.62; ALBEDO=vec3(0.0); ALPHA=a; }")
 		"bulb": r = shader(GLOW, {"power": 4.0})
 		"interior": r = shader(GLOW, {"day": 0.10, "power": 0.75, "col": Color(1, 0.86, 0.66)})
 		_:
@@ -86,8 +86,14 @@ static func get_mat(n: String) -> Material:
 				"trimgrey": s.roughness = 0.5
 				"gloss": s.roughness = 0.22
 				"ballast": s.albedo_texture = tex("rock.jpg"); s.normal_enabled = true; s.normal_texture = tex("rock_n.jpg"); s.normal_scale = 1.6; s.albedo_color = Color(1.15, 1.10, 1.05)
-				"tile": s.albedo_texture = tex("walk.jpg"); s.albedo_color = Color(1.35, 1.33, 1.3); s.roughness = 0.35
-				"wood": s.albedo_texture = tex("bark.jpg"); s.albedo_color = Color(1.2, 1.0, 0.85); s.roughness = 0.6
+				"tile": s.albedo_texture = load(T + "slab.jpg"); s.albedo_color = Color(1.12, 1.12, 1.12); s.roughness = 0.16; s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+				"wood": s.albedo_texture = load(T + "veneer.jpg"); s.albedo_color = Color(1.2, 1.18, 1.15); s.roughness = 0.38
+				"linen": s.albedo_texture = load(T + "linen.jpg"); s.albedo_color = Color(1.12, 1.12, 1.12); s.roughness = 0.95; s.normal_enabled = true; s.normal_texture = load(T + "linen_n.jpg"); s.normal_scale = 1.2
+				"hide": s.albedo_texture = load(T + "hide.jpg"); s.albedo_color = Color(1.2, 1.2, 1.2); s.roughness = 0.42
+				"wallpaint": s.albedo_texture = load(T + "wallpaint.jpg"); s.albedo_color = Color(1.12, 1.12, 1.12); s.roughness = 0.82
+				"pane": s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; s.roughness = 0.04; s.metallic_specular = 0.7
+				"mirror": s.roughness = 0.12; s.metallic = 0.85
+				"frost": s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; s.roughness = 0.5; s.cull_mode = BaseMaterial3D.CULL_DISABLED
 				"wire": s.cull_mode = BaseMaterial3D.CULL_DISABLED
 				"kolam": s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR; s.cull_mode = BaseMaterial3D.CULL_DISABLED; s.albedo_texture = load(T + "kolam.png"); s.alpha_scissor_threshold = 0.3
 				_:

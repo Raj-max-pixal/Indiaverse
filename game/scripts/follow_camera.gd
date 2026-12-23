@@ -6,6 +6,7 @@ var pitch := -0.16
 var crouch := 0.0
 var cam := Camera3D.new()
 var active := true
+var side := 0.42                     # how far the camera stands beside the shoulder
 var _dist := 3.4
 var _want := 3.4
 var _height := 1.55
@@ -18,7 +19,7 @@ func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; cam.near = 0.12; cam.far = 5000; add_child(cam); _probe.radius = 0.22; process_priority = 10
 func snap() -> void: _pivot = target.global_position + Vector3.UP * _height; _dist = _want
 func follow_vehicle(v: Vehicle) -> void: _veh = v; _want = v.spec.cam_dist; _height = v.spec.cam_height; pitch = -0.2; _idle = 9
-func follow_player() -> void: _veh = null; _want = 3.4; _height = 1.55
+func follow_player() -> void: side = 0.42; _veh = null; _want = 3.4; _height = 1.55
 func fly(dist: float, h: float) -> void: _veh = null; _want = dist; _height = h
 var _bs := 0.0
 var _n := 0.0
@@ -32,7 +33,7 @@ func _process(dt: float) -> void:
 	if (target as Player).air and _idle > 1.5 and (target as Player).air.state != Skydive.PLANE: yaw = lerp_angle(yaw, (target as Player).heading + PI, 1 - exp(-1.8 * dt))
 	var base := target.get_global_transform_interpolated().origin if not _veh else _veh.get_global_transform_interpolated().origin
 	var p := base + Vector3.UP * (_height - crouch * 0.5); _pivot.x = p.x; _pivot.z = p.z; _pivot.y = lerpf(_pivot.y, p.y, 1 - exp(-14 * dt))
-	var b := Basis.from_euler(Vector3(pitch, yaw, 0)); var side := b.x * (0.42 if not _veh else 0.0); var back := b.z * _want + side
+	var b := Basis.from_euler(Vector3(pitch, yaw, 0)); var side := b.x * (side if not _veh else 0.0); var back := b.z * _want + side
 	var q := PhysicsShapeQueryParameters3D.new(); q.shape = _probe; q.collision_mask = 17 if _veh else 25; q.transform.origin = _pivot; q.motion = back
 	var f: float = get_world_3d().direct_space_state.cast_motion(q)[0]; var d := maxf(0.35, _want * f)
 	_dist = d if d < _dist else lerpf(_dist, d, 1 - exp(-5 * dt))

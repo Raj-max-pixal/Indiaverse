@@ -42,6 +42,7 @@ static func index() -> Dictionary:
 const MADE := "user://places/"           # places built on this PC by the World Maker
 static func refresh() -> void:
 	_index = JSON.parse_string(FileAccess.get_file_as_string(DIR + "index.json"))
+	if not Web.on(): for k in _index.keys(): if _index[k].get("more", false) and not FileAccess.file_exists(more() + k + ".place"): _index.erase(k)      # part 2 of the download is not installed
 	for f in DirAccess.get_files_at(MADE) if DirAccess.dir_exists_absolute(MADE) else PackedStringArray():
 		if not f.ends_with(".place") or _index.has(f.get_basename()): continue
 		var q := FileAccess.open(MADE + f, FileAccess.READ); if q == null or q.get_buffer(4).get_string_from_ascii() != "IVP1": continue
@@ -50,7 +51,11 @@ static func refresh() -> void:
 		for a in h.get("facilities", []): if not a.t in e.has: e.has.append(a.t)
 		if h.get("runways", []).size() > 0: e["runways"] = h.runways.map(func(r): return [r.a, r.b])
 		_index[f.get_basename()] = e
-static func path_of(id: String, ext: String) -> String: return Web.DIR + id + ext if Web.on() and ext != "_map.jpg" else (MADE if _index.get(id, {}).get("made", false) else DIR) + id + ext
+## Villages that ship in a folder beside the game instead of inside it.
+static func more() -> String: return ProjectSettings.globalize_path("res://").path_join("../places_more/").simplify_path() + "/" if OS.has_feature("editor") else OS.get_executable_path().get_base_dir().path_join("places") + "/"
+static func path_of(id: String, ext: String) -> String:
+	if not Web.on() and ext != "_map.jpg" and _index.get(id, {}).get("more", false): return more() + id + ext
+	return Web.DIR + id + ext if Web.on() and ext != "_map.jpg" else (MADE if _index.get(id, {}).get("made", false) else DIR) + id + ext
 static var _pics := {}
 static func picture(id: String) -> Texture2D:
 	if not _pics.has(id): var f := path_of(id, "_map.jpg"); _pics[id] = ImageTexture.create_from_image(Image.load_from_file(f)) if f.begins_with("user") else load(f)
@@ -78,7 +83,7 @@ static func load_place(n: String) -> Place:
 	if s.has("apron"): p.apron = raw.call("apron").to_vector3_array()
 	for l in p.head.landmarks: if l.has("axis"):          # an open view: no trees between the garden gate and the monument
 		for i in range(0, p.trees.size(), 5): if absf(p.trees[i] - l.p[0]) < l.axis[0] and p.trees[i + 2] - l.p[2] > 0 and p.trees[i + 2] - l.p[2] < l.axis[1]: p.trees[i + 4] = 0.0
-	p._harden(); p._graph(); p._lift_streets(); p._join_bridges(); p._low_decks(); return p
+	p._harden(); p._graph(); p._lift_streets(); p._join_bridges(); p._low_decks(); BusStand.plan(p); return p
 ## Nothing grows on runways, tracks and platforms.
 func _harden() -> void:
 	hard.resize(N * N); var F := func(v: Vector3) -> Vector2: return Vector2((v.x + R) / G, (v.z + R) / G)

@@ -2,14 +2,14 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bgmh0ckiuhcss"
+uid="uid://dgturvsw563fu"
 path.s3tc="res://.godot/imported/hero_hero_skin.jpg-bf983ffb7d57fbe2076e8f8dff3bed7e.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
 generator_parameters={
-"md5": "be28007f831fefe1f14f1309ac379837"
+"md5": "3b427bb024b3b6999e1bd9ec5a37d0e6"
 }
 
 [deps]

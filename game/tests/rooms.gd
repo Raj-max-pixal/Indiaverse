@@ -1,0 +1,47 @@
+extends Node
+## Pictures of the insides: --script=rooms --only=home,mall --out=folder
+var main: Node
+const V := {"home": [["hall", "home", Vector3(1.6, 1.7, 4.6), Vector3(-5.5, 0.8, 1.6)], ["tv", "home", Vector3(-2.3, 1.45, 3.3), Vector3(-6.6, 0.9, 2.6)], ["kitchen", "home", Vector3(2.6, 1.7, 4.8), Vector3(6.0, 0.8, 1.2)], ["bath", "home", Vector3(1.0, 1.7, -0.3), Vector3(1.9, 0.7, -4.6)], ["bed", "home", Vector3(-1.0, 1.75, -0.5), Vector3(-5.0, 0.4, -3.8)], ["study", "home", Vector3(3.6, 1.7, -0.4), Vector3(5.6, 0.7, -4.4)]],
+	"shops": [["clothes", "clothes", Vector3(1.6, 1.8, 3.6), Vector3(-1.6, 0.9, -2.5)], ["shoes", "shoes", Vector3(1.6, 1.7, 2.6), Vector3(-1.6, 0.7, -3.0)], ["access", "access", Vector3(1.2, 1.7, 2.0), Vector3(-1.4, 0.9, -3.0)], ["jewel", "jewel", Vector3(1.0, 1.7, 2.2), Vector3(-1.6, 0.8, -3.0)], ["mobile", "mobile", Vector3(1.0, 1.7, 2.6), Vector3(-1.6, 0.8, -3.0)], ["electric", "electric", Vector3(1.2, 1.7, 3.2), Vector3(-1.0, 0.9, -3.0)], ["flower", "flower", Vector3(1.4, 1.7, 2.4), Vector3(-1.4, 0.6, -3.0)]],
+	"more": [["gift", "gift", Vector3(1.2, 1.6, 2.6), Vector3(-1.4, 0.7, -3.0)], ["books", "books", Vector3(1.6, 1.7, 2.8), Vector3(-1.8, 0.8, -3.0)], ["sports", "sports", Vector3(1.2, 1.6, 2.6), Vector3(-1.4, 0.7, -3.0)], ["bakery", "bakery", Vector3(1.0, 1.7, 2.6), Vector3(-1.0, 0.8, -3.0)], ["salon", "salon", Vector3(1.8, 1.7, 2.6), Vector3(-1.6, 0.8, -3.5)], ["grocery", "grocery", Vector3(1.6, 1.7, 3.0), Vector3(-1.8, 0.5, -2.0)], ["pharmacy", "pharmacy", Vector3(1.6, 1.7, 3.0), Vector3(-0.5, 0.9, -3.0)]],
+	"mall": [["mall1", "mall", Vector3(-16.0, 2.0, 1.4), Vector3(4.0, 1.2, -1.5)], ["mall2", "mall", Vector3(1.0, 1.7, 8.0), Vector3(-1.5, 1.6, -4.0)], ["mall3", "mall", Vector3(12.0, 1.7, -1.6), Vector3(14.5, 0.9, 7.0)], ["film", "cinema", Vector3(2.0, 2.6, 7.5), Vector3(0, 2.4, -8.0)], ["film2", "cinema", Vector3(0.2, 1.7, -4.0), Vector3(2.0, 0.8, 8.0)]]}
+func arg(n: String, d: String) -> String:
+	for a in OS.get_cmdline_user_args(): if a.begins_with("--" + n + "="): return a.get_slice("=", 1)
+	return d
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS; Settings.use_preset(arg("preset", "MEDIUM")); Settings.v.adaptive = false; Settings.v.vsync = false; Settings.apply(); get_viewport().disable_3d = true
+	while main.state != 0: await get_tree().process_frame
+	GameState.reset(); GameState.mission = 99; GameState.place = "chennai"; GameState.hour = 10; main._enter(); while main.state != 2: await get_tree().process_frame
+	var was := ""; var cam := Camera3D.new(); cam.fov = 66; cam.far = 80; add_child(cam); main.hud.hide()
+	if arg("only", "") == "ui": await _ui(); get_tree().quit(); return
+	if arg("only", "").begins_with("stand_"): await _stand(arg("only", "").trim_prefix("stand_")); get_tree().quit(); return
+	for g in arg("only", "home").split(","):
+		for q in V[g]:
+			if was != q[1]: var p: Vector3 = main.spawn_point(); main.life.go_in({"t": q[1], "n": "", "p": [p.x, p.y, p.z], "yaw": 0.0}); was = q[1]
+			var R: Interior = main.life.room; if q[0] == "tv": R.tvs[0].show_channel(int(arg("ch", "0")))
+			main.player.rig.visible = false; cam.global_transform = Transform3D(Basis(), R.position + q[2]).looking_at(R.position + q[3]); cam.current = true; for i in 60: await get_tree().physics_frame
+			get_viewport().disable_3d = false; for i in 4: await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png("%s/r_%s.png" % [arg("out", "user://"), q[0]]); print(q[0], " draws=", Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), " tris=", Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)); get_viewport().disable_3d = true
+	get_tree().quit()
+func _shot(n: String) -> void:
+	for i in 50: await get_tree().physics_frame
+	get_viewport().disable_3d = false; for i in 4: await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("%s/r_%s.png" % [arg("out", "user://"), n]); get_viewport().disable_3d = true
+func _ui() -> void:
+	main.hud.show(); main.cam.cam.current = true; GameState.coins = 60000; var P: Player = main.player; P.rig.visible = true; var F: Phone = main.phone
+	while main.world.pending() > 0: await get_tree().process_frame
+	P.cam.yaw = P.heading + PI + 0.7; P.cam._want = 2.2; F.open(); await _shot("phone"); F.show_app("shop"); F._shop = "mobile"; F.show_app("shop"); await _shot("phone2"); F.show_app("cab"); await _shot("phone3"); F.close()
+	for q in ["cap_red", "glasses", "watch_gold", "bag", "chain", "headset", "brown"]: GameState.worn[Goods.ITEMS[q].slot] = q
+	GameState.worn.erase("ears"); Goods.dress(P); F.show_app("cam"); F.on = true; F._root.show(); await _shot("selfie"); F.close()
+	var p: Vector3 = main.spawn_point(); main.life.go_in({"t": "clothes", "n": "", "p": [p.x, p.y, p.z], "yaw": 0.0}); var s: Array = main.life.room.spots.filter(func(q): return q[1] == "shop")[0]; main.life._shop(s); main.store._pick("o8"); await _shot("store"); main.store.close()
+	main.life.go_in({"t": "home", "n": "", "p": [p.x, p.y, p.z], "yaw": 0.0}); main.life._watch(false); main.life.room.tvs[0].show_channel(1); for i in 200: await get_tree().physics_frame
+	await _shot("watch"); main.life._stop_busy(); main.life._sleep(); await _shot("sleep")
+func _stand(id: String) -> void:
+	main.travel(id); await get_tree().create_timer(0.5).timeout
+	while main.state != main.PLAY or World.P.id != id: await get_tree().process_frame
+	var n := 0; main.hud.hide()
+	for f in World.P.head.facilities:
+		if not f.has("bays") or n > 1: continue
+		var q: Array = f.bays; var c := Vector3(q[1], q[2], q[3]); var fw := Vector3(sin(q[4]), 0, cos(q[4])); main.player.teleport(c + fw * 13.0 + Vector3.UP * 0.4, q[4] + PI); main.traffic.fresh = 2.0; for i in 150: await get_tree().physics_frame
+		while main.world.pending() > 0: await get_tree().process_frame
+		var C := Camera3D.new(); add_child(C); C.fov = 65; C.look_at_from_position(c + fw * 17.0 + Vector3.UP.cross(fw) * 9.0 + Vector3.UP * 4.2, c + Vector3.UP * 1.5); C.current = true; await _shot("stand_%s%d" % [id, n]); n += 1; C.queue_free()

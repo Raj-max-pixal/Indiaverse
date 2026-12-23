@@ -454,7 +454,12 @@ def build(name, sex, age, race, muscle, weight, kind, outfit, height, hair_, fac
         bottom.append(legs(waist, ankle + .1, .05, .06)); p = torso(waist + .4, .1, .20, -.12); q = p.cut(.36 - np.abs(np.abs(p.pos[:, 0]) - .85)); accent.append(q); lift = .05; dark.append(sandals())
         hide = lambda p: np.where(p.pos[:, 1] > waist, np.minimum(neck_f(p, .35), np.where(is_arm(p), 1.35 - armt(p), 1)), p.pos[:, 1] - ankle - .25)
     shoe_p = None
-    if shoe: shoe_p, g_ = proxy(v, f"clothes/{shoe}/{shoe}"); covered |= g_; dark.clear(); lift = max(0., -shoe_p.pos[:, 1].min()); shoe_p.tri = shoe_p.tri[shoe_p.pos[shoe_p.tri][:, :, 1].mean(1) < ankle + .30]; shoe_p = shoe_p.compact()
+    hero = name.startswith("hero"); shoes = [shoe] if shoe and not hero else ["shoes01", "shoes02", "shoes03"] if hero else []; pairs = []
+    for q_ in shoes:                               # the hero can change shoes: all pairs and the bare feet are in the model, the game shows one
+        sp, g_ = proxy(v, f"clothes/{q_}/{q_}"); sp.tri = sp.tri[sp.pos[sp.tri][:, :, 1].mean(1) < ankle + .30]; pairs.append((q_, sp.compact()))
+        if not hero: covered |= g_; dark.clear()
+        lift = max(lift, -pairs[-1][1].pos[:, 1].min()) if hero else max(0., -pairs[-1][1].pos[:, 1].min())
+    if hero and not dark: dark.append(sandals())
     # skin with covered triangles removed
     h = hide(body); h[np.array([k in covered for k in body.src])] = 1; keep = ~(h[body.tri] > 0).all(1); body.tri = body.tri[keep]; body = body.compact()
     eye = v[TRI["helper-l-eye"].ravel()].mean(0); old = kind == "old" or face.startswith("old"); H, _ = proxy(v, f"hair/{hair_}/{hair_}"); hb = H.pos[:, 1]
@@ -469,20 +474,24 @@ def build(name, sex, age, race, muscle, weight, kind, outfit, height, hair_, fac
     for q in (br, la): q.w[:] = 0; q.w[:, BI["head"]] = 1
     top_i = {"shirt": check, "kurta": lambda: motif(step=128, dark=True)}.get(outfit, weave)(); bot_i = motif(step=128, big=.8, dark=old) if outfit == "sari" else weave(); acc_t = G.texture(jpg(weave()), name=f"{name}_accent") if accent and not suit else None
     parts = [("skin", body, G.material("skin", tex=skin_t, rough=.52, normal=skin_nt)), ("eyes", eyes(v), G.material("eyes", tex=eye_t, rough=.08)), ("hair", H, G.material("hair", tex=hair_t, rough=.60, double=True, cut=.35, normal=hair_n)), ("hair", br, G.material("brow", tex=br_t, rough=.8, double=True, cut=.45)), ("hair", la, G.material("lash", tex=la_t, rough=.8, double=True, cut=.4))]
-    if shoe:
-        sf = next(q for q in os.listdir(f"{MH}/clothes/{shoe}") if q.endswith("diffuse.png")); parts.append(("shoes", shoe_p, G.material("shoes", tex=G.texture(jpg(picture(f"clothes/{shoe}/{sf}", 512)), name=shoe), rough=.45, double=True)))
+    for q_, sp in pairs: sf = next(q for q in os.listdir(f"{MH}/clothes/{q_}") if q.endswith("diffuse.png")); parts.append((q_ if hero else "shoes", sp, G.material(q_ if hero else "shoes", tex=G.texture(jpg(picture(f"clothes/{q_}/{sf}", 512)), name=q_), rough=.45, double=True)))
+    if hero:
+        low = parts[0][1].pos[parts[0][1].tri][:, :, 1].mean(1) < ankle + .25; q = parts[0][1]; ft, up = [Part(q.pos, q.nrm, q.uv, q.w, q.tri[k], q.col).compact() for k in (low, ~low)]
+        parts[0] = ("skin", up, parts[0][2]); parts.append(("feet", ft, G.material("feet", tex=skin_t, rough=.52, normal=skin_nt)))
     if suit:
         L = fabric(f"clothes/{suit}/{suit}_diffuse.png", size, suit in PRINTED); nf = f"clothes/{suit}/{suit}_normal.png"; nt_ = G.texture(jpg(nmap(nf, size), 92), name=f"{suit}_n") if os.path.exists(f"{MH}/{nf}") else None; ao = f"{MH}/clothes/{suit}/{suit}_ao.png"; ao = np.asarray(Image.open(ao).convert("L").resize((2048, 2048))).astype("f4") / 255. if os.path.exists(ao) else 1.
         for p in top: p.push(.035)
         for nm, l in (("top", top), ("bottom", bottom), ("accent", accent)):
             if not l: continue
             q = join(l); q.renorm(); m = np.zeros((2048, 2048), bool); uv = (q.uv[q.tri].mean(1) * 2047).astype(int).clip(0, 2047); med = np.median(L[uv[:, 1], uv[:, 0]]) / 255.; d = np.clip(.80 + (L / 255. - med) / max(med, .10) * (.62 if nm != "bottom" else .75), .22, 1.) * (.45 + .55 * ao)
-            parts.append((nm, q, G.material(nm, tex=G.texture(jpg(grey(d, size), 90), name=f"{name}_{nm}"), rough=.86, double=True, normal=nt_)))
+            own = suit in OWN
+            pic = grey(d, size) if not own else Image.fromarray(np.clip(np.asarray(picture(f"clothes/{suit}/{suit}_diffuse.png", 2048)).astype("f4") * (.55 + .45 * (ao[..., None] if not np.isscalar(ao) else ao)) * OWN[suit], 0, 255).astype("u1")).resize((size, size), 3)
+            parts.append((nm, q, G.material(nm, tex=G.texture(jpg(pic, 90), name=f"{name}_{nm}"), rough=.86, double=True, normal=nt_)))
         top, bottom, accent = [], [], []
-    for nm, l, t in (("top", top, top_i), ("bottom", bottom, bot_i), ("accent", accent, acc_t), ("dark", dark, None)):
+    for nm, l, t in (("top", top, top_i), ("bottom", bottom, bot_i), ("accent", accent, acc_t), ("sandals" if hero else "dark", dark, None)):
         if l:
             q = join(l)
-            if nm != "dark" and not (nm == "accent" and outfit == "hero"): cyl_uv(q)
+            if nm not in ("dark", "sandals") and not (nm == "accent" and outfit == "hero"): cyl_uv(q)
             q.renorm(); kw = {"tex": t}
             if nm == "top" and outfit == "sari": kw = {"tex": acc_t}       # the narrow border stays as cut
             elif nm in ("top", "bottom"):
@@ -516,10 +525,16 @@ def build(name, sex, age, race, muscle, weight, kind, outfit, height, hair_, fac
     G.save(f"{OUT}/{name}.glb", [len(BONES) + 1]); print(name, sum(len(p.tri) for _, p, _ in parts), "tris", os.path.getsize(f"{OUT}/{name}.glb") // 1024, "KB")
 
 SA = {"caucasian": .55, "african": .25, "asian": .20}; SB = {"caucasian": .75, "african": .15, "asian": .10}; SC = {"caucasian": .40, "african": .42, "asian": .18}
+OWN = {"male_casualsuit03": 1.15, "male_casualsuit05": 1.25, "male_elegantsuit01": 1.5}      # these keep their own colours
 PRINTED = {"male_casualsuit02", "male_casualsuit04", "male_casualsuit06", "female_casualsuit01"}
 YM, YF = "young_lightskinned_male_diffuse", "young_lightskinned_female_diffuse"
 # name: sex, age, face shape, muscle, weight, kind, clothes, height, hair, skin picture, brows, shoes, picture size
 SPEC = {"hero": ("m", "young", SB, "max", "average", "m", "male_casualsuit04", 1.79, "short04", YM + "2", "eyebrow001", "shoes02", 2048),
+        "hero_formal": ("m", "young", SB, "max", "average", "m", "male_casualsuit01", 1.79, "short04", YM + "2", "eyebrow001", "x", 1024),
+        "hero_stripe": ("m", "young", SB, "max", "average", "m", "male_casualsuit03", 1.79, "short04", YM + "2", "eyebrow001", "x", 1024),
+        "hero_jacket": ("m", "young", SB, "max", "average", "m", "male_casualsuit05", 1.79, "short04", YM + "2", "eyebrow001", "x", 1024),
+        "hero_suit": ("m", "young", SB, "max", "average", "m", "male_elegantsuit01", 1.79, "short04", YM + "2", "eyebrow001", "x", 1024),
+        "hero_veshti": ("m", "young", SB, "max", "average", "m", "veshti", 1.79, "short04", YM + "2", "eyebrow001", "x", 1024),
         "man_shirt": ("m", "young", SA, "average", "max", "m2", "shirt", 1.69, "short01", YM, "eyebrow001", ""),
         "man_formal": ("m", "young", SC, "average", "average", "m2", "male_casualsuit01", 1.72, "short02", YM + "3", "eyebrow002", "shoes03"),
         "man_tee": ("m", "young", SB, "average", "average", "m", "male_casualsuit06", 1.74, "short03", YM + "2", "eyebrow003", "shoes02"),

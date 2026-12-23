@@ -131,19 +131,20 @@ func _card() -> void:
 	var pl: bool = main.player.vehicle is Aeroplane; if here:
 		_act("Route here", func(): main.way = World.P.route(main.player.global_position, p); main.resume()); _act("Look from the air", menu_fly.bind(World.clamp_pos(p)))
 	if id != "":
-		_act("Travel here", func(): main.travel_pin(ll)); if not here: _side_text("Built: %s, %d streets." % [Place.index()[id].name, int(Place.index()[id].get("facts", {}).get("streets", 0))])
+		_act("Go there", func(): main.travel_pin(ll)); if not here: _side_text("%s: %d real streets, %d buildings." % [Place.index()[id].name, int(Place.index()[id].get("facts", {}).get("streets", 0)), int(Place.index()[id].get("facts", {}).get("buildings", 0))])
 		if pl and not here: _side_text("In your plane: climb above 250 m and press E to fly on to this pin.")
 		return
 	var near := ""; var bd := INF; for i in Place.index(): var e: Dictionary = Place.index()[i]; var d := Geo.dist(ll, Vector2(e.lat, e.lon)); if d < bd: bd = d; near = i
-	_act("Go to %s (%d km from the pin)" % [Place.index()[near].name, bd], main.travel.bind(near))
-	if rg[0] == "": return
-	_side_text("\nThis spot is not built yet. The World Maker downloads its real map (open data) and builds the streets and houses on this PC."); if main.maker.busy: _side_text("Already building one place. Wait for it to finish."); _progress(); return
-	if Web.on(): _side_text("New places can be built in the Windows version.", 16, Style.MARI); return
-	if not Maker.available(): _side_text("The World Maker add-on is not installed. Unzip INDIAVERSE-WorldMaker next to the game, then come back.", 16, Style.MARI); return
-	var h := HBoxContainer.new(); _side.add_child(h); for i in 3:
+	var close := func(t: String): _act(t % [Place.index()[near].name, bd], main.travel.bind(near))
+	if main.maker.busy: _side_text("\n" + ("Making this place now. You go there as soon as it is ready; you can also close the map and play on." if main.maker.at.distance_to(ll) < 0.0002 else "One place is being made already. This one can follow when it is ready."), 16, Style.CREAM); _progress(); close.call("Go to %s meanwhile (%d km from the pin)"); return
+	if rg[0] == "": _side_text("\nOpen sea, or outside India: there are no streets to stand on."); close.call("Go to %s, the nearest place (%d km)"); return
+	if Web.on() or not Maker.available():
+		close.call("Go to %s, the nearest ready place (%d km)"); _side_text("\nThe browser version holds %d ready places. The Windows version can make any other place in India from the open map." % Place.index().size() if Web.on() else "\nThis exact spot has to be made from the real map first. That needs part 2 of the download: unzip it over the game folder, then every place in India works.", 16, Style.MARI); return
+	_act("Go there", _build.bind(ll, k, rg[1])); _side_text("The game fetches the real streets and houses of this spot from the open map, builds them, and takes you there. It needs internet once and a few minutes; afterwards the place is saved.")
+	_side_text("\nHow much around it:"); var h := HBoxContainer.new(); _side.add_child(h); for i in 3:
 		var b := Style.button(["1.6 km", "2.4 km", "4 km"][i], 16, func(): _size = i; _card()); if i == _size: b.add_theme_stylebox_override("normal", Style.box(Style.VERM, 5, 14))
 		h.add_child(b)
-	_act("Build this place", _build.bind(ll, k, rg[1]))
+	close.call("Or go to %s, already there (%d km)")
 func _build(ll: Vector2, k: Vector2, area: String) -> void:
 	var air := [false]; Geo.each(k - Vector2(6, 6), k + Vector2(6, 6), true, _air.bind(k, air)); var n: String = GameState.pin_name.get_slice(",", 0) if not GameState.pin_name.contains("°") else "Pin %.3f, %.3f" % [ll.x, ll.y]
 	if main.maker.start(ll, n, area, [800, 1200, 2000][_size], air[0]): _card()
@@ -157,8 +158,9 @@ func _progress() -> void:
 	main.maker.progress.connect(con); l.tree_exiting.connect(func(): main.maker.progress.disconnect(con)); _act("Stop building", main.maker.cancel)
 func built(id: String, err: String) -> void:
 	if err != "": main.hud.toast("World Maker", err)
-	else: main.hud.toast("Place built", "%s is ready. Open the map to travel there." % Place.index()[id].name)
-	if page == "map": _card()
+	elif root.visible and page == "map": main.go_to = main.maker.at; main.travel(id); return      # still waiting at the map: straight there
+	else: main.hud.toast("%s is ready" % Place.index()[id].name, "Open the map and press Go there."); Phone.msg("Maps", "%s is ready. Tap Maps, then Go there." % Place.index()[id].name)
+	if root.visible and page == "map": _card()
 func menu_fly(p: Vector3) -> void: main.resume(); main.fly.stop(); main.toggle_fly(p)
 func _settings(v: VBoxContainer) -> void:
 	_head(v, "Settings"); var tabs := HBoxContainer.new(); v.add_child(tabs)

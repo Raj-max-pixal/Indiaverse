@@ -4,7 +4,9 @@ const WALK := 1.7
 const RUN := 3.6
 const SPRINT := 6.6
 const GRAVITY := 18.0
+const SKIN := Color(0.80, 0.66, 0.56)
 var rig: CharacterRig
+var look := ""                       # which body model is worn
 var cam: FollowCamera
 var vehicle: Vehicle = null
 var air: Skydive = null              # set while in the air with a parachute
@@ -34,9 +36,12 @@ var resting_yaw := 0.0
 func _ready() -> void:
 	collision_layer = 2; collision_mask = 1 | 4 | 8 | 16; floor_max_angle = deg_to_rad(58); floor_snap_length = 0.35
 	_shape.radius = 0.3; _shape.height = 1.75; _col.shape = _shape; _col.position.y = 0.875; add_child(_col)
-	rig = CharacterRig.make("hero", {"skin": Color(0.80, 0.66, 0.56), "top": Color(0.10, 0.36, 0.38), "bottom": Color(0.16, 0.20, 0.30)}); add_child(rig)
-	rig.footstep = func(): Sfx.play("step%d" % (randi() % 3), -14 if _crouch else -8, randf_range(0.9, 1.1))
-	_parcel = MeshInstance3D.new(); var b := BoxMesh.new(); b.size = Vector3(0.34, 0.24, 0.26); var m := StandardMaterial3D.new(); m.albedo_color = Color(0.72, 0.50, 0.28); b.material = m; _parcel.mesh = b; _parcel.position = Vector3(0, 1.12, 0.42); rig.add_child(_parcel); _parcel.hide()
+	_parcel = MeshInstance3D.new(); var b := BoxMesh.new(); b.size = Vector3(0.34, 0.24, 0.26); var m := StandardMaterial3D.new(); m.albedo_color = Color(0.72, 0.50, 0.28); b.material = m; _parcel.mesh = b; _parcel.position = Vector3(0, 1.12, 0.42); _parcel.hide(); Goods.dress(self)
+## Another set of clothes is another model of the same person.
+func set_look(k: String, tint: Dictionary) -> void:
+	var old := rig; look = k; rig = CharacterRig.make(k, tint); add_child(rig); rig.footstep = func(): Sfx.play("step%d" % (randi() % 3), -14 if _crouch else -8, randf_range(0.9, 1.1))
+	if old: rig.transform = old.transform; rig.visible = old.visible; old.remove_child(_parcel); old.queue_free()
+	rig.add_child(_parcel)
 
 func teleport(p: Vector3, yaw := 0.0) -> void:
 	global_position = p; heading = yaw; rig.rotation.y = yaw; velocity = Vector3.ZERO; reset_physics_interpolation()

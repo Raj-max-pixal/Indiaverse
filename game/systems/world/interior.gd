@@ -1,9 +1,9 @@
 class_name Interior extends Node3D
-## Reusable rooms: one builder, eight layouts. A room stands far above the map, straight over its own door, and exists only while somebody is in it.
+## Reusable rooms: one builder, many layouts (homes, shops, mall and cinema are in rooms.gd). A room stands far above the map, straight over its own door, and exists only while somebody is in it.
 const UP_AT := 3000.0
-const ROOM := {"hospital": "ward", "pharmacy": "shop", "home": "home", "grocery": "shop", "clothes": "shop", "mall": "shop", "bank": "bank", "govt": "office", "office": "office", "police": "office", "fire": "office", "fuel": "shop", "library": "class", "school": "class", "college": "class", "food": "food", "hotel": "food", "cinema": "hall", "rail": "hall", "metro": "hall", "bus": "hall", "airport": "hall", "ferry": "hall"}
-const SIZE := {"ward": Vector3(11, 3.3, 9), "home": Vector3(7.5, 2.95, 7), "shop": Vector3(8, 3.1, 8), "bank": Vector3(10, 3.3, 8.5), "office": Vector3(10, 3.2, 8.5), "class": Vector3(9.5, 3.3, 9), "food": Vector3(9.5, 3.2, 9), "hall": Vector3(15, 4.4, 11)}
-const PAINT := {"ward": [Color(0.86, 0.92, 0.90), Color(0.45, 0.66, 0.62)], "home": [Color(0.93, 0.86, 0.70), Color(0.72, 0.50, 0.36)], "shop": [Color(0.92, 0.90, 0.80), Color(0.42, 0.56, 0.66)], "bank": [Color(0.92, 0.91, 0.86), Color(0.26, 0.46, 0.38)], "office": [Color(0.86, 0.87, 0.82), Color(0.44, 0.50, 0.56)], "class": [Color(0.90, 0.88, 0.74), Color(0.36, 0.54, 0.44)], "food": [Color(0.95, 0.84, 0.62), Color(0.66, 0.22, 0.12)], "hall": [Color(0.88, 0.86, 0.80), Color(0.60, 0.36, 0.18)]}
+const ROOM := {"hospital": "ward", "home": "home", "mall": "mall", "bank": "bank", "govt": "office", "office": "office", "police": "office", "fire": "office", "library": "class", "school": "class", "college": "class", "food": "food", "hotel": "food", "cinema": "cinema", "rail": "hall", "metro": "hall", "bus": "hall", "airport": "hall", "ferry": "hall"}
+const SIZE := {"ward": Vector3(11, 3.3, 9), "home": Vector3(13.4, 2.95, 10.4), "store": Vector3(8.4, 3.3, 7.8), "mall": Vector3(35, 5.4, 19), "cinema": Vector3(17, 6.6, 19), "bank": Vector3(10, 3.3, 8.5), "office": Vector3(10, 3.2, 8.5), "class": Vector3(9.5, 3.3, 9), "food": Vector3(9.5, 3.2, 9), "hall": Vector3(15, 4.4, 11)}
+const PAINT := {"ward": [Color(0.86, 0.92, 0.90), Color(0.45, 0.66, 0.62)], "home": [Color(0.95, 0.92, 0.85), Color(0.93, 0.89, 0.80)], "store": [Color(0.94, 0.93, 0.89), Color(0.88, 0.86, 0.81)], "mall": [Color(0.95, 0.94, 0.92), Color(0.86, 0.84, 0.80)], "cinema": [Color(0.20, 0.09, 0.12), Color(0.13, 0.06, 0.08)], "bank": [Color(0.92, 0.91, 0.86), Color(0.26, 0.46, 0.38)], "office": [Color(0.86, 0.87, 0.82), Color(0.44, 0.50, 0.56)], "class": [Color(0.90, 0.88, 0.74), Color(0.36, 0.54, 0.44)], "food": [Color(0.95, 0.84, 0.62), Color(0.66, 0.22, 0.12)], "hall": [Color(0.88, 0.86, 0.80), Color(0.60, 0.36, 0.18)]}
 class Person extends Node3D:           # staff and customers: they stay at their place, and turn to whoever comes near
 	var rig: CharacterRig; var act := ""; var yaw := 0.0; var sit := 0.0; var who := ""; var _t := randf() * 6.0; var player: Player; var lie := false
 	func _process(dt: float) -> void:
@@ -18,12 +18,15 @@ var _body := StaticBody3D.new()
 var _b := MeshBuilder.new()
 var _fans: Array[Node3D] = []
 var _r := RandomNumberGenerator.new()
+var _at := Transform3D()              # where the part being built stands in the room
+var tvs: Array[TvSet] = []
+const OWN := ["home", "mall", "cinema", "store"]      # rooms that hang their own lamps
 
 static func make(fac: Dictionary) -> Interior:
-	var i := Interior.new(); i.f = fac; i.kind = ROOM.get(fac.t, "office"); i._r.seed = hash("%s%d%d" % [fac.t, int(fac.p[0]), int(fac.p[2])]); i.position = Vector3(fac.p[0], UP_AT, fac.p[2]); i._build(); return i
+	var i: Interior = Rooms.new(); i.f = fac; i.kind = ROOM.get(fac.t, "store" if Goods.SOLD.has(fac.t) else "office"); i._r.seed = hash("%s%d%d" % [fac.t, int(fac.p[0]), int(fac.p[2])]); i.position = Vector3(fac.p[0], UP_AT, fac.p[2]); i._build(); return i
 func _ready() -> void: physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 func _process(dt: float) -> void: for q in _fans: q.rotate_y(dt * 9.0)
-func _solid(c: Vector3, s: Vector3) -> void: var q := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = s; q.shape = x; q.position = c; _body.add_child(q)
+func _solid(c: Vector3, s: Vector3) -> void: var q := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = s; q.shape = x; q.transform = _at * Transform3D(Basis(), c); _body.add_child(q)
 ## A wall, floor or ceiling, darker towards its edges as light is in a real corner.
 func _panel(m: String, o: Vector3, u: Vector3, v: Vector3, c: Color, edge := 0.55, dark := 0.62) -> void:
 	var L := Vector2(u.length(), v.length()); var xs := [0.0, minf(edge, L.x / 2) / L.x, 1.0 - minf(edge, L.x / 2) / L.x, 1.0]; var ys := [0.0, minf(edge, L.y / 2) / L.y, 1.0 - minf(edge, L.y / 2) / L.y, 1.0]
@@ -38,52 +41,58 @@ func _table(c: Vector3, s: Vector3, col: Color, m := "gloss") -> void:
 	for x in [-1, 1]: for z in [-1, 1]: _b.box("paint", c + Vector3(x * (s.x / 2 - 0.05), s.y / 2 - 0.02, z * (s.z / 2 - 0.05)), Vector3(0.045, s.y - 0.04, 0.045), col.darkened(0.45), "fblr", true)
 	_solid(c + Vector3(0, s.y / 2, 0), s); _shade(c, Vector2(s.x, s.z), 0.4)
 func _chair(c: Vector3, yaw: float, col: Color) -> void:       # moulded plastic chair
-	_b.xf = Transform3D(Basis(Vector3.UP, yaw), c); _b.box("gloss", Vector3(0, 0.44, 0), Vector3(0.44, 0.035, 0.42), col, "fblrtd"); for i in 4: _b.box("gloss", Vector3(-0.165 + i * 0.11, 0.68, -0.205 - 0.02), Vector3(0.075, 0.42, 0.022), col, "fblr"); _b.box("gloss", Vector3(0, 0.90, -0.228), Vector3(0.46, 0.07, 0.03), col, "fblrtd")
+	_b.xf = _at * Transform3D(Basis(Vector3.UP, yaw), c); _b.box("gloss", Vector3(0, 0.44, 0), Vector3(0.44, 0.035, 0.42), col, "fblrtd"); for i in 4: _b.box("gloss", Vector3(-0.165 + i * 0.11, 0.68, -0.205 - 0.02), Vector3(0.075, 0.42, 0.022), col, "fblr"); _b.box("gloss", Vector3(0, 0.90, -0.228), Vector3(0.46, 0.07, 0.03), col, "fblrtd")
 	for x in [-0.195, 0.195]:
 		for z in [-0.185, 0.185]: _b.box("gloss", Vector3(x, 0.215, z), Vector3(0.04, 0.43, 0.04), col.darkened(0.15), "fblr", true)
 		_b.box("gloss", Vector3(x * 1.12, 0.66, -0.02), Vector3(0.04, 0.03, 0.40), col, "fblrtd"); _b.box("gloss", Vector3(x * 1.12, 0.55, 0.16), Vector3(0.035, 0.22, 0.035), col, "fblr")
-	_b.xf = Transform3D(); _shade(c, Vector2(0.44, 0.44), 0.3)
+	_b.xf = _at; _shade(c, Vector2(0.44, 0.44), 0.3)
 func _text(t: String, p: Vector3, yaw: float, w: float, h: float, c: Color) -> void:
-	var l := Label3D.new(); l.text = t; l.font = Style.font(false, 700); l.font_size = 72; l.outline_size = 0; l.modulate = c; l.double_sided = false; var s := l.font.get_multiline_string_size(t, HORIZONTAL_ALIGNMENT_CENTER, -1, 72); l.pixel_size = minf(w / maxf(s.x, 1), h / maxf(s.y, 1)); l.position = p; l.rotation.y = yaw; add_child(l)
+	var l := Label3D.new(); l.text = t; l.font = Style.font(false, 700); l.font_size = 72; l.outline_size = 0; l.modulate = c; l.double_sided = false; var s := l.font.get_multiline_string_size(t, HORIZONTAL_ALIGNMENT_CENTER, -1, 72); l.pixel_size = minf(w / maxf(s.x, 1), h / maxf(s.y, 1)); l.transform = _at * Transform3D(Basis(Vector3.UP, yaw), p); add_child(l)
 func _who(p: Vector3, yaw: float, look: String, act := "", sit := 0.0, tint := {}) -> Person:
 	var q := Person.new(); var t := {"skin": Npc.SKINS[_r.randi() % 4]}; for k in Npc.LOOKS[look]: t[k] = Npc.LOOKS[look][k][_r.randi() % Npc.LOOKS[look][k].size()]
-	t.merge(tint, true); q.rig = CharacterRig.make(look, t); q.add_child(q.rig); q.position = p; q.yaw = yaw; q.rotation.y = yaw; q.act = act; q.sit = sit; add_child(q); staff.append(q); return q
+	t.merge(tint, true); q.rig = CharacterRig.make(look, t); q.add_child(q.rig); yaw += _at.basis.get_euler().y; q.position = _at * p; q.yaw = yaw; q.rotation.y = yaw; q.act = act; q.sit = sit; add_child(q); staff.append(q); return q
 func _fan(p: Vector3) -> void:
 	var b := MeshBuilder.new(); b.lathe("paint", Vector3(0, -0.06, 0), [Vector2(0, -0.05), Vector2(0.13, -0.03), Vector2(0.13, 0.05), Vector2(0.03, 0.09), Vector2(0.015, 0.42)], 14, Color(0.42, 0.30, 0.20))
 	for i in 3: b.xf = Transform3D(Basis(Vector3.UP, i * TAU / 3) * Basis(Vector3.RIGHT, 0.14), Vector3.ZERO); b.box("paint", Vector3(0.38, -0.05, 0), Vector3(0.62, 0.012, 0.14), Color(0.50, 0.37, 0.25), "fblrtd")
-	var m := MeshInstance3D.new(); m.mesh = b.commit(); m.position = p - Vector3(0, 0.42, 0); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(m); _fans.append(m)
-func _light(p: Vector3, e := 1.0, r := 8.0) -> void: var l := OmniLight3D.new(); l.position = p; l.light_energy = e; l.omni_range = r; l.light_color = Color(1, 0.95, 0.86); l.omni_attenuation = 1.1; l.shadow_enabled = false; add_child(l)
+	var m := MeshInstance3D.new(); m.mesh = b.commit(); m.position = _at * (p - Vector3(0, 0.42, 0)); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(m); _fans.append(m)
+func _light(p: Vector3, e := 1.0, r := 8.0) -> void: var l := OmniLight3D.new(); l.position = _at * p; l.light_energy = e; l.omni_range = r; l.light_color = Color(1, 0.95, 0.86); l.omni_attenuation = 1.1; l.shadow_enabled = false; add_child(l)
 func _window(c: Vector3, w: float, h: float, yaw: float) -> void:
-	_b.xf = Transform3D(Basis(Vector3.UP, yaw), c); _b.box("daylight", Vector3(0, 0, 0.012), Vector3(w, h, 0.01), Color(0.85, 0.93, 1.0), "f"); var g := Color(0.32, 0.22, 0.15)
+	_b.xf = _at * Transform3D(Basis(Vector3.UP, yaw), c); _b.box("daylight", Vector3(0, 0, 0.012), Vector3(w, h, 0.01), Color(0.85, 0.93, 1.0), "f"); var g := Color(0.32, 0.22, 0.15)
 	for x in [-w / 2, 0.0, w / 2]: _b.box("paint", Vector3(x, 0, 0.04), Vector3(0.055, h + 0.05, 0.05), g, "flrtd")
 	for y in [-h / 2, h / 2]: _b.box("paint", Vector3(0, y, 0.04), Vector3(w + 0.05, 0.055, 0.05), g, "flrtd")
 	for i in 7: _b.box("paint", Vector3(0, -h / 2 + h * (i + 1) / 8.0, 0.045), Vector3(w, 0.014, 0.014), g.darkened(0.3), "ft")
-	_b.box("paint", Vector3(0, -h / 2 - 0.06, 0.09), Vector3(w + 0.24, 0.045, 0.18), Color(0.80, 0.78, 0.74), "flrtd"); _b.xf = Transform3D()
+	_b.box("paint", Vector3(0, -h / 2 - 0.06, 0.09), Vector3(w + 0.24, 0.045, 0.18), Color(0.80, 0.78, 0.74), "flrtd"); _b.xf = _at
 
 func _build() -> void:
 	var S: Vector3 = SIZE[kind]; var C: Array = PAINT[kind]; var x := S.x / 2; var z := S.z / 2; var H := S.y; _body.collision_layer = 17; _body.collision_mask = 0; add_child(_body)
-	_panel("tile", Vector3(-x, 0, z), Vector3(S.x, 0, 0), Vector3(0, 0, -S.z), Color(0.86, 0.82, 0.76) if kind != "home" else Color(0.80, 0.52, 0.40)); _panel("plaster", Vector3(-x, H, -z), Vector3(S.x, 0, 0), Vector3(0, 0, S.z), Color(0.93, 0.93, 0.91), 0.8, 0.72)
+	_panel("tile", Vector3(-x, 0, z), Vector3(S.x, 0, 0), Vector3(0, 0, -S.z), {"home": Color(0.93, 0.89, 0.82), "mall": Color(0.95, 0.94, 0.92), "cinema": Color(0.26, 0.10, 0.12)}.get(kind, Color(0.90, 0.87, 0.81))); _panel("plaster" if not kind in OWN else "wallpaint", Vector3(-x, H, -z), Vector3(S.x, 0, 0), Vector3(0, 0, S.z), Color(0.93, 0.93, 0.91) if kind != "cinema" else Color(0.10, 0.06, 0.08), 0.8, 0.72)
 	for q in [[Vector3(-x, 0, -z), Vector3(S.x, 0, 0)], [Vector3(x, 0, -z), Vector3(0, 0, S.z)], [Vector3(-x, 0, z), Vector3(0, 0, -S.z)], [Vector3(x, 0, z), Vector3(-S.x, 0, 0)]]:
+		if kind in OWN: _panel("wallpaint", q[0], q[1], Vector3.UP * H, C[0], 0.7, 0.74); var sk: Vector3 = Vector3.UP.cross(q[1]).normalized() * 0.012; _b.quad("wood", q[0] + sk, q[0] + q[1] + sk, q[0] + q[1] + sk + Vector3.UP * 0.11, q[0] + sk + Vector3.UP * 0.11, C[1].darkened(0.6)); continue
 		_panel("plaster", q[0] + Vector3.UP * 1.1, q[1], Vector3.UP * (H - 1.1), C[0], 0.6, 0.66); _panel("gloss", q[0], q[1], Vector3.UP * 1.1, C[1], 0.5, 0.60); var n: Vector3 = Vector3.UP.cross(q[1]).normalized() * -0.012; n = -n; _b.quad("gloss", q[0] + n, q[0] + q[1] + n, q[0] + q[1] + n + Vector3.UP * 0.12, q[0] + n + Vector3.UP * 0.12, C[1].darkened(0.55)); _b.quad("gloss", q[0] + n + Vector3.UP * 1.08, q[0] + q[1] + n + Vector3.UP * 1.08, q[0] + q[1] + n + Vector3.UP * 1.13, q[0] + n + Vector3.UP * 1.13, C[1].darkened(0.35))
 	for q in [[Vector3(0, -0.5, 0), Vector3(S.x + 2, 1, S.z + 2)], [Vector3(0, H + 0.5, 0), Vector3(S.x + 2, 1, S.z + 2)], [Vector3(-x - 0.5, H / 2, 0), Vector3(1, H, S.z)], [Vector3(x + 0.5, H / 2, 0), Vector3(1, H, S.z)], [Vector3(0, H / 2, -z - 0.5), Vector3(S.x, H, 1)], [Vector3(0, H / 2, z + 0.5), Vector3(S.x, H, 1)]]: _solid(q[0], q[1])
 	_b.box("wood", Vector3(0, 1.05, z - 0.03), Vector3(1.05, 2.1, 0.05), Color(0.55, 0.36, 0.22), "b"); for q in [[-0.58, 1.08, 0.10, 2.16], [0.58, 1.08, 0.10, 2.16], [0, 2.16, 1.26, 0.10]]: _b.box("wood", Vector3(q[0], q[1], z - 0.05), Vector3(q[2], q[3], 0.10), Color(0.36, 0.22, 0.13), "blrtd")
 	_b.box("rail", Vector3(0.40, 1.02, z - 0.09), Vector3(0.05, 0.18, 0.06), Color(0.8, 0.7, 0.4), "blrtd"); _b.box("flat", Vector3(0, 0.008, z - 0.55), Vector3(1.1, 0.012, 0.62), Color(0.35, 0.16, 0.12), "tfblr"); spots.append([Vector3(0, 0, z - 0.6), "exit", "Go out"]); enter = Vector3(0, 0.05, z - 1.3)
 	_b.box("paint", Vector3(0.95, 1.35, z - 0.02), Vector3(0.24, 0.16, 0.03), Color(0.92, 0.92, 0.88), "blrtd"); for i in 4: _b.box("paint", Vector3(0.87 + i * 0.05, 1.36, z - 0.04), Vector3(0.025, 0.06, 0.015), Color(0.2, 0.2, 0.2) if i > 0 else Color(0.8, 0.1, 0.1), "b")
-	var nx := maxi(1, roundi(S.x / 5.0)); for i in nx: var lx := -x + S.x * (i + 0.5) / nx; _b.box("room_light", Vector3(lx, H - 0.05, -z * 0.35), Vector3(1.25, 0.05, 0.09), Color(1, 0.98, 0.92), "fblrd"); _light(Vector3(lx, H - 0.55, -z * 0.35), 1.25, 9.0); if S.z > 8.6: _light(Vector3(lx, H - 0.55, z * 0.5), 0.8, 8.0); _b.box("room_light", Vector3(lx, H - 0.05, z * 0.5), Vector3(1.25, 0.05, 0.09), Color(1, 0.98, 0.92), "fblrd")
+	if kind in OWN: call("_" + kind, S); if staff.size() > 0: staff[0].who = f.get("staff", "")
+	if kind in OWN: _at = Transform3D(); _commit(); return
+	_commit(); var nx := maxi(1, roundi(S.x / 5.0)); for i in nx: var lx := -x + S.x * (i + 0.5) / nx; _b.box("room_light", Vector3(lx, H - 0.05, -z * 0.35), Vector3(1.25, 0.05, 0.09), Color(1, 0.98, 0.92), "fblrd"); _light(Vector3(lx, H - 0.55, -z * 0.35), 1.25, 9.0); if S.z > 8.6: _light(Vector3(lx, H - 0.55, z * 0.5), 0.8, 8.0); _b.box("room_light", Vector3(lx, H - 0.05, z * 0.5), Vector3(1.25, 0.05, 0.09), Color(1, 0.98, 0.92), "fblrd")
 	for i in nx: _fan(Vector3(-x + S.x * (i + 0.5) / nx, H, 0.35))
 	call("_" + kind, S); var who: String = f.get("staff", ""); if staff.size() > 0: staff[0].who = who
-	var m := MeshInstance3D.new(); m.mesh = _b.commit(); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(m)
+	_at = Transform3D(); _commit()
+func _spot(p: Vector3, what: String, label: String, more = null) -> void: spots.append([_at * p, what, label, more, _at.basis.get_euler().y])
+## Closes the mesh made so far, so that each part of a big room has its own lamps.
+func _commit() -> void: var m := MeshInstance3D.new(); m.mesh = _b.commit(); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(m); _b = MeshBuilder.new(); _b.xf = _at
 func _counter(c: Vector3, w: float, col: Color, label: String, glass := false) -> void:
-	_box("gloss", c + Vector3(0, 0.5, 0), Vector3(w, 1.0, 0.55), col, true); _b.box("gloss", c + Vector3(0, 1.02, 0.03), Vector3(w + 0.08, 0.05, 0.68), Color(0.24, 0.20, 0.18), "fblrtd"); spots.append([c + Vector3(0, 0, 0.75), "counter", label])
+	_box("gloss", c + Vector3(0, 0.5, 0), Vector3(w, 1.0, 0.55), col, true); _b.box("gloss", c + Vector3(0, 1.02, 0.03), Vector3(w + 0.08, 0.05, 0.68), Color(0.24, 0.20, 0.18), "fblrtd"); _spot(c + Vector3(0, 0, 0.75), "counter", label)
 	if glass:
 		for i in int(w / 1.5) + 1: _b.box("rail", c + Vector3(-w / 2 + i * w / int(w / 1.5), 1.55, 0.1), Vector3(0.04, 1.0, 0.04), Color(0.7, 0.7, 0.7), "fblr")
 		_b.box("rail", c + Vector3(0, 2.05, 0.1), Vector3(w, 0.05, 0.05), Color(0.7, 0.7, 0.7), "fblrtd"); _b.box("glass", c + Vector3(0, 1.62, 0.1), Vector3(w, 0.80, 0.01), Color(0.6, 0.75, 0.75, 0.15), "f")
 func _desk_pc(c: Vector3, yaw := 0.0) -> void:
-	_b.xf = Transform3D(Basis(Vector3.UP, yaw), c); _b.box("paint", Vector3(0, 0.30, 0), Vector3(0.52, 0.32, 0.03), Color(0.06, 0.06, 0.07), "fblrtd"); _b.box("screen", Vector3(0, 0.30, 0.017), Vector3(0.48, 0.28, 0.004), Color(0.35, 0.55, 0.75), "f"); _b.box("paint", Vector3(0, 0.08, 0), Vector3(0.05, 0.16, 0.05), Color(0.1, 0.1, 0.1), "fblr"); _b.box("paint", Vector3(0, 0.01, 0.22), Vector3(0.42, 0.02, 0.14), Color(0.12, 0.12, 0.13), "fblrt"); _b.xf = Transform3D()
+	_b.xf = _at * Transform3D(Basis(Vector3.UP, yaw), c); _b.box("paint", Vector3(0, 0.30, 0), Vector3(0.52, 0.32, 0.03), Color(0.06, 0.06, 0.07), "fblrtd"); _b.box("screen", Vector3(0, 0.30, 0.017), Vector3(0.48, 0.28, 0.004), Color(0.35, 0.55, 0.75), "f"); _b.box("paint", Vector3(0, 0.08, 0), Vector3(0.05, 0.16, 0.05), Color(0.1, 0.1, 0.1), "fblr"); _b.box("paint", Vector3(0, 0.01, 0.22), Vector3(0.42, 0.02, 0.14), Color(0.12, 0.12, 0.13), "fblrt"); _b.xf = _at
 func _work(p: Vector3) -> void: spots.append([p, "work", "Work here"])
 func _files(c: Vector3, yaw: float) -> void:
-	_b.xf = Transform3D(Basis(Vector3.UP, yaw), c); _b.box("paint", Vector3(0, 0.95, 0), Vector3(0.95, 1.9, 0.42), Color(0.46, 0.50, 0.50), "fblrt", true); for i in 4: _b.box("paint", Vector3(0, 0.28 + i * 0.45, 0.215), Vector3(0.88, 0.40, 0.02), Color(0.55, 0.59, 0.58), "fblrtd"); _b.box("rail", Vector3(0, 0.36 + i * 0.45, 0.24), Vector3(0.16, 0.025, 0.03), Color(0.8, 0.8, 0.8), "ftd")
-	_b.xf = Transform3D(); _solid(c + Vector3(0, 0.95, 0), Vector3(0.95, 1.9, 0.95) if absf(sin(yaw)) > 0.5 else Vector3(0.95, 1.9, 0.42)); _shade(c, Vector2(0.95, 0.5) if absf(sin(yaw)) < 0.5 else Vector2(0.5, 0.95))
+	_b.xf = _at * Transform3D(Basis(Vector3.UP, yaw), c); _b.box("paint", Vector3(0, 0.95, 0), Vector3(0.95, 1.9, 0.42), Color(0.46, 0.50, 0.50), "fblrt", true); for i in 4: _b.box("paint", Vector3(0, 0.28 + i * 0.45, 0.215), Vector3(0.88, 0.40, 0.02), Color(0.55, 0.59, 0.58), "fblrtd"); _b.box("rail", Vector3(0, 0.36 + i * 0.45, 0.24), Vector3(0.16, 0.025, 0.03), Color(0.8, 0.8, 0.8), "ftd")
+	_b.xf = _at; _solid(c + Vector3(0, 0.95, 0), Vector3(0.95, 1.9, 0.95) if absf(sin(yaw)) > 0.5 else Vector3(0.95, 1.9, 0.42)); _shade(c, Vector2(0.95, 0.5) if absf(sin(yaw)) < 0.5 else Vector2(0.5, 0.95))
 func _bed_at(c: Vector3, col: Color, steel := true) -> void:
 	var fr := Color(0.86, 0.88, 0.90) if steel else Color(0.38, 0.22, 0.13); var mt := "paint" if steel else "wood"
 	_b.box(mt, c + Vector3(0, 0.36, 0), Vector3(0.95, 0.07, 2.0), fr, "fblrtd"); _b.box("cloth", c + Vector3(0, 0.47, 0), Vector3(0.90, 0.16, 1.92), Color(0.93, 0.93, 0.91), "fblrt", true); _b.box("cloth", c + Vector3(0, 0.555, 0.32), Vector3(0.94, 0.05, 1.28), col, "fblrt"); _b.box("cloth", c + Vector3(0, 0.60, -0.76), Vector3(0.60, 0.12, 0.34), Color(0.97, 0.97, 0.96), "fblrt", true)
@@ -100,31 +109,6 @@ func _ward(S: Vector3) -> void:
 	_counter(Vector3(3.2, 0, 1.6), 3.0, Color(0.90, 0.92, 0.92), "Ask the nurse"); _desk_pc(Vector3(3.9, 1.05, 1.55), PI); _b.box("signpaint", Vector3(3.2, 2.45, 1.6), Vector3(2.0, 0.42, 0.05), Color(0.70, 0.08, 0.08), "fblrtd"); _text("RECEPTION", Vector3(3.2, 2.45, 1.635), 0, 1.7, 0.26, Color.WHITE)
 	_who(Vector3(3.0, 0, 0.75), 0, "woman_kurta", "", 0, {"top": Color(0.96, 0.97, 0.98), "bottom": Color(0.94, 0.95, 0.96), "accent": Color(0.9, 0.93, 0.95)}); _who(Vector3(-2.4, 0, -1.2), PI, "man_shirt", "read", 0, {"top": Color(0.95, 0.96, 0.97), "bottom": Color(0.20, 0.22, 0.28)}); _work(Vector3(1.0, 0, 1.0))
 	for i in 4: _chair(Vector3(-S.x / 2 + 0.45, 0, 0.9 + i * 0.62), PI / 2, Color(0.20, 0.42, 0.62)); _who(Vector3(-S.x / 2 + 0.55, 0, 1.52), PI / 2, "woman_sari", "", 1.0)
-func _home(S: Vector3) -> void:
-	var x := S.x / 2; var z := S.z / 2; _bed_at(Vector3(-x + 0.75, 0, -z + 1.2), Color(0.72, 0.22, 0.30), false); bed = Vector3(-x + 0.75, 0.56, -z + 1.2); spots.append([Vector3(-x + 1.7, 0, -z + 1.2), "sleep", "Sleep till morning"])
-	_box("wood", Vector3(0.1, 1.0, -z + 0.32), Vector3(1.3, 2.0, 0.6), Color(0.50, 0.30, 0.18), true); for i in 2: _b.box("wood", Vector3(0.1 - 0.32 + i * 0.64, 1.0, -z + 0.635), Vector3(0.60, 1.86, 0.03), Color(0.62, 0.40, 0.25), "fblrtd"); _b.box("rail", Vector3(0.1 - 0.06 + i * 0.12, 1.0, -z + 0.67), Vector3(0.02, 0.16, 0.03), Color(0.85, 0.75, 0.4), "flr")
-	spots.append([Vector3(0.1, 0, -z + 1.2), "wardrobe", "Change clothes"])
-	_box("gloss", Vector3(x - 0.32, 0.42, -0.4), Vector3(0.6, 0.84, 3.4), Color(0.60, 0.46, 0.34), true); _b.box("gloss", Vector3(x - 0.33, 0.87, -0.4), Vector3(0.66, 0.05, 3.44), Color(0.10, 0.10, 0.11), "fblrtd"); _box("rail", Vector3(x - 0.34, 0.95, -0.9), Vector3(0.42, 0.10, 0.70), Color(0.55, 0.55, 0.57)); for dz in [-0.17, 0.17]: _b.lathe("paint", Vector3(x - 0.34, 1.0, -0.9 + dz), [Vector2(0.09, 0), Vector2(0.09, 0.03), Vector2(0.05, 0.04)], 12, Color(0.08, 0.08, 0.08))
-	_b.lathe("rail", Vector3(x - 0.34, 1.04, -0.73), [Vector2(0.0, 0.0), Vector2(0.13, 0.01), Vector2(0.15, 0.10), Vector2(0.14, 0.15), Vector2(0.155, 0.16)], 18, Color(0.85, 0.85, 0.86)); for i in 6: _b.lathe("rail", Vector3(x - 0.18, 1.45, -1.6 + i * 0.24), [Vector2(0, 0), Vector2(0.075, 0.0), Vector2(0.08, 0.14 + 0.02 * (i % 3)), Vector2(0.04, 0.16 + 0.02 * (i % 3)), Vector2(0, 0.17 + 0.02 * (i % 3))], 14, Color(0.80, 0.80, 0.80) if i % 2 else Color(0.85, 0.62, 0.30))
-	_b.box("wood", Vector3(x - 0.18, 1.43, -1.0), Vector3(0.30, 0.035, 1.7), Color(0.48, 0.30, 0.18), "fblrtd"); _window(Vector3(x, 1.75, 0.7), 1.1, 0.95, -PI / 2); spots.append([Vector3(x - 1.0, 0, -0.7), "cook", "Cook a meal · ₹30"])
-	_table(Vector3(-0.2, 0, 0.9), Vector3(1.1, 0.74, 0.75), Color(0.70, 0.48, 0.30), "wood"); _chair(Vector3(-0.2, 0, 0.18), 0, Color(0.68, 0.12, 0.10)); _chair(Vector3(-0.2, 0, 1.62), PI, Color(0.68, 0.12, 0.10)); _b.lathe("rail", Vector3(-0.35, 0.745, 0.9), [Vector2(0, 0), Vector2(0.14, 0.005), Vector2(0.155, 0.02)], 18, Color(0.85, 0.85, 0.85)); _b.lathe("rail", Vector3(0.05, 0.745, 0.95), [Vector2(0.03, 0), Vector2(0.035, 0.11)], 12, Color(0.85, 0.85, 0.85))
-	_box("wood", Vector3(-x + 0.28, 0.28, 1.5), Vector3(0.45, 0.56, 1.3), Color(0.44, 0.27, 0.16), true); _b.box("paint", Vector3(-x + 0.22, 0.92, 1.5), Vector3(0.06, 0.60, 1.0), Color(0.03, 0.03, 0.035), "fblrtd"); _b.box("carglass", Vector3(-x + 0.255, 0.92, 1.5), Vector3(0.004, 0.55, 0.95), Color.WHITE, "r")
-	_window(Vector3(-x, 1.7, -0.2), 1.2, 1.05, PI / 2); _b.box("cloth", Vector3(-0.2, 0.006, -0.95), Vector3(1.9, 0.01, 1.2), Color(0.52, 0.14, 0.18), "tfblr"); _b.box("cloth", Vector3(-0.2, 0.012, -0.95), Vector3(1.6, 0.01, 0.92), Color(0.80, 0.60, 0.30), "t"); _b.box("signpaint", Vector3(1.9, 1.75, -z + 0.02), Vector3(0.45, 0.62, 0.02), Color(0.75, 0.30, 0.10), "f"); _text("2026", Vector3(1.9, 1.93, -z + 0.04), 0, 0.3, 0.12, Color.WHITE)
-func _shop(S: Vector3) -> void:
-	var x := S.x / 2; var z := S.z / 2; var cloth: bool = f.t == "clothes"
-	for q in [[Vector3(-x + 0.24, 0, -0.6), PI / 2, 5.6], [Vector3(-1.0, 0, -z + 0.24), 0.0, 5.4]]:
-		_b.xf = Transform3D(Basis(Vector3.UP, q[1]), q[0]); var w: float = q[2]; _b.box("wood", Vector3(0, 1.1, -0.21), Vector3(w, 2.2, 0.03), Color(0.52, 0.40, 0.28), "f"); var n := int(w / 1.4)
-		for i in n + 1: _b.box("wood", Vector3(-w / 2 + i * w / n, 1.1, 0), Vector3(0.035, 2.2, 0.42), Color(0.58, 0.44, 0.30), "flrt")
-		for y in 5:
-			_b.box("wood", Vector3(0, 0.12 + y * 0.47, 0), Vector3(w, 0.03, 0.42), Color(0.60, 0.46, 0.32), "ftd"); var a := -w / 2 + 0.1
-			while a < w / 2 - 0.12 and y < 4 + int(cloth):
-				var g := _r.randf_range(0.10, 0.22) if not cloth else 0.30; var h := _r.randf_range(0.16, 0.36) if not cloth else _r.randf_range(0.10, 0.34); var c := Color.from_hsv(_r.randf(), _r.randf_range(0.45, 0.85), _r.randf_range(0.45, 0.9)); var k := int(_r.randi() % 4 + 1)
-				for j in k: if a + g < w / 2 - 0.05: _b.box("cloth" if cloth else "gloss", Vector3(a + g / 2, 0.135 + y * 0.47 + h / 2, 0.03), Vector3(g * 0.94, h, 0.30), c, "flrt", true); a += g
-				a += 0.03
-		_b.xf = Transform3D(); var ln := Vector3(0.45, 2.2, w) if q[1] > 1 else Vector3(w, 2.2, 0.45); _solid(q[0] + Vector3(0, 1.1, 0), ln); _shade(q[0], Vector2(ln.x, ln.z))
-	_counter(Vector3(x - 1.9, 0, 0.6), 2.6, Color(0.62, 0.42, 0.26), "Buy something"); _desk_pc(Vector3(x - 1.2, 1.05, 0.55), PI); _who(Vector3(x - 1.9, 0, -0.35), 0, "man_shirt" if _r.randf() < 0.6 else "woman_sari"); _work(Vector3(x - 3.7, 0, 0.3))
-	if not cloth: _box("gloss", Vector3(x - 0.5, 0.95, -z + 0.45), Vector3(0.8, 1.9, 0.7), Color(0.80, 0.10, 0.12), true); _b.box("room_light", Vector3(x - 0.5, 0.95, -z + 0.81), Vector3(0.66, 1.4, 0.01), Color(0.65, 0.75, 0.80), "f"); for i in 20: _b.lathe("gloss", Vector3(x - 0.76 + (i % 5) * 0.13, 0.33 + int(i / 5) * 0.34, -z + 0.84), [Vector2(0.035, 0), Vector2(0.035, 0.15), Vector2(0.014, 0.20), Vector2(0.014, 0.23)], 8, [Color(0.75, 0.25, 0.05), Color(0.1, 0.4, 0.15), Color(0.2, 0.08, 0.04), Color(0.85, 0.7, 0.1)][i % 4])
-	for i in 3: var c := Vector3(-x + 0.5 + i * 0.62, 0, 2.62); _b.lathe("cloth", c, [Vector2(0.24, 0), Vector2(0.29, 0.25), Vector2(0.27, 0.5), Vector2(0.31, 0.58)], 14, Color(0.74, 0.62, 0.42)); _b.lathe("cloth", c, [Vector2(0.27, 0.50), Vector2(0.15, 0.58), Vector2(0, 0.62)], 14, [Color(0.94, 0.90, 0.80), Color(0.80, 0.55, 0.15), Color(0.62, 0.20, 0.10)][i]); _solid(c + Vector3(0, 0.3, 0), Vector3(0.5, 0.6, 0.5)); _shade(c, Vector2(0.5, 0.5), 0.3)
 func _bank(S: Vector3) -> void:
 	var z := S.z / 2; _counter(Vector3(-1.2, 0, -z + 2.0), 6.0, Color(0.52, 0.36, 0.24), "Counter", true); for i in 3: _desk_pc(Vector3(-3.4 + i * 2.1, 1.05, -z + 1.85), PI); _who(Vector3(-3.0 + i * 2.1, 0, -z + 1.05), 0, ["man_shirt", "woman_sari", "man_shirt"][i])
 	_b.box("signpaint", Vector3(-1.2, 2.72, -z + 0.03), Vector3(5.4, 0.5, 0.04), Color(0.05, 0.28, 0.18), "f"); _text(Life.shop_name(f), Vector3(-1.2, 2.72, -z + 0.06), 0, 4.8, 0.32, Color(1, 0.9, 0.6)); _files(Vector3(3.2, 0, -z + 0.25), 0); _files(Vector3(4.2, 0, -z + 0.25), 0); for i in 5: _chair(Vector3(S.x / 2 - 0.45, 0, -0.6 + i * 0.6), -PI / 2, Color(0.45, 0.47, 0.50)); _who(Vector3(S.x / 2 - 0.55, 0, 0.6), -PI / 2, "man_veshti", "read", 1.0); _work(Vector3(2.6, 0, -z + 2.0))

@@ -5,6 +5,7 @@ signal finished(id: String, error: String)
 const OUT := "user://places/"
 var busy := false
 var id := ""
+var at := Vector2.INF      # the pin it is building for
 var _pid := -1
 var _t := 0.0
 var _seen := 0.0
@@ -18,7 +19,7 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(OUT)
 func start(ll: Vector2, title: String, area: String, r := 1200, airport := false) -> bool:
 	var t := _tool(); if busy or t.is_empty(): return false
-	id = "x%d_%d" % [roundi(ll.x * 1e4), roundi(ll.y * 1e4)]; DirAccess.remove_absolute(OUT + id + ".progress")
+	at = ll; id = "x%d_%d" % [roundi(ll.x * 1e4), roundi(ll.y * 1e4)]; DirAccess.remove_absolute(OUT + id + ".progress")
 	var a := PackedStringArray(["-I", t[1], "%.5f" % ll.x, "%.5f" % ll.y, ProjectSettings.globalize_path(OUT), "--id", id, "--name", title, "--area", area, "--r", str(r)]); if airport: a.append("--airport")
 	_pid = OS.create_process(t[0], a); busy = _pid > 0; _t = 0; _seen = 0; return busy
 func cancel() -> void: if busy: OS.kill(_pid); busy = false; finished.emit(id, "Stopped.")

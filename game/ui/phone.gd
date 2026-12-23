@@ -1,0 +1,231 @@
+class_name Phone extends CanvasLayer
+## The mobile phone: a home screen of apps that all do something in the game. The street goes on while it is open.
+const W := 330.0
+const H := 660.0
+const APPS := [["map", "Maps", Color(0.16, 0.55, 0.30)], ["shop", "Shop", Color(0.89, 0.26, 0.18)], ["food", "Food", Color(0.92, 0.45, 0.10)], ["cab", "Cab", Color(0.95, 0.72, 0.12)], ["bank", "Bank", Color(0.10, 0.35, 0.62)], ["mail", "Messages", Color(0.20, 0.62, 0.85)], ["call", "Phone", Color(0.18, 0.66, 0.32)], ["cam", "Camera", Color(0.28, 0.28, 0.32)], ["pics", "Photos", Color(0.72, 0.30, 0.62)],
+	["music", "Music", Color(0.85, 0.18, 0.42)], ["sky", "Weather", Color(0.28, 0.52, 0.86)], ["things", "My things", Color(0.55, 0.36, 0.20)], ["jobs", "Jobs", Color(0.36, 0.30, 0.68)], ["home", "Homes", Color(0.12, 0.56, 0.54)], ["trip", "Travel", Color(0.20, 0.42, 0.72)], ["race", "Events", Color(0.14, 0.14, 0.17)], ["snake", "Snake", Color(0.40, 0.62, 0.14)], ["set", "Settings", Color(0.45, 0.46, 0.50)]]
+const SONGS := [["Kumari Beat", "song_beat"], ["Monsoon Flute", "song_flute"], ["Highway Night", "song_night"], ["Indiaverse theme", "theme"], ["Sea waves", "waves"], ["Rain on the roof", "rain"]]
+const PHOTOS := "user://photos/"
+var main: Node
+var on := false
+var app := ""
+var shooting := false                # the camera app is open: the whole screen is the viewfinder
+var selfie := true
+var song := -1
+var _root := Control.new()
+var _body := Panel.new()
+var _page := VBoxContainer.new()
+var _bar := Style.label("", 14, Style.CREAM, false, 700)
+var _slide := 0.0
+var _player := AudioStreamPlayer.new()
+var _find := Control.new()
+var _flash := ColorRect.new()
+var _busy := false
+
+static func msg(from: String, text: String) -> void: GameState.mail.push_front([from, text, GameState.day, GameState.hour]); while GameState.mail.size() > 30: GameState.mail.pop_back()
+func _ready() -> void:
+	layer = 6; process_mode = Node.PROCESS_MODE_ALWAYS; add_child(_root); _root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); _root.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(_player); _player.volume_db = -8; _player.finished.connect(func(): if song >= 0: play((song + 1) % 3))
+	var s := Style.box(Color(0.03, 0.03, 0.04), 34, 0, Color(0.30, 0.30, 0.33), 3); _body.add_theme_stylebox_override("panel", s); _root.add_child(_body); _body.anchor_left = 1; _body.anchor_right = 1; _body.anchor_top = 1; _body.anchor_bottom = 1; _body.offset_left = -W - 46; _body.offset_right = -46
+	var wall := TextureRect.new(); var g := Gradient.new(); g.set_color(0, Color("3a1638")); g.set_color(1, Color("0f3a48")); g.add_point(0.55, Color("8a3140")); var t := GradientTexture2D.new(); t.gradient = g; t.width = 64; t.height = 128; t.fill_to = Vector2(0.35, 1); wall.texture = t; wall.stretch_mode = TextureRect.STRETCH_SCALE; wall.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; _body.add_child(wall); wall.position = Vector2(11, 40); wall.size = Vector2(W - 22, H - 84); wall.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bar.position = Vector2(26, 12); _body.add_child(_bar); _page.position = Vector2(20, 48); _page.size = Vector2(W - 40, H - 100); _page.add_theme_constant_override("separation", 6); _body.add_child(_page)
+	var h := HBoxContainer.new(); h.alignment = BoxContainer.ALIGNMENT_CENTER; h.position = Vector2(20, H - 42); h.size = Vector2(W - 40, 34); _body.add_child(h); for q in [["Back", _back], ["Home", func(): show_app("")], ["Close", close]]: var b := Style.button(q[0], 15, q[1]); h.add_child(b)
+	_root.add_child(_find); _find.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); _find.mouse_filter = Control.MOUSE_FILTER_IGNORE; _find.hide(); _find.draw.connect(_draw_finder); _root.add_child(_flash); _flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); _flash.color = Color(1, 1, 1, 0); _flash.mouse_filter = Control.MOUSE_FILTER_IGNORE; _root.hide()
+	GameState.toast.connect(func(a, b): if a in ["Salary account opened", "Rent paid", "You lost the house", "Promoted!"]: msg("Bank" if a.begins_with("Sal") else "Notice", "%s. %s" % [a, b]))
+func open(a := "") -> void:
+	if on: return
+	var P: Player = main.player; if P.vehicle and absf(P.vehicle.speed) > 3: GameState.toast.emit("Not while driving", "Stop first, then take out the phone."); return
+	on = true; main.busy(true); _root.show(); _slide = 0; Sfx.play("click", -10, 1.3); _hand(true); show_app(a)
+func close() -> void:
+	if shooting: _finder(false)
+	if not on: return
+	on = false; _hand(false); main.busy(false)
+func _hand(up: bool) -> void: var P: Player = main.player; if P.vehicle == null and P.air == null: P._emote = "scroll" if up else ""; P.rig.hold("phone" if up else "")
+func _back() -> void: show_app("") if app != "" else close()
+func _process(dt: float) -> void:
+	_slide = move_toward(_slide, 1.0 if on and not shooting else 0.0, dt * 5.0); var k := 1 - pow(1 - _slide, 3); _body.offset_top = -(H + 18) * k; _body.offset_bottom = _body.offset_top + H; _body.visible = _slide > 0; if not on and _slide <= 0 and _flash.color.a <= 0: _root.hide()
+	_flash.color.a = move_toward(_flash.color.a, 0, dt * 3); if not on: return
+	_bar.text = "%02d:%02d          %s          5G   %d%%" % [int(GameState.hour), int(fmod(GameState.hour, 1) * 60), World.P.head.name.left(12), clampi(int(100 - fposmod(GameState.hour - 7, 24) * 3.6), 8, 100)]
+	if shooting: _shoot_keys(); return
+	if Input.is_action_just_pressed("pause"): _back()
+	elif Input.is_action_just_pressed("phone"): close()
+	elif app == "snake": _snake(dt)
+
+# --- pages -------------------------------------------------------------------------
+func show_app(a: String) -> void:
+	app = a; for c in _page.get_children(): _page.remove_child(c); c.queue_free()
+	match a:
+		"": _home()
+		"map": _leave(func(): main.pause(); main.menu.open("map"))
+		"trip": _leave(func(): main.pause(); main.menu.open("travel"))
+		"race": _leave(func(): main.pause(); main.menu.open("events"))
+		"set": _leave(func(): main.pause(); main.menu.open("settings"))
+		"cam": _finder(true)
+		_: call("_app_" + a)
+	for c in _page.find_children("*", "Button", true, false): c.grab_focus(); break
+func _leave(f: Callable) -> void: close(); f.call()
+func _home() -> void:
+	var t := Style.label("%02d:%02d" % [int(GameState.hour), int(fmod(GameState.hour, 1) * 60)], 54, Color.WHITE, true, 700); t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _page.add_child(t); t.custom_minimum_size.y = 74; var d := Style.label("Day %d   ·   ₹%s" % [GameState.day + 1, Store.money(main.life.have())], 15, Color(1, 1, 1, 0.8)); d.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _page.add_child(d)
+	var g := GridContainer.new(); g.columns = 4; g.add_theme_constant_override("h_separation", 8); g.add_theme_constant_override("v_separation", 6); _page.add_child(g)
+	for q in APPS:
+		var b := Button.new(); b.custom_minimum_size = Vector2(66, 82); b.flat = true; b.add_theme_stylebox_override("focus", Style.box(Color(1, 1, 1, 0.10), 12, 0, Style.MARI, 2)); b.add_theme_stylebox_override("hover", Style.box(Color(1, 1, 1, 0.16), 12, 0)); b.pressed.connect(func(): Sfx.play("click", -12, 1.2); show_app(q[0])); g.add_child(b)
+		var i := Control.new(); i.position = Vector2(8, 4); i.size = Vector2(50, 50); i.mouse_filter = Control.MOUSE_FILTER_IGNORE; i.draw.connect(_icon.bind(i, q[0], q[2])); b.add_child(i); var l := Style.label(q[1], 12, Color.WHITE, false, 600); l.position = Vector2(0, 57); l.size = Vector2(66, 18); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(l)
+		if q[0] == "mail" and GameState.mail.size() > 0 and GameState.mail[0][0] != "": var n := ColorRect.new(); n.color = Style.VERM; n.size = Vector2(10, 10); n.position = Vector2(52, 2); b.add_child(n)
+func _icon(c: Control, k: String, col: Color) -> void:
+	c.draw_style_box(Style.box(col, 13, 0), Rect2(0, 0, 50, 50)); var w := Color.WHITE; var o := Vector2(25, 25)
+	match k:
+		"map": c.draw_circle(o - Vector2(0, 4), 10, w); c.draw_colored_polygon(PackedVector2Array([Vector2(16, 25), Vector2(34, 25), Vector2(25, 40)]), w); c.draw_circle(o - Vector2(0, 4), 4, col)
+		"shop": c.draw_rect(Rect2(13, 19, 24, 20), w); c.draw_arc(Vector2(25, 19), 7, PI, TAU, 12, w, 3)
+		"food": c.draw_arc(Vector2(25, 24), 13, 0, PI, 20, w, 3); c.draw_line(Vector2(10, 24), Vector2(40, 24), w, 3); for x in [19, 25, 31]: c.draw_line(Vector2(x, 12), Vector2(x, 19), w, 2.5)
+		"cab": c.draw_rect(Rect2(10, 23, 30, 11), w); c.draw_colored_polygon(PackedVector2Array([Vector2(14, 23), Vector2(18, 14), Vector2(32, 14), Vector2(36, 23)]), w); for x in [17, 33]: c.draw_circle(Vector2(x, 35), 4.5, Color(0.1, 0.1, 0.1))
+		"bank":
+			c.draw_colored_polygon(PackedVector2Array([Vector2(10, 20), Vector2(25, 11), Vector2(40, 20)]), w); for x in [14, 22, 30]: c.draw_rect(Rect2(x, 22, 5, 12), w)
+			c.draw_rect(Rect2(10, 35, 30, 4), w)
+		"mail": c.draw_rect(Rect2(10, 13, 30, 20), w); c.draw_colored_polygon(PackedVector2Array([Vector2(15, 32), Vector2(24, 32), Vector2(15, 41)]), w); for y in [19, 25]: c.draw_line(Vector2(15, y), Vector2(35, y), col, 2)
+		"call": c.draw_arc(Vector2(31, 17), 18, PI * 0.55, PI * 0.98, 16, w, 6); c.draw_circle(Vector2(15, 19), 4.5, w); c.draw_circle(Vector2(30, 35), 4.5, w)
+		"cam": c.draw_rect(Rect2(9, 17, 32, 21), w); c.draw_rect(Rect2(19, 12, 12, 6), w); c.draw_circle(Vector2(25, 27), 8, col); c.draw_circle(Vector2(25, 27), 5, w)
+		"pics": c.draw_rect(Rect2(10, 12, 30, 26), w); c.draw_colored_polygon(PackedVector2Array([Vector2(12, 36), Vector2(21, 23), Vector2(27, 30), Vector2(31, 26), Vector2(38, 36)]), col); c.draw_circle(Vector2(32, 19), 3, col)
+		"music": c.draw_line(Vector2(20, 35), Vector2(20, 14), w, 3); c.draw_line(Vector2(34, 32), Vector2(34, 11), w, 3); c.draw_line(Vector2(20, 14), Vector2(34, 11), w, 4); c.draw_circle(Vector2(16, 35), 5, w); c.draw_circle(Vector2(30, 32), 5, w)
+		"sky": c.draw_circle(Vector2(20, 20), 8, Style.MARI); for q in [[20, 31, 7], [28, 27, 9], [35, 31, 6]]: c.draw_circle(Vector2(q[0], q[1]), q[2], w)
+		"things": c.draw_rect(Rect2(13, 18, 24, 22), w); c.draw_arc(Vector2(25, 18), 6, PI, TAU, 10, w, 3); c.draw_rect(Rect2(18, 28, 14, 8), col)
+		"jobs": c.draw_rect(Rect2(9, 19, 32, 19), w); c.draw_rect(Rect2(19, 13, 12, 7), w, false, 3); c.draw_line(Vector2(9, 28), Vector2(41, 28), col, 2)
+		"home": c.draw_colored_polygon(PackedVector2Array([Vector2(8, 26), Vector2(25, 11), Vector2(42, 26)]), w); c.draw_rect(Rect2(14, 25, 22, 14), w); c.draw_rect(Rect2(22, 30, 6, 9), col)
+		"trip": c.draw_rect(Rect2(12, 12, 26, 22), w); c.draw_rect(Rect2(15, 16, 20, 8), col); for x in [18, 32]: c.draw_circle(Vector2(x, 36), 4, Color(0.1, 0.1, 0.1))
+		"race": for y in 4: for x in 5: c.draw_rect(Rect2(11 + x * 6, 13 + y * 6, 6, 6), w if (x + y) % 2 else Color(0.02, 0.02, 0.02))
+		"snake": c.draw_polyline(PackedVector2Array([Vector2(11, 36), Vector2(24, 36), Vector2(24, 25), Vector2(37, 25), Vector2(37, 14)]), w, 6); c.draw_circle(Vector2(15, 15), 4, Style.VERM)
+		"set": c.draw_arc(o, 10, 0, TAU, 24, w, 6); for i in 8: var a := i * TAU / 8; c.draw_line(o + Vector2(cos(a), sin(a)) * 11, o + Vector2(cos(a), sin(a)) * 17, w, 5)
+func _title(t: String, sub := "") -> VBoxContainer:
+	_page.add_child(Style.label(t, 28, Style.MARI, true, 800)); if sub != "": _text(_page, sub, 14, Color(1, 1, 1, 0.75))
+	var sc := ScrollContainer.new(); sc.size_flags_vertical = Control.SIZE_EXPAND_FILL; sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; sc.follow_focus = true; _page.add_child(sc); var v := VBoxContainer.new(); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL; v.add_theme_constant_override("separation", 6); sc.add_child(v); return v
+func _text(v: Control, t: String, size := 16, c := Style.CREAM) -> void: var l := Style.label(t, size, c); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.custom_minimum_size.x = W - 60; v.add_child(l)
+func _btn(v: Control, t: String, f: Callable, sub := "") -> Button:
+	var b := Style.button(t if sub == "" else "%s\n%s" % [t, sub], 16, f); b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; b.custom_minimum_size.x = W - 56; b.add_theme_stylebox_override("normal", Style.box(Color(0, 0, 0, 0.42), 9, 12)); v.add_child(b); return b
+func _way(p: Vector3, what: String) -> void: main.way = World.P.route(main.player.global_position, p); _leave(func(): GameState.toast.emit(what, "Follow the blue line on the map." if main.way.size() > 1 else "No street leads there from here."))
+
+# --- shopping ----------------------------------------------------------------------
+var _shop := ""
+func _app_shop() -> void:
+	if _shop == "":
+		var v := _title("Shop", "Everything comes to you in about half a minute.%s" % (" %d on the way." % GameState.orders.size() if GameState.orders.size() > 0 else "")); for t in ["mobile", "clothes", "shoes", "access", "electric", "jewel", "flower", "gift", "books", "sports", "grocery", "pharmacy"]: _btn(v, Goods.LABEL[t], func(): _shop = t; show_app("shop"))
+		return
+	var v := _title(Goods.LABEL[_shop], "₹%s to spend" % Store.money(main.life.have())); _btn(v, "All departments", func(): _shop = ""; show_app("shop")); Store.rows(v, Goods.ids(_shop), _order, true)
+func _order(id: String) -> void:
+	var q := Goods.info(id)
+	if Goods.owned(id) and Goods.one_time(id):
+		if q.slot != "home": GameState.toast.emit(q.n, Goods.use(id, main.player)); _hand(true)
+	elif GameState.orders.any(func(o): return o[0] == id) and Goods.one_time(id): GameState.toast.emit("On the way", "%s is already coming." % q.n)
+	elif main.life.pay(q.p, q.n): GameState.orders.append([id, GameState.playtime + randf_range(22, 40)]); msg("Shop", "Order received: %s, ₹%s. The rider has left the shop." % [q.n, Store.money(q.p)]); GameState.toast.emit("Ordered: " + q.n, "It reaches you in half a minute.")
+	show_app("shop")
+## Called every moment by daily life: hands over what has arrived.
+static func deliver(player: Player) -> void:
+	for o in GameState.orders.duplicate():
+		if GameState.playtime < float(o[1]): continue
+		GameState.orders.erase(o); var q := Goods.info(o[0]); Goods.give(o[0]); msg("Shop", "Delivered: %s. Thank you!" % q.n); Sfx.play("objective", -6); GameState.toast.emit("Delivered: " + q.n, Goods.use(o[0], player) if q.slot in ["phone", "shoes", "outfit", "cap", "eyes", "wrist", "back", "neck", "ears"] else ("Hot food! " + Goods.use(o[0], player) if o[0] in FOOD else "It is in My things on your phone."))
+const FOOD := ["dosa", "meals", "biryani", "parotta", "cake", "halwa"]
+func _app_food() -> void:
+	var v := _title("Food", "From %s, brought to where you are." % (Life.title(main.life.nearest("food", main.player.global_position)) if not main.life.nearest("food", main.player.global_position).is_empty() else "the nearest kitchen")); Store.rows(v, FOOD, func(id): _order(id); show_app("food"), true)
+func _app_cab() -> void:
+	var P: Vector3 = main.player.global_position; var v := _title("Cab", "₹40 and ₹18 a kilometre. The ride is skipped, the clock is not."); var L: Life = main.life; var to := []
+	if GameState.pin != Vector2.INF and Place.at_latlon(GameState.pin) == World.P.id: var q := World.P.roadside(World.P.from_latlon(GameState.pin), 1.0, 0.9); to.append([GameState.pin_name if GameState.pin_name != "" else "Your mark", q])
+	for f in L.homes(): if L.is_mine(f): to.append(["Home", Life.front(f, 2.0)])
+	for t in ["mall", "clothes", "cinema", "bus", "rail", "hospital", "food", "market", "airport", "ferry"]: var f := L.nearest(t, P); if not f.is_empty(): to.append([Life.title(f), Life.front(f, 2.0)])
+	for l in World.P.head.landmarks.slice(0, 8): if l.get("name", "") != "": to.append([l.name, World.P.roadside(Vector3(l.p[0], 0, l.p[2]), 1.0, 0.9)])
+	for q in to: var km: float = Vector2(q[1].x - P.x, q[1].z - P.z).length() * 1.3 / 1000; if km > 0.06: var fare := 40 + int(km * 18); _btn(v, q[0], func(): if L.pay(fare, "Cab"): close(); L.cab(q[1], km / 24.0, q[0]), "%.1f km    ₹%d" % [km, fare])
+func _app_bank() -> void:
+	var b: Dictionary = GameState.bank; var v := _title("Bank", "Savings account" if b.open else "No account yet"); if not b.open: _btn(v, "Open a free account", func(): GameState.bank.open = true; msg("Bank", "Welcome! Your savings account is open."); show_app("bank")); return
+	v.add_child(Style.label("₹" + Store.money(b.balance), 40, Color.WHITE, true, 800)); _text(v, "Cash in hand ₹%s" % Store.money(GameState.coins), 15); if GameState.home.size() > 0 and not GameState.home.owned: _text(v, "Rent ₹%d is due on day %d" % [GameState.home.rent, GameState.home.due + 1], 15)
+	_text(v, "To take out cash, go to an ATM or a bank.", 14, Style.DIM); for l in b.log: _text(v, "Day %d    %s    %s₹%s" % [l[0] + 1, l[1], "+" if l[2] > 0 else "-", Store.money(l[2])], 14)
+func _app_mail() -> void:
+	var v := _title("Messages"); if GameState.mail.is_empty(): _text(v, "Nothing yet."); return
+	for q in GameState.mail: var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", Style.box(Color(0, 0, 0, 0.42), 10, 12)); v.add_child(p); var w := VBoxContainer.new(); p.add_child(w); w.add_child(Style.label("%s    day %d, %02d:%02d" % [q[0], int(q[2]) + 1, int(q[3]), int(fmod(q[3], 1) * 60)], 13, Style.MARI, false, 700)); _text(w, str(q[1]), 15)
+func _app_call() -> void:
+	var v := _title("Phone"); var L: Life = main.life; var law = main.traffic.law
+	_btn(v, "Police  100", func(): (func(): if law.stars() == 0: GameState.toast.emit("Police", "Noted. A patrol will pass by.") elif L.pay(150 * law.stars(), "Fine"): law.clear(); GameState.toast.emit("Police", "Fine paid. The case is closed.")).call(), "Pay a fine, or report" if law.stars() == 0 else "Settle this for ₹%d" % (150 * law.stars()))
+	_btn(v, "Ambulance  108", func(): close(); L.hospital("The ambulance came in six minutes."), "Takes you to the nearest hospital")
+	for q in [["scooter", 150], ["bike", 300], ["car", 700], ["auto", 250], ["sport", 4000], ["bus", 1200]]: _btn(v, "Rent: " + Vehicle.SPECS[q[0]].name, func(): _bring(q[0], q[1]), "Brought beside you    ₹%d" % q[1])
+	_btn(v, "Ravi, your friend", func(): _friend(), "What should I do now?")
+func _friend() -> void: var m: Dictionary = main.missions.mission(); msg("Ravi", (main.hud._obj.text if not m.is_empty() and main.missions.here(main.missions.step()) else "Earn first: open Jobs. Then get a house, buy a good shirt at a real shop and see a film.")); show_app("mail")
+func _bring(k: String, fee: int) -> void:
+	var P := World.P; var L: Life = main.life; if L.room or main.player.vehicle: GameState.toast.emit("Go to the street", "The vehicle needs a road beside you."); return
+	var b := P.nearest(main.player.global_position, 4 if k == "bus" else 8, 4); if b[0] < 0 or b[2] > 60 or P.ewidth(b[0]) < Vehicle.SPECS[k].size.x + 1.2: GameState.toast.emit("No road near you", "Walk to a wider street and call again."); return
+	if L.pay(fee, "Rented vehicle"): close(); var v := L.bring(k); if v: GameState.toast.emit(v.spec.name, "It stands at the side of the road. Press F to drive.")
+
+# --- the rest ------------------------------------------------------------------------
+func _app_things() -> void:
+	var v := _title("My things", "Touch to wear, eat or read."); var l := []; for s in ["phone", "shoes", "cap", "eyes", "wrist", "back", "neck", "ears", "food", "cook", "gift", "read", "home"]: for id in Goods.ITEMS: if Goods.ITEMS[id].slot == s and Goods.owned(id): l.append(id)
+	_text(v, "Clothes hang in the wardrobe at home, and under Shop, Dress.", 13, Style.DIM); Store.rows(v, l, func(id): GameState.toast.emit(Goods.info(id).n, Goods.use(id, main.player)); _hand(true); show_app("things"), true)
+	for b in v.find_children("*", "Button", true, false): var id: String = b.get_meta("id", ""); if id != "" and not Goods.one_time(id): (b.get_child(b.get_child_count() - 1) as Label).text = "x%d" % Goods.count(id)
+func _app_jobs() -> void:
+	var L: Life = main.life; var v := _title("Jobs", "%d of 3 shifts done today. Touch one for the way there." % GameState.shifts); for k in L.jobs.jobs:
+		var j: Dictionary = L.jobs.jobs[k]; var f := {}; for t in j.at: f = L.nearest(t, main.player.global_position); if not f.is_empty(): break
+		if not f.is_empty(): _btn(v, "%s    ₹%d" % [j.title, L.wage(k)], _way.bind(Life.front(f), Life.title(f)), "%s, %d m" % [Life.title(f), Vector2(f.p[0] - main.player.global_position.x, f.p[2] - main.player.global_position.z).length()])
+func _app_home() -> void:
+	var L: Life = main.life; var v := _title("Homes", "Hall with TV, kitchen, bathroom and bedroom."); for f in L.homes(): _btn(v, "Your home" if L.is_mine(f) else "House, ₹%d a week" % f.rent, _way.bind(Life.front(f), "Your home" if L.is_mine(f) else "House to rent"), "%d m away.%s" % [Vector2(f.p[0] - main.player.global_position.x, f.p[2] - main.player.global_position.z).length(), "" if L.is_mine(f) else " To buy: ₹%s" % Store.money(f.rent * 45)])
+	if GameState.home.size() > 0 and GameState.home.place != World.P.id: _btn(v, "Your home is in %s" % Place.index().get(GameState.home.place, {"name": "another place"}).name, func(): var pl: String = GameState.home.place; close(); main.travel(pl), "Travel there")
+	if L.homes().is_empty(): _text(v, "No house to rent in this place.")
+func _app_sky() -> void:
+	var v := _title(World.P.head.name, World.P.head.state); var h := GameState.hour; var hill: bool = World.P.head.kind == "hill"; var t := (17.0 if hill else 26.0) + 6.5 * sin((h - 8.5) / 24.0 * TAU) - 3 * Weather.rain; v.add_child(Style.label("%d°" % roundi(t), 84, Color.WHITE, true, 700)); _text(v, "Rain" if Weather.rain > 0.4 else ("Clear night" if World.night > 0.6 else "Sunny, some clouds"), 20); _text(v, "Sunrise 06:10     Sunset 18:20\nWeather here is made by the game.", 14, Style.DIM)
+func _app_music() -> void:
+	var v := _title("Music", "Playing: " + SONGS[song][0] if song >= 0 else "Original music, made for this game"); for i in SONGS.size(): _btn(v, SONGS[i][0], func(): play(i); show_app("music"))
+	if song >= 0: _btn(v, "Stop", func(): play(-1); show_app("music"))
+func play(i: int) -> void:
+	song = i; _player.stop(); if i >= 0: _player.stream = Sfx.stream(SONGS[i][1]); _player.play()
+
+# --- camera and photos ----------------------------------------------------------------
+func _finder(yes: bool) -> void:
+	shooting = yes; _find.visible = yes; var P: Player = main.player
+	if yes and (P.vehicle or P.air): shooting = false; _find.hide(); app = ""; show_app(""); GameState.toast.emit("Get out first", "The camera needs both hands."); return
+	if yes: GameInput.enabled = true; if not Touch.on: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	_aim()
+	if not yes: GameInput.enabled = false; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; P.cam.follow_player(); P._emote = "scroll"; P.rig.hold("phone"); P.cam.yaw = P.heading + PI
+func _aim() -> void:
+	var P: Player = main.player; if not shooting: return
+	P._emote = "selfie" if selfie else ""; P.rig.hold("phone" if selfie else ""); P.cam._want = 1.15 if selfie else 0.4; P.cam._height = 1.55; P.cam.yaw = P.heading + (-0.42 if selfie else PI); P.cam.pitch = 0.02
+func _shoot_keys() -> void:
+	var P: Player = main.player; if selfie: P._emote = "selfie"
+	if _busy: return
+	if Input.is_action_just_pressed("pause") or Input.is_action_just_pressed("phone"): _finder(false); show_app("")
+	elif GameInput.just("vehicle"): selfie = not selfie; _aim()
+	elif GameInput.just("interact") or GameInput.just("punch") or GameInput.just("jump"): snap()
+	_find.queue_redraw()
+func _draw_finder() -> void:
+	if _busy: return
+	var s := _find.size; var c := Color(1, 1, 1, 0.8); for x in [0.2, 0.8]: for y in [0.14, 0.82]: var p := Vector2(s.x * x, s.y * y); var a := Vector2(26 if x < 0.5 else -26, 0); var b := Vector2(0, 26 if y < 0.5 else -26); _find.draw_line(p, p + a, c, 3); _find.draw_line(p, p + b, c, 3)
+	var t := Touch.say("[E]  Take the photo      [F]  %s      [TAB]  Back" % ("Main camera" if selfie else "Selfie")); var f := Style.font(false, 700); var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x; _find.draw_rect(Rect2(s.x / 2 - w / 2 - 16, s.y - 62, w + 32, 38), Color(0, 0, 0, 0.6)); _find.draw_string(f, Vector2(s.x / 2 - w / 2, s.y - 36), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color.WHITE)
+func snap() -> String:
+	_busy = true; _find.queue_redraw(); main.hud.hide(); var vp := get_viewport(); var was := vp.scaling_3d_scale; var px: int = Goods.ITEMS[GameState.worn.get("phone", "phone_a")].px; if not Web.on(): vp.scaling_3d_scale = {720: 1.0, 1080: 1.2, 1440: 1.5, 2160: 2.0}[px]
+	for i in 3: await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var im := vp.get_texture().get_image(); vp.scaling_3d_scale = was; main.hud.show(); if px == 720 and im.get_height() > 720: im.resize(im.get_width() * 720 / im.get_height(), 720, Image.INTERPOLATE_LANCZOS)
+	DirAccess.make_dir_recursive_absolute(PHOTOS); var n := PHOTOS + "%s_%d.jpg" % [World.P.id, int(Time.get_unix_time_from_system())]; im.save_jpg(n, 0.92); _flash.color.a = 0.9; Sfx.play("click", -2, 0.7); _busy = false; GameState.toast.emit("Photo saved", "See it in Photos on your phone."); return n
+var _pic := ""
+func _app_pics() -> void:
+	var v := _title("Photos"); var fs := DirAccess.get_files_at(PHOTOS) if DirAccess.dir_exists_absolute(PHOTOS) else PackedStringArray(); var l := Array(fs).filter(func(f): return f.ends_with(".jpg")); l.reverse()
+	if _pic != "" and FileAccess.file_exists(PHOTOS + _pic):
+		var t := TextureRect.new(); t.texture = ImageTexture.create_from_image(Image.load_from_file(PHOTOS + _pic)); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; t.custom_minimum_size = Vector2(W - 60, 200); v.add_child(t); _text(v, Place.index().get(_pic.get_slice("_", 0), {"name": ""}).name, 15)
+		_btn(v, "All photos", func(): _pic = ""; show_app("pics")); if not Web.on(): _btn(v, "Open the folder", func(): OS.shell_open(ProjectSettings.globalize_path(PHOTOS)))
+		_btn(v, "Delete this photo", func(): DirAccess.remove_absolute(PHOTOS + _pic); _pic = ""; show_app("pics")); return
+	if l.is_empty(): _text(v, "No photos yet. Open the camera."); return
+	var g := GridContainer.new(); g.columns = 2; v.add_child(g); for f in l.slice(0, 12):
+		var im := Image.load_from_file(PHOTOS + f); if im == null: continue
+		im.resize(134, 76); var b := TextureButton.new(); b.texture_normal = ImageTexture.create_from_image(im); b.pressed.connect(func(): _pic = f; show_app("pics")); g.add_child(b)
+
+# --- a small game -------------------------------------------------------------------------
+var _sn: Array = []; var _sd := Vector2i.RIGHT; var _sq := Vector2i.RIGHT; var _sf := Vector2i(9, 4); var _st := 0.0; var _sc: Control; var _sbest := 0
+func _app_snake() -> void:
+	_sn = [Vector2i(5, 8), Vector2i(4, 8), Vector2i(3, 8)]; _sd = Vector2i.RIGHT; _sq = _sd; _st = 0; _page.add_child(Style.label("Snake", 28, Style.MARI, true, 800)); _sc = Control.new(); _sc.custom_minimum_size = Vector2(290, 420); _page.add_child(_sc); _sc.draw.connect(_draw_snake); _sc.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed: var d: Vector2 = e.position - (Vector2(_sn[0]) + Vector2(0.5, 0.5)) * 19; _turn(Vector2i(int(signf(d.x)), 0) if _sd.x == 0 else Vector2i(0, int(signf(d.y)))))
+func _turn(d: Vector2i) -> void: if d != Vector2i.ZERO and d != -_sd: _sq = d
+func _snake(dt: float) -> void:
+	for q in [["forward", Vector2i.UP], ["back", Vector2i.DOWN], ["left", Vector2i.LEFT], ["right", Vector2i.RIGHT]]: if Input.is_action_just_pressed(q[0]): _turn(q[1])
+	_st += dt; if _st < maxf(0.09, 0.22 - _sn.size() * 0.004) or not is_instance_valid(_sc): return
+	_st = 0; _sd = _sq; var h: Vector2i = _sn[0] + _sd; h = Vector2i(posmod(h.x, 15), posmod(h.y, 20))
+	if h in _sn: _sbest = maxi(_sbest, _sn.size() - 3); Sfx.play("fail", -14); _sn = [Vector2i(5, 8), Vector2i(4, 8), Vector2i(3, 8)]; _sd = Vector2i.RIGHT; _sq = _sd
+	else:
+		_sn.push_front(h)
+		if h == _sf:
+			Sfx.play("coin", -14, 1.3)
+			while _sf in _sn: _sf = Vector2i(randi() % 15, randi() % 20)
+		else: _sn.pop_back()
+	_sc.queue_redraw()
+func _draw_snake() -> void:
+	_sc.draw_rect(Rect2(0, 0, 285, 380), Color(0.62, 0.72, 0.30)); for i in _sn.size(): _sc.draw_rect(Rect2(Vector2(_sn[i]) * 19 + Vector2.ONE, Vector2(17, 17)), Color(0.10, 0.16, 0.06) if i else Color(0.02, 0.05, 0.02)); 
+	_sc.draw_circle((Vector2(_sf) + Vector2(0.5, 0.5)) * 19, 8, Color(0.55, 0.10, 0.06)); _sc.draw_string(Style.font(false, 700), Vector2(2, 404), "Score %d     Best %d" % [_sn.size() - 3, _sbest], HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color.WHITE)

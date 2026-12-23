@@ -23,6 +23,7 @@ func open(p: Place) -> void:
 	for f in P.head.get("facilities", []): if f.t in ["rail", "metro"]: _platform(f)
 	for L in lines: _track(L)
 	for f in P.head.get("facilities", []): board(f)
+	var T := BusStand.towns(P); for f in P.head.get("facilities", []): if f.has("bays"): BusStand.draw(self, f, T)
 	for r in P.head.get("runways", []): _runway(r)
 ## The map data cuts one track into many pieces: pieces that meet end to end and run straight on become one line again.
 func _join() -> void:

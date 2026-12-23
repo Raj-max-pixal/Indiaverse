@@ -2,7 +2,7 @@ class_name MeshBuilder
 ## Collects quads per material into arrays. Pure data, so it is safe on worker threads.
 class Surf:
 	var v := PackedVector3Array(); var n := PackedVector3Array(); var t := PackedFloat32Array(); var u := PackedVector2Array(); var c := PackedColorArray(); var i := PackedInt32Array()
-const SCALE := {"asphalt": 0.16, "paving": 0.4, "plaster": 0.16, "concrete": 0.2, "rooftile": 0.3, "ground": 0.14, "sand": 0.12, "brick": 0.45, "shutter": 0.4, "carving": 0.26, "bark": 0.5, "ballast": 0.55, "tile": 0.8, "wood": 0.6, "marble": 0.07, "sandstone": 0.2}
+const SCALE := {"asphalt": 0.16, "paving": 0.4, "plaster": 0.16, "concrete": 0.2, "rooftile": 0.3, "ground": 0.14, "sand": 0.12, "brick": 0.45, "shutter": 0.4, "carving": 0.26, "bark": 0.5, "ballast": 0.55, "tile": 0.8, "wood": 0.6, "linen": 1.6, "wallpaint": 0.35, "hide": 1.0, "marble": 0.07, "sandstone": 0.2}
 var surfs := {}
 var xf := Transform3D()
 func surf(m: String) -> Surf:
