@@ -78,7 +78,7 @@ static func load_place(n: String) -> Place:
 	if s.has("apron"): p.apron = raw.call("apron").to_vector3_array()
 	for l in p.head.landmarks: if l.has("axis"):          # an open view: no trees between the garden gate and the monument
 		for i in range(0, p.trees.size(), 5): if absf(p.trees[i] - l.p[0]) < l.axis[0] and p.trees[i + 2] - l.p[2] > 0 and p.trees[i + 2] - l.p[2] < l.axis[1]: p.trees[i + 4] = 0.0
-	p._harden(); p._graph(); return p
+	p._harden(); p._graph(); p._lift_streets(); p._join_bridges(); return p
 ## Nothing grows on runways, tracks and platforms.
 func _harden() -> void:
 	hard.resize(N * N); var F := func(v: Vector3) -> Vector2: return Vector2((v.x + R) / G, (v.z + R) / G)
@@ -113,6 +113,32 @@ func _graph() -> void:
 		if not nodes.has(a): nodes[a] = PackedInt32Array(); npos[a] = ep[s]
 		if not nodes.has(b): nodes[b] = PackedInt32Array(); npos[b] = ep[s + n - 1]
 		nodes[a].append(e * 2); nodes[b].append(e * 2 + 1)
+
+## Water cut into the ground sometimes ate into a street running beside it. The ground under such a street goes back up to the street.
+func _lift_streets() -> void:
+	for e in elen.size():
+		if ebridge(e) or ecls(e) > 8 or ecls(e) == 0: continue
+		var o := ei[e * 8 + 2]; var reach := ewidth(e) / 2 + G * 0.8
+		for i in range(o, o + ei[e * 8 + 3] - 1):
+			var a := ep[i]; var b := ep[i + 1]; if a.y - height(a.x, a.z) < 0.35 and b.y - height(b.x, b.z) < 0.35: continue
+			var A := Vector2(a.x, a.z); var B := Vector2(b.x, b.z)
+			for z in range(maxi(0, floori((minf(a.z, b.z) - reach + R) / G)), mini(N - 1, ceili((maxf(a.z, b.z) + reach + R) / G)) + 1):
+				for x in range(maxi(0, floori((minf(a.x, b.x) - reach + R) / G)), mini(N - 1, ceili((maxf(a.x, b.x) + reach + R) / G)) + 1):
+					var q := Vector2(x * G - R, z * G - R); var w := Geometry2D.get_closest_point_to_segment(q, A, B); if w.distance_to(q) > reach: continue
+					var y := lerpf(a.y, b.y, A.distance_to(w) / maxf(A.distance_to(B), 0.01)) - 0.03; if h[z * N + x] < y: h[z * N + x] = y; lifted += 1
+var lifted := 0
+## Bridge decks meet the street at both ends, and never run below the ground.
+func _join_bridges() -> void:
+	for e in elen.size():
+		if not ebridge(e): continue
+		var o := ei[e * 8 + 2]; var n := ei[e * 8 + 3]; var d := [0.0, 0.0]
+		for k in 2:
+			var nd := enode(e, k); var p := ep[o if k == 0 else o + n - 1]; var land := false; for q in nodes[nd]: if not ebridge(q / 2) and ecls(q / 2) <= 11: land = true
+			var step := height(p.x, p.z) - p.y; if land and absf(step) < 1.8: d[k] = step
+		var s := 0.0; var L := elen[e]
+		for i in range(o, o + n):
+			if i > o: s += Vector2(ep[i].x - ep[i - 1].x, ep[i].z - ep[i - 1].z).length()
+			ep[i].y = maxf(ep[i].y + d[0] * clampf(1 - s / 14.0, 0, 1) + d[1] * clampf(1 - (L - s) / 14.0, 0, 1), height(ep[i].x, ep[i].z) - 0.02)
 
 func span(k: String, c: Vector2i) -> Vector2i: var q: PackedInt32Array = ix[k]; var i := (c.y * nc + c.x) * 2; return Vector2i(q[i], q[i + 1])
 func chunk_of(p: Vector3) -> Vector2i: return Vector2i(floori((p.x + R) / CH), floori((p.z + R) / CH))

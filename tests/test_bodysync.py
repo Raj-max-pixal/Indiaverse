@@ -61,5 +61,53 @@ c, out = play("man", drop=(17, 19.5))
 check("marching on the spot walks", any(o["walk"] > 0 for t, o in out if 20.5 < t < 22.5) and not any(o["walk"] for t, o in out if t > 24))
 c, out = play("man", drop=(11.9, 12.1))
 check("losing the body lets go of everything", all(not o["held"] and not o["events"] and o["walk"] == 0 for t, o in out if 11.9 < t < 12.1))
+
+
+def body(track, bob=0., arms=0., knees=0., hz=0., hands=None, legs=False):
+    """A still frame of the recording, moved by hand: what a player sitting or standing close to the camera would give."""
+    base = next(load("man"))
+    noise = np.random.default_rng(3)
+    c, out = Classifier(), []
+    L, R = base["img"][11], base["img"][12]
+    sw = np.linalg.norm(L - R)
+    for i in range(int(track * 30)):
+        t = i / 30
+        f = {k: (v.copy() if hasattr(v, "copy") else v) for k, v in base.items()}
+        f["vis"][[25, 26, 27, 28]] = .95 if legs else .1
+        on = t > 3
+        if on:
+            f["img"][:, 1] += bob * sw * np.sin(2 * np.pi * hz * t)
+            for k, sg in ((15, 1), (16, -1)):
+                if arms:
+                    f["img"][k] = [f["img"][k - 4][0], L[1] + sw * (.75 + sg * arms * np.sin(np.pi * hz * t))]
+            f["img"][25, 1] += knees * sw * np.sin(np.pi * hz * t)
+            f["img"][26, 1] -= knees * sw * np.sin(np.pi * hz * t)
+            if hands is not None:
+                for k, sg in ((15, 1), (16, -1)):
+                    f["img"][k] = [f["img"][k - 4][0] + sg * .35 * sw, L[1] - (.55 + sg * hands) * sw]
+                    f["world"][k] = f["world"][k - 4] + np.array([sg * .12, .2 + sg * hands * .36, .12])
+                f["vis"][[15, 16]] = .9
+        f["img"] += noise.normal(0, .006 * sw, f["img"].shape)
+        out.append((t, c.update(f, t)))
+    return [o for t, o in out if t > 4.5]
+
+
+share = lambda o, f: sum(map(bool, map(f, o))) / len(o)
+o = body(9, bob=.07, hz=1.8)
+check("slow marching, only shoulders in view: walks", share(o, lambda q: q["walk"] > .3) > .9 and share(o, lambda q: "sprint" in q["held"]) < .1, f"{share(o, lambda q: q['walk'] > .3):.2f} of the time")
+o = body(9, bob=.08, hz=3.1)
+check("fast running, only shoulders in view: sprints", share(o, lambda q: "sprint" in q["held"]) > .85 and share(o, lambda q: q["events"]) < .02, f"{share(o, lambda q: 'sprint' in q['held']):.2f} of the time")
+o = body(9, arms=.3, hz=2.9)
+check("pumping arms: sprints, no stance, no punches", share(o, lambda q: "sprint" in q["held"]) > .8 and not any("stance" in q["held"] or q["events"] for q in o), f"{share(o, lambda q: 'sprint' in q['held']):.2f} of the time")
+o = body(9, knees=.25, hz=1.7, legs=True)
+check("knees up: walks", share(o, lambda q: q["walk"] > .3) > .9)
+o = body(9)
+check("standing still does nothing", not any(q["walk"] or q["held"] or q["drive"] or q["events"] for q in o))
+o = body(9, hands=0.)
+check("both hands up: brake and reverse, straight", share(o, lambda q: q["drive"] == -1) > .95 and max(abs(q["wheel"] or 0) for q in o) < .3 and not any(q["walk"] or q["events"] for q in o))
+o = body(9, hands=.2)
+check("both hands up and tilted: steers in reverse", share(o, lambda q: q["drive"] == -1 and q["wheel"] > .25) > .9)
+c, out = play("man")
+check("hands on the wheel: goes", all(o["drive"] == 1 for t, o in out if 23.9 < t < 25.7))
 print(f"\n{len(FAILED)} failed")
 sys.exit(bool(FAILED))

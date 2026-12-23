@@ -11,6 +11,7 @@ var held := {}
 var walk := 0.0
 var wheel := 0.0
 var wheel_valid := false
+var drive := 0                # 1 hands on the wheel, -1 both hands up: brake and reverse
 var head := Vector2.ZERO
 var arms := {}               # "lu","lf","ru","rf" -> Vector3 in body space (x = player's left, y up, z forward)
 var fists := {"l": false, "r": false}
@@ -63,7 +64,7 @@ func push_config() -> void:
 func calibrate() -> void: send({"cmd": "calibrate"})
 func _status(s: String) -> void:
 	if s != status: status = s; status_changed.emit(s)
-func _clear() -> void: held = {}; walk = 0.0; wheel_valid = false; arms = {}; head = Vector2.ZERO; confidence = 0.0
+func _clear() -> void: held = {}; walk = 0.0; wheel_valid = false; drive = 0; arms = {}; head = Vector2.ZERO; confidence = 0.0
 
 func _process(dt: float) -> void:
 	if not _udp.is_bound(): return
@@ -101,7 +102,7 @@ func _parse(s: String) -> void:
 	_seq = q; _last = now(); confidence = float(d.get("conf", 0)); fps = float(d.get("fps", 0)); calibrated = bool(d.get("cal", false))
 	held = d.get("held", {}); walk = clampf(float(d.get("walk", 0)), 0, 1)
 	wheel_valid = d.get("wheel") != null; wheel = clampf(float(d.wheel), -1, 1) if wheel_valid else 0.0
-	var h = d.get("head", [0, 0]); head = Vector2(h[0], h[1])
+	drive = int(d.get("drive", 1 if wheel_valid else 0)); var h = d.get("head", [0, 0]); head = Vector2(h[0], h[1])
 	arms = {}
 	for k in d.get("arms", {}): arms[k] = _v3(d.arms[k])
 	var f = d.get("fists", [false, false]); fists = {"l": f[0], "r": f[1]}

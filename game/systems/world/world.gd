@@ -20,13 +20,22 @@ var _tick := 0.0
 static func clamp_pos(p: Vector3) -> Vector3: return P.clamp_pos(p) if P else p
 static func place_name(p: Vector3) -> String: return P.street_name(p) if P else ""
 static func ground(p: Vector3) -> float: return P.height(p.x, p.z) if P else 0.0
+static var space: World3D
+## What really holds p up, as built: street, bridge deck or platform. INF where nothing is loaded.
+static func surface(p: Vector3, up := 1.0, down := 4.0) -> float:
+	if not space: return INF
+	var r := space.direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * up, p - Vector3.UP * down, 1)); return r.position.y if r else INF
+## Height for something on wheels at q that was at height y: it follows the built surface and can neither jump nor hang.
+static func ride(y: float, q: Vector3, v: float, dt: float, deck := false) -> float:
+	var g := surface(Vector3(q.x, q.y if absf(q.y - y) > 1.3 else y, q.z)); var t := (g if g != INF and not (deck and g < q.y - 0.8) else q.y - 0.05) + 0.05      # a deck may still be loading
+	return t if absf(t - y) > 2.0 else move_toward(y, t, (1.0 + absf(v) * 0.6) * dt)
 ## Depth of sea or river water above the ground at p, 0 when dry.
 static func water_level() -> float: return 0.0 if P and P.sea else -999.0
 
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	for i in 10: var l := OmniLight3D.new(); l.omni_range = 17; l.light_color = Color(1, 0.74, 0.42); l.light_energy = 0; l.shadow_enabled = false; add_child(l); _lamps.append(l)
-	add_child(sea); add_child(cover); Settings.changed.connect(_ranges)
+	space = get_world_3d(); add_child(sea); add_child(cover); Settings.changed.connect(_ranges)
 
 ## Switches the world to another real place. Everything from the old one is freed.
 func open(id: String) -> void:

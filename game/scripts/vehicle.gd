@@ -25,6 +25,7 @@ var stolen := false
 var frozen := false        # held on the starting grid
 var home := Transform3D()
 var _steer := 0.0
+var _fall := 0.0
 var _model: Node3D
 var _wheels: Array[Node3D] = []
 var _engine := AudioStreamPlayer3D.new()
@@ -95,13 +96,18 @@ func _physics_process(dt: float) -> void:
 			if k.get_collider() is TrafficCar or k.get_collider() is Race.Racer: k.get_collider().bumped(driver if driver else self, absf(speed))
 			speed *= -0.18; break
 	if driver: _run_over(f)
-	# ride height and tilt from the ground under each axle and side
-	var sp := get_world_3d().direct_space_state; var h: Array[float] = []; var hz := size.z * 0.38; var hx := size.x * 0.42; var b := Basis(Vector3.UP, rotation.y)
-	for o in [Vector3(hx, 0, hz), Vector3(-hx, 0, hz), Vector3(hx, 0, -hz), Vector3(-hx, 0, -hz)]:
-		var p: Vector3 = global_position + b * o; var r := sp.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 1.5, p - Vector3.UP * 3.0, 1)); h.append(r.position.y if r else World.ground(p))
-	var a := 1 - exp(-12 * dt); global_position.y = lerpf(global_position.y, (h[0] + h[1] + h[2] + h[3]) / 4, a)
+	# ride height and tilt from the ground under each axle and side. A wheel over a bridge edge must not lift the rest.
+	global_position.y = before.y; var y := before.y; var h: Array[float] = []; var hz := size.z * 0.38; var hx := size.x * 0.42; var b := Basis(Vector3.UP, rotation.y); var up := minf(0.8 + hz * 0.3, 1.8); var near := 0.45 + hz * 0.45
+	for o in [Vector3(hx, 0, hz), Vector3(-hx, 0, hz), Vector3(hx, 0, -hz), Vector3(-hx, 0, -hz)]: var p: Vector3 = global_position + b * o; var g := World.surface(p, up, 3.0); h.append(g if g != INF else World.ground(p))
+	if h.max() - h.min() > near:
+		var c := World.surface(global_position, up, 6.0); if c == INF: c = World.ground(global_position)
+		for i in 4: if absf(h[i] - c) > near: h[i] = c
+	var a := 1 - exp(-16 * dt); var want: float = (h[0] + h[1] + h[2] + h[3]) / 4; var nose := clampf((h[0] + h[1] - h[2] - h[3]) / 2, -hz, hz); y += nose / (hz * 2) * (global_position - before).dot(f)      # climbs and dives with the slope instead of trailing behind it
+	if want < y - 0.5 and want > y - 30: _fall += 18.0 * dt; y = maxf(want, y - _fall * dt)      # off an edge: it drops
+	else: _fall = 0.0; y = want if absf(want - y) > 2.0 else lerpf(y, want, a)
+	global_position.y = y
 	var roll := _steer * speed * (0.035 if kind != "scooter" else 0.11)
-	_model.rotation.x = lerp_angle(_model.rotation.x, -atan2((h[0] + h[1] - h[2] - h[3]) / 2, hz * 2), a); _model.rotation.z = lerp_angle(_model.rotation.z, atan2((h[0] + h[2] - h[1] - h[3]) / 2, hx * 2) + (roll if kind != "scooter" else -roll), a)
+	_model.rotation.x = lerp_angle(_model.rotation.x, -atan2(nose, hz * 2), a); _model.rotation.z = lerp_angle(_model.rotation.z, clampf(atan2((h[0] + h[2] - h[1] - h[3]) / 2, hx * 2), -0.5, 0.5) + (roll if kind != "scooter" else -roll), a)
 	var moved := (global_position - before).dot(f)
 	for w in _wheels: spin(w, moved, _steer if w.name.begins_with("wheel_f") else 0.0)
 	global_position = World.clamp_pos(global_position)

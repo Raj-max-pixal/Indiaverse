@@ -49,7 +49,8 @@ class Classifier:
         self.crouch = self.autowalk = False
         self.prev_sy, self.vy, self.pull = None, 0., {"l": 0., "r": 0.}
         self.armed = {"l": True, "r": True, "lean": True, "ri": True, "la": True}
-        self.steps, self.hp, self.slow, self.level = [], 0., None, None
+        self.gait = {k: {"steps": [], "side": 0, "mid": None} for k in ("knees", "bob", "arms")}
+        self.level, self.driving, self.pace = None, False, 0.
         self.neutral_t = 0.
 
     def _fire(self, name, ev, t):
@@ -66,11 +67,29 @@ class Classifier:
             return 0.
         return t - self.since.setdefault(key, t)
 
+    def _steps(self, key, sig, amp, t, dt, per=1., follow=0., least=3):
+        """Steps per second in a signal that swings from side to side. per = swings that make one step."""
+        g = self.gait[key]
+        if follow:                                   # take out slow drift: leaning, sitting back
+            g["mid"] = sig if g["mid"] is None else g["mid"] + (sig - g["mid"]) * min(dt * follow, 1)
+            sig = sig - g["mid"]
+        side = 1 if sig > amp else (-1 if sig < -amp else 0)
+        if side and side != g["side"]:
+            g["side"] = side
+            g["steps"].append(t)
+        g["steps"] = q = [x for x in g["steps"] if t - x < 2.1]
+        if len(q) < least or t - q[-1] > .8:
+            return 0.
+        gap = np.diff(q)
+        return float(1 / np.mean(gap) / per) if gap.max() < 4 * gap.min() + .15 else 0.
+
     def update(self, track, t):
-        out = {"conf": 0., "cal": self.cal.ready, "held": {}, "walk": 0., "wheel": None, "head": [0, 0], "arms": {}, "fists": [False, False], "events": []}
+        out = {"conf": 0., "cal": self.cal.ready, "held": {}, "walk": 0., "wheel": None, "drive": 0, "head": [0, 0], "arms": {}, "fists": [False, False], "events": []}
         if "img" not in track:
             self.f_img.x = self.f_world.x = None
-            self.crouch, self.steps, self.level = False, [], None
+            self.crouch, self.level, self.driving, self.pace = False, None, False, 0.
+            for g in self.gait.values():
+                g.update(steps=[], side=0, mid=None)
             return out
         dt = min(max(t - self.t, 1e-3), 1.) if self.t is not None else 1 / 30
         self.t, vis = t, track["vis"]
@@ -149,14 +168,6 @@ class Classifier:
                 self._fire("punch", ev, t)
         self.level = level
 
-        # combat stance: both fists up in front of the chest (guard pose when finger tracking is off)
-        up = {k: p[wr][1] < p[sh][1] + .35 * sw and p[wr][1] > p[NOSE][1] - .5 * sw and p[el][1] > p[wr][1] and vis[wr] > .5
-              for k, sh, el, wr in (("l", L_SH, L_EL, L_WR), ("r", R_SH, R_EL, R_WR))}
-        closed = track.get("hands") is None or (fists["l"] is not False and fists["r"] is not False)
-        near = abs(p[L_WR][0] - p[R_WR][0]) < 1.3 * sw
-        if self._for("guard", up["l"] and up["r"] and closed and near, t) > .2:
-            held["stance"] = True
-
         # hand held above the head: right = interact, left = auto-walk
         for k, wr, arm, name in (("r", R_WR, "ri", "interact"), ("l", L_WR, "la", "autowalk")):
             above = p[wr][1] < p[NOSE][1] - .55 * sw and vis[wr] > .5
@@ -170,27 +181,47 @@ class Classifier:
             if not above:
                 self.armed[arm] = True
 
-        # invisible steering wheel: both hands forward at chest height; the line between them is the wheel
+        # invisible steering wheel: both hands forward at chest height; the line between them is the wheel.
+        # Both hands up beside the face (never one alone): brake, then reverse. It still steers.
         a, c = w[L_WR] - w[L_SH], w[R_WR] - w[R_SH]
         span = float(np.linalg.norm((w[L_WR] - w[R_WR])[:2])) / ws
-        if min(fwd["l"], fwd["r"]) > .45 and .4 < span < 2.4 and -1.5 * ws < min(a[1], c[1]) and max(a[1], c[1]) < .8 * ws:
+        hands = vis[L_WR] > .4 and vis[R_WR] > .4
+        high = (hands and max(p[L_WR][1], p[R_WR][1]) < sc[1] - .10 * sw and min(p[L_WR][1], p[R_WR][1]) > p[NOSE][1] - 1.7 * sw
+                and abs(p[L_WR][0] - p[R_WR][0]) > 1.3 * sw)
+        grip = (min(fwd["l"], fwd["r"]) > (.28 if self.driving else .45) and .4 < span < 2.4
+                and -1.5 * ws < min(a[1], c[1]) and max(a[1], c[1]) < .8 * ws)
+        back = self._for("back", high, t) > .12
+        self.driving = bool(grip or high)
+        if grip or back:
             ang = math.atan2(w[L_WR][1] - w[R_WR][1], max(w[L_WR][0] - w[R_WR][0], .05))
             ang = math.copysign(max(abs(ang) - .08, 0), ang)
             out["wheel"] = round(float(np.clip(ang / .62, -1, 1)), 3)
+            out["drive"] = -1 if back else 1
 
-        # marching: knees when visible, otherwise the bob of the shoulders
-        if vis[L_KN] > .6 and vis[R_KN] > .6:
-            sig, amp = (p[L_KN][1] - p[R_KN][1]) / sw, .16
-        else:
-            self.slow = dy if self.slow is None else self.slow + (dy - self.slow) * min(dt * 2.5, 1)
-            sig, amp = dy - self.slow, .045
-        sgn = 1 if sig > amp / s else (-1 if sig < -amp / s else 0)
-        if sgn and sgn != self.hp:
-            self.hp = sgn
-            self.steps.append(t)
-        self.steps = [q for q in self.steps if t - q < 1.4]
-        pace = len(self.steps) / 1.4 if len(self.steps) >= 3 and t - self.steps[-1] < .75 else 0.
-        out["walk"] = round(max(min(pace / 2.6, 1.), 1. if self.autowalk else 0.), 2)
+        # marching and running on the spot. Any one of these is enough, so it also works sitting close, with no legs in view:
+        # knees going up in turn, the bob of the shoulders, or arms pumping. Unfiltered points: smoothing would flatten quick steps.
+        r = track["img"]
+        pace = 0.
+        if not self.driving and not low and t - self.last.get("punch", -9) > .8:
+            if vis[L_KN] > .5 and vis[R_KN] > .5:
+                pace = self._steps("knees", (r[L_KN][1] - r[R_KN][1]) / sw, .11 / s, t, dt, follow=.8)
+            y = (r[L_SH][1] + r[R_SH][1]) / 2 / sw
+            pace = max(pace, self._steps("bob", y, .032 / s, t, dt, per=2., follow=2.5, least=5))
+            if hands and min(r[L_WR][1], r[R_WR][1]) > sc[1] - .05 * sw:
+                pace = max(pace, self._steps("arms", (r[L_WR][1] - r[R_WR][1]) / sw, .16 / s, t, dt, follow=1.2, least=4))
+        self.pace += (min(pace, 5.) - self.pace) * min(dt * (7 if pace > self.pace else 5), 1)
+        going = self.pace if pace else 0.
+        out["walk"] = round(max(min(.35 + going / 3.2, 1.) if going > .5 else 0., 1. if self.autowalk else 0.), 2)
+        if self._for("run", going > 2.35, t) > .25:
+            held["sprint"] = True
+
+        # combat stance: both fists up in front of the chest (guard pose when finger tracking is off)
+        up = {k: p[wr][1] < p[sh][1] + .35 * sw and p[wr][1] > p[NOSE][1] - .5 * sw and p[el][1] > p[wr][1] and vis[wr] > .5
+              for k, sh, el, wr in (("l", L_SH, L_EL, L_WR), ("r", R_SH, R_EL, R_WR))}
+        closed = track.get("hands") is None or (fists["l"] is not False and fists["r"] is not False)
+        near = abs(p[L_WR][0] - p[R_WR][0]) < 1.3 * sw
+        if pace == 0 and self._for("guard", up["l"] and up["r"] and closed and near, t) > .2:
+            held["stance"] = True
 
         # optional stealth: head turned well away while the shoulders stay in view (never "no face" alone)
         away = abs(yaw) > .85 and vis[[L_SH, R_SH]].min() > .6 and abs(dx) < .6 and track.get("face") is not True

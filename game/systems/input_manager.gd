@@ -43,7 +43,7 @@ func move_vector() -> Vector2:
 	var r := Vector2.ZERO
 	if not virtual.is_empty(): r = Vector2(virtual.get("right", 0.0) - virtual.get("left", 0.0), virtual.get("back", 0.0) - virtual.get("forward", 0.0))
 	if keys_live(): r += Input.get_vector("left", "right", "forward", "back")
-	if body_live() and mode() == Mode.WEBCAM: r.y -= BodySync.walk
+	if body_live() and BodySync.drive == 0: r.y -= BodySync.walk      # marching works in Hybrid too
 	return r.limit_length(1.0)
 
 func held(a: String) -> bool:
@@ -67,7 +67,7 @@ func steer() -> float:
 	return clampf(s, -1, 1)
 func throttle() -> float:
 	var t := -move_vector().y
-	if body_live() and mode() == Mode.WEBCAM and BodySync.wheel_valid: t = maxf(t, 0.7)
+	if body_live() and absf(t) < 0.1: t = -1.0 if BodySync.drive < 0 else (lerpf(0.8, 0.42, absf(BodySync.wheel)) if BodySync.wheel_valid else t)      # hands forward: go, slower in bends. Both hands up: brake, then reverse
 	return clampf(t, -1, 1)
 
 func look_delta(dt: float) -> Vector2:

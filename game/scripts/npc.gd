@@ -56,6 +56,7 @@ func _ready() -> void:
 # --- streets ------------------------------------------------------------------
 static func lane(p: Place, e_: int, s_: float, d: int, sd: float) -> Vector3:
 	var a := p.along(e_, s_, d); var w := p.ewidth(e_); var n: Vector3 = a[1].cross(Vector3.UP).normalized(); var q: Vector3 = a[0] + n * sd * ((w / 2 + 0.85) if p.epaved(e_) else maxf(0.3, w / 2 - (0.15 if w > 5.5 else 0.45))); if not p.ebridge(e_): q.y = p.height(q.x, q.z) + (0.15 if p.epaved(e_) else 0.04)
+	else: q = a[0] + n * sd * maxf(0.2, w / 2 - 0.35)      # keep to the deck
 	return q
 func place(e_: int, s_: float, d: int) -> void: e = e_; s = s_; dirn = d; side = 1.0 if _rng.randf() < 0.5 else -1.0; global_position = lane(World.P, e, s, dirn, side); var t: Vector3 = World.P.along(e, s, dirn)[1]; _heading = atan2(t.x, t.z); rotation.y = _heading; _ahead(); _think()
 var _away := Vector3.FORWARD
@@ -265,7 +266,8 @@ func _floor() -> float:
 	if spot.size() > 0 and state == "act": return spot[1].y
 	var P := World.P; var h := P.height(global_position.x, global_position.z)
 	if e < 0: return maxf(h, goal.y) + 0.02 if absf(goal.y - h) < 1.5 else h + 0.02
-	var b := P.along(e, s, dirn); if P.ebridge(e): return b[0].y + 0.06
+	var g := World.surface(global_position, 1.0, 3.0) if global_position.distance_squared_to(player.global_position) < 4900 else INF; var b := P.along(e, s, dirn); if P.ebridge(e): return (g if g != INF else b[0].y) + 0.03
+	if g != INF and g > h + 0.25: return g + 0.03      # on a deck or a platform
 	var lat: float = absf(((global_position - b[0]) * Vector3(1, 0, 1)).dot(b[1].cross(Vector3.UP).normalized())); return h + (0.15 if P.epaved(e) and lat > P.ewidth(e) / 2 and lat < P.ewidth(e) / 2 + 2.4 else 0.04)
 func _avoid(pp: Vector3) -> float:   # side-step the player and each other instead of walking through
 	var f := Vector3(sin(_heading), 0, cos(_heading)); var o := pp - global_position; var best := 1.35

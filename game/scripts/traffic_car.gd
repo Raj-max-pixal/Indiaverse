@@ -29,6 +29,7 @@ var fare: Npc = null            # who waved for this auto
 var lat := 0.0                  # metres left of the normal line, while passing something slow
 var _lat_to := 0.0
 var _look := 0.0
+var _tilt := 0.0
 var _served := -1               # bus stop already done
 var _rider: CharacterRig = null
 var _trip := 0.0
@@ -77,10 +78,12 @@ func _physics_process(dt: float) -> void:
 	speed = move_toward(speed, want, (9.0 if want < speed else 2.6) * dt); var mv := speed * dt; var before := global_position; var d := f
 	if _curve.is_empty(): s += mv; var a := at(s); global_position = a[0]; d = a[1] + Vector3.UP.cross(a[1]) * clampf((lat - was) / maxf(mv, 0.02), -0.35, 0.35)
 	else:
-		_u += mv / _len; var u := minf(_u, 1.0); global_position = _bez(u); d = _bez(u + 0.03) - _bez(u - 0.03); if not P.ebridge(e): global_position.y = P.height(global_position.x, global_position.z) + 0.05
+		_u += mv / _len; var u := minf(_u, 1.0); global_position = _bez(u); d = _bez(u + 0.03) - _bez(u - 0.03)
 		if _u >= 1: mgr.release(_curve[4], self); _curve = []; _pick()
+	global_position.y = World.ride(before.y, global_position, speed, dt, _curve.is_empty() and P.ebridge(e))
 	if Vector2(d.x, d.z).length() > 0.001: rotation.y = lerp_angle(rotation.y, atan2(d.x, d.z), 1 - exp(-10 * dt))
-	var hz := size.z * 0.4; var h0 := P.height(global_position.x + f.x * hz, global_position.z + f.z * hz); var h1 := P.height(global_position.x - f.x * hz, global_position.z - f.z * hz); _model.rotation.x = lerp_angle(_model.rotation.x, 0.0 if P.ebridge(e) else -atan2(h0 - h1, hz * 2), 0.2)
+	var hz := size.z * 0.4; if _tick % 3 == 0: var h0 := World.surface(global_position + f * hz); var h1 := World.surface(global_position - f * hz); _tilt = -atan2(h0 - h1, hz * 2) if h0 != INF and h1 != INF and absf(h0 - h1) < hz else 0.0
+	_model.rotation.x = lerp_angle(_model.rotation.x, _tilt, 0.12)
 	for w in _wheels: Vehicle.spin(w, mv, 0)
 	stuck = stuck + dt if speed < 0.3 and not waiting and halted <= 0 else 0.0; if stuck > 2.5 - brain.temper and stuck < 2.6 - brain.temper + dt * 1.5 and _rng.randf() < 0.3 + brain.temper * 0.6: mgr.honk(self); _shout()
 	if stuck > 1.6 and _gap < 3.5 and _tick % 40 == 0: mgr.make_way(self, f)
