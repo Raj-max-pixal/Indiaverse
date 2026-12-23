@@ -75,13 +75,14 @@ def go(use_ai, minutes, most):
         if gone: print("  already gone"); log.append((b, "already gone, or it comes and goes")); continue
         ways = [(r.__doc__.strip(), lambda b, r=r: r(b)) for r in RECIPES] + ([("Claude Code", lambda b: ask_claude(b, minutes))] if use_ai else []); result = "no recipe fits" + ("" if use_ai else "; try --ai")
         for name, way in ways:
-            if not (b["file"] or name == "Claude Code"): continue
+            if name != "Claude Code" and (not b["file"] or b.get("echo")): continue
             try: tried = way(b)
             except (OSError, IndexError, subprocess.TimeoutExpired): tried = False
             if not tried: undo(); continue
             files = changed(); bad = [f for f in files if not f.startswith("game/") or f.startswith("game/tests/")]
-            gone, now = again(b) if not bad else (False, []); fresh = [n for n in now if n["id"] not in known]; side = tester.smoke("move" if b["check"] != "move" else "body")[1] if gone and not fresh else []
-            side = [n for n in side if n["id"] not in known]
+            gone, now = again(b) if not bad else (False, []); fresh = [n for n in now if n["id"] not in known and (b["kind"] != "code does not compile" or n["kind"] == b["kind"])]      # code that runs again may show faults it was hiding: those are for the next round
+            side = tester.smoke("move" if b["check"] != "move" else "body")[1] if gone and not fresh else []
+            side = [n for n in side if n["id"] not in known and (b["kind"] != "code does not compile" or n["kind"] == b["kind"])]
             if gone and not fresh and not side:
                 kept += 1; cured.add(b["id"]); result = "repaired: " + name
                 if files: git("add", "--", "game"); git("commit", "-m", "Repair: %s\n\nFound by the check %s, repaired and checked again by tools/agents." % (b["what"][:70], b["check"]))
@@ -91,8 +92,9 @@ def go(use_ai, minutes, most):
     with open(os.path.join(OUT, "repairs.txt"), "w", encoding="utf8") as f:
         f.write("Repairs, %s, on the branch %s\n%d of %d repaired\n\n" % (time.strftime("%Y-%m-%d %H:%M"), branch, kept, len(bugs)))
         for b, r in log: f.write("- %s\n  %s\n" % (b["what"], r))
-    if kept == 0 and branch != start: git("checkout", start); git("branch", "-d", branch)
-    else: print("\n%d repairs are on the branch %s. Look at them with: git log -p %s..%s" % (kept, branch, start, branch))
+    if kept == 0:
+        if branch != start: git("checkout", start); git("branch", "-d", branch)
+    else: print("\n%d repairs are on the branch %s. Look at them with: git log -p %s" % (kept, branch, branch))
     return kept, len(bugs)
 
 if __name__ == "__main__":

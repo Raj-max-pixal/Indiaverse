@@ -7,7 +7,7 @@
 
 The result is tools/agents/out/bugs.json, which agent 2 (fixer.py) reads, and bugs.txt for people.
 Works by rules, without internet and without any account. Your own saved game is never touched."""
-import argparse, concurrent.futures as cf, hashlib, json, os, re, shutil, subprocess, sys, tempfile, time
+import argparse, concurrent.futures as cf, hashlib, json, os, re, shutil, subprocess, sys, tempfile, threading, time
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); GAME = os.path.join(ROOT, "game"); OUT = os.path.join(HERE, "out")
 # name of the check in game/tests/smoke.gd: (seconds allowed, what it covers)
 CHECKS = {"move": (120, "walking, jumping, walls, camera"), "missions": (150, "the first missions"), "body": (120, "driving and getting out"), "streets": (240, "traffic and people for 40 seconds"),
@@ -25,16 +25,23 @@ def run(args, seconds):
     """Starts the game with its own empty user folder. Returns (output, exit code or None when time ran out, seconds)."""
     t = time.time(); box = tempfile.mkdtemp(prefix="indiaverse_test_")
     env = dict(os.environ, XDG_DATA_HOME=box, APPDATA=box, LOCALAPPDATA=box)
+    p = subprocess.Popen([godot(), "--headless", "--fixed-fps", "60", "--path", GAME] + args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace", env=env)
+    lines = []; broken = []                       # code that does not compile leaves the game waiting for ever: no need to wait with it
+    def listen():
+        for l in p.stdout:
+            lines.append(l.rstrip("\n"))
+            if "Parse Error" in l and not broken: broken.append(time.time())
+    ear = threading.Thread(target=listen, daemon=True); ear.start()
     try:
-        p = subprocess.run([godot(), "--headless", "--fixed-fps", "60", "--path", GAME] + args, capture_output=True, text=True, errors="replace", timeout=seconds, env=env)
-        return p.stdout + "\n" + p.stderr, p.returncode, time.time() - t
-    except subprocess.TimeoutExpired as e:
-        dec = lambda b: b.decode("utf8", "replace") if isinstance(b, bytes) else (b or "")
-        return dec(e.stdout) + "\n" + dec(e.stderr), None, time.time() - t
+        while p.poll() is None and time.time() - t < seconds and not (broken and time.time() - broken[0] > 6): time.sleep(0.2)
+        code = p.poll()
+        if code is None: p.kill(); p.wait(); code = 1 if broken else None
+        ear.join(5); return "\n".join(lines), code, time.time() - t
     finally:
+        if p.poll() is None: p.kill()
         shutil.rmtree(box, ignore_errors=True)          # the folder made four lines above
 
-def read(check, args, text, code, seconds):
+def read(check, args, text, code, seconds, deep=True):
     """Turns the output of one run into a list of faults."""
     bugs = {}
     def add(kind, what, file="", line=0, trace=()):
@@ -53,7 +60,30 @@ def read(check, args, text, code, seconds):
         i += 1
     if code is None: add("stuck", "The check '%s' did not finish in %d seconds." % (check, seconds))
     elif code != 0 and not bugs: add("crash", "The game ended with code %s. Last words: %s" % (code, " / ".join(x for x in L if x.strip())[-300:]))
-    return list(bugs.values())
+    return causes(list(bugs.values()), check, args, seconds) if deep else list(bugs.values())
+
+ECHO = r"Could not resolve|Could not parse global class|Cannot infer the type|Failed to compile depended|Failed to load script|because of a parser error|Could not preload|doesn't have a set type"
+def causes(bugs, check, args, seconds):
+    """One broken file makes dozens of others complain, and the game often names only the others. Finds the file that is really broken."""
+    code = [b for b in bugs if b["kind"] == "code does not compile"]
+    if not code: return bugs
+    first = [b for b in code if not re.search(ECHO, b["what"])]
+    if first: return first
+    todo = {m for b in code for m in re.findall(r'class "(\w+)"', b["what"])}; seen = set()
+    always = re.findall(r'^(\w+)="\*res', open(os.path.join(GAME, "project.godot"), encoding="utf8").read(), re.M)      # looked at alone, a file does not know these
+    while todo and len(seen) < 12:
+        c = todo.pop(); seen.add(c)
+        for d, _, files in os.walk(GAME):
+            for f in files:
+                p = os.path.join(d, f)
+                if not f.endswith(".gd") or not re.search(r"^class_name %s\b" % c, open(p, encoding="utf8", errors="replace").read(), re.M): continue
+                text, code2, _ = run(["--check-only", "--script", "res://" + os.path.relpath(p, GAME).replace(os.sep, "/")], 40)
+                for b in read(check, args, text, 0, seconds, False):
+                    if re.search(ECHO, b["what"]): todo |= set(re.findall(r'class "(\w+)"', b["what"])) - seen
+                    elif b["kind"] == "code does not compile" and not any('Identifier "%s"' % n in b["what"] for n in always): first.append(b)
+        if first: return first
+    for b in code: b["echo"] = True            # the cause was not found: these are only its consequences
+    return code
 
 def smoke(name):
     s = CHECKS.get(name, (240, ""))[0]; args = ["--", "--script=smoke", "--part=" + name]; text, code, took = run(args, s); return name, read(name, args, text, code, s), took

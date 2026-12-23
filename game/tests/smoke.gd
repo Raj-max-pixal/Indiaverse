@@ -256,12 +256,12 @@ func _places(k: int) -> void:
 				if not st.has("to") or st.get("place", "chennai") != ids[i]: continue
 				var g: Vector3 = main.missions.spot(st.to); var n := World.P.nearest(g, 12, 3); var d := INF; if n[0] >= 0: var q: Vector3 = World.P.along(n[0], n[1])[0]; d = Vector2(q.x - g.x, q.z - g.z).length()
 				var how := "%.0f m from the street" % d
-				if d >= st.get("radius", 3.0) - 2:      # off the road: walk there from the start and see
-					await at(main.spawn_point()); g.y = P.global_position.y; how = "never got there on foot"
+				if d >= st.get("radius", 3.0) - 2:      # off the road: walk there from the nearest street and see
+					await at(near(g)); g.y = P.global_position.y; how = "never got there on foot"
 					for tr in 90:
-						var go := (g - P.global_position) * Vector3(1, 0, 1); d = go.length(); if d < st.radius - 2: how = "walked there in %d s" % (tr / 2); break
+						var go := (g - P.global_position) * Vector3(1, 0, 1); d = go.length(); if d < st.get("radius", 3.0) - 2: how = "walked there in %d s" % (tr / 2); break
 						main.cam.yaw = atan2(go.x, go.z) + PI + (0.9 * sin(tr * 0.7) if P.velocity.length() < 1.5 and tr > 1 else 0.0); await hold({"forward": 1.0, "sprint": 1.0}, 0.5)
-				ok(d < st.radius - 2, ids[i] + ": mission target can be reached", how)
+				ok(d < st.get("radius", 3.0) - 2, ids[i] + ": mission target can be reached", "%s, %s: %s" % [m.title, st.to, how])
 		await secs(12); ok(fl and far > 3 and main.vehicles.size() >= 3 and main.traffic.people.size() >= 5, ids[i], "loaded in %.1f s, %d parked, %d driving, %d people, %d spots, walked %.0f m" % [t / 1000.0, main.vehicles.size(), main.traffic.cars.size(), main.traffic.people.size(), World.spots.size(), far])
 
 ## Needs the real tracker running on a clip filmed by tests/mocap_close.gd: march, run, then in a vehicle hands forward, hands up.
