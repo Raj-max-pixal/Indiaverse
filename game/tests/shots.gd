@@ -4,8 +4,8 @@ var main: Node
 const SHOTS := {
 	"menu": [], "travel": ["travel"], "settings": ["settings"], "controls": ["controls"], "webcam": ["webcam"], "map": ["map"], "credits": ["credits"],
 	# place, x, z, compass direction, pitch, hour
-	"street": ["chennai", -291, 313, 270, -0.08, 9.5], "temple": ["chennai", -300, 290, 285, 0.12, 16.6], "marina": ["chennai", 560, -340, 60, 0.02, 17.4], "night": ["chennai", -268, 312, 270, -0.02, 19.8], "nightm": ["hyderabad", 6, 92, 175, 0.05, 20.5], "spawnv": ["visakhapatnam", 233, -122, 60, -0.02, 9.0], "spawna": ["alappuzha", 53, 15, 90, -0.03, 9.0], "bus": ["alappuzha", 118, 60, 120, 0.0, 9.0], "close": ["chennai", -262, 318, 270, 0.0, 10.5], "crowd": ["chennai", -262, 318, 270, -0.05, 10.5], "faces": ["chennai", -291, 313, 270, -0.05, 9.5], "drive": ["chennai", -291, 313, 270, -0.12, 9.0],
-	"madurai": ["madurai", 190, -45, 270, 0.06, 16.5], "kanya": ["kanyakumari", -60, 540, 105, -0.02, 17.6], "munnar": ["munnar", 141, 49, 200, -0.02, 8.5], "jatayu": ["jatayu", -190, -120, 120, 0.05, 16.0], "alapp": ["alappuzha", 120, 30, 90, -0.03, 9.0], "hampi": ["hampi", -669, 63, 270, 0.05, 17.0], "mysuru": ["mysuru", 77, 93, 270, 0.04, 16.8], "charminar": ["hyderabad", 2, 85, 175, 0.08, 16.4], "vizag": ["visakhapatnam", 260, -122, 95, -0.02, 9.0],
+	"street": ["chennai", -291, 313, 270, -0.08, 9.5], "temple": ["chennai", -300, 290, 285, 0.12, 16.6], "marina": ["chennai", 560, -340, 60, 0.02, 17.4], "night": ["chennai", -268, 312, 270, -0.02, 19.8], "nightm": ["hyderabad", 6, 92, 175, 0.05, 20.5], "spawnv": ["visakhapatnam", 233, -122, 60, -0.02, 9.0], "spawna": ["alappuzha", 53, 15, 90, -0.03, 9.0], "bus": ["alappuzha", 168, 96, 330, 0.0, 9.0], "close": ["chennai", -262, 318, 270, 0.0, 10.5], "crowd": ["chennai", -262, 318, 270, -0.05, 10.5], "faces": ["chennai", -291, 313, 270, -0.05, 9.5], "drive": ["chennai", -291, 313, 270, -0.12, 9.0],
+	"madurai": ["madurai", 172, -62, 285, 0.12, 16.5], "kanya": ["kanyakumari", -60, 540, 105, -0.02, 17.6], "munnar": ["munnar", 141, 49, 200, -0.02, 8.5], "jatayu": ["jatayu", -100, -118, 172, 0.02, 15.5], "alapp": ["alappuzha", 120, 30, 90, -0.03, 9.0], "hampi": ["hampi", -669, 63, 270, 0.05, 17.0], "mysuru": ["mysuru", 20, 90, 270, 0.05, 16.0], "charminar": ["hyderabad", 2, 85, 175, 0.08, 16.4], "vizag": ["visakhapatnam", 260, -122, 95, -0.02, 9.0],
 }
 func arg(n: String, d: String) -> String:
 	for a in OS.get_cmdline_user_args(): if a.begins_with("--%s=" % n): return a.get_slice("=", 1)
@@ -25,7 +25,7 @@ func _ready() -> void:
 			while main.world.pending() > 0: await get_tree().process_frame
 			get_viewport().disable_3d = false; await _frames(4)
 		else:
-			GameState.reset(); GameState.place = q[0]; GameState.position = Vector3.ZERO; GameState.hour = q[5]; main._enter(); while main.state != 2 or World.P.id != q[0]: await get_tree().process_frame
+			GameState.reset(); GameState.mission = 99; GameState.place = q[0]; GameState.position = Vector3.ZERO; GameState.hour = q[5]; main._enter(); while main.state != 2 or World.P.id != q[0]: await get_tree().process_frame
 			var p := World.P.roadside(Vector3(q[1], 0, q[2]), 1.0) if n in ["street", "faces"] else Vector3(q[1], 0, q[2]); p.y = World.P.height(p.x, p.z) + 0.3; main.player.teleport(p); await get_tree().create_timer(0.3).timeout; main.player.teleport(p); GameState.hour = q[5]
 			while main.world.pending() > 0: await get_tree().process_frame
 			var yaw := PI - deg_to_rad(q[3]); main.cam.yaw = yaw + PI; main.player.heading = yaw; main.cam.pitch = q[4]; main.cam.snap(); main.sky.running = false; main.sky.update()

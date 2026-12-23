@@ -166,6 +166,18 @@ func _places(k: int) -> void:
 		Settings.v.traffic = 6; Settings.v.npcs = 10; var t := Time.get_ticks_msec(); main.travel(ids[i]); while main.state != 2 or World.P.id != ids[i]: await get_tree().process_frame
 		t = Time.get_ticks_msec() - t; await secs(0.6); var fl := P.is_on_floor(); var a := P.global_position; var far := 0.0
 		for w in 4: P.teleport(a, w * PI / 2); await hold({"forward": 1.0}, 1.5); far = maxf(far, P.global_position.distance_to(a))
+		var up := PhysicsRayQueryParameters3D.create(main.spawn_point() + Vector3.UP, main.spawn_point() + Vector3.UP * 60, 16); up.hit_back_faces = true; ok(get_viewport().world_3d.direct_space_state.intersect_ray(up).is_empty(), ids[i] + ": start point is under the open sky")
+		for m in main.missions.data.missions:
+			for st in m.steps:
+				if not st.has("to") or st.get("place", "chennai") != ids[i]: continue
+				var g := Vector3(st.to[0], 0, st.to[1]); var n := World.P.nearest(g, 12, 3); var d := INF; if n[0] >= 0: var q: Vector3 = World.P.along(n[0], n[1])[0]; d = Vector2(q.x - g.x, q.z - g.z).length()
+				var how := "%.0f m from the street" % d
+				if d >= st.radius - 2:      # off the road: walk there from the start and see
+					await at(main.spawn_point()); g.y = P.global_position.y; how = "never got there on foot"
+					for tr in 90:
+						var go := (g - P.global_position) * Vector3(1, 0, 1); d = go.length(); if d < st.radius - 2: how = "walked there in %d s" % (tr / 2); break
+						main.cam.yaw = atan2(go.x, go.z) + PI + (0.9 * sin(tr * 0.7) if P.velocity.length() < 1.5 and tr > 1 else 0.0); await hold({"forward": 1.0, "sprint": 1.0}, 0.5)
+				ok(d < st.radius - 2, ids[i] + ": mission target can be reached", how)
 		await secs(12); ok(fl and far > 3 and main.vehicles.size() >= 3 and main.traffic.people.size() >= 5, ids[i], "loaded in %.1f s, %d parked, %d driving, %d people, %d spots, walked %.0f m" % [t / 1000.0, main.vehicles.size(), main.traffic.cars.size(), main.traffic.people.size(), World.spots.size(), far])
 
 ## Needs the real tracker running: vision-ai/main.py --video <clip>. Checks the whole chain, picture to player.
