@@ -44,7 +44,7 @@ func _ready() -> void:
 	pets.main = self; pets.player = player; pets.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(pets); robot.main = self; add_child(robot); robot.said.connect(func(t): hud.robot(t)); robot.done.connect(func(): hud.toast("Test robot", robot.line))
 	add_child(Picture.new()); add_child(maker); player.sky = sky_dive; var ls := Loose.new(self); ls.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(ls); player.loose = ls; weather.sky = sky; add_child(weather)
 	hud.main = self; menu.main = self; add_child(hud); add_child(menu); store.main = self; phone.main = self; add_child(store); add_child(phone); touch.main = self; add_child(touch)
-	missions.objective.connect(hud.set_objective); missions.dialogue.connect(hud.set_dialogue); missions.completed.connect(hud.mission_done); GameState.toast.connect(hud.toast)
+	Settings.picked.connect(func(p): hud.toast("Graphics: " + p.capitalize(), "Chosen by itself for this computer. Settings, Graphics can switch that off.")); missions.objective.connect(hud.set_objective); missions.dialogue.connect(hud.set_dialogue); missions.completed.connect(hud.mission_done); GameState.toast.connect(hud.toast)
 	traffic.law.changed.connect(hud.set_stars); if GameState.has_save(): GameState.load_game()
 	maker.finished.connect(menu.built)
 	var link := Web.wish(); if link != "": (GameState.set("position", Vector3.ZERO) if GameState.has_save() else GameState.reset()); GameState.place = link; _load_then(_play)

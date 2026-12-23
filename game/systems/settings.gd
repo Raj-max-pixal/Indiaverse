@@ -37,6 +37,7 @@ func _ready() -> void:
 func put(key: String, value) -> void:
 	v[key] = value
 	if PRESETS.LOW.has(key): v.preset = "CUSTOM"; v.auto = false
+	if key == "auto" and value: v.auto_top = 2; if v.preset not in STEPS: v.preset = "LOW"; v.merge(PRESETS.LOW, true)
 	apply()
 
 func use_preset(n: String) -> void:

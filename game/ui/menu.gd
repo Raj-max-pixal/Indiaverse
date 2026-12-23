@@ -169,6 +169,7 @@ func _settings(v: VBoxContainer) -> void:
 	match tab:
 		"Graphics":
 			var ps: Array = Settings.PRESETS.keys(); _pick(v, "Quality preset", ps, ps.find(Settings.v.preset), func(i): Settings.use_preset(ps[i]), "Custom" if Settings.v.preset == "CUSTOM" else "")
+			if not Web.on(): _toggle(v, "Automatic quality", "auto", "goes up or down by itself until it runs smoothly")
 			var hs := [540, 720, 900, 1080, 1440, 2160]; _pick(v, "3D resolution", ["540p", "720p", "900p", "1080p", "1440p", "4K"], hs.find(Settings.v.target_height), func(i): Settings.put("target_height", hs[i]), "4K is drawn in full on any screen")
 			_toggle(v, "Adaptive resolution", "adaptive", "lowers 3D resolution when under 30 FPS"); _pick(v, "Shadows", ["Off", "Low", "Medium", "High", "Ultra"], Settings.v.shadows, func(i): Settings.put("shadows", i)); _pick(v, "Texture detail", ["Low", "Medium", "High"], Settings.v.texture, func(i): Settings.put("texture", i)); _pick(v, "Anti-aliasing", ["Off", "2×", "4×"], Settings.v.msaa, func(i): Settings.put("msaa", i)); _toggle(v, "Glow", "glow"); _toggle(v, "Film look", "film", "contrast, colour and sharpness"); _toggle(v, "V-Sync", "vsync"); _toggle(v, "Show FPS", "show_fps"); _toggle(v, "Fullscreen", "fullscreen")
 		"World": _slide(v, "View distance", "view_chunks", 1, 5, 1, "%d m", 100); _slide(v, "Detail distance", "detail_range", 40, 260, 10, "%d m"); _slide(v, "Pedestrians", "npcs", 0, 70, 1, "%d"); _slide(v, "Traffic", "traffic", 0, 28, 1, "%d"); _slide(v, "Field of view", "fov", 55, 95, 1, "%d°")

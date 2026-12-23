@@ -107,7 +107,7 @@ func _streets() -> void:
 	for i in 80:
 		await secs(0.5); for o in T.cars: if not from.has(o.brain): from[o.brain] = o.global_position
 		for o in T.cars:
-			gone[o.brain] = maxf(gone.get(o.brain, 0.0), o.global_position.distance_to(from[o.brain])); worst = maxf(worst, o.stuck); avg += o.speed; checks += 1; var h := World.P.height(o.global_position.x, o.global_position.z); if absf(o.global_position.y - h) > 0.7 and not World.P.ebridge(o.e): off += 1
+			gone[o.brain] = maxf(gone.get(o.brain, 0.0), o.global_position.distance_to(from[o.brain])); worst = maxf(worst, o.stuck); avg += o.speed; checks += 1; var h: float = main.robot.support(o.global_position); if h != INF and absf(o.global_position.y - h) > 0.7 and not World.P.ebridge(o.e): off += 1
 			for q in T.cars: if o.get_instance_id() < q.get_instance_id() and o.global_position.distance_to(q.global_position) < 1.2: overlap += 1
 		cost += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0 / 80; draw += Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0 / 80
 		for o in T.people: if absf(o.global_position.y - o._floor()) > 1.5 and o.state != "down": lost += 1
@@ -254,9 +254,9 @@ func _places(k: int) -> void:
 		for m in main.missions.data.missions:
 			for st in m.steps:
 				if not st.has("to") or st.get("place", "chennai") != ids[i]: continue
-				var g := Vector3(st.to[0], 0, st.to[1]); var n := World.P.nearest(g, 12, 3); var d := INF; if n[0] >= 0: var q: Vector3 = World.P.along(n[0], n[1])[0]; d = Vector2(q.x - g.x, q.z - g.z).length()
+				var g: Vector3 = main.missions.spot(st.to); var n := World.P.nearest(g, 12, 3); var d := INF; if n[0] >= 0: var q: Vector3 = World.P.along(n[0], n[1])[0]; d = Vector2(q.x - g.x, q.z - g.z).length()
 				var how := "%.0f m from the street" % d
-				if d >= st.radius - 2:      # off the road: walk there from the start and see
+				if d >= st.get("radius", 3.0) - 2:      # off the road: walk there from the start and see
 					await at(main.spawn_point()); g.y = P.global_position.y; how = "never got there on foot"
 					for tr in 90:
 						var go := (g - P.global_position) * Vector3(1, 0, 1); d = go.length(); if d < st.radius - 2: how = "walked there in %d s" % (tr / 2); break
