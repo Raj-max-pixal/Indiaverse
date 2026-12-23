@@ -3,11 +3,23 @@ class_name Props
 static var _c := {}
 const RANGE := {"neem": 0.0, "rain": 0.0, "palm": 0.0, "oak": 0.0, "jack": 0.0, "far_neem": -1.0, "far_rain": -1.0, "far_palm": -1.0, "far_oak": -1.0, "lamp": 1.5, "pole": 1.6, "tank": 1.4, "boulder_a": 4.0, "boulder_b": 4.0, "stall": 1.2, "shrub_a": 0.7, "fern": 0.45, "rock": 0.6, "chair": 0.55, "crate": 0.55, "box_a": 0.9, "box_b": 0.9, "tyre": 0.55, "cement": 0.5, "wood_crate": 0.6, "trash": 0.55}   # 0: trees up close, -1: their distant photograph
 static func reset() -> void: for n in _c.keys(): if n.begins_with("far_") or n in ["scooter", "auto", "car", "pole"]: _c.erase(n)
+## The lighter versions of a surface that the importer made: {size of the error in metres: triangles}.
+static func simpler(m: Mesh, i: int) -> Dictionary:
+	var q := RenderingServer.mesh_get_surface(m.get_rid(), i); var out := {}
+	for l in q.get("lods", []):
+		var b: PackedByteArray = l.index_data; var ix := PackedInt32Array()
+		if q.vertex_count > 65535: ix = b.to_int32_array()
+		else:
+			ix.resize(b.size() / 2); for k in ix.size(): ix[k] = b.decode_u16(k * 2)
+		out[l.edge_length] = ix
+	return out
 static func nature(n: String) -> Mesh:
 	var src: Node3D = load("res://assets/nature/%s.glb" % n).instantiate(); var out := ArrayMesh.new()
 	for mi: MeshInstance3D in src.find_children("*", "MeshInstance3D", true, false):
 		for i in mi.mesh.get_surface_count():
-			var a := mi.mesh.surface_get_arrays(i); var m: Material = mi.mesh.surface_get_material(i); out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+			var a := mi.mesh.surface_get_arrays(i); var m: Material = mi.mesh.surface_get_material(i); var lods := simpler(mi.mesh, i); var ks := lods.keys(); ks.sort()
+			if n.begins_with("shrub") and ks.size() > 0: var pick: int = mini({"shrub_a": 2, "shrub_b": 1}[n], ks.size()) - 1; a[Mesh.ARRAY_INDEX] = lods[ks[pick]]; for z in pick + 1: lods.erase(ks[z])      # hundreds stand on open plots: a lighter bush looks the same from standing height
+			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], lods)
 			if n in ["shrub_a", "shrub_b", "fern"]: m = Mats.shader(Shaders.LEAF.replace("c=COLOR.rgb", "c=COLOR.rgb*1.15"), {"tex": m.albedo_texture, "sway": 0.08, "cut": 0.35, "tint": Color(0.80, 1.0, 0.62)})
 			else: m = m.duplicate(); m.vertex_color_use_as_albedo = true; m.vertex_color_is_srgb = true; m.albedo_color = Color(1.25, 1.18, 1.12)
 			out.surface_set_material(out.get_surface_count() - 1, m)
@@ -90,5 +102,7 @@ static func mesh(n: String) -> Mesh:
 			for k in by:
 				am = by[k][0].commit(am); var mt: Material = by[k][1]; if mt is StandardMaterial3D: mt = mt.duplicate(); mt.vertex_color_use_as_albedo = true
 				am.surface_set_material(am.get_surface_count() - 1, mt)
-			src.free(); _c[n] = am; return am
+			var im := ImporterMesh.new()      # with lighter versions for the far end of the street
+			for i in am.get_surface_count(): im.add_surface(Mesh.PRIMITIVE_TRIANGLES, am.surface_get_arrays(i), [], {}, am.surface_get_material(i))
+			im.generate_lods(25.0, 60.0, []); src.free(); _c[n] = im.get_mesh(); return _c[n]
 	_c[n] = b.commit(); return _c[n]

@@ -99,7 +99,7 @@ func _physics_process(dt: float) -> void:
 	for i in get_slide_collision_count():
 		var k := get_slide_collision(i); var n := k.get_normal()
 		if absf(n.y) < 0.5 and absf(speed) > 3 and absf(n.dot(f)) > 0.45:
-			if driver and _hit_cd <= 0: Sfx.play("hit", -2, 0.6); _hit_cd = 0.6; if absf(speed) > 9 and not frozen and get_parent().race.state != Race.RUN: driver.damage((absf(speed) - 9) * 2.2)
+			if driver and _hit_cd <= 0: Sfx.play("hit", -2, 0.6); _hit_cd = 0.6; if absf(speed) > 9 and not frozen and get_parent().race.state != Race.RUN: _crash(f); speed *= 0.2; break
 			if k.get_collider() is TrafficCar or k.get_collider() is Race.Racer: k.get_collider().bumped(driver if driver else self, absf(speed))
 			speed *= -0.18; break
 	if driver: _run_over(f)
@@ -124,8 +124,12 @@ func _physics_process(dt: float) -> void:
 static func spin(w: Node3D, moved: float, st: float) -> void:
 	var a: float = w.get_meta("a", 0.0) + moved / maxf(w.position.y, 0.2); w.set_meta("a", a); w.basis = Basis(Vector3.UP, st) * Basis(Vector3.RIGHT, a)
 
+## A hard stop hurts; on two wheels the rider goes over the handlebar.
+func _crash(f: Vector3) -> void:
+	var d := driver; d.damage((absf(speed) - 9) * 2.2); if d.vehicle == self and GameState.health > 0 and kind in ["scooter", "bike"] and speed > 10: d.tumble(f * speed * 0.55 + Vector3.UP * 2.6)
 func _run_over(f: Vector3) -> void:
 	if absf(speed) < 2.5: return
+	if driver.loose and absf(speed) > 3.0 and Engine.get_physics_frames() % 2 == 0: var s := signf(speed); if driver.loose.hit(global_position + f * s * (size.z / 2 + 0.25 + absf(speed) / 30.0) + Vector3.UP * 0.4, size.x / 2 + 0.25, f * speed * 0.9, 3, size.x > 1.0 or absf(speed) > 7) > 0: speed *= 0.93
 	for n in get_tree().get_nodes_in_group("npc"):
 		var d: Vector3 = n.global_position - global_position; if d.length_squared() > 60: continue
 		var fw := d.dot(f) * signf(speed); var sd := absf(d.dot(f.cross(Vector3.UP)))

@@ -148,19 +148,23 @@ func _flee_from(at: Vector3) -> void:
 	_away = ((global_position - at) * Vector3(1, 0, 1)).normalized(); if e < 0: _ahead(); return
 	var d := (global_position - at) * Vector3(1, 0, 1); var P := World.P; var t: Vector3 = P.along(e, s, dirn)[1]; if t.dot(d) < 0: dirn = -dirn; s = P.elen[e] - s
 	_ahead()
-func on_punched(p: Node3D) -> void:
+func on_punched(p: Node3D, power := 1.0, down_ := false) -> void:
 	rig.flinch(); Sfx.at("hit", global_position, -4, 1.0); if p is Player: player = p
 	if named != "": GameState.toast.emit(named, "Aiyo! What was that for?"); return
 	if state == "down": return
-	var thief := stolen; brain.health -= 34 + _rng.randf() * 14; if p is Player and not thief: brain.opinion = maxf(-1, brain.opinion - 0.6)
+	if state == "fight" and _rng.randf() < 0.22 * brain.brave and not down_: rig.guard = 1.0; Sfx.at("hit", global_position, -10, 1.3); return      # blocked
+	var thief := stolen; brain.health -= (30 + _rng.randf() * 12) * power; if p is Player and not thief: brain.opinion = maxf(-1, brain.opinion - 0.6)
 	if thief: mgr.recovered(self, p); _fall((global_position - p.global_position).normalized() * 2.5, 12); return
 	var cop := brain.job == "police"; mgr.crime("assault_police" if cop else "assault", p, global_position); mgr.event("punch", global_position, p, self)
-	if brain.health <= 0: mgr.event("hurt", global_position, p, self); mgr.crime("knockout", p, global_position); _fall((global_position - p.global_position).normalized() * 2.0, _rng.randf_range(10, 16)); return
+	if brain.health <= 0: mgr.event("hurt", global_position, p, self); mgr.crime("knockout", p, global_position); _fall((global_position - p.global_position).normalized() * (2.2 + 1.8 * power), _rng.randf_range(10, 16)); return
+	if down_: _fall((global_position - p.global_position).normalized() * (1.8 + 1.4 * power), 2.6); return      # floored, but up again in a moment
 	if state != "fight": var k := brain.react("punch", 0.5, true); _start("fight" if cop else (k if k in ["flee", "cower", "fight", "shout", "call_police"] else "flee"), p, p.global_position)
 func struck(from: Vector3, v: float, by: Node3D) -> void:      # hit by a vehicle
 	if state == "down": return
-	brain.health -= v * 6; brain.opinion = maxf(-1, brain.opinion - 0.5); Sfx.at("hit", global_position, 0, 0.7); var d := (global_position - from).normalized(); d.y = 0; _fall(d * minf(v, 9) * 0.8, 9 + v); mgr.event("hurt", global_position, by, self); if by is Player: mgr.crime("hit_and_run", by, global_position)
-func _fall(push: Vector3, t: float) -> void: _leave(); stolen = false; state = "down"; _t = t; _slide = push; rig.act = ""; rig.hold(""); acted.emit("down"); if push.length() > 0.1: _heading = atan2(-push.x, -push.z)
+	brain.health -= v * 6; brain.opinion = maxf(-1, brain.opinion - 0.5); Sfx.at("hit", global_position, 0, 0.7); var d := (global_position - from).normalized(); d.y = 0; _fall(d * minf(v, 16) * 0.85 + Vector3.UP * minf(v * 0.22, 3.4), 9 + v); mgr.event("hurt", global_position, by, self); if by is Player: mgr.crime("hit_and_run", by, global_position)
+func _fall(push: Vector3, t: float) -> void:
+	_leave(); if player and global_position.distance_squared_to(player.global_position) < 3600 and not rig.rag and rig.is_inside_tree(): rig.rotation.x = 0; rig.top_level = true; rig.force_update_transform(); Ragdoll.start(rig, push * 0.55, push * 0.6, 1.25)
+	stolen = false; state = "down"; _t = t; _slide = push; rig.act = ""; rig.hold(""); acted.emit("down"); if push.length() > 0.1: _heading = atan2(-push.x, -push.z)
 func jump_aside(from: Vector3, f: Vector3) -> void:
 	if state in ["aside", "down"] or named != "": return
 	_leave(); var q := f.cross(Vector3.UP).normalized(); if q.dot(global_position - from) < 0: q = -q
@@ -171,6 +175,7 @@ func steal_run() -> void: _leave(); _away = Vector3(sin(_heading), 0, cos(_headi
 func _physics_process(dt: float) -> void:
 	if not player: player = get_tree().get_first_node_in_group("player"); if not player: return
 	var pp := player.global_position; var d := global_position.distance_squared_to(pp); _lod += 1; var every := 1 if d < 140 else (2 if d < 900 or state in ["fight", "arrest"] else (4 if d < 2500 else 6))      # far people think and move in bigger steps
+	if rig.rag: _t -= dt; _limp(dt); return
 	if (_lod + brain.id) % every: return
 	dt *= every; _t -= dt; _hit -= dt; _greeted -= dt; var v := 0.0; var face := _heading; var to := (goal - global_position) * Vector3(1, 0, 1); var down := 0.0; var cr := 0.0
 	match state:
@@ -274,7 +279,14 @@ func _physics_process(dt: float) -> void:
 	_heading = lerp_angle(_heading, face, 1 - exp(-7 * dt)); rotation.y = _heading
 	if v != 0: global_position += Vector3(sin(_heading), 0, cos(_heading)) * v * dt
 	global_position.y = move_toward(global_position.y, _floor(), dt * 3.0)
-	rig.speed = lerpf(rig.speed, absf(v), 0.25); rig.stance = move_toward(rig.stance, 1.0 if state == "fight" else 0.0, dt * 4); if d < 6400: rig.animate(dt)
+	rig.guard = move_toward(rig.guard, 0.0, dt * 1.6); rig.speed = lerpf(rig.speed, absf(v), 0.25); rig.stance = move_toward(rig.stance, 1.0 if state == "fight" else 0.0, dt * 4); if d < 6400: rig.animate(dt)
+## Lying where the fall ended, until it is time to get up.
+func _limp(dt: float) -> void:
+	var r := rig.rag; if r.still < 0.4 or r.time < 1.0: r.tick(dt)
+	if r.time < 0.7 and _lod % 6 == 0 and player.loose: player.loose.hit(r.pelvis(), 0.55, (r.p[0] - r.o[0]) * 40.0, 1, false)
+	if r.time > 1.0 and _lod % 30 == 0: var c0 := r.pelvis(); global_position = Vector3(c0.x, global_position.y, c0.z)      # helpers and the ambulance come to the body, not to where it stood
+	if _t > 0 and state == "down": return
+	var c := r.pelvis(); _heading = r.facing(); rig.rise(); rig.top_level = false; rig.transform = Transform3D(); rig.down = 0.85; global_position = Vector3(c.x, c.y - 0.1, c.z); rotation.y = _heading; global_position.y = _floor(); reset_physics_interpolation()
 func _floor() -> float:
 	if spot.size() > 0 and state == "act": var gt := World.surface(spot[1], 1.2, 6.0); return spot[1].y if gt == INF or absf(gt - spot[1].y) < 0.9 else gt + 0.02
 	var P := World.P; var h := P.height(global_position.x, global_position.z)
@@ -304,8 +316,10 @@ func _pursue(dt: float) -> float:
 		state = "fight"; _t = 8
 	if L < 1.15 and state == "fight":
 		if _hit <= 0:
-			_hit = _rng.randf_range(0.8, 1.5); rig.punch(); Sfx.at("swing", global_position, -8, 1.0)
-			if P: P.damage_quick(6 + 5 * brain.brave)
+			_hit = _rng.randf_range(0.8, 1.5); var kk := _rng.randf() < 0.3; if kk: rig.kick()
+			else: rig.punch()
+			Sfx.at("swing", global_position, -8, 0.8 if kk else 1.0)
+			if P: P.damage_quick((9 if kk else 6) + 5 * brain.brave, global_position)
 			elif target.has_method("on_punched"): target.on_punched(self)
 		if brain.health < 38: _start("flee", target, target.global_position)
 		return 0.0

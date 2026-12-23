@@ -3,14 +3,14 @@ extends Node
 signal changed
 const PATH := "user://settings.cfg"
 const PRESETS := {
-	"LOW": {"target_height": 900, "shadows": 1, "view_chunks": 1, "detail_range": 65.0, "npcs": 14, "traffic": 7, "texture": 1, "msaa": 0, "glow": false},
+	"LOW": {"target_height": 900, "shadows": 1, "view_chunks": 1, "detail_range": 65.0, "npcs": 14, "traffic": 7, "texture": 1, "msaa": 0, "glow": true},
 	"MEDIUM": {"target_height": 1080, "shadows": 2, "view_chunks": 2, "detail_range": 100.0, "npcs": 24, "traffic": 12, "texture": 1, "msaa": 1, "glow": true},
 	"HIGH": {"target_height": 1440, "shadows": 3, "view_chunks": 3, "detail_range": 150.0, "npcs": 38, "traffic": 16, "texture": 2, "msaa": 2, "glow": true},
 	"ULTRA": {"target_height": 2160, "shadows": 4, "view_chunks": 5, "detail_range": 340.0, "npcs": 80, "traffic": 28, "texture": 2, "msaa": 2, "glow": true},
 }
 var v := {
 	"film": true,
-	"preset": "LOW", "target_height": 900, "shadows": 1, "view_chunks": 1, "detail_range": 65.0, "npcs": 14, "traffic": 7, "texture": 1, "msaa": 0, "glow": false,
+	"preset": "LOW", "target_height": 900, "shadows": 1, "view_chunks": 1, "detail_range": 65.0, "npcs": 14, "traffic": 7, "texture": 1, "msaa": 0, "glow": true, "auto": true, "auto_top": 2,
 	"adaptive": true, "vsync": true, "show_fps": true, "fullscreen": true, "fov": 68.0, "mouse_sens": 1.0, "invert_y": false, "volume": 0.8, "music": 0.6,
 	"control_mode": 0, "cam_index": 0, "cam_enabled": false, "cam_preview": true, "cam_sensitivity": 1.0, "cam_confidence": 0.6, "cam_hands": true, "cam_face": false, "stealth_turn": false, "voices": true, "local_talk": true, "weather": 0,
 }
@@ -26,6 +26,7 @@ func _ready() -> void:
 		for k in v:
 			var x = c.get_value("settings", k, v[k])
 			if typeof(x) == typeof(v[k]): v[k] = x
+	if PRESETS.has(v.preset): v.merge(PRESETS[v.preset], true)      # presets get better with new versions
 	if Web.on() and c.get_value("web", "set", 0) < 2:      # browsers draw slower than the Windows version: start light, everything can be raised in Settings
 		v.fullscreen = false; v.preset = "CUSTOM"; var phone := OS.has_feature("web_android") or OS.has_feature("web_ios")
 		v.merge({"target_height": 540 if phone else 720, "shadows": 0 if phone else 1, "view_chunks": 1, "detail_range": 40.0 if phone else 55.0, "npcs": 7 if phone else 10, "traffic": 4 if phone else 5, "texture": 0 if phone else 1, "msaa": 0, "glow": false}, true)
@@ -35,11 +36,11 @@ func _ready() -> void:
 
 func put(key: String, value) -> void:
 	v[key] = value
-	if PRESETS.LOW.has(key): v.preset = "CUSTOM"
+	if PRESETS.LOW.has(key): v.preset = "CUSTOM"; v.auto = false
 	apply()
 
 func use_preset(n: String) -> void:
-	v.preset = n; v.merge(PRESETS[n], true); _adapt = 1.0; apply()
+	v.preset = n; v.auto = false; v.merge(PRESETS[n], true); _adapt = 1.0; apply()
 
 func apply() -> void:
 	var w := get_window()
@@ -73,7 +74,21 @@ func _rich(q: int) -> void:
 	R.environment_set_ssao_quality(R.ENV_SSAO_QUALITY_ULTRA if top else R.ENV_SSAO_QUALITY_MEDIUM, not top, 0.5, 3, 60, 340); R.environment_set_ssil_quality(R.ENV_SSIL_QUALITY_HIGH if top else R.ENV_SSIL_QUALITY_MEDIUM, not top, 0.5, 4, 50, 300)
 	R.environment_set_sdfgi_ray_count(R.ENV_SDFGI_RAY_COUNT_64 if top else R.ENV_SDFGI_RAY_COUNT_16); R.gi_set_use_half_resolution(not top); R.environment_set_volumetric_fog_volume_size(128 if top else 64, 128 if top else 64); R.camera_attributes_set_dof_blur_quality(R.DOF_BLUR_QUALITY_HIGH if top else R.DOF_BLUR_QUALITY_LOW, true); R.camera_attributes_set_dof_blur_bokeh_shape(R.DOF_BOKEH_CIRCLE)
 
+## Finds the best picture this computer can hold: a smooth half minute earns the next preset, a slow one goes back for good.
+const STEPS := ["LOW", "MEDIUM", "HIGH"]
+var _good := 0.0
+var _bad := 0.0
+signal picked(preset: String)
+func _auto(dt: float, fps: float) -> void:
+	var at := STEPS.find(v.preset); if at < 0: return
+	_good = _good + dt if fps > 54 and _adapt >= 1.0 else maxf(0.0, _good - dt * 2.0); _bad = _bad + dt if fps < 31 and fps > 1 else maxf(0.0, _bad - dt)
+	var to := at
+	if _good > 30.0 and at < mini(v.auto_top, 2): to = at + 1
+	elif _bad > 8.0 and at > 0: to = at - 1; v.auto_top = to
+	if to == at: return
+	_good = 0.0; _bad = 0.0; use_preset(STEPS[to]); v.auto = true; apply(); picked.emit(STEPS[to])
 func _process(dt: float) -> void:
+	if v.auto and persist and not Web.on() and dt < 1.0 and not get_tree().paused and get_tree().get_first_node_in_group("player") and World.P: _auto(dt, Engine.get_frames_per_second())
 	# Adaptive resolution: drop the 3D render scale when under 30 FPS, recover above 50.
 	if not v.adaptive: 
 		if _adapt != 1.0: _adapt = 1.0; _scale()

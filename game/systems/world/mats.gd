@@ -34,7 +34,7 @@ static func use_place(p: Place) -> void:
 	if p.id == "hampi": tint[0] = Vector3(0.80, 0.60, 0.44); tint[6] = Vector3(1.75, 1.42, 1.30)
 	var g := shader(Shaders.GROUND, ct); for q in [["alb", load(B + "ground.jpg")], ["nrm", load(B + "ground_n.jpg")], ["land", lm], ["mask", mask], ["chunks", float(p.nc)], ["outer", OUTER[p.head.kind]], ["sea", p.sea], ["tint", PackedVector3Array(tint)], ["tile", PackedFloat32Array(GROUND_TILE)]]: g.set_shader_parameter(q[0], q[1])
 	_m["terrain"] = g; _m["far_terrain"] = with(g, {"is_far": true})
-	var rd := shader(Shaders.ROAD, ct); _m["road"] = with(rd, {"alb": tex("road.jpg"), "nrm": tex("road_n.jpg"), "tint": Color(0.60, 0.60, 0.62), "scale": 0.22, "lift": 0.045}); _m["walk"] = with(rd, {"alb": tex("walk.jpg"), "nrm": tex("walk_n.jpg"), "tint": Color(1.0, 0.95, 0.90), "scale": 0.35, "lift": 0.15, "patchy": 0.5, "slab": 1.65, "rough": 0.9})
+	var rd := shader(Shaders.ROAD, ct); _m["road"] = with(rd, {"alb": tex("road.jpg"), "nrm": tex("road_n.jpg"), "tint": Color(0.77, 0.755, 0.74), "scale": 0.22, "lift": 0.045}); _m["walk"] = with(rd, {"alb": tex("walk.jpg"), "nrm": tex("walk_n.jpg"), "tint": Color(1.0, 0.95, 0.90), "scale": 0.35, "lift": 0.15, "patchy": 0.5, "slab": 1.65, "rough": 0.9})
 	_m["apron"] = with(rd, {"alb": tex("road.jpg"), "nrm": tex("road_n.jpg"), "tint": Color(0.86, 0.86, 0.88), "scale": 0.10, "lift": 0.05})
 	_m["path"] = with(rd, {"alb": tex("concrete.jpg") if p.head.kind == "city" else tex("rock.jpg"), "nrm": tex("concrete_n.jpg"), "tint": Color(0.85, 0.80, 0.74) if p.head.kind == "city" else Color(1.35, 1.25, 1.1), "scale": 0.3, "lift": 0.03})
 	_m["water"] = shader(Shaders.WATER, ct.merged({"ocean": false, "deep": Color(0.03, 0.10, 0.08), "shallow": Color(0.13, 0.20, 0.13)}))
@@ -55,7 +55,7 @@ static func get_mat(n: String) -> Material:
 	var r: Material
 	match n:
 		"leaf_a", "leaf_b": r = shader(Shaders.LEAF, {"tex": tex(n + ".png"), "sway": 0.04, "cut": 0.38, "tint": Color(0.80, 0.84, 0.72)})
-		"leaf_palm", "leaf_bougain": r = shader(Shaders.LEAF, {"tex": load(T + n + ".png"), "sway": 0.10 if n == "leaf_palm" else 0.03, "tint": Color(0.62, 0.66, 0.50) if n == "leaf_palm" else Color(1, 1, 0.92)})
+		"leaf_palm", "leaf_bougain": r = shader(Shaders.LEAF, {"tex": load(T + n + ".png"), "sway": 0.10 if n == "leaf_palm" else 0.03, "tint": Color(0.62, 0.66, 0.50) if n == "leaf_palm" else Color(1.35, 0.62, 1.05)})
 		"leaf_solid": r = shader(Shaders.LEAF.replace("ALPHA=t.a; ALPHA_SCISSOR_THRESHOLD=cut;", "").replace("depth_prepass_alpha, ", ""), {"tex": tex("leaf_a.png"), "sway": 0.0, "tint": Color(0.75, 0.95, 0.50)})
 		"glass": r = shader(GLASS)
 		"grass": r = shader(GRASS)

@@ -38,7 +38,7 @@ func _ready() -> void:
 	if part == "cost": await _cost()
 	if part in ["all", "people"]: await _people()
 	if part in ["all", "police"]: await _police()
-	if part in ["talk", "roads", "rides", "sky", "sea", "surf", "rain", "challan", "flight", "airliner", "life", "stands", "shopping", "living", "phone", "hospital", "trains", "bigmap", "jobs", "lives", "citizens", "towns", "morning", "busline", "maker", "pilot", "pets", "webcam", "wheels", "close"]: await call("_" + part)
+	if part in ["talk", "roads", "rides", "sky", "sea", "surf", "rain", "challan", "flight", "airliner", "life", "stands", "shopping", "living", "phone", "hospital", "trains", "bigmap", "jobs", "lives", "citizens", "towns", "morning", "busline", "maker", "pilot", "pets", "webcam", "wheels", "close", "fight"]: await call("_" + part)
 	if part.begins_with("places"): await _places(int(part.trim_prefix("places")))
 	if part.begins_with("fleet"): await _fleet(int(part.trim_prefix("fleet")))
 	if part == "live": await _live()
@@ -54,7 +54,7 @@ func _move() -> void:
 	GameInput.virtual = {"crouch": 1.0}; await secs(0.6); ok(P._shape.height < 1.3 and P.rig.crouch > 0.9, "crouch"); GameInput.virtual = {}; await secs(0.6); ok(P._shape.height > 1.7, "stand up")
 	a = P.global_position; await tap("dodge_left"); await secs(0.5); ok(P.global_position.distance_to(a) > 1.0, "dodge", "%.1f m" % P.global_position.distance_to(a))
 	# --- walls, found with a ray from the street
-	var hit := {}; var sp := get_viewport().world_3d.direct_space_state; var o: Vector3 = main.spawn_point() + Vector3.UP
+	var hit := {}; var sp := get_viewport().world_3d.direct_space_state; var o: Vector3 = main.spawn_point() + Vector3.UP * 2.6      # above the garden walls
 	await at(main.spawn_point()); for i in 32: var dir := Vector3(sin(i * TAU / 32), 0, cos(i * TAU / 32)); var r := sp.intersect_ray(PhysicsRayQueryParameters3D.create(o, o + dir * 30, 16)); if r and absf(r.normal.dot(dir)) > 0.8 and (hit.is_empty() or r.position.distance_to(o) < hit.position.distance_to(o)): hit = r
 	ok(not hit.is_empty(), "a wall near the start"); var nrm: Vector3 = hit.normal; var yaw := atan2(-nrm.x, -nrm.z); await at(near(hit.position + nrm * 1.6), yaw); await hold({"forward": 1.0}, 2); ok((P.global_position - hit.position).dot(nrm) > 0.1, "walls stop the player", "%.2f m in front" % (P.global_position - hit.position).dot(nrm))
 	await at(near(hit.position + nrm * 0.8), yaw + PI); main.cam.yaw = yaw; await secs(0.6); var cd: float = main.cam.cam.global_position.distance_to(P.global_position + Vector3.UP * 1.5); ok(cd < 2.6, "camera stops at walls", "%.2f m of 3.4 m" % cd)
@@ -214,7 +214,7 @@ func _people() -> void:
 	var n := _nearest(); T.stats.clear(); var o0 := n.brain.opinion; var hits := 0
 	for i in 8: if is_instance_valid(n) and n.state != "down": P.teleport(n.global_position + Vector3(0, 0.1, 0.8), PI); await secs(0.03); P.heading = PI; var h0 := n.brain.health; await tap("punch"); await secs(0.5); hits += int(n.brain.health < h0)
 	await secs(3); ok(hits > 0 and n.brain.opinion < o0 - 0.3, "a punched person remembers", "%d hits, health %d, opinion %.2f" % [hits, n.brain.health, n.brain.opinion]); ok(T.stats.size() >= 2, "bystanders react", T.stats)
-	T.law.clear(); var m := T.people.filter(func(x): return x.named == "" and x.state != "down"); m.sort_custom(func(x, y): return x.global_position.distance_to(P.global_position) < y.global_position.distance_to(P.global_position)); P.teleport(m[0].global_position + Vector3(2, 0.2, 0)); m[0].struck(m[0].global_position - Vector3(1, 0, 0), 7, null); await secs(1.2); ok(m[0].rig.down > 0.9, "a hit person falls"); m[0]._t = 0.0; await secs(1.6); ok(m[0].rig.down < 0.1, "and gets up again")
+	T.law.clear(); var m := T.people.filter(func(x): return x.named == "" and x.state != "down"); m.sort_custom(func(x, y): return x.global_position.distance_to(P.global_position) < y.global_position.distance_to(P.global_position)); P.teleport(m[0].global_position + Vector3(2, 0.2, 0)); m[0].struck(m[0].global_position - Vector3(1, 0, 0), 7, null); await secs(1.2); ok(m[0].state == "down" and m[0].rig.rag != null, "a hit person falls"); m[0]._t = 0.0; await secs(1.6); ok(m[0].rig.down < 0.1, "and gets up again")
 	T.law.clear()
 	for i in 20:
 		if T.start_theft(): break
@@ -702,3 +702,33 @@ func _towns() -> void:
 		for b in C.all.slice(20, 32): var w := p.route(b.home, b.plan[2][3]); far += int(w.size() >= 2)
 		await get_tree().process_frame
 	World.P = keep; T.settle(keep); ok(bad.is_empty(), "everybody has a home and a plan in every place", bad.slice(0, 6)); ok(far > none * 15, "ways to work and errands", "%d found, %d not" % [far, none]); ok(slow < 3000, "moving in is quick", "%d ms at worst; %d bus lines, farmers in %d places" % [slow, lines_, farmers])
+
+## Kicks, blocks, falling bodies, a rider thrown off and things that tumble.
+func _dummy(p: Vector3) -> Npc:
+	var b := main.traffic.residents[3] as Brain; var n := Npc.make(b); n.mgr = main.traffic; n.player = P; main.traffic.add_child(n); n.global_position = near(p); n.state = "act"; n.action = "stand"; n._t = 99; b.health = 100; return n
+func _fight() -> void:
+	Settings.v.npcs = 0; Settings.v.traffic = 0; await at(road.p, road.yaw); await secs(0.5); var f := Vector3(sin(P.heading), 0, cos(P.heading)); var n := _dummy(P.global_position + f * 1.1); await secs(0.4)
+	var h0 := n.brain.health; await tap("kick"); await secs(0.25); var mid := P.rig.kicking(); await secs(0.35); var fell := n.rig.rag != null; var top := 0.0; var sunk := 0.0; var bad := false; var from := n.global_position; var was := n.rig.rag; await secs(0.1)
+	for i in 120:
+		await get_tree().physics_frame
+		if n.rig.rag == null: break
+		for q in n.rig.rag.p: bad = bad or not q.is_finite(); top = maxf(top, q.y - World.ground(q)); sunk = minf(sunk, q.y - World.ground(q))
+	ok(mid and fell and n.brain.health < h0, "a kick knocks a person down", "health %d to %d" % [h0, n.brain.health]); ok(not bad and top < 2.6 and sunk > -0.25, "the body falls by itself and stays on the ground", "highest %.2f, lowest %.2f m" % [top, sunk])
+	if was: var worst := 0.0; for j in Ragdoll.LINKS.size(): worst = maxf(worst, absf(was.p[Ragdoll.LINKS[j][0]].distance_to(was.p[Ragdoll.LINKS[j][1]]) - was.len[j])); ok(worst < 0.07, "arms and legs keep their length", "%.3f m" % worst); print("came to rest ", snappedf(was.pelvis().distance_to(from), 0.01), " m away, pelvis height ", snappedf(was.pelvis().y - World.ground(was.pelvis()), 0.01))
+	await secs(3.5); ok(n.rig.rag == null and n.state != "down" and absf(n.global_position.y - World.ground(n.global_position)) < 0.4 and not n.rig.top_level, "and gets up again", n.state)
+	n.queue_free(); await secs(0.2); n = _dummy(P.global_position + f * 1.1); n.brain.brave = 0.0; n.brain.health = 400.0; await secs(0.3); var blows := 0
+	for i in 4:
+		n.state = "act"; n.action = "stand"; n._t = 99; n.global_position = near(P.global_position + f * 1.0); await tap("punch"); await secs(0.42); blows += 1
+		if n.rig.rag: break
+	ok(blows == 4 and n.rig.rag != null, "the fourth blow in a row floors him", blows); n.queue_free(); await secs(0.6)
+	GameState.health = 100; P._hurt = 0; P.damage_quick(8, P.global_position + f); var open_: float = 100 - GameState.health; await secs(0.7); GameState.health = 100; GameInput.virtual = {"stance": 1.0}; await secs(0.4); P._hurt = 0; P.damage_quick(8, P.global_position + f); var shut: float = 100 - GameState.health; GameInput.virtual = {}; ok(open_ > 6 and shut < 2.5, "raised arms take most of a punch", "%.1f or %.1f" % [open_, shut])
+	# --- loose things
+	var kind := ""; var spot := Vector3.INF
+	for k in main.world.chunks.values(): for m in k.get_children(): if m.has_meta("at") and m.get_meta("tree") in ["chair", "crate", "box_a", "box_b", "trash", "tyre"]: for t in m.get_meta("at"): var w: Vector3 = k.position + t; if w.distance_to(P.global_position) < spot.distance_to(P.global_position) and World.P.nearest(w, 6, 0)[2] < 90: spot = w; kind = m.get_meta("tree")
+	ok(spot != Vector3.INF, "loose things stand in the streets", kind); var e := World.P.nearest(spot, 8, 0); var c: Vector3 = World.P.along(e[0], e[1])[0]; var d := (spot - c) * Vector3(1, 0, 1); d = d.normalized(); await at(near(spot - d * 0.95), atan2(d.x, d.z)); P.heading = atan2(d.x, d.z); main.cam.yaw = P.heading + PI; await secs(0.3); var L: Loose = P.loose; L.clear(); await tap("kick"); await secs(0.5); ok(L._live.size() > 0, "a kick sends one flying", Loose.stats)
+	if L._live.size() > 0: var b: RigidBody3D = L._live[0]; await secs(2.5); ok(is_instance_valid(b) and b.global_position.distance_to(spot) > 0.3 and b.global_position.y > World.ground(b.global_position) - 0.3, "it comes to rest on the ground", "%.1f m away" % b.global_position.distance_to(spot))
+	# --- thrown off a scooter
+	GameState.health = 100; await at(road.p, road.yaw); var v := Vehicle.make("scooter", Transform3D(Basis(Vector3.UP, road.yaw), road.p), Color.RED); main.add_child(v); main.vehicles.append(v); P.enter_vehicle(v); await secs(0.2); v.speed = 14; await secs(0.05); v._crash(Vector3(sin(v.rotation.y), 0, cos(v.rotation.y))); await secs(0.4); var flew := P.rig.rag != null and P.vehicle == null; var p0 := P.global_position; await secs(1.0); var far := P.global_position.distance_to(v.global_position)
+	for i in 14: if P.rig.rag: await secs(0.5)
+	ok(flew and far > 2.0, "a crash throws the rider off", "%.1f m" % far); ok(P.rig.rag == null and not P.rig.top_level and P.global_position.y > World.ground(P.global_position) - 0.2, "the rider gets up", "%.2f m above ground" % (P.global_position.y - World.ground(P.global_position)))
+	var a := P.global_position; await hold({"forward": 1.0}, 1.0); ok(P.global_position.distance_to(a) > 1.5, "and can walk on"); main.vehicles.erase(v); v.queue_free()

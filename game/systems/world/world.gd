@@ -119,7 +119,7 @@ func _commit(k: Vector2i, b: ChunkBuilder) -> void:
 	var body := StaticBody3D.new(); body.collision_layer = 16; body.collision_mask = 0
 	if b.hull.size() > 0: var hc := CollisionShape3D.new(); var hs := ConcavePolygonShape3D.new(); hs.backface_collision = true; hs.set_faces(b.hull); hc.shape = hs; body.add_child(hc)
 	for s in b.solids: var sc := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = s[1]; sc.shape = x; sc.transform = s[0]; body.add_child(sc)
-	n.add_child(body); _root.add_child(n); chunks[k] = n; Mats.set_loaded(k, true); _range(n); _shore_spots(k, b.spots); n.set_meta("spots", b.spots); spots.append_array(b.spots)
+	n.set_meta("body", body); n.add_child(body); _root.add_child(n); chunks[k] = n; Mats.set_loaded(k, true); _range(n); _shore_spots(k, b.spots); n.set_meta("spots", b.spots); spots.append_array(b.spots)
 ## Places at the water's edge where people paddle and splash.
 func _shore_spots(k: Vector2i, out: Array) -> void:
 	if not P.sea: return
@@ -135,6 +135,10 @@ func _props(n: Node3D, b: ChunkBuilder) -> void:
 		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.mesh = Props.mesh(p); mm.instance_count = b.inst[p].size()
 		for i in mm.instance_count: mm.set_instance_transform(i, b.inst[p][i]); mm.set_instance_color(i, b.tint[p][i])
 		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.set_meta("k", Props.RANGE.get(p, 0.9)); mi.set_meta("tree", p); n.add_child(mi)
+		if Loose.MASS.has(p):
+			var at := PackedVector3Array()
+			for t in b.inst[p]: at.append(t.origin)
+			mi.set_meta("at", at); mi.set_meta("xf", b.inst[p]); mi.set_meta("tints", b.tint[p])
 func _commit_far(k: Vector2i, b: ChunkBuilder) -> void:
 	var n := Node3D.new(); n.position = b.O; n.add_child(_mesh([[b.ter[0], b.ter[1], b.ter[2], "far_terrain"]])); n.get_child(0).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var wm := ArrayMesh.new(); _surf(wm, b.walls, "far_wall", true); _surf(wm, b.roofs, "far_roof", true)
 	if wm.get_surface_count() > 0: var w := MeshInstance3D.new(); w.mesh = wm; w.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.add_child(w)

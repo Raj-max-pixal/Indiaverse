@@ -13,7 +13,7 @@ var _out := {}
 var _mx := Mutex.new()
 func _ready() -> void:
 	_nz = load("res://assets/pbr/noise.png").get_image(); if _nz.is_compressed(): _nz.decompress()
-	for k in KIND: var m := MultiMeshInstance3D.new(); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if k == "grass" else GeometryInstance3D.SHADOW_CASTING_SETTING_ON; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; m.multimesh = mm; m.custom_aabb = AABB(Vector3(-5000, -500, -5000), Vector3(10000, 3000, 10000)); add_child(m); _mi[k] = m
+	for k in KIND: var m := MultiMeshInstance3D.new(); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if k == "grass" or (k != "tea" and Settings.v.shadows < 3) else GeometryInstance3D.SHADOW_CASTING_SETTING_ON; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; m.multimesh = mm; m.custom_aabb = AABB(Vector3(-5000, -500, -5000), Vector3(10000, 3000, 10000)); add_child(m); _mi[k] = m
 func open(p: Place) -> void: P = p; _at.clear(); for k in _mi: _mi[k].multimesh.instance_count = 0; _mi[k].multimesh.mesh = Props.mesh(k)
 func stop() -> void:
 	for k in _job: WorkerThreadPool.wait_for_task_completion(_job[k])

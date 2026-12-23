@@ -25,6 +25,10 @@ var _crouch := false
 var _stance := 0.0
 var _hurt := 0.0
 var _punch_hit := false
+var _kick_hit := false
+var _combo := 0                  # blows that landed one after another
+var _combo_t := 0.0
+var _tumble := 0.0               # seconds left lying after a fall
 var _fall_v := 0.0
 var _parcel: MeshInstance3D
 var _swim := 0.0
@@ -44,6 +48,7 @@ func set_look(k: String, tint: Dictionary) -> void:
 	rig.add_child(_parcel)
 
 func teleport(p: Vector3, yaw := 0.0) -> void:
+	if rig.rag: rig.rise(); rig.top_level = false; rig.position = Vector3.ZERO; rig.rotation = Vector3.ZERO
 	global_position = p; heading = yaw; rig.rotation.y = yaw; velocity = Vector3.ZERO; reset_physics_interpolation()
 	if cam: cam.yaw = yaw + PI; cam.snap()
 
@@ -58,6 +63,7 @@ func _physics_process(dt: float) -> void:
 	if _hurt <= 0 and GameState.health < 100 and GameState.hunger < 0.95: GameState.health = minf(100, GameState.health + 4 * dt)
 	if vehicle: resting = []; _ride(); return
 	if air: resting = []; air.tick(dt); return
+	if rig.rag: _tumbling(dt); return
 	if resting.size() > 0:
 		var at: Vector3 = resting[1]; if GameInput.move_vector().length() > 0.3 or GameInput.just("jump"): resting = []; rig.position = Vector3.ZERO; velocity = Vector3.ZERO; global_position = at + Vector3(sin(resting_yaw), 0.1, cos(resting_yaw)) * 0.6
 		else: resting_yaw = resting[2]; global_position = at; heading = resting_yaw; rig.rotation.y = heading; rig.sit = 1; rig.position.y = -0.36; rig.speed = 0; rig.act = ""; GameState.health = minf(100, GameState.health + 6 * dt); rig.animate(dt); return
@@ -69,7 +75,10 @@ func _physics_process(dt: float) -> void:
 	var top := SPRINT if sprinting else (WALK if g.held("walk") or _crouch else RUN)
 	if g.held("stance"): _stance = 1.6
 	_stance = maxf(0, _stance - dt)
-	if g.just("punch") and not rig.punching() and not carrying: rig.punch(); _stance = 2.5; _punch_hit = false; Sfx.play("swing", -6, randf_range(0.9, 1.15))
+	_combo_t -= dt; if _combo_t <= 0: _combo = 0
+	if g.just("kick") and not rig.kicking() and not rig.punching() and not carrying and _swim < 0.3: rig.kick(); _stance = 2.5; _kick_hit = false; Sfx.play("swing", -4, randf_range(0.7, 0.8))
+	rig.guard = move_toward(rig.guard, 1.0 if g.held("stance") and not rig.punching() and not rig.kicking() and mv.length() < 0.5 else 0.0, dt * 7)
+	if g.just("punch") and not rig.punching() and not rig.kicking() and not carrying: rig.punch(); _stance = 2.5; _punch_hit = false; Sfx.play("swing", -6, randf_range(0.9, 1.15))
 	for q in [["dodge_left", -1.0], ["dodge_right", 1.0]]:
 		if g.just(q[0]) and _dodge_cd <= 0 and is_on_floor(): _dodge = 0.28; _dodge_cd = 0.7; _dodge_dir = Vector3(q[1], 0, 0).rotated(Vector3.UP, cam.yaw); Sfx.play("jump", -8)
 	var h := Vector3(velocity.x, 0, velocity.z)
@@ -83,10 +92,11 @@ func _physics_process(dt: float) -> void:
 	elif _jump_buf > 0 and _coyote > 0: velocity.y = 6.4; _coyote = 0; _jump_buf = 0; Sfx.play("jump", -8)
 	elif not is_on_floor(): velocity.y -= GRAVITY * dt; _fall_v = velocity.y
 	else:
-		if _fall_v < -11: damage((-_fall_v - 11) * 7)
+		if _fall_v < -11: var fv := _fall_v; _fall_v = 0; damage((-fv - 11) * 7); if GameState.health > 0: tumble(Vector3(velocity.x, -2.0, velocity.z)); return
 		_fall_v = 0
 	move_and_slide()
 	if rig.punching() and rig._punch > 0.35 and not _punch_hit: _strike()
+	if rig.kicking() and rig._kick > 0.42 and not _kick_hit: _boot()
 	var fast := Vector2(velocity.x, velocity.z).length(); var target := heading
 	if _stance > 0 and mv.length() < 0.2: target = cam.yaw + PI
 	elif dir.length() > 0.1: target = atan2(dir.x, dir.z)
@@ -112,12 +122,36 @@ func _strike() -> void:
 	_punch_hit = true; var s := SphereShape3D.new(); s.radius = 0.55; var q := PhysicsShapeQueryParameters3D.new(); q.shape = s; q.collision_mask = 4
 	q.transform.origin = global_position + Vector3(sin(heading), 0, cos(heading)) * 0.8 + Vector3.UP * 1.2
 	for r in get_world_3d().direct_space_state.intersect_shape(q, 4):
-		if r.collider.has_method("on_punched"): r.collider.on_punched(self); Sfx.play("hit", -3); hit_something.emit(r.collider); return
+		if r.collider.has_method("on_punched"):
+			_combo += 1; _combo_t = 1.6; var last := _combo >= 4; if last: _combo = 0
+			r.collider.on_punched(self, 1.6 if last else 1.0, last); Sfx.play("hit", -3); hit_something.emit(r.collider); return
+## A kick: people fly back, loose things tumble away, a vehicle's door gets a dent in its driver's mood.
+func _boot() -> void:
+	_kick_hit = true; var f := Vector3(sin(heading), 0, cos(heading)); var s := SphereShape3D.new(); s.radius = 0.6; var q := PhysicsShapeQueryParameters3D.new(); q.shape = s; q.collision_mask = 4 | 8; q.transform.origin = global_position + f * 0.95 + Vector3.UP * 0.95
+	for r in get_world_3d().direct_space_state.intersect_shape(q, 4):
+		if r.collider.has_method("on_punched"): _combo += 1; _combo_t = 1.6; r.collider.on_punched(self, 1.35, true); Sfx.play("hit", -1, 0.8); hit_something.emit(r.collider); return
+	if loose and loose.hit(global_position + f * 0.9, 0.95, f * 6.5, 2, false) > 0: Sfx.play("hit", -5, 1.1); return
+	for r in get_world_3d().direct_space_state.intersect_shape(q, 4): if r.collider is TrafficCar: r.collider.bumped(self, 3.0); Sfx.play("hit", -2, 0.6); return
+var loose: Loose
+## Knocked off the feet: the body falls by itself, then the player gets up where it came to rest.
+func tumble(v: Vector3, blow := Vector3.ZERO) -> void:
+	if rig.rag or air or DayNight.indoors: return
+	if vehicle: var q := vehicle; vehicle = null; q.driver = null; want_out = false; _col.disabled = false; rig.sit = 0; rig.act = ""; cam.follow_player(); global_position = q.global_position + Vector3.UP * 0.5; rig.position = Vector3.UP * 0.2; rig.basis = Basis(Vector3.UP, q.rotation.y)
+	resting = []; rig.visible = true; rig.hold(""); _emote = ""; _set_crouch(false); velocity = Vector3.ZERO; rig.top_level = true; rig.force_update_transform(); _tumble = 1.1; Ragdoll.start(rig, v, blow)
+func _tumbling(dt: float) -> void:
+	var d := rig.rag; d.tick(dt); var c := d.pelvis(); var y := World.surface(c + Vector3.UP * 0.5, 0.8, 5.0); global_position = Vector3(c.x, y if y != INF else World.ground(c), c.z)
+	if loose and d.time < 0.6 and Engine.get_physics_frames() % 6 == 0: loose.hit(c, 0.6, (d.p[0] - d.o[0]) * 40.0, 1, false)
+	if d.time > 1.0: _tumble -= dt * (1.0 if d.still > 0.1 or d.time > 4.0 else 0.25)
+	if _tumble > 0 and not (d.time > 1.2 and GameInput.just("jump")): return
+	heading = d.facing(); rig.rise(); rig.top_level = false; rig.position = Vector3.ZERO; rig.rotation = Vector3(0, heading, 0); rig.down = 0; rig.crouch = 1.0; _fall_v = 0; global_position += Vector3.UP * 0.08; reset_physics_interpolation()
 
 var sky: Skydive
 var _emote := ""
 func pace() -> float: return absf(vehicle.speed) if vehicle else Vector2(velocity.x, velocity.z).length()
-func damage_quick(n: float) -> void: _hurt = minf(_hurt, 4.0); if not vehicle: damage(n)     # punches in a fight land one after another
+func damage_quick(n: float, from := Vector3.INF) -> void:     # punches in a fight land one after another
+	if vehicle or rig.rag: return
+	if rig.guard > 0.6: Sfx.play("hit", -10, 1.3); stamina = maxf(0, stamina - 0.12); n *= 0.2      # taken on the raised arms
+	_hurt = minf(_hurt, 4.0); damage(n); if n > 9 and from != Vector3.INF and randf() < 0.22: tumble(Vector3.ZERO, (global_position - from).normalized() * 3.2)
 func damage(n: float) -> void:
 	if DayNight.indoors: return
 	if _hurt > 4.4 or n <= 0: return

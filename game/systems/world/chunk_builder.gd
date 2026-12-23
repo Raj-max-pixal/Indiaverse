@@ -188,8 +188,38 @@ func _front(a: Vector3, b: Vector3, L: float, ref: float, top: float, flags: int
 			else:
 				detail.box("concrete", q + Vector3(0, 2.52, 0.24), Vector3(minf(1.9, bw - 0.2), 0.07, 0.5), trim, "ftdlr"); detail.box("concrete", q + Vector3(0, 0.90, 0.06), Vector3(minf(1.55, bw - 0.3), 0.07, 0.14), trim, "ftdlr")
 				if (sd + i * 7 + f * 13) % 6 == 0: detail.box("flat", q + Vector3(0.15, 0.52, 0.22), Vector3(0.82, 0.54, 0.34), Color(0.86, 0.86, 0.82), "ftdlr"); detail.box("flat", q + Vector3(0.05, 0.52, 0.40), Vector3(0.42, 0.42, 0.02), Color(0.22, 0.22, 0.24), "f")
+	_dress(L, ref, top, shop, bays, bw, balc, trim, col, sd, style in [0, 7])
 	if L > 5: detail.box("flat", Vector3(L / 2 - 0.3, (top - ref) / 2 + (1.6 if shop else 0.0), 0.06), Vector3(0.10, top - ref - (3.2 if shop else 0.0), 0.10), Color(0.52, 0.50, 0.47), "flr")
 	base.xf = Transform3D(); detail.xf = base.xf
+## What makes a flat wall look built and lived in: floor edges, corner piers, window cages, cable bundles, meter boxes, posters, painted advertisements and dishes.
+func _dress(L: float, ref: float, top: float, shop: bool, bays: int, bw: float, balc: int, trim: Color, col: Color, sd: int, flat: bool) -> void:
+	var h := top - ref; var fl := int((h + 0.1) / FH); var edge := trim.lerp(col, 0.35)
+	for f in range(1, fl + 1 if flat else fl): base.box("concrete", Vector3(0, f * FH + (0.07 if f < fl else 0.02), 0.07), Vector3(L + 0.12, 0.17 if f < fl else 0.24, 0.16 if f < fl else 0.30), edge, "ftdlr")
+	if flat: base.box("concrete", Vector3(0, h + 0.88, -0.04), Vector3(L + 0.14, 0.09, 0.30), edge, "ftdlr")
+	if flat and sd % 3 and L > 4.5: for s in [-1, 1]: base.box("plaster", Vector3(s * (L / 2 - 0.17), h / 2 + (FH / 2 if shop else 0.0), 0.05), Vector3(0.34, h - (FH if shop else 0.0), 0.12), col.lightened(0.10) if sd % 2 else col.darkened(0.16), "flr")
+	var iron := [Color(0.10, 0.10, 0.11), Color(0.80, 0.80, 0.76), Color(0.12, 0.22, 0.20)][sd % 3] as Color
+	for f in range(1 if shop else 0, fl):      # window cages: they stand out from the wall and throw real shadows
+		for i in bays:
+			if (sd + i * 5 + f * 3) % 5 > 1 or (f == 0 and i == int(bays * 0.5)) or (f > 0 and balc < 2 and (i + balc) % 2 == 0 and bw > 2.3) or (sd + i * 7 + f * 13) % 6 == 0 or bw < 2.2: continue
+			var q := Vector3(-L / 2 + (i + 0.5) * bw, f * FH, 0); for k in 3: detail.box("metal", q + Vector3(0, 1.02 + k * 0.66, 0.30), Vector3(1.46, 0.03, 0.03), iron, "ftd"); for s in [-0.73, 0.73]: detail.box("metal", q + Vector3(s, 1.02 + k * 0.66, 0.15), Vector3(0.03, 0.03, 0.30), iron, "tlr")
+			for k in 9: var x := -0.72 + k * 0.18; detail.quad("metal", q + Vector3(x, 1.02, 0.31), q + Vector3(x + 0.022, 1.02, 0.31), q + Vector3(x + 0.022, 2.34, 0.31), q + Vector3(x, 2.34, 0.31), iron)
+			if (sd + f) % 3 == 0: for k in 2: detail.box("flat", q + Vector3(-0.35 + k * 0.6, 1.14, 0.18), Vector3(0.2, 0.2, 0.18), Color(0.56, 0.26, 0.15), "ftlr"); add("bougain", detail.xf * (q + Vector3(-0.35 + k * 0.6, 1.02, 0.18)), k, 0.2)
+	if L > 3.5:      # cables along the front, and the meter board they end in
+		var y := FH - 0.18 if not shop else FH + 1.62; var n := int(L / 2.4) + 1
+		for c in 2: for k in n: var a := -L / 2 + L * k / n; var b := -L / 2 + L * (k + 1) / n; var m := (a + b) / 2; for s in [[a, m, 0.0, -0.10], [m, b, -0.10, 0.0]]: detail.quad("wire", Vector3(s[0], y + s[2] - c * 0.07, 0.19), Vector3(s[1], y + s[3] - c * 0.07, 0.19), Vector3(s[1], y + s[3] + 0.028 - c * 0.07, 0.19), Vector3(s[0], y + s[2] + 0.028 - c * 0.07, 0.19), Color(0.06, 0.06, 0.07))
+	if not shop and L > 4.5: var mx := -L / 2 + (int(bays * 0.5) + 0.5) * bw + 1.0; detail.box("flat", Vector3(mx, 1.55, 0.07), Vector3(0.42, 0.55, 0.12), Color(0.42, 0.44, 0.42), "ftdlr"); detail.box("flat", Vector3(mx, 1.62, 0.135), Vector3(0.18, 0.16, 0.01), Color(0.72, 0.76, 0.74), "f"); detail.box("flat", Vector3(mx, 2.3, 0.04), Vector3(0.04, 0.95, 0.04), Color(0.30, 0.30, 0.30), "flr")
+	if not shop and sd % 3 == 0 and bays > 1:      # posters pasted in a row next to a window
+		var x0 := -L / 2 + 0.25
+		for k in 1 + sd % 4:
+			if x0 + k * 0.5 > -L / 2 + bw * 0.5 - 0.72: break
+			var u := (sd + k / 2) % 3; var t := sin(sd * 1.7 + k * 2.3) * 0.035
+			detail.quad("signs", Vector3(x0 + k * 0.5, 0.75 + t, 0.125), Vector3(x0 + 0.46 + k * 0.5, 0.75 - t, 0.125), Vector3(x0 + 0.46 + k * 0.5, 1.44 - t, 0.125), Vector3(x0 + k * 0.5, 1.44 + t, 0.125), Color.WHITE, Color(0, 0, 0, 0), Rect2(0.5 + u * 0.0859, 0.876, 0.0830, 0.123))
+	if fl >= 3 and L > 9 and sd % 5 == 0 and not shop:      # an advertisement board between two floors
+		var g := sd % 16; var w := minf(L - 2.0, 7.0); detail.box("flat", Vector3(0, FH * 2 - 0.02, 0.22), Vector3(w + 0.1, w * 0.1875 + 0.1, 0.2), Color(0.14, 0.14, 0.15), "tdlr"); base.quad("signs", Vector3(-w / 2, FH * 2 - w * 0.094, 0.33), Vector3(w / 2, FH * 2 - w * 0.094, 0.33), Vector3(w / 2, FH * 2 + w * 0.094, 0.33), Vector3(-w / 2, FH * 2 + w * 0.094, 0.33), Color.WHITE, Color(0, 0, 0, 0), Rect2((g % 2) * 0.5, (g / 2) * 0.09375, 0.5, 0.09375))
+	if flat and fl >= 2 and sd % 11 == 3 and L > 9 and P.head.kind == "city":      # a hoarding on the roof
+		var w := minf(L - 1.0, 11.0); var y0 := h + 1.3; var hh := w * 0.25; for s in [-0.42, -0.14, 0.14, 0.42]: base.box("metal", Vector3(s * w, y0 + hh / 2 - 0.6, -0.55), Vector3(0.09, hh + 1.3, 0.09), Color(0.30, 0.30, 0.32)); base.quad("metal", Vector3(s * w - 0.04, h, -2.2), Vector3(s * w + 0.04, h, -2.2), Vector3(s * w + 0.04, y0 + hh * 0.8, -0.6), Vector3(s * w - 0.04, y0 + hh * 0.8, -0.6), Color(0.30, 0.30, 0.32))
+		base.box("metal", Vector3(0, y0 + hh / 2, -0.47), Vector3(w + 0.12, hh + 0.12, 0.05), Color(0.35, 0.35, 0.36), "btdlr"); base.quad("signs", Vector3(-w / 2, y0, -0.43), Vector3(w / 2, y0, -0.43), Vector3(w / 2, y0 + hh, -0.43), Vector3(-w / 2, y0 + hh, -0.43), Color.WHITE, Color(0, 0, 0, 0), Rect2(0, 0.876, 0.4995, 0.123))
+	if flat and sd % 4 == 1: detail.lathe("flat", Vector3(L / 2 - 1.2, h + 1.05, -0.25), [Vector2(0.03, 0.0), Vector2(0.25, 0.05), Vector2(0.40, 0.16)], 10, Color(0.72, 0.72, 0.70))
 func _balcony(q: Vector3, w: float, trim: Color, col: Color, sd: int) -> void:
 	base.box("concrete", q + Vector3(0, 0.0, 0.55), Vector3(w - 0.12, 0.15, 1.1), trim, "ftdlr"); detail.box("concrete", q + Vector3(0, 2.72, 0.5), Vector3(w - 0.1, 0.09, 1.0), trim, "ftdlr")
 	if sd % 5 < 2:
@@ -253,6 +283,7 @@ func _streets() -> void:
 				pq.y = H(pq.x, pq.z) + (0.14 if paved else 0.0); add("pole", pq, atan2(-n.x, -n.z), 1, Color.WHITE, Vector3(0.3, 4, 0.3)); var a2 := P.along(e, minf(s0 + 34, L)); var n2: Vector3 = a2[1].cross(Vector3.UP).normalized(); var q2: Vector3 = a2[0] - n2 * (w / 2 + 0.45) - O; q2.y = H(q2.x, q2.z) + 0.1
 				if L > 20 and _free(q2.x, q2.z) and not P.on_road(O + q2, 0.15): _wires(pq, q2, n)
 			s0 += 34.0
+		if city and cls >= 3 and cls <= 6: _edges(e, L, w, cls, paved, rr.randi())
 		# parked vehicles, carts and benches
 		if cls <= 5 and w >= 5:
 			for m in int(L / (26.0 if city else 70.0)):
@@ -286,6 +317,35 @@ func _streets() -> void:
 		base.xf = Transform3D(Basis(Vector3.UP, b[3]), p + Vector3(0, 0.15, 0)); for x in [-1.6, 1.6]: base.box("metal", Vector3(x, 1.25, -0.55), Vector3(0.09, 2.5, 0.09), Color(0.35, 0.37, 0.40))
 		base.box("metal", Vector3(0, 2.52, 0), Vector3(3.7, 0.09, 1.5), Color(0.62, 0.16, 0.13), "fblrtd"); base.box("flat", Vector3(0, 1.35, -0.58), Vector3(3.1, 1.3, 0.04), Color(0.30, 0.45, 0.52)); base.box("concrete", Vector3(0, 0.44, -0.3), Vector3(2.6, 0.08, 0.42), Color.WHITE, "fblrtd"); for x in [-1.0, 1.0]: base.box("concrete", Vector3(x, 0.2, -0.3), Vector3(0.14, 0.42, 0.36))
 		solid(Vector3(0, 1.2, -0.58), Vector3(3.2, 2.4, 0.12)); var f := base.xf.basis.z; spots.append(["bus", O + p + f * 0.7 + Vector3(0, 0.15, 0), b[3]]); spots.append(["bench", O + base.xf * Vector3(-0.6, 0, -0.2), b[3]]); spots.append(["bench", O + base.xf * Vector3(0.6, 0, -0.2), b[3]]); base.xf = Transform3D()
+## Along town streets: compound walls in front of open plots, with gates, painted advertisements and creepers over the top, and trees that shade the footpath.
+func _edges(e: int, L: float, w: float, cls: int, paved: bool, sd: int) -> void:
+	var rr := RandomNumberGenerator.new(); rr.seed = sd; var stops: Array = P.head.stops
+	for side in [-1.0, 1.0]:
+		var s := rr.randf_range(4.0, 9.0); var run := 0; var col: Color = [Color(0.90, 0.84, 0.66), Color(0.86, 0.86, 0.82), Color(0.80, 0.62, 0.50), Color(0.66, 0.78, 0.76), Color(0.92, 0.74, 0.46)][rr.randi() % 5]; var hh := rr.randf_range(1.35, 1.9)
+		while s < L - 9.0:
+			var a := P.along(e, s); var b := P.along(e, s + 5.0); var n: Vector3 = a[1].cross(Vector3.UP).normalized() * side; var n2: Vector3 = b[1].cross(Vector3.UP).normalized() * side; var off := w / 2 + (2.75 if paved else 2.1); var p: Vector3 = a[0] + n * off - O; var q: Vector3 = b[0] + n2 * off - O; s += 5.0; run += 1
+			var m := (p + q) / 2; if not _in(m): continue
+			if rr.randf() < 0.30 and run % 3 == 0 and paved:      # a street tree in its own patch of earth
+				var t: Vector3 = a[0] + n * (w / 2 + 1.75) - O
+				if _free(t.x, t.z) and not P.on_road(O + t, 0.6) and not _near_stop(O + t, stops, 7.0): t.y = H(t.x, t.z) + 0.05; var k := rr.randf_range(0.55, 0.85); var kind := rr.randi() % 3; var g := _green(rr.randi() % 50); add(["neem", "rain", "neem"][kind], t, rr.randf() * 6.0, k, g, Vector3(0.35, 3, 0.35)); add(["far_neem", "far_rain", "far_neem"][kind], t, rr.randf() * 6.0, k, g); base.xf = Transform3D(Basis(Vector3.UP, atan2(n.x, n.z)), t); for z in [-0.6, 0.6]: base.box("concrete", Vector3(0, 0.16, z), Vector3(1.3, 0.24, 0.10), Color(0.75, 0.72, 0.66), "fbtlr"); base.box("concrete", Vector3(z, 0.16, 0), Vector3(0.10, 0.24, 1.1), Color(0.75, 0.72, 0.66), "fbtlr")
+			base.xf = Transform3D(); if run % 7 == 6 or P.land_at(m.x + O.x, m.z + O.z) & 15 != 0: continue      # a gateway, or ground that is not a building plot
+			var ok := not _near_stop(O + m, stops, 9.0)
+			for z in [0.0, 0.5, 1.0]:
+				var c := p.lerp(q, z); if P.on_road(O + c, 0.9): ok = false; break
+				for y in [0.0, 2.0, 4.5, 7.5]: if not _free(c.x + n.x * y, c.z + n.z * y) or P.on_road(O + c + n * y, 0.3): ok = false
+			if not ok: continue
+			p.y = H(p.x, p.z); q.y = H(q.x, q.z); if absf(p.y - q.y) > 0.35: continue
+			q.y = p.y; var u := Vector3.UP * hh; var i := n * 0.18; var lin := col.darkened(0.12).srgb_to_linear(); lin.a = 0.3 + 0.6 * rr.randf(); var ctr := Vector2(O.x, O.z)
+			if side > 0: _wall(walls, p, q, p.y - 0.3, p.y + hh, p.y, lin, 0, ctr, s, 1.8); _wall(walls, q + i, p + i, p.y - 0.3, p.y + hh, p.y, lin, 0, ctr, s, 1.8); base.quad("concrete", p + u - n * 0.05, q + u - n * 0.05, q + i + u + n * 0.05, p + i + u + n * 0.05, Color(0.80, 0.78, 0.72))
+			else: _wall(walls, q, p, p.y - 0.3, p.y + hh, p.y, lin, 0, ctr, s, 1.8); _wall(walls, p + i, q + i, p.y - 0.3, p.y + hh, p.y, lin, 0, ctr, s, 1.8); base.quad("concrete", q + u - n * 0.05, p + u - n * 0.05, p + i + u + n * 0.05, q + i + u + n * 0.05, Color(0.80, 0.78, 0.72))
+			hull.append_array([p, q, q + u, p, q + u, p + u]); var yaw := atan2(-n.x, -n.z); base.xf = Transform3D(Basis(Vector3.UP, yaw), p + n * 0.09); base.box("plaster", Vector3(0, hh / 2 + 0.05, 0), Vector3(0.34, hh + 0.35, 0.34), col.darkened(0.18), "fblrt", true)
+			detail.xf = Transform3D(Basis(Vector3.UP, yaw), (p + q) / 2 - n * 0.02)
+			var f := rr.randf(); if f < 0.22: var g := rr.randi() % 16; detail.quad("signs", Vector3(-2.0, hh * 0.32, 0), Vector3(2.0, hh * 0.32, 0), Vector3(2.0, hh * 0.32 + 0.75, 0), Vector3(-2.0, hh * 0.32 + 0.75, 0), Color.WHITE, Color(0, 0, 0, 0), Rect2((g % 2) * 0.5, (g / 2) * 0.09375, 0.5, 0.09375))
+			elif f < 0.40:
+				for k in 5: var x := -1.6 + k * 0.52; var g := rr.randi() % 3; detail.quad("signs", Vector3(x, 0.55, 0), Vector3(x + 0.46, 0.55, 0), Vector3(x + 0.46, 1.23, 0), Vector3(x, 1.23, 0), Color.WHITE, Color(0, 0, 0, 0), Rect2(0.5 + g * 0.0859, 0.876, 0.0830, 0.123))
+			if rr.randf() < 0.35: for k in 3: add("bougain", p.lerp(q, 0.2 + k * 0.3) + n * 0.35 + Vector3.UP * (hh - 0.55), k * 2.0, rr.randf_range(0.6, 1.0))
+			base.xf = Transform3D(); detail.xf = base.xf
+func _near_stop(p: Vector3, stops: Array, d: float) -> bool: return stops.any(func(b): return Vector2(b[0] - p.x, b[2] - p.z).length() < d)
 func _dash(e: int, s: float, len: float, off: float, hw: float, c: Color, to: MeshBuilder = null) -> void:
 	var a := P.along(e, s); var b := P.along(e, s + len); var na: Vector3 = a[1].cross(Vector3.UP).normalized(); var nb: Vector3 = b[1].cross(Vector3.UP).normalized(); var pts := [a[0] + na * (off + hw), b[0] + nb * (off + hw), b[0] + nb * (off - hw), a[0] + na * (off - hw)]
 	for i in 4: pts[i] -= O; pts[i].y = H(pts[i].x, pts[i].z) + 0.062

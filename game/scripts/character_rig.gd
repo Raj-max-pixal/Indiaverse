@@ -34,6 +34,11 @@ var _dir := {}
 var _punch := -1.0
 var _punch_side := "R"
 var _flinch := 0.0
+var _kick := -1.0
+var guard := 0.0             # both arms up in front of the face
+var rag: Ragdoll             # set while the body falls freely
+var _from := []              # the pose the body fell into, blended out while getting up
+var _from_w := 0.0
 var _hips0 := Vector3.ZERO
 var _thigh := 0.0
 var _shin := 0.0
@@ -135,6 +140,12 @@ func punch(side := "") -> void:
 	if _punch < 0: _punch = 0.0; _punch_side = side if side != "" else ("L" if _punch_side == "R" else "R")
 func punching() -> bool: return _punch >= 0
 func flinch() -> void: _flinch = 1.0
+func kick() -> void: if _kick < 0 and _punch < 0: _kick = 0.0
+func kicking() -> bool: return _kick >= 0
+## The fall is over: remember the pose, so that the next animation grows out of it.
+func rise() -> void:
+	if not rag: return
+	rag = null; _from.clear(); _from_w = 1.0; for i in skel.get_bone_count(): _from.append(skel.get_bone_pose_rotation(i))
 func _q(b: String, q: Quaternion) -> void: skel.set_bone_pose_rotation(_b[b], q)
 func _rx(b: String, a: float) -> void: _q(b, Quaternion(Vector3.RIGHT, a))
 static func _arc(a: Vector3, b: Vector3) -> Quaternion:
@@ -147,6 +158,7 @@ func _arm(s: String, up: Vector3, fo: Vector3, fi: float) -> void:
 	_q("fingersA_" + s, Quaternion(ax, 0.25 + fi * 1.2)); _q("fingersB_" + s, Quaternion(ax, 0.3 + fi * 1.5)); _q("thumb_" + s, Quaternion(Vector3(0, 1, 0), sx * -0.7 * fi))
 
 func animate(dt: float) -> void:
+	if rag: return
 	_t += dt; var run := smoothstep(2.4, 4.6, speed); var mv := smoothstep(0.05, 0.9, speed); var spr := smoothstep(4.5, 6.5, speed)
 	var amp := lerpf(0.40, 0.72, run) + spr * 0.16
 	if skirt: amp = minf(amp, 0.30)
@@ -168,17 +180,22 @@ func animate(dt: float) -> void:
 		th = lerpf(th, th * 0.6 + 1.15, cr); sh = lerpf(sh, sh * 0.5 + 1.75, cr)
 		if airborne > 0: th = lerpf(th, 0.75 if side == "L" else -0.1, airborne); sh = lerpf(sh, 1.1 if side == "L" else 0.55, airborne)
 		th = lerpf(th, 0.28 if side == "L" else -0.22, stance * (1.0 - mv)); sh = lerpf(sh, 0.38, stance * (1.0 - mv))
+		if _kick >= 0:      # knee up, leg out, back down; the other leg stays bent under the weight
+			var a := smoothstep(0.0, 0.32, _kick) * (1.0 - smoothstep(0.62, 1.0, _kick)); var x := smoothstep(0.26, 0.46, _kick) * (1.0 - smoothstep(0.55, 0.78, _kick))
+			if side == "R": th = lerpf(th, lerpf(1.35, 1.62, x), a); sh = lerpf(sh, lerpf(1.9, 0.10, x), a)
+			else: th = lerpf(th, 0.12, a); sh = lerpf(sh, 0.34, a)
 		th = lerpf(th, 1.45, sit); sh = lerpf(sh, 1.45 + cross * 0.95, sit)
 		var ft := clampf(sh - th - 0.25 * run * maxf(0.0, -q), -0.5, 0.6); var splay := (0.035 - _splay if side == "L" else _splay - 0.035) + (0.10 if side == "L" else -0.10) * (cr + stance * 0.7 + sit * 0.8 + cross * 7.0)
 		_q("thigh_" + side, Quaternion(Vector3.BACK, splay) * Quaternion(Vector3.RIGHT, -th)); _rx("shin_" + side, sh); _q("foot_" + side, Quaternion(Vector3.RIGHT, th - sh + (sh - th - ft) * 0.6) * Quaternion(Vector3.BACK, -splay))
 		var rest_a := (sh - th - ft) * 0.6
 		var ay := -_thigh * cos(th) - _shin * cos(sh - th); low = minf(low, minf(ay - _ankle, ay + _foot.y * cos(rest_a) - _foot.z * sin(rest_a) - (_ankle + _foot.y)))
 	var hy: float = (-low) - (_thigh + _shin + _ankle)
+	if _kick >= 0: _kick += dt * 2.3; if _kick > 1.0: _kick = -1.0
 	if airborne > 0: hy *= 1.0 - airborne
 	hy += 0.05 * run * mv * absf(c)
 	skel.set_bone_pose_position(_b.hips, _hips0 + Vector3(0, lerpf(hy, 0.0, sit), 0))
 	_flinch = maxf(0.0, _flinch - dt * 2.0)
-	var tw := s * lerpf(0.10, 0.20, run) * mv; var fwd: float = lerpf(0.03, 0.20, run) * mv + 0.12 * spr + 0.55 * cr + 0.12 * stance - 0.5 * _flinch + br + G.get("bend", 0.0) * gw
+	var tw := s * lerpf(0.10, 0.20, run) * mv; var fwd: float = lerpf(0.03, 0.20, run) * mv + 0.12 * spr + 0.55 * cr + 0.12 * stance - 0.5 * _flinch - 0.42 * (sin(clampf(_kick, 0, 1) * PI) if _kick >= 0 else 0.0) + br + G.get("bend", 0.0) * gw
 	var gt: float = G.get("twist", 0.0) * gw; var gs: float = G.get("side", 0.0) * gw; var gh: Vector2 = G.get("head", Vector2.ZERO) * gw
 	if _punch >= 0:
 		_punch += dt * 3.2
@@ -196,9 +213,12 @@ func animate(dt: float) -> void:
 		if carry > 0: up = up.lerp(Vector3(sx * 0.15, -0.85, 0.35), carry); fo = fo.lerp(Vector3(-sx * 0.22, -0.05, 1.0), carry)
 		if airborne > 0: up = up.lerp(Vector3(sx * 0.75, -0.45, 0.2), airborne); fo = fo.lerp(Vector3(sx * 0.6, 0.0, 0.7), airborne)
 		if stance > 0: up = up.lerp(Vector3(sx * 0.30, -0.75, 0.45), stance); fo = fo.lerp(Vector3(-sx * 0.25, 0.75, 0.60), stance); fi = lerpf(fi, 1.0, stance)
+		if guard > 0: up = up.lerp(Vector3(sx * 0.22, -0.42, 0.88), guard); fo = fo.lerp(Vector3(-sx * 0.34, 1.0, 0.12), guard); fi = lerpf(fi, 1.0, guard)
 		if sit > 0: var sw2 := sit * (1.0 - gw * float(G.has(side.to_lower()))); up = up.lerp(Vector3(sx * 0.18, -0.62, 0.62), sw2); fo = fo.lerp(Vector3(-sx * 0.05, 0.12, 1.0), sw2); fi = lerpf(fi, 0.8, sw2)
 		if _punch >= 0 and side == _punch_side: up = up.lerp(Vector3(-sx * 0.05, 0.02, 1.0), pk); fo = fo.lerp(Vector3(-sx * 0.22, 0.05, 1.0), pk); fi = 1.0
 		if _flinch > 0: up = up.lerp(Vector3(sx * 0.3, -0.1, 0.9), _flinch); fo = fo.lerp(Vector3(-sx * 0.3, 0.9, 0.3), _flinch)
 		var k: String = side.to_lower()
 		if override_w > 0 and arm_override.has(k + "u"): up = up.normalized().slerp(arm_override[k + "u"].normalized(), override_w); fo = fo.normalized().slerp(arm_override[k + "f"].normalized(), override_w); fi = lerpf(fi, fist[k], override_w)
 		_arm(side, up, fo, fi)
+	if _from_w > 0:
+		_from_w = maxf(0.0, _from_w - dt * 1.7); var w := smoothstep(0.0, 1.0, _from_w); for i in _from.size(): skel.set_bone_pose_rotation(i, skel.get_bone_pose_rotation(i).slerp(_from[i], w))
