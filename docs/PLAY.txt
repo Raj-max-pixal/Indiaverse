@@ -13,7 +13,8 @@ Do not use it on a laptop with only integrated graphics.
 KEYS
 WASD move, mouse look, Shift sprint, Space jump, C crouch, E talk, buy or sit,
 F get in or out (it brakes for you), or take a vehicle from traffic, left click punch, Q/R dodge,
-B dance, wave, greet, T travel to another place, N street map, G sky view, M control mode, Esc pause and map.
+B dance, wave, greet, T travel to another place, N street map,
+G sky view, M control mode, Esc pause.
 Full list: Controls in the menu.
 
 RACES AND SKYDIVING
@@ -35,8 +36,9 @@ G lifts you above the town. WASD moves, the mouse wheel changes height, E steps 
 
 THE STREET
 People have jobs, moods and memory, and they talk in the language of the place.
-Settings can switch the local languages, the voices and the weather. Red lights cost a fine. Be kind and they greet you; hit someone and they may
-run, fight back, film you or call the police. Stars mean the police are looking for you:
+Settings can switch the local languages, the voices and the weather. Red lights cost a fine.
+Be kind and they greet you; hit someone and they may run, fight back, film you or call
+the police. Stars mean the police are looking for you:
 stay out of sight until they go, or stand still and pay the fine.
 
 WEBCAM (optional)

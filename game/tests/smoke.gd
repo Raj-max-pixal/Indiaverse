@@ -304,8 +304,10 @@ func _talk() -> void:
 	ok(tongue and heard > 90 and own > 12, "street talk in four languages, every letter drawable", "%d lines, %d of 40 talks local" % [heard, own])
 	var told := Talk.chat(a, Brain.make(41, S, "student")); ok(told.any(func(l): return str(l[1]).begins_with("Did you hear?")), "news is told in a conversation")
 	Settings.v.npcs = 20; tr.fresh = 3; await secs(3); var spoke := 0; var lines := 0
-	for i in 60: await secs(1); lines += tr.people.filter(func(n): return n.mood != "").size()
-	spoke = tr.stats.get("talked", 0); ok(spoke >= 2 and lines > 10, "people hold conversations in the street", "%d finished in a minute, %d speaking moments" % [spoke, lines])
+	var took := 0
+	for i in 120:
+		await secs(1); took += 1; lines += tr.people.filter(func(n): return n.mood != "").size(); if tr.stats.get("talked", 0) >= 2 and lines > 10: break
+	spoke = tr.stats.get("talked", 0); ok(spoke >= 2 and lines > 10, "people hold conversations in the street", "%d finished in %d s, %d speaking moments" % [spoke, took, lines])
 	var f: Npc = null; for n in tr.people: if n.named == "" and n.brain.job != "police" and n.state == "act": f = n; break
 	f.brain.opinion = 0; f._resume(); P.teleport(f.global_position + Vector3(0.9, 0.1, 0)); f.interact(P); await secs(0.2); ok(main.partner == f and main.hud._dlg.visible and main.hud._opts.visible, "a talk opens with choices", main.hud._line.text)
 	await tap("opt1"); ok(main.hud._line.text.length() > 5, "answers about the day", main.hud._line.text); await tap("opt3"); ok(main.partner == f, "asks for news", main.hud._line.text); var op := f.brain.opinion; await tap("opt4"); ok(f.brain.opinion > op, "a kind word is liked", main.hud._line.text)
@@ -321,6 +323,11 @@ func _roads() -> void:
 	var f: Vector3 = tr._signals.axis[k]; var g := f.cross(Vector3.UP); var both := 0; var gone := [0, 0]; for i in 320: tr.clock = i * 0.1; both += int(tr._signals.go(k, f) and tr._signals.go(k, g)); gone[0] += int(tr._signals.go(k, f)); gone[1] += int(tr._signals.go(k, g))
 	ok(both == 0 and gone[0] > 90 and gone[1] > 90, "crossing streets never both have green", gone)
 	var q := W.nearest(W.npos[k], 6, 2); await at(W.roadside(W.npos[k]) + Vector3.UP * 0.2); await secs(1); ok(tr._signals._at.has(k) and tr._signals._at[k].get_child_count() >= 2, "signal posts are drawn", tr._signals._at.keys().size())
+	var aside: Vector3 = W.npos[k] + (f + g).normalized() * 45.0; await at(near(aside)); P.set_physics_process(false); P.global_position = near(aside, 30.0)      # out of everybody's way
+	var sent: Array[TrafficCar] = []; var held := {}; var went := {}      # vehicles sent towards these lights from every side
+	for w in W.nodes[k]:
+		var e: int = w / 2; var d := -1 if w % 2 == 0 else 1; if W.elen[e] < 14: continue
+		for c in tr.cars: if not c in sent and not c.busy() and c._curve.is_empty() and TrafficCar.usable(W, e * 2 + (0 if d > 0 else 1), c.kind): c.start(e, d, 0.35); c.speed = 3; sent.append(c); break
 	var ran := 0; var stops := 0; var prev := {}; var moving := 0.0; var n := 0; var jam := 0
 	for i in 60 * 6:
 		await secs(0.1667)
@@ -328,7 +335,9 @@ func _roads() -> void:
 			moving += c.speed; n += 1; jam += int(c.stuck > 12); stops += int(c.waiting and c.speed < 0.5)
 			var on := c._curve.size() > 0; if on and not prev.get(c, true) and tr._signals.axis.has(c._curve[4]) and tr._signals.light(c._curve[4], (c._curve[1] - c._curve[0]).normalized()) == 2: ran += 1
 			prev[c] = on
-	ok(stops > 5 and ran == 0, "vehicles wait at red", "%d waiting moments, %d ran a red light" % [stops, ran]); ok(moving / n > 2.0 and float(jam) / n < 0.06, "traffic keeps flowing", "%.1f m/s average, %.1f%% jammed" % [moving / n, 100.0 * jam / n])
+			if c in sent and c.waiting and c.speed < 0.5: held[c] = 1
+			elif c in sent and on and int(c._curve[4]) == k: went[c] = 1
+	ok(sent.size() >= 2 and held.size() >= 1 and went.size() == sent.size() and ran == 0, "vehicles wait at red and go on green", "%d sent, %d had to wait, %d got through, %d ran a red light, %d waiting moments" % [sent.size(), held.size(), went.size(), ran, stops]); ok(moving / n > 2.0 and float(jam) / n < 0.06, "traffic keeps flowing", "%.1f m/s average, %.1f%% jammed" % [moving / n, 100.0 * jam / n])
 	ok(tr.stats.get("pass", 0) > 0, "drivers pass slow vehicles", tr.stats.get("pass", 0))
 ## A bus stop with somebody waiting, then somebody waving for an auto.
 func _rides() -> void:

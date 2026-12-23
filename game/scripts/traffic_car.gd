@@ -68,8 +68,8 @@ func _physics_process(dt: float) -> void:
 	if _curve.is_empty():
 		var left := end - s; want = minf(want, _stop_for(left)); var ahead: Vector3 = at(minf(s + 9, P.elen[e]))[1]; want = minf(want, lerpf(3.0, 16.0, clampf(ahead.dot(f), 0, 1)))
 		if left < 14: want = minf(want, 5.5)
-		var red := left < 22 and not mgr._signals.go(node, f); if red: want = minf(want, maxf(0, left - 0.5) * 0.7); if left < 3: waiting = true
-		else: waiting = false
+		var red := left < 22 and not mgr._signals.go(node, f); waiting = red and left < 3
+		if red: want = minf(want, maxf(0, left - 0.5) * 0.7)
 		if not red and left < 14 and P.nodes[node].size() > 2 and not mgr.claim(node, self): want = minf(want, maxf(0, left - 0.6) * 0.8)
 		if left <= 0.2 and not red and (P.nodes[node].size() <= 2 or mgr.claim(node, self)):
 			var p0 := global_position; e = nxt / 2; dirn = 1 if nxt % 2 == 0 else -1; s = _trim(); var a := at(s); var L := p0.distance_to(a[0]); _curve = [p0, p0 + f * L * 0.45, a[0] - a[1] * L * 0.45, a[0], node]; _len = maxf(L * 1.1, 0.5); _u = 0; lat = 0; _lat_to = 0

@@ -8,6 +8,7 @@ New: traffic lights where the map has them, overtaking, bus stops, autos that pi
 New: a real sea. Waves that rise and break, clear shallows, light on the sand, foam, swimming and diving.
 New: boats at the beaches, lakes and canals: fishing boats, water scooters, surfboards, launches and houseboats. In Kanyakumari the launch goes to the Vivekananda rock. Surfing with points.
 New: rain, wet streets with puddles, and head and tail lights that shine on the road.
+Fixed: drivers stopped honking for good after their first red light; reversing over the start line of a race did not take the lap back.
 Fixed: people walking in the wrong half of the road and stopping in front of buses. The Bhagavathy Amman temple tower stands on the shore.
 
 ## 0.3.0

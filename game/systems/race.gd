@@ -201,7 +201,9 @@ func _track(dt: float, main: Node) -> void:
 		var q: Vector3 = c.pts[idx(x)]; var d := Vector2(q.x - p.x, q.z - p.z).length() + absf(x - i) * 0.05; if d < bd: bd = d; bx = x
 	var lim: float = c.w[idx(bx)] / 2 + 9
 	if bd < lim:
-		if c.loop and bx >= n(): lap += 1; bx -= n(); if lap > 0 and lap < laps: Sfx.play("objective", -4); main.hud.toast("Lap %d" % (lap + 1), "Position %d" % place)
+		if c.loop and bx >= n():
+			lap += 1; bx -= n()
+			if lap > 0 and lap < laps: Sfx.play("objective", -4); main.hud.toast("Lap %d" % (lap + 1), "Position %d" % place)
 		elif c.loop and bx < 0: lap -= 1; bx += n()
 		i = bx; _off = maxf(0, _off - dt * 2)
 	else: _off += dt

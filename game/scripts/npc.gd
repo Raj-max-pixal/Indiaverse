@@ -188,7 +188,7 @@ func _physics_process(dt: float) -> void:
 								if turn >= script_.size(): Talk.shared(brain, partner.brain); acted.emit("talked"); script_ = []; mood = ""; partner.mood = ""; partner._t = 0; _t = 0
 								else:
 									var l: Array = script_[turn]; var sp: Npc = self if l[0] == 0 else partner; var ot: Npc = partner if l[0] == 0 else self; turn += 1; sp.mood = l[2]; ot.mood = ""; if ot._say: ot._say.visible = false
-									turn_t = 1.1 + 0.05 * str(l[1]).get_slice("|", 0).length() + (0.9 if str(l[1]).contains("|") else 0.0); if d < 600 and mgr.speaker(self): sp.bark(l[1], turn_t + 0.2)
+									turn_t = 1.1 + 0.05 * str(l[1]).get_slice("|", 0).length() + (0.5 if str(l[1]).contains("|") else 0.0); if d < 600 and mgr.speaker(self): sp.bark(l[1], turn_t + 0.2)
 						rig.act = mood
 			elif action == "sit_ground": rig.sit = move_toward(rig.sit, 1.0, dt * 2); rig.cross = rig.sit; rig.position.y = -0.80 * rig.sit
 			elif spot.size() > 0:
