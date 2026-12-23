@@ -5,7 +5,7 @@ New: skydiving. Jump from a plane at 950 m, steer in free fall, open the parachu
 New: street races in all ten places with auto-rickshaws, scooters, motorbikes, cars and supercars, against five rivals, with lap times, prizes and records.
 New: motorbike and supercar to drive freely, parked near the start.
 Better looks: all vehicles rebuilt in Blender with see-through windows and real interiors; people wear draped clothes with real folds; photographed street props; clearer air from high up.
-Fixed: lamp posts, trees, parked vehicles and bridge walls that stood in the middle of some streets.
+Fixed: drivers whose heads and hands stuck out of cars. Lamp posts, trees, parked vehicles and bridge walls that stood in the middle of some streets.
 
 ## 0.2.1
 Fixed: E and F did not let you out of vehicles, because one key press got you out and straight back in. Pressing either while driving now brakes and then gets you out.

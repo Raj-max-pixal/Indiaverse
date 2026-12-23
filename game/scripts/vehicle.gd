@@ -2,8 +2,8 @@ class_name Vehicle extends CharacterBody3D
 ## Arcade vehicle: bicycle steering, grip-limited turning, ray-cast ride height.
 const SPECS := {
 	"auto": {"size": Vector3(1.3, 1.5, 2.6), "top": 14.0, "acc": 4.6, "brake": 11.0, "base": 1.8, "steer": 0.62, "seat": Vector3(0, -0.20, 0.0), "cam_dist": 5.2, "cam_height": 1.9, "engine": "engine_auto", "horn": "horn_auto", "name": "auto-rickshaw"},
-	"car": {"size": Vector3(1.65, 1.35, 3.8), "top": 25.0, "acc": 6.5, "brake": 15.0, "base": 2.4, "steer": 0.56, "seat": Vector3(-0.36, -0.24, -0.06), "cam_dist": 6.0, "cam_height": 1.8, "engine": "engine_car", "horn": "horn_auto", "name": "car"},
-	"sport": {"size": Vector3(1.88, 1.1, 4.3), "top": 42.0, "acc": 13.0, "brake": 24.0, "base": 2.6, "steer": 0.56, "seat": Vector3(-0.36, -0.36, -0.28), "cam_dist": 5.8, "cam_height": 1.55, "engine": "engine_car", "horn": "horn_auto", "name": "sports car"},
+	"car": {"size": Vector3(1.65, 1.35, 3.8), "top": 25.0, "acc": 6.5, "brake": 15.0, "base": 2.4, "steer": 0.56, "seat": Vector3(-0.36, 0.56, -0.18), "recline": 0.22, "fit": 0.94, "cam_dist": 6.0, "cam_height": 1.8, "engine": "engine_car", "horn": "horn_auto", "name": "car"},
+	"sport": {"size": Vector3(1.88, 1.1, 4.3), "top": 42.0, "acc": 13.0, "brake": 24.0, "base": 2.6, "steer": 0.56, "seat": Vector3(-0.36, 0.325, -0.38), "recline": 0.46, "fit": 0.88, "cam_dist": 5.8, "cam_height": 1.55, "engine": "engine_car", "horn": "horn_auto", "name": "sports car"},
 	"bike": {"size": Vector3(0.7, 1.2, 2.1), "top": 31.0, "acc": 9.5, "brake": 16.0, "base": 1.44, "steer": 0.55, "seat": Vector3(0, 0.02, -0.38), "cam_dist": 4.4, "cam_height": 1.75, "engine": "engine_auto", "horn": "horn_auto", "name": "motorbike"},
 	"bus": {"size": Vector3(2.5, 2.6, 9.4), "top": 17.0, "acc": 2.6, "brake": 8.0, "base": 5.4, "steer": 0.68, "seat": null, "cam_dist": 11.5, "cam_height": 3.6, "engine": "engine_bus", "horn": "horn_bus", "name": "city bus"},
 	"scooter": {"size": Vector3(0.6, 1.2, 1.8), "top": 17.0, "acc": 5.5, "brake": 11.0, "base": 1.25, "steer": 0.6, "seat": Vector3(0, -0.12, -0.42), "cam_dist": 4.2, "cam_height": 1.7, "engine": "engine_car", "horn": "horn_auto", "name": "scooter"},
@@ -37,6 +37,10 @@ static func model(k: String, tint := Color.WHITE) -> Node3D:
 				if not _paint.has(key): var q: StandardMaterial3D = mi.mesh.surface_get_material(i).duplicate(); q.vertex_color_use_as_albedo = true; q.vertex_color_is_srgb = true; q.albedo_color = tint if n == "paint" else Color.WHITE; _paint[key] = q
 				mi.set_surface_override_material(i, _paint[key])
 	return m
+## Where the driver's figure goes. In cars the seat is given as the hip point, leaning back so the head stays under the roof.
+static func seat_xf(k: String) -> Transform3D:
+	var s: Dictionary = SPECS[k]; if not s.has("recline"): return Transform3D(Basis(), s.seat)
+	var b := Basis(Vector3.RIGHT, -s.recline).scaled(Vector3.ONE * s.fit); return Transform3D(b, s.seat - b * Vector3(0, 0.92, -0.06))
 static func make(k: String, xf: Transform3D, tint := Color.WHITE) -> Vehicle:
 	var v := Vehicle.new(); v.kind = k; v.spec = SPECS[k]; v.size = v.spec.size; v.transform = xf; v.home = xf; v._model = model(k, tint); v.add_child(v._model); return v
 

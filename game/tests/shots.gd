@@ -39,6 +39,7 @@ func _ready() -> void:
 				main.begin_event({"rcar": "car", "rbike": "bike", "rauto": "auto", "rsport": "sport"}[n]); while main.race.state != Race.COUNT: await get_tree().process_frame
 				while main.world.pending() > 0: await get_tree().process_frame
 				main.cam.pitch = q[4]
+				if arg("side", "") != "": main.cam.yaw = main.race.car.rotation.y + float(arg("side", "")); main.cam._want = 3.2; main.hud.visible = false; for z in 12: await get_tree().process_frame
 				if arg("run", "") != "": while main.race.state != Race.RUN or main.race.time < float(arg("run", "")): GameInput.virtual = {"forward": 1.0}; await get_tree().process_frame
 			elif n in ["plane", "fall", "chute"]:
 				var D: Skydive = main.sky_dive; D.start(); await get_tree().create_timer(1.0).timeout

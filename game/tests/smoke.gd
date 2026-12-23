@@ -132,6 +132,9 @@ func _exit() -> void:
 			if P.vehicle: P.leave_vehicle(); await secs(0.3)
 		v.global_transform = home; v.speed = 0      # clear the road for the next one
 func _race() -> void:
+	for q in [["car", 1.45], ["sport", 1.13]]:       # drivers fit under the roof
+		for w in ["hero", "man_shirt"]:
+			var r := CharacterRig.make(w); add_child(r); r.sit = 1; r.transform = Vehicle.seat_xf(q[0]); r.animate(0.05); await get_tree().process_frame; var sk: Skeleton3D = r.find_children("*", "Skeleton3D", true, false)[0]; var hd := (sk.global_transform * sk.get_bone_global_pose(sk.find_bone("head"))) as Transform3D; var top := (hd * Vector3(0, 0.215, 0)).y; ok(top < q[1], "%s sits inside the %s" % [w, q[0]], "head reaches %.2f m, roof lining %.2f m" % [top, q[1]]); r.queue_free()
 	for id in Place.index():
 		var W := Place.load_place(id); var t := Time.get_ticks_msec(); var c := Race.course(W); t = Time.get_ticks_msec() - t; ok(not c.is_empty(), id + ": has a course", "" if c.is_empty() else "%s, %d m, narrowest %.1f m, found in %d ms" % ["loop" if c.loop else "sprint", c.len, Array(c.w).min(), t]); if c.is_empty(): continue
 		var gap := 0.0; var bend := 0.0; var wet := 0; for i in c.pts.size() - (0 if c.loop else 1): gap = maxf(gap, c.pts[i].distance_to(c.pts[(i + 1) % c.pts.size()])); bend = maxf(bend, absf(c.curve[i])); wet += int(W.sea and c.pts[i].y < 0.2 and not c.bridge[i])

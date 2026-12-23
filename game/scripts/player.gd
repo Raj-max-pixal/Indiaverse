@@ -133,5 +133,5 @@ func teleport_near(v: Vehicle) -> void:
 
 func _ride() -> void:
 	global_position = vehicle.global_position; heading = vehicle.rotation.y; rig.visible = vehicle.spec.seat != null
-	if rig.visible: rig.position = vehicle.basis * vehicle.spec.seat; rig.basis = vehicle.basis; rig.sit = 1; rig.speed = 0; rig.airborne = 0; rig.crouch = 0; rig.stance = 0; rig.carry = 0; rig.override_w = 0; rig.lean = 0; rig.animate(get_physics_process_delta_time())
+	if rig.visible: var sx := Vehicle.seat_xf(vehicle.kind); rig.position = vehicle.basis * sx.origin; rig.basis = vehicle.basis * sx.basis; rig.sit = 1; rig.speed = 0; rig.airborne = 0; rig.crouch = 0; rig.stance = 0; rig.carry = 0; rig.override_w = 0; rig.lean = 0; rig.animate(get_physics_process_delta_time())
 	if want_out and absf(vehicle.speed) < 1.5: leave_vehicle()
