@@ -89,5 +89,9 @@ func _run_over(f: Vector3) -> void:
 	for n in get_tree().get_nodes_in_group("npc"):
 		var d: Vector3 = n.global_position - global_position; if d.length_squared() > 60: continue
 		var fw := d.dot(f) * signf(speed); var sd := absf(d.dot(f.cross(Vector3.UP)))
-		if fw > -size.z / 2 and fw < size.z / 2 + 0.35 and sd < size.x / 2 + 0.25 and absf(speed) > 3.5 and n.has_method("struck"): if n.named == "" and n.state != "down": n.struck(global_position, absf(speed), driver); speed *= 0.8; Sfx.play("hit", -3, 0.7)
+		if fw > -size.z / 2 and fw < size.z / 2 + 0.35 and sd < size.x / 2 + 0.25 and absf(speed) > 3.5 and n.has_method("struck"):
+			if n.named == "" and n.state != "down":
+				n.struck(global_position, absf(speed), driver)
+				speed *= 0.8
+				Sfx.play("hit", -3, 0.7)
 		elif fw > 0 and fw < size.z / 2 + absf(speed) * 0.7 and sd < size.x / 2 + 0.7: n.jump_aside(global_position, f)

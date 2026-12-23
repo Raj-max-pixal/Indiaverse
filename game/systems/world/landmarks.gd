@@ -145,7 +145,13 @@ static func _houseboat(b: ChunkBuilder, _l: Dictionary) -> void:    # kettuvalla
 	for s in [-1, 1]: b.base.box("flat", Vector3(s * 2.45, 1.4, -1), Vector3(0.1, 1.3, 11), th.darkened(0.25)); for i in 4: b.detail.box("glass", Vector3(s * 2.5, 1.65, -5 + i * 2.6), Vector3(0.05, 0.8, 1.1), Color(0.1, 0.14, 0.15, 0.8))
 	b.solid(Vector3(0, 1.5, 0), Vector3(5, 3.5, 22)); at(b, Vector3.ZERO)
 static func _bus_stand(b: ChunkBuilder, _l: Dictionary) -> void:
-	for i in 3: var z := 24.0 + i * 0; b.base.box("flat", Vector3(-14 + i * 14, 4.9, 30), Vector3(9, 1.5, 0.2), Color(0.72, 0.10, 0.08)); 
+	var c := Color(0.80, 0.78, 0.72)       # long passenger shelter: raised platform, round columns, flat roof with a red band
+	b.base.box("plaster", Vector3(0, 0.1, 30), Vector3(46, 0.5, 9), Color(0.62, 0.60, 0.56), "fblrt"); b.solid(Vector3(0, 0.1, 30), Vector3(46, 0.5, 9)); b.base.box("plaster", Vector3(0, 5.1, 30), Vector3(49, 0.45, 12), c, "fblrtd")
+	for z in [23.9, 36.1]: b.base.box("flat", Vector3(0, 5.35, z), Vector3(49.2, 1.1, 0.22), Color(0.62, 0.08, 0.07), "fblrtd")
+	for i in 7:
+		var x := -21.0 + i * 7.0
+		for z in [27.0, 33.5]: cyl(b, "plaster", Vector3(x, 0.3, z), 0.24, 0.24, 4.7, c, 10); b.solid(Vector3(x, 2.6, z), Vector3(0.5, 4.7, 0.5))
+		if i < 6: b.detail.box("flat", Vector3(x + 3.5, 0.78, 31.4), Vector3(4.2, 0.08, 0.5), Color(0.30, 0.34, 0.40), "fblrtd"); b.detail.box("flat", Vector3(x + 3.5, 0.55, 31.4), Vector3(3.6, 0.42, 0.08), Color(0.2, 0.2, 0.22)); b.detail.box("flat", Vector3(x + 3.5, 1.12, 31.68), Vector3(4.2, 0.45, 0.05), Color(0.30, 0.34, 0.40))
 static func _chariot(b: ChunkBuilder, _l: Dictionary) -> void:      # stone chariot and pillared halls of the Vittala temple
 	var s := Color(0.84, 0.72, 0.55); var g := "granite"; b.base.box(g, Vector3(0, 0.1, 0), Vector3(5.4, 0.8, 7.5), s, "fblrt"); for x in [-1, 1]: for z in [-1, 1]: var k: Transform3D = b.base.xf; b.base.xf = Transform3D(Basis(Vector3.BACK, -x * PI / 2), Vector3(x * 1.9, 1.5, z * 1.8)); b.base.lathe(g, Vector3.ZERO, [Vector2(1.05, 0), Vector2(1.05, 0.42), Vector2(0.8, 0.45), Vector2(0.35, 0.42), Vector2(0.3, 0.62), Vector2(0, 0.64)], 18, s.darkened(0.1)); b.base.xf = k
 	b.base.box(M, Vector3(0, 2.1, 0), Vector3(3.6, 1.6, 5.2), s, "fblrt"); b.base.box(M, Vector3(0, 4.3, 0), Vector3(2.8, 3.0, 3.6), s, "fblr"); b.base.box(g, Vector3(0, 6.0, 0), Vector3(4.2, 0.4, 5.0), s, "fblrtd"); b.base.taper(M, 6.2, 7.6, 2.6, 3.2, 1.4, 1.8, s); for z in [-1, 1]: b.detail.xf = Transform3D(Basis(Vector3.UP, 0 if z > 0 else PI), Vector3.ZERO); arch(b, 0, 2.9, 1.83, 1.1, 2.3, s.lightened(0.1))

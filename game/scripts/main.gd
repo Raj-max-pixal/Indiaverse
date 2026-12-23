@@ -52,6 +52,8 @@ func _park() -> void:
 			var at := P.along(b[0], clampf(b[1], 6, P.elen[b[0]] - 6)); var t: Vector3 = at[1]; var sz: Vector3 = Vehicle.SPECS[q[0]].size; var p: Vector3 = at[0] + Vector3.UP.cross(t).normalized() * (P.ewidth(b[0]) / 2 - sz.x / 2 - 0.35); p.y = P.height(p.x, p.z) + 0.05
 			if used.any(func(u): return u.distance_to(p) < 9) or p.distance_to(c) > 330 or p.distance_to(c) < 3: continue
 			used.append(p); var v := Vehicle.make(q[0], Transform3D(Basis(Vector3.UP, atan2(t.x, t.z)), p), q[2]); v.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(v); vehicles.append(v); break
+	for l in P.head.landmarks: if l.type == "bus_stand":
+		for i in 3: var p := Vector3(l.p[0] - 15 + i * 13, 0, l.p[2] + 17); p.y = P.height(p.x, p.z) + 0.05; var v := Vehicle.make("bus", Transform3D(Basis(Vector3.UP, 0.12), p), Color.WHITE); v.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(v); vehicles.append(v)
 func open_menu() -> void:
 	state = MENU; GameState.health = 100.0; cam.active = false; menu_cam.current = true; world.focus = focus; sky.running = false; GameState.hour = 16.6; sky.update(); GameInput.enabled = false; hud.hide(); menu.open("main"); Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; player.teleport(spawn_point()); player.rig.visible = false; player.set_physics_process(true); get_tree().paused = false
 	_eye = spawn_point() + Vector3(0, 2.6, 0); _look = -deg_to_rad(World.P.head.look)

@@ -4,7 +4,7 @@ var main: Node
 const SHOTS := {
 	"menu": [], "travel": ["travel"], "settings": ["settings"], "controls": ["controls"], "webcam": ["webcam"], "map": ["map"], "credits": ["credits"],
 	# place, x, z, compass direction, pitch, hour
-	"street": ["chennai", -291, 313, 270, -0.08, 9.5], "temple": ["chennai", -300, 290, 285, 0.12, 16.6], "marina": ["chennai", 560, -340, 60, 0.02, 17.4], "night": ["chennai", -291, 313, 270, -0.06, 19.6], "faces": ["chennai", -291, 313, 270, -0.05, 9.5], "drive": ["chennai", -291, 313, 270, -0.12, 9.0],
+	"street": ["chennai", -291, 313, 270, -0.08, 9.5], "temple": ["chennai", -300, 290, 285, 0.12, 16.6], "marina": ["chennai", 560, -340, 60, 0.02, 17.4], "night": ["chennai", -291, 313, 270, -0.06, 19.6], "spawnv": ["visakhapatnam", 233, -122, 60, -0.02, 9.0], "spawna": ["alappuzha", 53, 15, 90, -0.03, 9.0], "bus": ["alappuzha", 118, 60, 120, 0.0, 9.0], "crowd": ["chennai", -262, 318, 270, -0.05, 10.5], "faces": ["chennai", -291, 313, 270, -0.05, 9.5], "drive": ["chennai", -291, 313, 270, -0.12, 9.0],
 	"madurai": ["madurai", 190, -45, 270, 0.06, 16.5], "kanya": ["kanyakumari", -101, 454, 130, -0.02, 17.6], "munnar": ["munnar", 141, 49, 200, -0.02, 8.5], "jatayu": ["jatayu", -190, -120, 120, 0.05, 16.0], "alapp": ["alappuzha", 120, 30, 90, -0.03, 9.0], "hampi": ["hampi", -669, 63, 270, 0.05, 17.0], "mysuru": ["mysuru", 77, 93, 270, 0.04, 16.8], "charminar": ["hyderabad", 2, 85, 175, 0.08, 16.4], "vizag": ["visakhapatnam", 260, -122, 95, -0.02, 9.0],
 }
 func arg(n: String, d: String) -> String:
@@ -32,7 +32,11 @@ func _ready() -> void:
 			if n == "drive": var v: Vehicle = main.vehicles[0]; main.player.enter_vehicle(v); GameInput.virtual = {"forward": 1.0}; main.cam.yaw = v.rotation.y + PI
 			elif n == "faces": main.player.heading = yaw + PI * 0.95; main.player.rig.head_look = Vector2.ZERO; main.cam._want = 1.0; main.cam._height = 1.6
 			elif n == "street": GameInput.virtual = {"forward": 1.0}
-			await get_tree().create_timer(float(arg("wait", "1.5"))).timeout; get_viewport().disable_3d = false; await _frames(4); GameInput.virtual = {}
+			await get_tree().create_timer(float(arg("wait", "1.5"))).timeout
+			if n == "crowd":     # look at the nearest pair or group
+				var T: Traffic = main.traffic; var g: Array = T.people.filter(func(o): return o.named == ""); g.sort_custom(func(a, b): return a.global_position.distance_to(p) < b.global_position.distance_to(p)); var k := g.slice(0, 7); for i in k.size(): var o: Npc = k[i]; o.state = "act"; o.action = "stand"; o._t = 99; o.spot = []; o.global_position = p + Vector3(sin(yaw), 0, cos(yaw)) * (2.6 + 0.5 * (i % 2)) + Vector3(cos(yaw), 0, -sin(yaw)) * (i - 3) * 0.85; o._heading = yaw + PI; o.rig.act = ["call", "selfie", "talk", "wave", "pray", "drink", "laugh"][i]; o.rig.hold(["phone", "phone", "", "", "", "glass", ""][i])
+				main.player.rig.visible = false; await get_tree().create_timer(1.2).timeout; for o in k: print(o.state, " ", o.action, " ", o.rig.act, " ", o.rig._act_n, " ", o.rig._act_w, " lod ", o._lod)
+			get_viewport().disable_3d = false; await _frames(4); GameInput.virtual = {}
 		get_viewport().get_texture().get_image().save_png("%s/g_%s.png" % [out, n]); var pf := Performance; print(n, " draws=", pf.get_monitor(pf.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), " tris=", pf.get_monitor(pf.RENDER_TOTAL_PRIMITIVES_IN_FRAME), " mem=", OS.get_static_memory_usage() / 1048576, "MB vram=", int(pf.get_monitor(pf.RENDER_VIDEO_MEM_USED) / 1048576), "MB fps=", Engine.get_frames_per_second())
 	get_tree().quit()
 func _frames(n: int) -> void: for i in n: await RenderingServer.frame_post_draw

@@ -28,7 +28,7 @@ func _process(dt: float) -> void:
 	var base := target.get_global_transform_interpolated().origin if not _veh else _veh.get_global_transform_interpolated().origin
 	var p := base + Vector3.UP * (_height - crouch * 0.5); _pivot.x = p.x; _pivot.z = p.z; _pivot.y = lerpf(_pivot.y, p.y, 1 - exp(-14 * dt))
 	var b := Basis.from_euler(Vector3(pitch, yaw, 0)); var side := b.x * (0.42 if not _veh else 0.0); var back := b.z * _want + side
-	var q := PhysicsShapeQueryParameters3D.new(); q.shape = _probe; q.collision_mask = 17; q.transform.origin = _pivot; q.motion = back
+	var q := PhysicsShapeQueryParameters3D.new(); q.shape = _probe; q.collision_mask = 17 if _veh else 25; q.transform.origin = _pivot; q.motion = back
 	var f: float = get_world_3d().direct_space_state.cast_motion(q)[0]; var d := maxf(0.35, _want * f)
 	_dist = d if d < _dist else lerpf(_dist, d, 1 - exp(-5 * dt))
 	cam.global_transform = Transform3D(b, _pivot + back * (_dist / _want)); cam.fov = lerpf(cam.fov, Settings.v.fov + shake_fov(), 1 - exp(-5 * dt))

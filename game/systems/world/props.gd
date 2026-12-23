@@ -40,8 +40,8 @@ static func mesh(n: String) -> Mesh:
 				for g in 2: var e := p + v * 1.75; b.card("far_palm", p + sd, p - sd, e - sd, e + sd, Vector3.UP + o * 0.4, Color(0.8, 0.8, 0.8) * lerpf(0.7, 1.0, up * 0.5 + 0.5), Rect2(0, 0.5 - g * 0.5, 1, 0.5)); p = e; v = (v + Vector3.DOWN * 0.62).normalized()
 		"boulder_a", "boulder_b", "rock", "shrub_a", "shrub_b", "fern": _c[n] = nature(n); return _c[n]
 		"grass":     # real blades: no see-through cards, so it stays cheap and crisp
-			for i in 16:
-				var a := i * 2.4; var o := Vector3(cos(a), 0, sin(a)) * r.randf_range(0.0, 0.20); var d := Vector3(cos(a + r.randf()), 0, sin(a + r.randf())); var H := r.randf_range(0.14, 0.34); var wd := Vector3(-d.z, 0, d.x) * 0.011; var m := o + Vector3.UP * H * 0.6 + d * H * 0.12; var t := o + Vector3.UP * H + d * H * 0.42; var c := Color(0.20, 0.27, 0.09).lerp(Color(0.42, 0.44, 0.17), r.randf()); var dk := c.darkened(0.55); var up := Vector3(0, 1, 0) + d * 0.25
+			for i in 22:
+				var a := i * 2.4; var o := Vector3(cos(a), 0, sin(a)) * r.randf_range(0.0, 0.27); var d := Vector3(cos(a + r.randf()), 0, sin(a + r.randf())); var H := r.randf_range(0.09, 0.25); var wd := Vector3(-d.z, 0, d.x) * 0.008; var m := o + Vector3.UP * H * 0.6 + d * H * 0.12; var t := o + Vector3.UP * H + d * H * 0.42; var c := Color(0.20, 0.27, 0.09).lerp(Color(0.42, 0.44, 0.17), r.randf()); var dk := c.darkened(0.25); var up := Vector3(0, 1, 0) + d * 0.25
 				b.quad("grass", o - wd, o + wd, m + wd * 0.8, m - wd * 0.8, c, dk); b.quad("grass", m - wd * 0.8, m + wd * 0.8, t + wd * 0.1, t - wd * 0.1, c.lightened(0.08), c)
 				var q := b.surf("grass"); for k in 8: q.n[q.n.size() - 1 - k] = up.normalized()
 		"tea":      # clipped tea bush, 1.2 m wide

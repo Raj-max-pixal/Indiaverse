@@ -36,6 +36,7 @@ var _flinch := 0.0
 var _hips0 := Vector3.ZERO
 var _thigh := 0.0
 var _shin := 0.0
+var _splay := 0.0            # how far apart the legs are in the modelled pose
 var _foot := Vector3.ZERO
 var _ankle := 0.0
 
@@ -58,7 +59,7 @@ func _setup() -> void:
 	_hips0 = skel.get_bone_rest(_b.hips).origin
 	for s in ["L", "R"]:
 		_dir["u" + s] = (g.call("forearm_" + s) - g.call("upperarm_" + s)).normalized(); _dir["f" + s] = (g.call("hand_" + s) - g.call("forearm_" + s)).normalized()
-	_thigh = g.call("thigh_L").y - g.call("shin_L").y; _shin = g.call("shin_L").y - g.call("foot_L").y; _ankle = g.call("foot_L").y; _foot = g.call("toe_L") - g.call("foot_L")
+	_thigh = g.call("thigh_L").y - g.call("shin_L").y; _shin = g.call("shin_L").y - g.call("foot_L").y; _ankle = g.call("foot_L").y; _splay = atan2(g.call("foot_L").x - g.call("thigh_L").x, g.call("thigh_L").y - g.call("foot_L").y); _foot = g.call("toe_L") - g.call("foot_L")
 
 ## Arms [upper, forearm, grip] for right and left, spine bend, head (turn, nod) and crouch for every street gesture.
 func _gesture(n: String) -> Dictionary:
@@ -145,7 +146,10 @@ func animate(dt: float) -> void:
 	if mv > 0.5 and airborne < 0.3 and footstep.is_valid() and (before < PI) != (_phase < PI): footstep.call()
 	amp *= mv; var s := sin(_phase); var c := cos(_phase); var kn := (lerpf(0.95, 1.75, run) if not skirt else 0.75) * mv
 	var br := sin(_t * 1.7) * 0.012; var low := 1e9
-	if act != _act_n: _act_w = move_toward(_act_w, 0.0, dt * 5); if _act_w <= 0: _act_n = act
+	if act != _act_n:
+		_act_w = move_toward(_act_w, 0.0, dt * 5)
+		if _act_w <= 0:
+			_act_n = act
 	else: _act_w = move_toward(_act_w, 1.0 if act != "" else 0.0, dt * 4)
 	var G := _gesture(_act_n) if _act_w > 0 else {}; var gw := _act_w * _act_w * (3 - 2 * _act_w)
 	var cr := maxf(crouch, G.get("crouch", 0.0) * gw) * (1.0 - sit)
@@ -156,7 +160,7 @@ func animate(dt: float) -> void:
 		if airborne > 0: th = lerpf(th, 0.75 if side == "L" else -0.1, airborne); sh = lerpf(sh, 1.1 if side == "L" else 0.55, airborne)
 		th = lerpf(th, 0.28 if side == "L" else -0.22, stance * (1.0 - mv)); sh = lerpf(sh, 0.38, stance * (1.0 - mv))
 		th = lerpf(th, 1.45, sit); sh = lerpf(sh, 1.45 + cross * 0.95, sit)
-		var ft := clampf(sh - th - 0.25 * run * maxf(0.0, -q), -0.5, 0.6); var splay := (0.05 if side == "L" else -0.05) + (0.10 if side == "L" else -0.10) * (cr + stance * 0.7 + sit * 0.8 + cross * 7.0)
+		var ft := clampf(sh - th - 0.25 * run * maxf(0.0, -q), -0.5, 0.6); var splay := (0.035 - _splay if side == "L" else _splay - 0.035) + (0.10 if side == "L" else -0.10) * (cr + stance * 0.7 + sit * 0.8 + cross * 7.0)
 		_q("thigh_" + side, Quaternion(Vector3.BACK, splay) * Quaternion(Vector3.RIGHT, -th)); _rx("shin_" + side, sh); _q("foot_" + side, Quaternion(Vector3.RIGHT, th - sh + (sh - th - ft) * 0.6) * Quaternion(Vector3.BACK, -splay))
 		var rest_a := (sh - th - ft) * 0.6
 		var ay := -_thigh * cos(th) - _shin * cos(sh - th); low = minf(low, minf(ay - _ankle, ay + _foot.y * cos(rest_a) - _foot.z * sin(rest_a) - (_ankle + _foot.y)))
@@ -183,7 +187,7 @@ func animate(dt: float) -> void:
 		if carry > 0: up = up.lerp(Vector3(sx * 0.15, -0.85, 0.35), carry); fo = fo.lerp(Vector3(-sx * 0.22, -0.05, 1.0), carry)
 		if airborne > 0: up = up.lerp(Vector3(sx * 0.75, -0.45, 0.2), airborne); fo = fo.lerp(Vector3(sx * 0.6, 0.0, 0.7), airborne)
 		if stance > 0: up = up.lerp(Vector3(sx * 0.30, -0.75, 0.45), stance); fo = fo.lerp(Vector3(-sx * 0.25, 0.75, 0.60), stance); fi = lerpf(fi, 1.0, stance)
-		if sit > 0: up = up.lerp(Vector3(sx * 0.18, -0.62, 0.62), sit); fo = fo.lerp(Vector3(-sx * 0.05, 0.12, 1.0), sit); fi = lerpf(fi, 0.8, sit)
+		if sit > 0: var sw2 := sit * (1.0 - gw * float(G.has(side.to_lower()))); up = up.lerp(Vector3(sx * 0.18, -0.62, 0.62), sw2); fo = fo.lerp(Vector3(-sx * 0.05, 0.12, 1.0), sw2); fi = lerpf(fi, 0.8, sw2)
 		if _punch >= 0 and side == _punch_side: up = up.lerp(Vector3(-sx * 0.05, 0.02, 1.0), pk); fo = fo.lerp(Vector3(-sx * 0.22, 0.05, 1.0), pk); fi = 1.0
 		if _flinch > 0: up = up.lerp(Vector3(sx * 0.3, -0.1, 0.9), _flinch); fo = fo.lerp(Vector3(-sx * 0.3, 0.9, 0.3), _flinch)
 		var k: String = side.to_lower()
