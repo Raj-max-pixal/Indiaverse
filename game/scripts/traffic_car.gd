@@ -34,6 +34,8 @@ var _served := -1               # bus stop already done
 var _rider: CharacterRig = null
 var _trip := 0.0
 var _say: Bubble = null
+var line := {}                  # a bus: the route it drives, from end to end and back
+var heading_to := 0
 static func make(k: String, b: Brain) -> TrafficCar:
 	var c := TrafficCar.new(); c.kind = k; c.brain = b; c._rng.seed = b.id * 7 + 1; c.size = Vehicle.SPECS[k].size; var paint := [Color(0.86, 0.86, 0.84), Color(0.45, 0.05, 0.06), Color(0.08, 0.14, 0.28), Color(0.50, 0.52, 0.55), Color(0.10, 0.10, 0.11), Color(0.30, 0.10, 0.06)]
 	c.tint = paint[c._rng.randi() % 6] if k in ["car", "scooter", "bike"] else Color.WHITE; c._model = Vehicle.model(k, c.tint); c.add_child(c._model); for w in c._model.find_children("wheel*", "", true, false): c._wheels.append(w)
@@ -59,6 +61,9 @@ func _pick() -> void:
 		o.append(q); var n: Vector3 = P.along(q / 2, 0, 1 if q % 2 == 0 else -1)[1]; if n.dot(t) > 0.8: o.append(q); 
 		if P.ecls(q / 2) <= P.ecls(e): o.append(q)
 	nxt = o[_rng.randi() % o.size()] if o.size() > 0 else back
+	if line.is_empty() or o.is_empty(): return
+	var at_ := P.enode(e, 1 if dirn > 0 else 0); if at_ == line.nodes[heading_to]: heading_to = 1 - heading_to; mgr.stats["terminus"] = mgr.stats.get("terminus", 0) + 1
+	var to: Dictionary = line.to[heading_to]; var bd := INF; for q in o: var d: float = to.get(P.enode(q / 2, 1 - q % 2), INF) + P.elen[q / 2]; if d < bd: bd = d; nxt = q
 func _physics_process(dt: float) -> void:
 	var P := World.P; var f := Vector3(sin(rotation.y), 0, cos(rotation.y)); halted -= dt; var want: float = minf(CRUISE[kind], STREET[clampi(P.ecls(e), 0, 6)]) * (0.8 + 0.4 * brain.temper); _tick += 1; if _tick % 5 == 0 or _gap < 6 and _tick % 2 == 0: _gap = mgr.gap_ahead(self, f)
 	else: _gap -= speed * dt
@@ -138,7 +143,8 @@ func take(n: Npc) -> void:
 		fare = null; halted = minf(halted, 1.2); _trip = 25.0 + _rng.randf() * 40.0; _rider = CharacterRig.make(n.brain.look, n.rig.tints); add_child(_rider); _rider.transform = Transform3D(Basis(), Vector3(0.18, -0.12, -0.92)); _rider.sit = 1; _rider.mesh.visibility_range_end = 45; _rider.animate(0.25); _rider.skel.force_update_all_bone_transforms(); set_meta("who", n.brain)
 	mgr.boarded(n)
 func _drop() -> void:
-	_rider.queue_free(); _rider = null; var b: Brain = get_meta("who"); if not is_instance_valid(b.npc) and mgr.people.size() < Settings.v.npcs + 2: mgr._step_out(b, self)
+	_rider.queue_free(); _rider = null; var b: Brain = get_meta("who"); b.cab = null; if not is_instance_valid(b.npc) and mgr.people.size() < Settings.v.npcs + 2: mgr._step_out(b, self)
+	elif not is_instance_valid(b.npc): b.step = -1; b.trail = PackedVector3Array()
 func _bez(u: float) -> Vector3: var a: Vector3 = _curve[0]; return a.bezier_interpolate(_curve[1], _curve[2], _curve[3], u)
 ## Rammed by the player: the driver stops, and an angry one gets out.
 func bumped(by: Node3D, v: float) -> void:

@@ -35,10 +35,11 @@ var worn := {}                   # shoes, cap, eyes, wrist, back, neck, ears, ha
 var mail: Array = []             # messages on the phone: [from, text, day, hour]
 var orders: Array = []           # on the way to you: [id, playtime when it arrives]
 var people := {}                 # what residents think of you, by id
+var bonds := {}                  # friendships and what people remember of you, by id
 var pets: Array = []             # [{kind, coat, name, love, fed}]
 var pet := -1                    # the one that walks with you
 var arrive := ""                 # not saved: the kind of station to arrive at
-const NEW := {"pets": [], "bank": {"open": false, "balance": 0, "log": []}, "jobs": {}, "home": {}, "wardrobe": [0], "people": {}, "bag": {}, "worn": {}, "mail": [], "orders": []}
+const NEW := {"pets": [], "bank": {"open": false, "balance": 0, "log": []}, "jobs": {}, "home": {}, "wardrobe": [0], "people": {}, "bonds": {}, "bag": {}, "worn": {}, "mail": [], "orders": []}
 
 func has_save() -> bool: return FileAccess.file_exists(PATH)
 func reset() -> void:
@@ -46,7 +47,7 @@ func reset() -> void:
 func save_game() -> bool:
 	var f := FileAccess.open(PATH + ".tmp", FileAccess.WRITE)
 	if f == null: return false
-	f.store_string(JSON.stringify({"version": 3, "pin": [pin.x, pin.y] if pin != Vector2.INF else [], "pin_name": pin_name, "bank": bank, "jobs": jobs, "shifts": shifts, "skill": skill, "home": home, "hunger": hunger, "energy": energy, "day": day, "wardrobe": wardrobe, "outfit": outfit, "people": people, "bag": bag, "worn": worn, "mail": mail, "orders": orders, "pets": pets, "pet": pet, "place": place, "visited": visited, "coins": coins, "health": health, "hour": hour, "mission": mission, "step": step, "pos": [position.x, position.y, position.z], "yaw": yaw, "playtime": playtime, "best": best, "races": races, "wins": wins, "jumps": jumps, "best_jump": best_jump, "done": done}, "\t")); f.close()
+	f.store_string(JSON.stringify({"version": 3, "pin": [pin.x, pin.y] if pin != Vector2.INF else [], "pin_name": pin_name, "bank": bank, "jobs": jobs, "shifts": shifts, "skill": skill, "home": home, "hunger": hunger, "energy": energy, "day": day, "wardrobe": wardrobe, "outfit": outfit, "people": people, "bonds": bonds, "bag": bag, "worn": worn, "mail": mail, "orders": orders, "pets": pets, "pet": pet, "place": place, "visited": visited, "coins": coins, "health": health, "hour": hour, "mission": mission, "step": step, "pos": [position.x, position.y, position.z], "yaw": yaw, "playtime": playtime, "best": best, "races": races, "wins": wins, "jumps": jumps, "best_jump": best_jump, "done": done}, "\t")); f.close()
 	return DirAccess.rename_absolute(PATH + ".tmp", PATH) == OK   # a crash mid-write never destroys the old save
 func load_game() -> bool:
 	var d = JSON.parse_string(FileAccess.get_file_as_string(PATH)) if has_save() else null

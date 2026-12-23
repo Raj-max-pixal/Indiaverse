@@ -16,6 +16,7 @@ func _ready() -> void:
 	if arg("only", "") == "ui": await _ui(); get_tree().quit(); return
 	if arg("only", "").begins_with("stand_"): await _stand(arg("only", "").trim_prefix("stand_")); get_tree().quit(); return
 	if arg("only", "").begins_with("town_"): await _town(arg("only", "").trim_prefix("town_")); get_tree().quit(); return
+	if arg("only", "") == "folk": await _folk(); get_tree().quit(); return
 	for g in arg("only", "home").split(","):
 		for q in V[g]:
 			if was != q[1]: var p: Vector3 = main.spawn_point(); main.life.go_in({"t": q[1], "n": "", "p": [p.x, p.y, p.z], "yaw": 0.0}); was = q[1]
@@ -55,3 +56,13 @@ func _town(id: String) -> void:
 		var w: Vector3 = Life.front(f, 5.0); main.player.teleport(w + Vector3.UP * 0.2, f.yaw + PI); main.cam.yaw = f.yaw; main.cam.pitch = -0.12; main.cam.snap(); for i in 200: await get_tree().physics_frame
 		while main.world.pending() > 0: await get_tree().process_frame
 		main.cam.cam.current = true; await _shot("%s%d" % [id, k]); print(id, k, " ", f.n); k += 1
+func _folk() -> void:
+	main.travel("ethamozhi"); await get_tree().create_timer(0.5).timeout
+	while main.state != main.PLAY or World.P.id != "ethamozhi": await get_tree().process_frame
+	var C: Citizens = main.traffic.citizens; var f: Brain = null; for b in C.all: if b.job == "farmer": f = b; break
+	if f: GameState.hour = 9.0; await get_tree().create_timer(0.4).timeout; var w_: Vector3 = f.field + Vector3(6.5, 0, 4.5); w_.y = World.P.height(w_.x, w_.z) + 0.4; main.player.teleport(w_, PI * 1.3); main.cam.yaw = PI * 0.3 + PI; main.cam.pitch = -0.15; main.cam.snap(); main.traffic.fresh = 3.0; for i in 90: await get_tree().physics_frame
+	main.hud.hide(); while main.world.pending() > 0: await get_tree().process_frame
+	if f and is_instance_valid(f.npc): var d: Vector3 = f.npc.global_position - main.player.global_position; main.cam.yaw = atan2(d.x, d.z) + PI; main.cam.snap(); print("farmer ", f.npc.action, " ", f.npc.state)
+	main.cam.cam.current = true; await _shot("folk0"); main.phone.open("folk"); for i in 14: await get_tree().process_frame
+	await _shot("folk1"); main.phone._who = f.id if f else C.all[25].id; main.phone.show_app("folk"); for i in 5: await get_tree().process_frame
+	await _shot("folk2")

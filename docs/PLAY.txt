@@ -24,6 +24,10 @@ then press Go there. 63 places are ready, 28 of them villages and small towns ar
 Any other spot in India with roads on the map: Go there fetches the real streets and houses, builds them on
 this PC and takes you there. That needs the internet once and usually a few minutes; the place is then kept.
 
+PEOPLE
+120 people live in every place. Each has a home, a family, a job and a plan for the day. Open People on the
+phone to see what anybody is doing now and to walk to them.
+
 WORK, HOME, HOSPITAL
 Press E at the door of a hospital, school, college, bank, shop, station or office to go in.
 At the counter you can buy, get tickets, or work. Four good shifts bring a promotion.

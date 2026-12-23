@@ -243,7 +243,7 @@ func converse(n: Npc) -> void:
 	if partner and partner != n: end_talk()
 	partner = n; _ask = []; Sfx.play("talk", -6, 1.0); var b := n.brain; var hi: String = Brain.HELLO.get(World.P.head.state, "Namaste")
 	_said(b.line() if absf(b.opinion) > 0.5 else "%s! I'm %s." % [hi, b.name]); _choices()
-func _said(t: String) -> void: hud.set_dialogue("%s, %s" % [partner.brain.name, partner.brain.job], t); Voice.say(t, partner.brain.id, partner.brain.look.begins_with("woman"), 1.0, true)
+func _said(t: String) -> void: hud.set_dialogue("%s, %s" % [partner.brain.full if partner.brain.full != "" else partner.brain.name, partner.brain.job], t); Voice.say(t, partner.brain.id, partner.brain.look.begins_with("woman"), 1.0, true)
 func _choices() -> void:
 	var o: Array[String] = []; for q in (_ask if not _ask.is_empty() else Talk.ASK): o.append(q[0] if not _ask.is_empty() else q[1])
 	var g := _gift(); if _ask.is_empty() and g != "": o.append("Give: " + Goods.info(g).n)

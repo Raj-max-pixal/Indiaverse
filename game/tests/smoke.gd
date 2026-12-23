@@ -38,7 +38,7 @@ func _ready() -> void:
 	if part == "cost": await _cost()
 	if part in ["all", "people"]: await _people()
 	if part in ["all", "police"]: await _police()
-	if part in ["talk", "roads", "rides", "sky", "sea", "surf", "rain", "challan", "flight", "airliner", "life", "stands", "shopping", "living", "phone", "hospital", "trains", "bigmap", "jobs", "lives", "maker", "pilot", "pets", "webcam", "wheels", "close"]: await call("_" + part)
+	if part in ["talk", "roads", "rides", "sky", "sea", "surf", "rain", "challan", "flight", "airliner", "life", "stands", "shopping", "living", "phone", "hospital", "trains", "bigmap", "jobs", "lives", "citizens", "towns", "morning", "busline", "maker", "pilot", "pets", "webcam", "wheels", "close"]: await call("_" + part)
 	if part.begins_with("places"): await _places(int(part.trim_prefix("places")))
 	if part.begins_with("fleet"): await _fleet(int(part.trim_prefix("fleet")))
 	if part == "live": await _live()
@@ -644,3 +644,61 @@ func _wheels() -> void:
 	GameInput.virtual = {}; ok(up < 0.45 and under > -0.45, "fast down a hill, wheels on the road", "slope %.0f%%, %.2f m above, %.2f m below at most" % [bs * 100, up, -under]); P.leave_vehicle(); main.vehicles.erase(v); v.queue_free()
 	main.travel("chennai"); await secs(0.2); while main.state != 2 or World.P.id != "chennai": await get_tree().process_frame
 	await at(road.p, road.yaw); v = Vehicle.make("sport", Transform3D(Basis(Vector3.UP, road.yaw), road.p), Color.RED); main.add_child(v); main.vehicles.append(v); P.enter_vehicle(v); await hold({"forward": 1.0}, 1.6); GameInput.virtual = {"forward": 1.0, "left": 1.0, "jump": 1.0}; await secs(0.5); ok(v.sliding and v.speed > 7, "handbrake in a bend slides", "slip %.2f, %.0f km/h" % [v._slip, v.speed * 3.6]); ok(v._fx._marks.multimesh.get_instance_transform(0).origin.y > -100, "and leaves marks"); GameInput.virtual = {}; await secs(1.5); ok(absf(v._slip) < 0.05, "and grips again")
+
+## The day of everybody: jobs, families, plans, trips far away, bodies near, gossip, bus lines.
+func _citizens() -> void:
+	Settings.v.npcs = 22; Settings.v.traffic = 14; await _open("nagercoil"); GameState.hour = 7.0; await secs(1); var T: Traffic = main.traffic; var C := T.citizens; var jobs := {}; for b in C.all: jobs[b.job] = jobs.get(b.job, 0) + 1
+	ok(C.all.size() == 120 and jobs.has("doctor") and jobs.has("teacher") and jobs.has("bank clerk") and jobs.has("shopkeeper") and jobs.has("student"), "residents fill the real workplaces", jobs)
+	var bad := []; var fam := 0; var kinds := {}
+	for b in C.all:
+		fam += int(b.family.size() > 0); if b.plan.size() < 4 or b.home == Vector3.INF: bad.append([b.job, b.plan.size()])
+		for i in range(1, b.plan.size()): kinds[b.plan[i][2]] = 1; if b.plan[i][0] < b.plan[i - 1][0]: bad.append([b.job, b.plan[i - 1], b.plan[i]])
+	ok(bad.is_empty(), "everybody has a home and a day in order", bad.slice(0, 4)); ok(fam > 60, "people with a family", fam); ok(kinds.size() > 14, "different things to do in a day", kinds.size())
+	var doc: Brain = C.all.filter(func(b): return b.job == "doctor")[0]; for q in doc.plan: print("   %05.2f %s, %s" % [q[0], q[2], q[4]])
+	# --- far away: the same doctor leaves home and reaches the hospital with nobody watching
+	P.teleport(World.P.roadside(doc.home + Vector3(500, 0, 300)) + Vector3.UP * 0.3); Settings.v.npcs = 0; await secs(1.0); GameState.hour = doc.plan[2][0] - 0.02; C._snap(doc); C._hour = GameState.hour; var from := doc.pos; var road_ := 0; var n := 0
+	for i in 160: await secs(0.25); n += int(doc.trail.size() > 0); road_ += int(doc.trail.size() > 0 and World.P.nearest(doc.pos, 11, 1)[2] < 12); if doc.step >= 2 and doc.trail.is_empty(): break
+	ok(n > 3 and road_ > n * 0.8, "far away: travels along the streets", "%d looks, %d on a street" % [n, road_]); ok(Citizens.now(doc)[1] == "work" and doc.pos.distance_to(Life.front(doc.work, 0.6)) < 2 and from.distance_to(doc.pos) > 10, "far away: at the hospital", Citizens.tell(doc))
+	ok(C.on_duty(doc.work).has(doc), "on duty inside the hospital", C.on_duty(doc.work).size())
+	var lost := []; for b in C.all: if not is_instance_valid(b.npc) and b.trail.is_empty() and b.step == Citizens.due(b) and Citizens.now(b)[1] != "street" and b.pos.distance_to(Citizens.now(b)[3]) > 12: lost.append([b.name, b.job])
+	ok(lost.is_empty(), "everybody is where their plan says", lost.slice(0, 5))
+	# --- near: a teacher or clerk with a body walks the same plan to the door
+	Settings.v.npcs = 14; var w: Brain = null; for b in C.all: if b.work.size() > 0 and b.job in ["shopkeeper", "bank clerk", "nurse", "teacher"] and not is_instance_valid(b.npc): w = b; break
+	var door := Life.front(w.work, 0.6); var st := World.P.roadside(door + Vector3(25, 0, 20)); P.teleport(st + Vector3.UP * 0.3); GameState.hour = 12.0; await secs(0.6); C._hour = 12.0; w.step = 1; w.pos = World.P.roadside(door + Vector3(30, 0, -25)); w.trail = PackedVector3Array(); w.plan = [[0.0, "home", "is asleep", w.home, "home"], [1.0, "home", "is getting ready", w.home, "home"], [11.0, "work", "works", door, Life.title(w.work)], [20.0, "home", "has dinner", w.home, "home"]]
+	var o := Npc.make(w); o.mgr = T; o.player = P; T.add_child(o); T.people.append(o); o.global_position = w.pos; o.e = -1; o._think(); ok(o.state == "commute" and o.legs.size() > 0, "near: sets out on foot", "%d points" % o.legs.size()); var d0 := o.global_position.distance_to(door)
+	for i in 800:
+		await secs(0.3); if i % 40 == 0 and is_instance_valid(o): print("   ", o.state, " ", o.action, " ", o.global_position, " goal ", o.goal, " legs ", o.legs.size(), " wait ", o._wait)
+		GameState.hour = 12.5; C._hour = 12.5; if is_instance_valid(o): P.teleport(o.global_position + Vector3(6, 0.4, 6)); if not is_instance_valid(o) or o.is_queued_for_deletion(): break
+	ok(not is_instance_valid(o) and Citizens.now(w)[1] == "work" and w.pos.distance_to(door) < 2, "near: walks to work and goes in", "%.0f m, now %s" % [d0, Citizens.tell(w)])
+## A bus keeps to its line until the end of it and turns back.
+func _busline() -> void:
+	Settings.v.npcs = 0; Settings.v.traffic = 0; await _open("nagercoil"); var T: Traffic = main.traffic; ok(T.lines.size() > 0, "there are lines", T.lines.size()); if T.lines.is_empty(): return
+	var l: Dictionary = T.lines[0]; for x in T.lines: if x.to[1][x.nodes[0]] < l.to[1][l.nodes[0]]: l = x
+	var c := TrafficCar.make("bus", Brain.make(5, World.P.head.state, "driver")); c.mgr = T; c.line = l; c.heading_to = 1; T.add_child(c); var q := -1; for x in World.P.nodes[l.nodes[0]]: if TrafficCar.usable(World.P, x, "bus") and l.to[1].has(World.P.enode(x / 2, 1 - x % 2)): q = x
+	c.start(q / 2, 1 if q % 2 == 0 else -1, 0.5); T.set_physics_process(false); var whole: float = l.to[1][l.nodes[0]]; var best := INF; T.stats.clear()
+	for i in 3500: P.teleport(c.global_position + Vector3(12, 0.5, 12)); await secs(0.2); best = minf(best, l.to[1].get(World.P.enode(c.e, 1 if c.dirn > 0 else 0), INF)); if T.stats.get("terminus", 0) > 0: break
+	ok(T.stats.get("terminus", 0) > 0, "the bus reaches the end of its line", "%.0f m long, nearest %.0f m, %s to %s" % [whole, best, l.ends[0], l.ends[1]])
+## The street in the morning and the evening, what the simulation costs, and what is kept for the next game.
+func _morning() -> void:
+	Settings.v.npcs = 22; Settings.v.traffic = 0; GameState.hour = 7.0; await _open("nagercoil"); var T: Traffic = main.traffic; var C := T.citizens; var doc: Brain = C.all.filter(func(b): return b.job == "doctor")[0]
+	var t0 := Time.get_ticks_usec(); C.settle(T.residents); print("moving in: %.0f ms" % ((Time.get_ticks_usec() - t0) / 1000.0)); t0 = Time.get_ticks_usec(); T._lines(World.P); print("bus lines: %.0f ms" % ((Time.get_ticks_usec() - t0) / 1000.0))
+	C.set_physics_process(false); var worst := 0; var sum := 0; GameState.hour = 7.5; C._hour = 7.5
+	for i in 3600: GameState.hour += 1.0 / 3600; t0 = Time.get_ticks_usec(); C._physics_process(1.0 / 60); var u := Time.get_ticks_usec() - t0; worst = maxi(worst, u); sum += u
+	ok(sum / 3600 < 1000, "cheap to run", "%.3f ms a tick, worst %.1f ms, %d trips" % [sum / 3600000.0, worst / 1000.0, C.stats.trips]); C.set_physics_process(true)
+	P.teleport(main.spawn_point()); GameState.hour = 7.6; await secs(0.5); T.clear(); T.stats.clear(); await secs(70); ok(T.stats.get("passer", 0) > 0, "people pass on their own errands", T.stats)
+	ok(C.stats.trips > 20, "trips made", C.stats); GameState.hour = 21.0; await secs(12); ok(C.stats.met > 5, "people meet at home and at work", C.stats)
+	# --- it is remembered
+	doc.learn({"what": "caught a thief", "text": "x", "you": true, "bad": false, "seen": true, "t": 0.0}); doc.opinion = 0.7; T.remember(); GameState.save_game(); GameState.bonds = {}; GameState.load_game(); T.settle(World.P); var d2: Brain = C.by_id[doc.id]; ok(d2.opinion > 0.6 and d2.news.any(func(q): return q.what == "caught a thief") and d2.job == "doctor", "remembers you in the next game", d2.news)
+	ok(T.lines.size() > 0, "bus lines", T.lines.map(func(l): return [l.name, l.ends]))
+## Everybody can live in every place: a home, a plan in order, and ways that lead somewhere.
+func _towns() -> void:
+	var T: Traffic = main.traffic; var C := T.citizens; var bad := []; var far := 0; var none := 0; var lines_ := 0; var farmers := 0; var slow := 0; var keep := World.P; T.set_physics_process(false); T.clear(); for o in get_tree().get_nodes_in_group("npc"): o.set_physics_process(false)
+	await secs(0.2); C.set_physics_process(false)
+	for id in Place.index():
+		var p := Place.load_place(id); World.P = p; var t := Time.get_ticks_msec(); T.settle(p); var ms := Time.get_ticks_msec() - t; if ms > 700: var u := Time.get_ticks_msec(); T._lines(p); print("   slow: ", id, " ", ms, " ms, lines ", Time.get_ticks_msec() - u, " ms, streets ", p.elen.size())
+		slow = maxi(slow, ms); lines_ += T.lines.size(); if C.all.any(func(b): return b.job == "farmer"): farmers += 1
+		for b in C.all: if b.home == Vector3.INF or b.plan.size() < 4 or not b.pos.is_finite(): bad.append([id, b.job, b.plan.size()])
+		for b in C.all.slice(20, 32): var w := p.route(b.home, b.plan[2][3]); none += int(w.size() < 2); if w.size() < 2 and none < 12: print("   no way: ", id, " ", b.job, " ", b.plan[2])
+		for b in C.all.slice(20, 32): var w := p.route(b.home, b.plan[2][3]); far += int(w.size() >= 2)
+		await get_tree().process_frame
+	World.P = keep; T.settle(keep); ok(bad.is_empty(), "everybody has a home and a plan in every place", bad.slice(0, 6)); ok(far > none * 15, "ways to work and errands", "%d found, %d not" % [far, none]); ok(slow < 3000, "moving in is quick", "%d ms at worst; %d bus lines, farmers in %d places" % [slow, lines_, farmers])

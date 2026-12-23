@@ -3,12 +3,19 @@ import gzip, pathlib, sys
 o = pathlib.Path(sys.argv[1])
 for n in ("index.pck", "index.wasm"):
     with open(o / n, "rb") as a: d = gzip.compress(a.read(), 9 if n.endswith("wasm") else 7, mtime=0)
-    (o / (n + ".bin")).write_bytes(d); (o / n).unlink(); assert len(d) < 99e6, "too big for GitHub"
+    k = 60_000_000 if n.endswith("pck") else len(d); assert len(d) - k < 99e6 and k < 99e6, "too big for GitHub"      # GitHub takes files up to 100 MB: the pack travels in two pieces
+    (o / (n + ".bin")).write_bytes(d[:k]); (o / n).unlink()
+    if n.endswith("pck"): (o / (n + ".bin2")).write_bytes(d[k:])
 js = """<script>
 (() => { const real = window.fetch; window.fetch = async (u, ...a) => {
   const s = String(u && u.url || u).split('?')[0]; if (!/index\\.(pck|wasm)$/.test(s)) return real(u, ...a);
-  const r = await real(s + '.bin', ...a); if (!r.ok) return r;
-  return new Response(r.body.pipeThrough(new DecompressionStream('gzip')), {status: 200, headers: {'Content-Type': s.endsWith('wasm') ? 'application/wasm' : 'application/octet-stream'}});
+  const r = await real(s + '.bin', ...a); if (!r.ok) return r; let rd = r.body.getReader(), more = s.endsWith('pck');
+  const body = new ReadableStream({async pull(c) { for (;;) {
+    const {done, value} = await rd.read(); if (!done) { c.enqueue(value); return; }
+    if (!more) { c.close(); return; }
+    more = false; const q = await real(s + '.bin2', ...a); if (!q.ok) throw new Error('second part missing'); rd = q.body.getReader();
+  } }});
+  return new Response(body.pipeThrough(new DecompressionStream('gzip')), {status: 200, headers: {'Content-Type': s.endsWith('wasm') ? 'application/wasm' : 'application/octet-stream'}});
 }; })();
 </script>
 """
@@ -44,4 +51,4 @@ h = h.replace("</style>", """#note { font: 600 18px 'Segoe UI', Roboto, sans-ser
 @media (orientation: portrait) and (pointer: coarse) { #turn { display: flex; position: fixed; inset: 0; z-index: 9; background: #180e15; color: #ffb81f; font: 700 22px 'Segoe UI', Roboto, sans-serif; align-items: center; justify-content: center; text-align: center; padding: 2rem; } }
 		</style>""", 1).replace("<noscript>", '<div id="turn">Turn your phone sideways to play INDIAVERSE</div>\n\t\t<noscript>', 1)
 (o / "index.html").write_text(h)
-w = o / "index.service.worker.js"; t = w.read_text().replace("self.addEventListener('install', (event) => {", "self.addEventListener('install', (event) => {\n\tself.skipWaiting();", 1).replace("cache.addAll(CACHED_FILES)", "cache.addAll(CACHED_FILES.map((f) => new Request(f, {cache: 'reload'})))", 1); assert "cache: 'reload'" in t and "skipWaiting();\n" in t; t = t.replace('"index.pck"', '"index.pck.bin"').replace('"index.wasm"', '"index.wasm.bin"'); w.write_text(t)
+w = o / "index.service.worker.js"; t = w.read_text().replace("self.addEventListener('install', (event) => {", "self.addEventListener('install', (event) => {\n\tself.skipWaiting();", 1).replace("cache.addAll(CACHED_FILES)", "cache.addAll(CACHED_FILES.map((f) => new Request(f, {cache: 'reload'})))", 1); assert "cache: 'reload'" in t and "skipWaiting();\n" in t; t = t.replace('"index.pck"', '"index.pck.bin","index.pck.bin2"').replace('"index.wasm"', '"index.wasm.bin"'); w.write_text(t)

@@ -9,7 +9,7 @@
 - **World** opens a place, builds 100 m chunks in full detail around the player on worker threads and draws the rest as a light skyline. A mask texture hides the skyline where detail is loaded.
 - **Brain** (`systems/ai/brain.gd`) is the mind of one person: five personality traits, six needs, a job with hours, and an opinion of the player. It scores about 40 actions and picks one of the best, and scores reactions to punches, crashes, thefts and injuries in the same way.
 - **Npc** (`scripts/npc.gd`) is the body: walks the street graph, uses real spots (shops, tea stalls, benches, temples, monuments), talks, fights, helps, films, calls the police.
-- **Traffic** keeps 90 residents per place. The same people come back and remember the player while the game runs. It also owns vehicles, junction claims, pickpockets and carjacking.
+- **Traffic** keeps 120 residents per place. **Citizens** runs their day: jobs, homes, families, plans, far trips, meetings (see NPC_SIMULATION.md). It also owns vehicles, junction claims, pickpockets and carjacking.
 - **Talk**, **Local** and **Voice** (`systems/ai`, `systems/voice.gd`) build conversations from who is speaking, the hour, the place and the news, in English or the state's language, and read them with Windows voices.
 - **Life** (`systems/life.gd`) runs rooms, jobs, bank, home, tickets and the hospital. **Hubs** builds tracks, stations, runways and sign boards. **Aeroplane** and **Train** are vehicles. **Maker** starts the World Maker and watches it. See LIFE_SIMULATION.md and GEOGRAPHIC_ARCHITECTURE.md.
 - **Signals** runs the traffic lights and the red-light fine.

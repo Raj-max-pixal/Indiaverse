@@ -15,12 +15,14 @@ var closed := false                       # streets closed for a race: nobody dr
 var clock := 0.0                          # runs the signals
 var _claims := {}
 var _signals := Signals.new()
+var citizens := Citizens.new()
+var lines: Array = []                     # bus routes: {name, ends, to}: a way back to each end from every junction
 var _stops := {}                          # street edge -> [[distance along it, stop number, side], ...]
 var _speaking: Npc = null
 var _t := 0.0
 var _event := 70.0
 var _rng := RandomNumberGenerator.new()
-func _ready() -> void: _rng.seed = 77; honks.unit_size = 6; honks.volume_db = -10; add_child(honks); add_child(law); add_child(_signals)
+func _ready() -> void: _rng.seed = 77; honks.unit_size = 6; honks.volume_db = -10; add_child(honks); add_child(law); add_child(_signals); citizens.mgr = self; add_child(citizens)
 func clear() -> void:
 	for o in cars + people: o.queue_free()
 	cars.clear(); people.clear(); taken.clear(); _claims.clear(); thief = null; law.clear()
@@ -36,24 +38,43 @@ func settle(P: Place) -> void:            # a new place has its own people
 		var b := P.nearest(Vector3(f.bays[1], 0, f.bays[3]), 6, 2); if b[0] < 0 or P.elen[b[0]] < 14: continue
 		if not _stops.has(b[0]): _stops[b[0]] = []
 		for side in [1, -1]: k += 1; _stops[b[0]].append([clampf(b[1], 5, P.elen[b[0]] - 5), k, side])
-	residents.clear(); for i in 90: residents.append(Brain.make(hash(P.id) + i * 131, P.head.state, "street vendor" if i < 16 else ("police" if i < 20 else "")))
-	_settle_lives(P)
-const WORKS := {"office worker": ["office", "bank", "govt", "rail", "metro", "airport"], "student": ["school", "college"], "labourer": ["grocery", "fuel", "food", "mall", "hotel"], "home maker": [], "retired": [], "driver": ["bus"], "police": ["police"], "tourist": ["hotel"]}
-## Everybody gets a front door and, by job, a real mapped place to work or study at. Who lives and works where is invented.
-func _settle_lives(P: Place) -> void:
-	var by := {}; for f in P.head.get("facilities", []):
-		if not by.has(f.t): by[f.t] = []
-		by[f.t].append(f)
-	for i in residents.size():
-		var b := residents[i]; var o := []; for t in WORKS.get(b.job, []): o.append_array(by.get(t, []))
-		if b.job in ["office worker", "labourer"] and i % 4 == 0: o = by.get("hospital", []) + by.get("school", []) + by.get("clothes", []) + by.get("cinema", [])
-		if o.size() > 0: b.work = o[absi(hash(b.id)) % o.size()]
-		for k in 12: var q := P.nearest(Vector3(P.head.spawn[0], 0, P.head.spawn[2]) + Vector3(b.r.randf_range(-450, 450), 0, b.r.randf_range(-450, 450)), 9, 1); if q[0] >= 0 and P.ecls(q[0]) > 5: b.home = Npc.lane(P, q[0], q[1], 1, 1.0); break
-		b.opinion = clampf(float(GameState.people.get(str(b.id), 0.0)), -1, 1)
+	residents.clear(); var J := citizens.jobs(P, 120); for i in J.size(): var b := Brain.make(hash(P.id) + i * 131, P.head.state, J[i]); b.opinion = clampf(float(GameState.people.get(str(b.id), 0.0)), -1, 1); residents.append(b)
+	citizens.settle(residents); _lines(P)
+## Up to four bus lines between the stand or a stop and another stop far from it.
+func _lines(P: Place) -> void:
+	lines.clear(); var pts := []; for f in P.head.get("facilities", []): if f.has("bays"): pts.append([Life.title(f), Vector3(f.bays[1], 0, f.bays[3])])
+	for i in P.head.stops.size(): var q: Array = P.head.stops[i]; var at := Vector3(q[0], 0, q[2]); if pts.all(func(x): return x[1].distance_to(at) > 220): var nm := P.street_name(at); pts.append([nm if nm != P.head.area else P.head.name + " outer stop", at])
+	var used := {}; var tries := 0
+	for i in pts.size():
+		if lines.size() >= 4 or tries >= 6: break
+		if used.has(i): continue
+		var far := -1; var fd := 250.0; for j in pts.size(): if j != i and not used.has(j): var d: float = pts[i][1].distance_to(pts[j][1]); if d > fd: fd = d; far = j
+		if far < 0: continue
+		var a := _bus_node(P, pts[i][1]); var b := _bus_node(P, pts[far][1]); if a < 0 or b < 0 or a == b: continue
+		tries += 1; var ta := _field(P, a); if not ta.has(b): continue
+		var tb := _field(P, b); if not tb.has(a): continue
+		used[i] = 1; used[far] = 1; lines.append({"name": "%d%s" % [3 + absi(hash(P.id + str(i))) % 40, ["", "A", "C"][i % 3]], "ends": [pts[i][0], pts[far][0]], "nodes": [a, b], "to": [ta, tb]})
+func _bus_node(P: Place, at: Vector3) -> int:
+	var best := -1; var bd := 160.0; for n in P.nodes: var d: float = Vector2(P.npos[n].x - at.x, P.npos[n].z - at.z).length(); if d < bd and Array(P.nodes[n]).any(func(q): return TrafficCar.usable(P, q, "bus")): bd = d; best = n
+	return best
+## Metres to drive from every junction to node n (Dijkstra, backwards from n).
+func _field(P: Place, n: int) -> Dictionary:
+	var o := {n: 0.0}; var open := {0: [n]}; var k := 0; var top := 0      # junctions waiting, sorted into steps of 20 m
+	while k <= top:
+		if not open.has(k): k += 1; continue
+		var c: int = open[k].pop_back(); if open[k].is_empty(): open.erase(k)
+		var at: float = o[c]; if int(at / 20) < k: continue
+		for q in P.nodes[c]:
+			if not TrafficCar.usable(P, q ^ 1, "bus"): continue
+			var a := P.enode(q / 2, 1 - q % 2); var d := at + P.elen[q / 2]; if d >= o.get(a, INF): continue
+			o[a] = d; var b := int(d / 20); top = maxi(top, b); if open.has(b): open[b].append(a)
+			else: open[b] = [a]
+	return o
 func remember() -> void:
+	citizens.remember()
 	for b in residents: if absf(b.opinion) > 0.25: GameState.people[str(b.id)] = snappedf(b.opinion, 0.01)
 	else: GameState.people.erase(str(b.id))
-func staff_of(f: Dictionary) -> Array: return residents.filter(func(b): return b.work.size() > 0 and b.work.p == f.p and b.job != "student")
+func staff_of(f: Dictionary) -> Array: return citizens.on_duty(f)
 
 # --- who saw it ---------------------------------------------------------------
 func event(kind: String, at: Vector3, who: Node3D, hurt: Npc = null) -> void: for o in people.duplicate(): if is_instance_valid(o): o.perceive(kind, at, who, hurt)
@@ -89,12 +110,14 @@ func hail(n: Npc) -> void:
 	var best: TrafficCar = null; var bd := 55.0
 	for c in cars: if c.kind == "auto" and not c.busy(): var q := n.global_position - c.global_position; var d := q.length(); if d < bd and d > 5 and q.dot(Vector3(sin(c.rotation.y), 0, cos(c.rotation.y))) > 0.75 * d: bd = d; best = c
 	if best: best.fare = n; n._t = 16.0
-func boarded(n: Npc) -> void: stats["boarded"] = stats.get("boarded", 0) + 1; n._leave(); n.brain.npc = null; people.erase(n); n.queue_free()
+func boarded(n: Npc) -> void:
+	stats["boarded"] = stats.get("boarded", 0) + 1; var c := n.ride; n._leave(); n.brain.npc = null; citizens.gone(n); n.brain.cab = c if c and c.kind == "auto" else null; if n.brain.cab == null: citizens.arrive(n.brain)      # the bus takes them where they wanted to go
+	people.erase(n); n.queue_free()
 ## A bus has stopped: people waiting here get in, and now and then somebody gets out.
 func bus_at(c: TrafficCar, at: Vector3) -> void:
 	stats["bus_stop"] = stats.get("bus_stop", 0) + 1
 	for o in people.duplicate(): if o.named == "" and o.state == "act" and o.action == "bus_wait" and o.global_position.distance_to(at) < 14: o._leave(); o.ride = c; o.state = "board"
-	if people.size() < Settings.v.npcs and at.distance_to(player.global_position) < 80: for i in 30: var b: Brain = residents[_rng.randi() % residents.size()]; if not is_instance_valid(b.npc) and not b.job in ["street vendor", "police"]: b.visitor = false; _step_out(b, c); break
+	if people.size() < Settings.v.npcs and at.distance_to(player.global_position) < 80: for i in 30: var b: Brain = residents[_rng.randi() % residents.size()]; if not b.away() and not b.job in ["street vendor", "police"]: b.visitor = false; _step_out(b, c); break
 func _step_out(b: Brain, c: TrafficCar) -> void: var n := Npc.make(b); n.mgr = self; n.player = player; add_child(n); var p := c.door(c.global_position); p.y = World.ground(p) + 0.1; n.global_position = p; n._resume(); people.append(n); n.acted.connect(func(a): stats[a] = stats.get(a, 0) + 1); stats["got_off"] = stats.get("got_off", 0) + 1
 func gap_ahead(c: Node3D, f: Vector3, shift := 0.0) -> float:
 	var sd := f.cross(Vector3.UP); var best := 99.0; var p := c.global_position + sd * shift; var hz: float = c.size.z / 2; var hx: float = c.size.x / 2
@@ -136,7 +159,7 @@ func _physics_process(dt: float) -> void:
 	_t -= dt; if _t > 0 or not player or not World.P or residents.is_empty(): return
 	_t = 0.15; var p := player.global_position; _event -= 0.15
 	for i in range(cars.size() - 1, -1, -1): var d := cars[i].global_position.distance_to(p); if d > 200 or (cars[i].stuck > 5 and d > 60) or cars.size() > Settings.v.traffic: cars[i].queue_free(); cars.remove_at(i)
-	for i in range(people.size() - 1, -1, -1): var o := people[i]; var away := o.global_position.distance_to(p); if away > 85 or people.size() > Settings.v.npcs + 3 * law.stars() and (away > 30 or Settings.v.npcs == 0): o._leave(); o.brain.npc = null; o.queue_free(); people.remove_at(i)
+	for i in range(people.size() - 1, -1, -1): var o := people[i]; var away := o.global_position.distance_to(p); if away > 85 or people.size() > Settings.v.npcs + 3 * law.stars() and (away > 30 or Settings.v.npcs == 0): o._leave(); o.brain.npc = null; citizens.gone(o); o.queue_free(); people.remove_at(i)
 	for k in taken.keys(): if not is_instance_valid(taken[k]): taken.erase(k)
 	if closed: law.clear()
 	elif cars.size() < Settings.v.traffic: _add_car(p)
@@ -161,7 +184,7 @@ func view_spot(from: Vector3, first := false) -> Array:
 	return []
 func _add_visitor(p: Vector3) -> void:
 	var q := view_spot(p, true); if q.is_empty() or q[1].distance_to(p) > 80 or q[1].distance_to(p) < 9: return
-	var b: Brain = null; for i in 30: var c: Brain = residents[_rng.randi() % residents.size()]; if not is_instance_valid(c.npc) and c.job in ["tourist", "student", "home maker", "retired", "devotee", "office worker"]: b = c; break
+	var b: Brain = null; for i in 30: var c: Brain = residents[_rng.randi() % residents.size()]; if not c.away() and c.due() == "out" and c.trail.is_empty() and c.job in ["tourist", "student", "home maker", "retired", "devotee", "office worker"]: b = c; break
 	if not b: return
 	b.visitor = true; var n := Npc.make(b); n.mgr = self; n.player = player; add_child(n); people.append(n); n.e = -1; n.goal = q[1]; n.global_position = q[1]; n._heading = q[2]; n._think(); n.acted.connect(func(a): stats[a] = stats.get(a, 0) + 1)
 func _edge(p: Vector3, r: float) -> int:
@@ -172,13 +195,15 @@ func _add_car(p: Vector3) -> void:
 	var f := _rng.randf(); var at := P.along(e, P.elen[e] * f, 1 if d == 0 else -1); var far: float = at[0].distance_to(p); if far < (30 if cars.size() < 4 else 65) or far > 185: return
 	for c in cars: if c.global_position.distance_to(at[0]) < 13: return
 	for o in get_tree().get_nodes_in_group("drivable"): if o.global_position.distance_to(at[0]) < 9: return
-	var c := TrafficCar.make(k, Brain.make(_rng.randi() & 0xffffff, P.head.state, "driver")); c.mgr = self; add_child(c); c.start(e, 1 if d == 0 else -1, f); cars.append(c)
+	var c := TrafficCar.make(k, Brain.make(_rng.randi() & 0xffffff, P.head.state, "driver"))
+	if k == "bus" and lines.size() > 0: c.line = lines[_rng.randi() % lines.size()]; c.heading_to = _rng.randi() % 2; if not c.line.to[0].has(P.enode(e, 0)) and not c.line.to[0].has(P.enode(e, 1)): c.line = {}
+	c.mgr = self; add_child(c); c.start(e, 1 if d == 0 else -1, f); cars.append(c)
 func _add_npc(p: Vector3) -> void:
 	var b: Brain = null; var post: Array = []; var P := World.P; var cops := 0; var sellers := 0; for o in people: cops += int(o.brain.job == "police"); sellers += int(o.post.size() > 0)
 	if law.stars() == 0 or cops >= 2 * law.stars(): for q in World.spots: if sellers < Settings.v.npcs * 0.35 and q[0] == "vendor" and not taken.has(q[1]) and q[1].distance_to(p) < 60 and _rng.randf() < 0.5: post = q; break
 	var want := "street vendor" if post.size() > 0 and GameState.hour > 6 and GameState.hour < 22 else ("police" if cops < 2 * law.stars() or cops == 0 and _rng.randf() < 0.02 else "")
-	if post.is_empty() and want == "" and _rng.randf() < 0.5 and _commuter(p): return
-	for i in 40: var c: Brain = residents[_rng.randi() % residents.size()]; if not is_instance_valid(c.npc) and (c.due() == "out" or i > 30) and (c.job == want if want != "" else not c.job in ["street vendor", "police"]): b = c; break
+	if post.is_empty() and want == "" and _passer(p): return
+	for i in 40: var c: Brain = residents[_rng.randi() % residents.size()]; if not c.away() and (c.due() == "out" and c.trail.is_empty() and Citizens.now(c)[1] != "field" or i > 30 and not Citizens.now(c)[1] in ["work", "field"]) and (c.job == want if want != "" else not c.job in ["street vendor", "police"]): b = c; break
 	if not b: return
 	b.visitor = false; var e := _edge(p, 32 if fresh > 0 else 60); if e < 0 or P.ecls(e) > 10 or P.ecls(e) == 0: return
 	var sp := _rng.randf() * P.elen[e]; var at := Npc.lane(P, e, sp, 1, 1.0); var far := at.distance_to(p)
@@ -186,20 +211,18 @@ func _add_npc(p: Vector3) -> void:
 	if absf(at.y - p.y) > 40: return
 	var n := Npc.make(b); n.mgr = self; n.player = player; add_child(n); people.append(n); if b.health < 60: b.health = 80
 	if want == "street vendor": n.post = post
-	n.place(e, sp, 1 if _rng.randf() < 0.5 else -1)
+	b.trail = PackedVector3Array(); b.step = Citizens.due(b); n.place(e, sp, 1 if _rng.randf() < 0.5 else -1)
 	if post.size() > 0 and want == "street vendor": n._do("sell", {"vendor": post}); n.global_position = post[1]
 	if b.job == "police" and law.stars() > 0: n._start("arrest", player, p)
 	n.acted.connect(func(a): stats[a] = stats.get(a, 0) + 1)
-## Somebody on the way to work, or coming out of the door after it.
-func _commuter(p: Vector3) -> bool:
-	for i in 14:
-		var b: Brain = residents[_rng.randi() % residents.size()]; if b.work.is_empty() or is_instance_valid(b.npc): continue
-		var d := Life.front(b.work, 0.6); var far := d.distance_to(p); if far > 70 or far < (6 if fresh > 0 else 16): continue
-		var J: Array = Brain.JOBS[b.job]; var h := GameState.hour; var on: bool = h >= J[0] and h < J[1]; b.visitor = false; var n := Npc.make(b); n.mgr = self; n.player = player; add_child(n); people.append(n); n.acted.connect(func(a): stats[a] = stats.get(a, 0) + 1)
-		if on and h < J[1] - 1.5:
-			var e := World.P.nearest(d, 9, 1); if e[0] < 0: n.queue_free(); people.erase(n); b.npc = null; return false
-			else: n.place(e[0], e[1], 1); n.go_to_work(d)
-		else: n.global_position = d; n._resume(); stats["left_work"] = stats.get("left_work", 0) + 1
-		return true
-	return false
-func at_work(n: Npc) -> void: stats["at_work"] = stats.get("at_work", 0) + 1; n._leave(); n.brain.npc = null; people.erase(n); n.queue_free()
+## A resident whose own day brings them past here: walking to work, coming home, out in the field.
+func _passer(p: Vector3) -> bool:
+	var b := citizens.near(p, 6 if fresh > 0 or people.size() < 6 else 26, 74); if not b: return false
+	b.visitor = false; var n := Npc.make(b); n.mgr = self; n.player = player; add_child(n); people.append(n); n.acted.connect(func(a): stats[a] = stats.get(a, 0) + 1); n.e = -1; n.global_position = b.pos; n.side = 1.0 if b.id % 2 else -1.0; if b.health < 60: b.health = 80
+	stats["passer"] = stats.get("passer", 0) + 1; if b.trail.is_empty(): n._resume(); return true
+	if citizens.send(n) and n.legs.size() > 0: n.global_position = Geometry3D.get_closest_point_to_segment(n.global_position, n.goal, n.legs[0]); n.global_position.y = World.ground(n.global_position) + 0.1
+	else: n._resume()
+	return true
+func at_work(n: Npc) -> void:
+	if not citizens.reached(n): n._resume(); return
+	stats["at_work"] = stats.get("at_work", 0) + 1; n._leave(); n.brain.npc = null; people.erase(n); n.queue_free()

@@ -2,9 +2,10 @@
 
 Done in v0.7
 - [x] A home to walk through: hall with TV, kitchen, bathroom, bedroom, study
-- [x] Phone with 18 apps: shop with delivery, food, cab, bank, camera, music and more
+- [x] Phone with 19 apps: shop with delivery, food, cab, bank, camera, music, people and more
 - [x] 17 kinds of shops that each sell their own goods, a mall, a cinema, clothes and accessories that are worn
-- [x] Buses in bays at every mapped bus stand
+- [x] Buses in bays at every mapped bus stand, bus lines that run there and back
+- [x] Citizen AI: 120 residents a place with homes, families, workplaces, a plan for each day, friendships and memory; far people are simulated lightly
 - [x] 28 villages and small towns around Nagercoil; Go there works for any mapped spot in India (Windows version)
 - [x] Shop, theatre and market names from the open map data
 - [x] People rebuilt with photographed skin and cloth; film look; weeds and bushes on open plots

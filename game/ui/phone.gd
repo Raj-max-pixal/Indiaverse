@@ -3,7 +3,7 @@ class_name Phone extends CanvasLayer
 const W := 330.0
 const H := 660.0
 const APPS := [["map", "Maps", Color(0.16, 0.55, 0.30)], ["shop", "Shop", Color(0.89, 0.26, 0.18)], ["food", "Food", Color(0.92, 0.45, 0.10)], ["cab", "Cab", Color(0.95, 0.72, 0.12)], ["bank", "Bank", Color(0.10, 0.35, 0.62)], ["mail", "Messages", Color(0.20, 0.62, 0.85)], ["call", "Phone", Color(0.18, 0.66, 0.32)], ["cam", "Camera", Color(0.28, 0.28, 0.32)], ["pics", "Photos", Color(0.72, 0.30, 0.62)],
-	["music", "Music", Color(0.85, 0.18, 0.42)], ["sky", "Weather", Color(0.28, 0.52, 0.86)], ["things", "My things", Color(0.55, 0.36, 0.20)], ["jobs", "Jobs", Color(0.36, 0.30, 0.68)], ["home", "Homes", Color(0.12, 0.56, 0.54)], ["trip", "Travel", Color(0.20, 0.42, 0.72)], ["race", "Events", Color(0.14, 0.14, 0.17)], ["snake", "Snake", Color(0.40, 0.62, 0.14)], ["set", "Settings", Color(0.45, 0.46, 0.50)]]
+	["music", "Music", Color(0.85, 0.18, 0.42)], ["sky", "Weather", Color(0.28, 0.52, 0.86)], ["things", "My things", Color(0.55, 0.36, 0.20)], ["jobs", "Jobs", Color(0.36, 0.30, 0.68)], ["home", "Homes", Color(0.12, 0.56, 0.54)], ["trip", "Travel", Color(0.20, 0.42, 0.72)], ["race", "Events", Color(0.14, 0.14, 0.17)], ["snake", "Snake", Color(0.40, 0.62, 0.14)], ["set", "Settings", Color(0.45, 0.46, 0.50)], ["folk", "People", Color(0.70, 0.28, 0.46)]]
 const SONGS := [["Kumari Beat", "song_beat"], ["Monsoon Flute", "song_flute"], ["Highway Night", "song_night"], ["Indiaverse theme", "theme"], ["Sea waves", "waves"], ["Rain on the roof", "rain"]]
 const PHOTOS := "user://photos/"
 var main: Node
@@ -92,6 +92,7 @@ func _icon(c: Control, k: String, col: Color) -> void:
 		"trip": c.draw_rect(Rect2(12, 12, 26, 22), w); c.draw_rect(Rect2(15, 16, 20, 8), col); for x in [18, 32]: c.draw_circle(Vector2(x, 36), 4, Color(0.1, 0.1, 0.1))
 		"race": for y in 4: for x in 5: c.draw_rect(Rect2(11 + x * 6, 13 + y * 6, 6, 6), w if (x + y) % 2 else Color(0.02, 0.02, 0.02))
 		"snake": c.draw_polyline(PackedVector2Array([Vector2(11, 36), Vector2(24, 36), Vector2(24, 25), Vector2(37, 25), Vector2(37, 14)]), w, 6); c.draw_circle(Vector2(15, 15), 4, Style.VERM)
+		"folk": for q in [[17, 21, 5], [33, 21, 5], [25, 17, 6]]: c.draw_circle(Vector2(q[0], q[1]), q[2], w); c.draw_circle(Vector2(q[0], q[1] + 17), q[2] * 1.7, w)
 		"set": c.draw_arc(o, 10, 0, TAU, 24, w, 6); for i in 8: var a := i * TAU / 8; c.draw_line(o + Vector2(cos(a), sin(a)) * 11, o + Vector2(cos(a), sin(a)) * 17, w, 5)
 func _title(t: String, sub := "") -> VBoxContainer:
 	_page.add_child(Style.label(t, 28, Style.MARI, true, 800)); if sub != "": _text(_page, sub, 14, Color(1, 1, 1, 0.75))
@@ -162,6 +163,21 @@ func _app_home() -> void:
 	var L: Life = main.life; var v := _title("Homes", "Hall with TV, kitchen, bathroom and bedroom."); for f in L.homes(): _btn(v, "Your home" if L.is_mine(f) else "House, ₹%d a week" % f.rent, _way.bind(Life.front(f), "Your home" if L.is_mine(f) else "House to rent"), "%d m away.%s" % [Vector2(f.p[0] - main.player.global_position.x, f.p[2] - main.player.global_position.z).length(), "" if L.is_mine(f) else " To buy: ₹%s" % Store.money(f.rent * 45)])
 	if GameState.home.size() > 0 and GameState.home.place != World.P.id: _btn(v, "Your home is in %s" % Place.index().get(GameState.home.place, {"name": "another place"}).name, func(): var pl: String = GameState.home.place; close(); main.travel(pl), "Travel there")
 	if L.homes().is_empty(): _text(v, "No house to rent in this place.")
+## The people of this place: who they are and what they do right now.
+var _who := 0
+func _app_folk() -> void:
+	var C: Citizens = main.traffic.citizens; var me: Vector3 = main.player.global_position; var dist := func(b: Brain) -> float: return Vector2(b.pos.x - me.x, b.pos.z - me.z).length()
+	if _who == 0 or not C.by_id.has(_who):
+		var v := _title("People", "%d people live here. Touch a name to see their day." % C.all.size()); var o := C.all.duplicate(); o.sort_custom(func(a, b): return dist.call(a) < dist.call(b))
+		for b in o.slice(0, 30): _btn(v, "%s, %s" % [b.full, b.job], func(): _who = b.id; show_app("folk"), "%s. %d m" % [Citizens.tell(b), dist.call(b)])
+		return
+	var b: Brain = C.by_id[_who]; var v := _title(b.full, b.job); _btn(v, "Everybody", func(): _who = 0; show_app("folk")); _text(v, "Now %s %s." % [b.name, Citizens.tell(b)], 17)
+	var T := []; for q in [["brave", "brave", "careful"], ["temper", "hot-tempered", "calm"], ["kind", "kind", "cool"], ["social", "talkative", "quiet"], ["curious", "curious", "settled"]]: var x: float = b.get(q[0]); if x > 0.62 or x < 0.38: T.append(q[1] if x > 0.62 else q[2])
+	_text(v, "Character: %s" % (", ".join(T) if T.size() > 0 else "easy-going"), 15); var F := []; for id in b.family: F.append("%s %s" % [b.family[id], C.by_id[id].name])
+	_text(v, "Family: %s" % (", ".join(F) if F.size() > 0 else "lives alone"), 15); var G := []; for id in b.friends: if b.friends[id] > 0.45 and not b.family.has(id) and C.by_id.has(id): G.append(C.by_id[id].name)
+	_text(v, "Friends: %s" % (", ".join(G.slice(0, 5)) if G.size() > 0 else "nobody close yet"), 15); _text(v, "Thinks of you: %s" % ("a good friend" if b.opinion > 0.6 else ("likes you" if b.opinion > 0.15 else ("nothing special" if b.opinion > -0.15 else ("does not trust you" if b.opinion > -0.5 else "stay away!")))), 15)
+	_btn(v, "Go to %s" % b.name, _way.bind(b.pos, b.name), "%d m from here" % dist.call(b)); _text(v, "Today", 20, Style.MARI); var k := Citizens.due(b)
+	for i in b.plan.size(): var q: Array = b.plan[i]; _text(v, "%02d:%02d  %s%s" % [int(q[0]), int(fmod(q[0], 1) * 60), q[2], "" if q[4] in ["home", "the street"] or q[1] == "visit" or q[1] == "field" else ", " + str(q[4])], 15, Style.MARI if i == k else Style.CREAM)
 func _app_sky() -> void:
 	var v := _title(World.P.head.name, World.P.head.state); var h := GameState.hour; var hill: bool = World.P.head.kind == "hill"; var t := (17.0 if hill else 26.0) + 6.5 * sin((h - 8.5) / 24.0 * TAU) - 3 * Weather.rain; v.add_child(Style.label("%d°" % roundi(t), 84, Color.WHITE, true, 700)); _text(v, "Rain" if Weather.rain > 0.4 else ("Clear night" if World.night > 0.6 else "Sunny, some clouds"), 20); _text(v, "Sunrise 06:10     Sunset 18:20\nWeather here is made by the game.", 14, Style.DIM)
 func _app_music() -> void:

@@ -51,6 +51,7 @@ var ride: TrafficCar = null      # vehicle this person is getting into
 
 static func make(b: Brain, name_ := "") -> Npc:
 	var n := Npc.new(); n.brain = b; b.npc = n; n.named = name_; n._rng.seed = b.id; var t := {"skin": SKINS[n._rng.randi() % 4]}; for q in LOOKS[b.look]: t[q] = LOOKS[b.look][q][n._rng.randi() % LOOKS[b.look][q].size()]
+	if b.job in ["doctor", "nurse"]: t.top = Color(0.95, 0.96, 0.97) if b.job == "doctor" else Color(0.62, 0.80, 0.88)
 	if b.job == "police": t.top = Color(0.62, 0.50, 0.30); t.bottom = Color(0.58, 0.46, 0.28)
 	n.rig = CharacterRig.make(b.look, t); n.add_child(n.rig); n.rig.scale = Vector3.ONE * n._rng.randf_range(0.95, 1.05); n.speed = n._rng.randf_range(1.0, 1.55) * (0.8 if b.look in CharacterRig.SKIRTS else 1.0); return n
 func _ready() -> void:
@@ -74,6 +75,7 @@ func _ahead() -> void:           # next point to walk to; at a corner, pick anot
 	goal = lane(P, e, s, dirn, side)
 	if s > 6 and s < P.elen[e] - 6 and P.on_road(goal, -0.3, e): var o := lane(P, e, s, dirn, -side); if not P.on_road(o, -0.3, e): side = -side; goal = o      # the kerb here belongs to another carriageway
 func _resume() -> void:          # back to the nearest street
+	if named == "" and brain.trail.is_empty() and Citizens.now(brain)[1] == "field" and Citizens.due(brain) == brain.step and global_position.distance_to(brain.field) < 14: till(global_position); return
 	if brain.visitor: _leave(); _think(); return
 	var b := World.P.nearest(global_position, 11, 3); if b[0] >= 0: e = b[0]; s = b[1] if dirn > 0 else World.P.elen[e] - b[1]; s = maxf(0, s); goal = lane(World.P, e, s, dirn, side)
 	_leave(); _think()
@@ -85,13 +87,14 @@ func _leave() -> void:
 # --- choosing -----------------------------------------------------------------
 func _think() -> void:
 	if named != "": state = "stand"; return
+	if mgr.law.stars() == 0 and mgr.citizens.send(self): return      # the day's plan comes first
 	if e >= 0 and not brain.visitor and post.is_empty() and World.P.on_road(global_position, -0.6): _leave(); action = "walk"; state = "act"; rig.act = ""; rig.hold(""); _t = 3.0; return      # never stop in the middle of the road
 	var near := {}; for q in World.spots: if q[1].distance_squared_to(global_position) < 1100 and not mgr.taken.has(q[1]) and (q[0] != "vendor" or post == q): near[q[0]] = q
 	if brain.visitor: var q := mgr.view_spot(global_position); if q.size() > 0: near["view"] = q
 	var pal := _pal(); var a := brain.choose(near, pal != null); if post.size() > 0 and global_position.distance_to(post[1]) > 1.5: a = "sell"
 	_do(a, near, pal)
 func _pal() -> Npc:
-	for o in mgr.people: if o != self and o.named == "" and o.partner == null and o.state == "act" and o.action in ["walk", "stroll", "wait", "stand", "look_around", "phone_scroll", "check_time"] and o.global_position.distance_squared_to(global_position) < 150 and o.brain.job != "police": return o
+	for o in mgr.people: if o != self and o.named == "" and o.partner == null and (o.state == "commute" or o.state == "act") and o.action in ["walk", "stroll", "wait", "stand", "look_around", "phone_scroll", "check_time"] and o.global_position.distance_squared_to(global_position) < 150 and o.brain.job != "police": return o
 	return null
 func _do(a: String, near := {}, pal: Npc = null) -> void:
 	_leave(); action = a; var d: Array = Brain.DO[a]; _t = _rng.randf_range(d[3], d[4]); state = "act"; rig.act = ""; rig.hold(d[1])
@@ -109,7 +112,9 @@ func _do(a: String, near := {}, pal: Npc = null) -> void:
 	else:
 		rig.act = d[0]; if a == "hail_auto": mgr.hail(self)
 		if a == "sit_ground": goal = global_position
-func go_to_work(d: Vector3) -> void: _leave(); action = "walk"; state = "commute"; goal = d; _t = 30; rig.act = ""; rig.hold("bag" if _rng.randf() < 0.5 else "")
+var legs := PackedVector3Array()      # the rest of the way, point by point
+func follow(w: PackedVector3Array, door: Vector3) -> void: _leave(); e = -1; legs = w; legs.append(door); action = "walk"; state = "commute"; goal = legs[0]; legs.remove_at(0); _t = 900; rig.act = ""; rig.hold("bag" if _rng.randf() < 0.4 else "")
+func till(at: Vector3) -> void: _leave(); e = -1; action = "farm"; state = "act"; goal = at; _t = _rng.randf_range(14, 30); rig.act = "sweep"; rig.hold("broom"); _heading += _rng.randf_range(-1.2, 1.2)      # a farmer at work
 func say(k: String) -> void: var h := Local.shout(k, _rng); bark(h if h != "" and _rng.randf() < 0.75 else BARK[k][_rng.randi() % BARK[k].size()])
 func bark(t: String, keep := 2.8) -> void:
 	if not _say: _say = Bubble.on(self, 2.05)
@@ -218,8 +223,12 @@ func _physics_process(dt: float) -> void:
 			else: v = speed; face = atan2(to.x, to.z) + _avoid(pp)
 			if _t < -25: _resume()
 		"commute":
-			v = speed * 1.15; face = atan2(to.x, to.z) + _avoid(pp)
-			if to.length() < 0.6: mgr.at_work(self); return
+			if (_lod / every) % 3 == 0: _wait = mgr.car_near(global_position + to.normalized() * 3.0)
+			v = 0.0 if _wait else speed * 1.15; face = atan2(to.x, to.z) + _avoid(pp)
+			if brain.needs.social > 0.35 and _rng.randf() < dt * 0.05 * brain.social: var pal := _pal(); if pal: _do("chat", {}, pal); return      # stops for a word on the way
+			if to.length() < 0.7:
+				if legs.is_empty(): mgr.at_work(self); return
+				goal = legs[0]; legs.remove_at(0)
 			if _t <= 0: _resume()
 		"stand", "talk":
 			if d < 16: face = atan2(pp.x - global_position.x, pp.z - global_position.z)

@@ -71,7 +71,7 @@ static func dress(player: Player) -> void:
 	var hc: Color = ITEMS.get(GameState.worn.get("hair", "hair_black"), ITEMS.hair_black).c; tint["hair"] = hc; tint["brow"] = hc if hc.r < 5 else Color(2, 1.5, 1.2)
 	if player.look != o[4]: player.set_look(o[4], tint)
 	var rig := player.rig; var sh: Dictionary = ITEMS.get(GameState.worn.get("shoes", "sneaker"), ITEMS.sneaker)
-	if _none == null: _none = Mats.shader("shader_type spatial; render_mode unshaded, shadows_disabled; void vertex(){ POSITION=vec4(0.0,0.0,-9.0,1.0); } void fragment(){ discard; }")
+	if _none == null: _none = Mats.shader("shader_type spatial; render_mode unshaded, shadows_disabled; void vertex(){ POSITION=vec4(0.0,0.0,-9.0,1.0); } void fragment(){ ALBEDO=vec3(0.0); }")
 	for i in rig.mesh.mesh.get_surface_count():
 		var src: StandardMaterial3D = rig.mesh.mesh.surface_get_material(i); var n := src.resource_name; var m: Material = _none
 		var show := true; if n in ["sandals", "shoes01", "shoes02", "shoes03"]: show = n == sh.m
