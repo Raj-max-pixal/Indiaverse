@@ -6,7 +6,7 @@
 | MakeHuman base mesh and targets | starting shape of the characters | CC0 |
 | OpenStreetMap through Overture Maps, release 2026-12-16.0 | streets, buildings, water, land use | ODbL, © OpenStreetMap contributors, Overture Maps Foundation |
 | Mapzen terrain tiles (AWS open data) | hills | public elevation sources such as SRTM; see https://github.com/tilezen/joerd/blob/master/docs/attribution.md |
-| Poly Haven | ground, wall, road, sky, rock and leaf photographs and models; street props such as chairs, crates and utility boxes | CC0 |
+| Poly Haven | ground, wall, road, sky, rock, leaf, wood, linen and leather photographs and models; street props such as chairs, crates and utility boxes | CC0 |
 | Anek Tamil, Malayalam, Kannada, Telugu and Devanagari, Baloo Thambi 2 | fonts | SIL Open Font License 1.1 (texts in game/assets/fonts) |
 | Blender 5.3 (tool only, not shipped) | vehicles, clothes, props | GPL, does not apply to its output |
 | MediaPipe 0.10.32 and its pose, hand and face models | webcam add-on | Apache 2.0 |

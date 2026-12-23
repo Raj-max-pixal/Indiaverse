@@ -5,7 +5,7 @@ static var on := false
 const WALK := [["jump", "JUMP", 95, 95, 52], ["sprint", "RUN", 215, 75, 44], ["punch", "HIT", 90, 215, 44], ["interact", "TALK\nTAKE", 205, 190, 48], ["vehicle", "GET IN", 315, 130, 44]]
 const RIDE := [["back", "BRAKE\nBACK", 215, 85, 56], ["forward", "GO", 95, 115, 66], ["vehicle", "GET\nOUT", 75, 260, 42], ["horn", "HORN", 190, 225, 40], ["jump", "SLIDE", 320, 75, 40]]
 const FLY := [["sprint", "POWER\n+", 95, 110, 54], ["crouch", "POWER\n-", 215, 85, 50], ["vehicle", "GET\nOUT", 80, 245, 42], ["interact", "NEXT", 200, 215, 42]]
-const TOP := [["pause", "II"], ["map", "MAP"], ["travel", "GO TO"], ["events", "RACE"]]
+const TOP := [["pause", "II"], ["map", "MAP"], ["phone", "PHONE"], ["travel", "GO TO"], ["events", "RACE"]]
 var main: Node
 var pad := Control.new()
 var _who := {}               # finger -> "stick", "look" or a button's action
@@ -18,17 +18,17 @@ var _put: Array = []         # what this layer has set in GameInput.virtual
 ## The same hint, naming buttons instead of keys while fingers play.
 static func say(t: String) -> String:
 	if not on: return t
-	for q in [["[E]", "TALK:"], ["[F]", "GET IN / OUT:"], ["Press T ", "Tap GO TO "], ["Press E", "Tap TALK"], ["Press F", "Tap GET IN"]]: t = t.replace(q[0], q[1])
+	for q in [["[E]", "TALK:"], ["[F]", "GET IN / OUT:"], ["Press T ", "Tap GO TO "], ["[TAB]", "PHONE:"], ["Press E", "Tap TALK"], ["Press F", "Tap GET IN"]]: t = t.replace(q[0], q[1])
 	return t
 func _ready() -> void:
 	layer = 3; process_mode = Node.PROCESS_MODE_ALWAYS; add_child(pad); pad.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); pad.mouse_filter = Control.MOUSE_FILTER_IGNORE; pad.draw.connect(_draw_pad)
 	on = OS.has_feature("web_android") or OS.has_feature("web_ios")
-func _live() -> bool: return on and main.state == main.PLAY
+func _live() -> bool: return on and main.state == main.PLAY and not main.store.on and (not main.phone.on or main.phone.shooting)
 func _set_buttons() -> Array: var v = main.player.vehicle; return FLY if v is Aeroplane else (RIDE if v else WALK)
 func _spots() -> Array:
 	var r := []; var s := pad.size
 	for b in _set_buttons(): r.append([b[0], b[1], Vector2(s.x - b[2], s.y - b[3]), float(b[4])])
-	for i in TOP.size(): r.append([TOP[i][0], TOP[i][1], Vector2(s.x * 0.5 - 40 + i * 84, 44), 34.0])
+	for i in TOP.size(): r.append([TOP[i][0], TOP[i][1], Vector2(s.x * 0.5 - 82 + i * 84, 44), 34.0])
 	return r
 func _local(p: Vector2) -> Vector2: return pad.get_global_transform_with_canvas().affine_inverse() * p
 func _input(e: InputEvent) -> void:

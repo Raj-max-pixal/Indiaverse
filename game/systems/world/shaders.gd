@@ -20,6 +20,7 @@ void fragment(){
  float t=tile[c]; vec3 uv=vec3(w.xz*t,float(c)); vec3 a=texture(alb,uv).rgb; float far=smoothstep(14.0,90.0,d); a=mix(a,texture(alb,vec3(w.xz*t*0.23,float(c))).rgb,0.35+0.4*far);
  a*=tint[c]*(0.80+0.45*big.r); if(c==1||c==2||c==9||c==4) a=mix(a,a*vec3(1.25,1.02,0.60),smoothstep(0.52,0.75,big.g)*0.75);
  float rg=0.95; vec3 nm=texture(nrm,uv).xyz;
+ if(c==0){ float gm=smoothstep(0.44,0.60,big.g*0.62+(n1.x+0.5)*0.38+n2.y*0.16); a=mix(vec3(dot(a,vec3(0.33))),a,0.66)*0.94; vec3 g=texture(alb,vec3(w.xz*tile[1],1.0)).rgb*tint[1]*vec3(1.12,0.98,0.72); a=mix(a,g*(0.75+0.5*n2.y+0.25),gm*0.82); }      // weeds take over open plots
  if(c==3){ float hh=(gn.y<0.985)?w.y/max(0.25,sqrt(1.0-gn.y*gn.y))*1.0:w.x*0.7+w.z*0.7; float r=abs(fract(hh/1.35+n2.x*0.18)-0.5)*2.0; float gap=smoothstep(0.80,0.97,r)*(1.0-0.55*smoothstep(60.0,220.0,d)); a=mix(a*vec3(0.92,1.06,0.75),vec3(0.055,0.050,0.025),gap*0.85); a*=0.85+0.3*n2.y+0.25*big.b; }
  if(c==4){ float r=abs(fract((w.x*0.2+w.z)*0.55)-0.5)*2.0; a*=1.0-0.25*smoothstep(0.7,1.0,r)*(1.0-far); }
  if(c!=3&&c!=7){ vec2 oc=near(w.xz+n2*0.8); float bare=smoothstep(0.02,0.30,oc.g)*(0.75+0.5*n2.y); a=mix(a,mix(vec3(0.40,0.33,0.255),vec3(0.31,0.29,0.265),step(0.5,big.r))*(0.62+0.75*dot(a,vec3(0.6))),clamp(bare,0.0,1.0)*0.75*(1.0-far*0.4)); a=mix(a,vec3(dot(a,vec3(0.33)))*vec3(1.06,1.0,0.92),smoothstep(0.03,0.35,oc.r)*0.45); a*=1.0-0.62*smoothstep(0.02,0.62,near(w.xz).r); }

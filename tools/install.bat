@@ -46,6 +46,7 @@ tar.exe -xf "%ZIP2%" -C "%NEW%" 2>> "%REP%"
 call :isnew "%NEW%\INDIAVERSE\INDIAVERSE.exe"
 if not defined GOOD goto :noroom
 if not exist "%NEW%\INDIAVERSE\vision-ai\runtime\python.exe" goto :noroom
+if not exist "%NEW%\INDIAVERSE\world_maker\maker.py" goto :noroom
 
 echo  3 of 4  Changing old for new...
 if exist "%GAME%\" call :setaside

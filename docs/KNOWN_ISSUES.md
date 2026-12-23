@@ -1,5 +1,8 @@
 # Known issues and limits
 
+- The bays of a bus stand are laid on the nearest free ground of the map, which can be up to 120 m from the real yard. Parked buses do not leave by themselves; buses on the road stop in front of the stand.
+- Going to a spot that is not built yet needs the internet and works only where the open map has roads. Tested on Linux in 22 seconds; not timed on a Windows laptop.
+- A cab ride is skipped, not driven. Photos are saved on the PC only.
 - Browser version: tested only in Chromium on a machine without a graphics card. The first visit downloads about 85 MB, then 3 to 13 MB for each place. Webcam control and the World Maker work only in the Windows version. Phones have finger controls, tried only in an emulated phone; real phones are not tested yet.
 - ULTRA was checked for correct pictures with a software renderer, never for speed on a real graphics card.
 - The test robot reports faults; it does not repair them by itself. It is rule-based, not a language model. In hilly places it still finds a person floating about a metre up now and then, and rarely a vehicle under a low ramp.
@@ -16,9 +19,9 @@
 - From the parachute, distant buildings are plain blocks until you get lower.
 - Vehicles in Andhra Pradesh show Telangana number plates.
 - Each place is 2 to 5 km wide with an invisible edge. Places are joined by the map, tickets and flights, not by one continuous road.
-- Most building heights are estimates, because the map rarely has them. Landmarks are simplified models, and shop names are invented.
+- Most building heights are estimates, because the map rarely has them. Landmarks are simplified models. Shop names come from the open map where it has them and are invented where it has none; shops inside the mall are invented.
 - Map data has gaps: some open ground is really built up, and some walls or gates are missing.
-- Rooms are shared designs: every bank has the same kind of room. People do not walk into rooms on their own.
+- Rooms are shared designs, not the real insides: every bank or shoe shop has the same kind of room, also when its name is real. People do not walk into rooms on their own.
 - People remember you until you travel or close the game; their opinions are not saved.
 - The launch to the Vivekananda rock runs between fixed points off the shore; swim or take a boat to reach it.
 - Some towns with little open water have only small boats, and Munnar and Chadayamangalam have none.

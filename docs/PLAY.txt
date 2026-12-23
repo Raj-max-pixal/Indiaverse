@@ -1,8 +1,8 @@
-INDIAVERSE v0.6.1
+INDIAVERSE v0.7.0
 
 START
 1. Put INDIAVERSE-FIX.bat, part 1 and part 2 into one folder and double-click INDIAVERSE-FIX.bat.
-   By hand: extract both zips into the same place; vision-ai must be next to INDIAVERSE.exe.
+   By hand: extract both zips into the same place; vision-ai, world_maker and places must be next to INDIAVERSE.exe.
 2. Double-click INDIAVERSE.exe. Windows may warn about an unknown publisher because
    the file is not signed: "More info", then "Run anyway".
 3. If it feels slow: Settings > Quality preset > LOW. Still slow: 3D resolution 720p.
@@ -15,19 +15,27 @@ KEYS
 WASD move, mouse look, Shift sprint, Space jump, C crouch, E talk, buy or sit,
 F get in or out (it brakes for you), or take a vehicle from traffic, left click punch, Q/R dodge,
 B dance, wave, greet, M map, T list of places, G sky view, J races and sea, L whistle for your pet,
-F2 keyboard or webcam, Esc pause.
+TAB or O phone, F2 keyboard or webcam, Esc pause.
 Full list: Controls in the menu.
 
 THE MAP
 Press M. Turn the wheel to zoom, from all India down to the streets. Click a spot to mark it,
-then travel there. Kanniyakumari district is there street by street.
-A spot that is not built yet needs the World Maker: extract INDIAVERSE-WorldMaker.zip into the same place,
-so that world_maker ends up next to INDIAVERSE.exe. It needs the internet and one to three minutes.
+then press Go there. 63 places are ready, 28 of them villages and small towns around Nagercoil.
+Any other spot in India with roads on the map: Go there fetches the real streets and houses, builds them on
+this PC and takes you there. That needs the internet once and usually a few minutes; the place is then kept.
 
 WORK, HOME, HOSPITAL
 Press E at the door of a hospital, school, college, bank, shop, station or office to go in.
 At the counter you can buy, get tickets, or work. Four good shifts bring a promotion.
-Rent a home near the start, sleep there (this saves), eat when FOOD is low.
+Rent a home near the start and walk in: watch TV in the hall (E changes the channel, F stands up), cook in the
+kitchen, bath, read, and sleep in the bedroom (this saves). Eat when FOOD is low.
+
+SHOPS, MALL, PHONE
+Every shop sells its own things: dress, shoes, watches, mobiles, flowers, books, cakes. Press E at the counter;
+the first press on a dress tries it on, the second buys it. A mall has eight shops, a food court and people.
+TAB or O takes out the phone: maps, shopping with delivery, food, cab, bank, messages, calls, camera and selfie,
+photos, music, weather, jobs, homes, tickets, races, a snake game. Gifts: talk to somebody and give one.
+Buses stand at every bus stand on the map. F drives one, the ticket counter sells tickets.
 If you are knocked out you wake up in the nearest hospital and pay a small bill.
 
 FLYING

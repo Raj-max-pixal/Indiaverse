@@ -41,7 +41,7 @@ func _ready() -> void:
 	missions.player = player; add_child(missions); traffic.player = player; add_child(traffic); for n in [race, sky_dive, fly]: n.player = player; n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
 	life.main = self; life.player = player; stands.main = self; for n in [life, hubs, stands]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
 	pets.main = self; pets.player = player; pets.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(pets); robot.main = self; add_child(robot); robot.said.connect(func(t): hud.robot(t)); robot.done.connect(func(): hud.toast("Test robot", robot.line))
-	add_child(maker); player.sky = sky_dive; weather.sky = sky; add_child(weather)
+	add_child(Picture.new()); add_child(maker); player.sky = sky_dive; weather.sky = sky; add_child(weather)
 	hud.main = self; menu.main = self; add_child(hud); add_child(menu); store.main = self; phone.main = self; add_child(store); add_child(phone); touch.main = self; add_child(touch)
 	missions.objective.connect(hud.set_objective); missions.dialogue.connect(hud.set_dialogue); missions.completed.connect(hud.mission_done); GameState.toast.connect(hud.toast)
 	traffic.law.changed.connect(hud.set_stars); if GameState.has_save(): GameState.load_game()
@@ -246,13 +246,21 @@ func converse(n: Npc) -> void:
 func _said(t: String) -> void: hud.set_dialogue("%s, %s" % [partner.brain.name, partner.brain.job], t); Voice.say(t, partner.brain.id, partner.brain.look.begins_with("woman"), 1.0, true)
 func _choices() -> void:
 	var o: Array[String] = []; for q in (_ask if not _ask.is_empty() else Talk.ASK): o.append(q[0] if not _ask.is_empty() else q[1])
+	var g := _gift(); if _ask.is_empty() and g != "": o.append("Give: " + Goods.info(g).n)
 	hud.set_choices(o)
+func _gift() -> String:
+	for id in GameState.bag: if Goods.info(id).get("slot", "") == "gift" and Goods.count(id) > 0: return id
+	return ""
+func _give(n: Npc) -> void:
+	var id := _gift(); var q := Goods.info(id); Goods.take(id); var b := n.brain; var was := b.opinion; b.opinion = minf(1.0, b.opinion + q.love); n.rig.act = "greet"; Sfx.play("objective", -9)
+	_said("For me? After everything? All right. Let us forget it." if was < -0.3 else ("%s! You remembered. Thank you, my friend." if b.opinion > 0.6 else "%s? For me? Nobody has done that in a long time. Thank you.") % q.n)
 func _talk() -> void:
 	hud.set_prompt("Goodbye"); var n := partner
 	if not is_instance_valid(n) or n.state != "talk" or n.global_position.distance_to(player.global_position) > 4.5 or player.vehicle: end_talk(); return
 	n._t = 20.0
 	if GameInput.just("interact"): end_talk(); return
 	var L := _ask if not _ask.is_empty() else Talk.ASK
+	if _ask.is_empty() and _gift() != "" and GameInput.just("opt%d" % (L.size() + 1)): _give(n); _choices(); return
 	for i in L.size():
 		if not GameInput.just("opt%d" % (i + 1)): continue
 		Sfx.play("click", -12)

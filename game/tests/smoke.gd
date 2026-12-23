@@ -246,7 +246,7 @@ func _police() -> void:
 func _places(k: int) -> void:
 	var ids := Place.index().keys()
 	for i in ids.size():
-		if i % 6 != k: continue
+		if i % 12 != k: continue
 		Settings.v.traffic = 6; Settings.v.npcs = 10; var t := Time.get_ticks_msec(); main.travel(ids[i]); while main.state != 2 or World.P.id != ids[i]: await get_tree().process_frame
 		t = Time.get_ticks_msec() - t; await secs(0.6); var fl := P.is_on_floor(); var a := P.global_position; var far := 0.0
 		for w in 4: P.teleport(a, w * PI / 2); await hold({"forward": 1.0}, 1.5); far = maxf(far, P.global_position.distance_to(a))
@@ -539,6 +539,11 @@ func _living() -> void:
 	GameState.hour = 21.5; var day: int = GameState.day; await _use("sleep"); await secs(0.8); ok(P.rig.down == 1.0, "lies in bed"); await secs(4.5); ok(GameState.day == day + 1 and P.rig.down == 0.0 and P.is_on_floor() and absf(P.global_position.y - y) < 0.3, "slept till morning", GameState.hour)
 	await _use("exit"); ok(L.room == null and P.global_position.y < 500, "back in the street"); await _fake("cinema"); GameState.coins = 500; await _use("seat"); ok(L.busy.get("film", false) and GameState.coins == 380 and L.room.tvs[0].channel == 3, "watches a film"); await secs(12); await tap("vehicle"); await secs(0.3); L.go_out()
 func _phone() -> void:
+	Settings.v.npcs = 20; Goods.give("roses"); var m: Npc = null; for i in 40:
+		for o in main.traffic.people: if is_instance_valid(o) and o.named == "": m = o
+		if m: break
+		await secs(0.3)
+	P.teleport(m.global_position + Vector3(1.2, 0.1, 0)); m.interact(P); var op: float = m.brain.opinion; await secs(0.2); await tap("opt6"); await secs(0.2); ok(Goods.count("roses") == 0 and m.brain.opinion > op + 0.3, "a gift makes a friend", m.brain.opinion); main.end_talk(); await secs(0.3)
 	var F: Phone = main.phone; GameState.coins = 500000; GameState.bank = {"open": true, "balance": 1000, "log": []}; await tap("phone"); ok(F.on and P.rig._held_n == "phone" and not GameInput.enabled, "the phone is in the hand"); var bad := []
 	for q in Phone.APPS: if not q[0] in ["map", "trip", "race", "set", "cam"]: F.show_app(q[0]); await secs(0.2); if F._page.get_child_count() == 0: bad.append(q[0])
 	ok(bad.is_empty(), "the apps open", bad); F.show_app("shop"); await _press(F, "Mobiles"); ok(await _press(F, "Kural Neo"), "a new phone is in the shop app"); ok(GameState.orders.size() == 1 and GameState.coins == 500000 - 12999, "ordered and paid", GameState.orders); GameState.orders[0][1] = 0; await secs(0.2); ok(Goods.worn("phone_b"), "delivered and in use", GameState.worn)

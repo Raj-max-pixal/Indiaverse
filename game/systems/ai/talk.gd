@@ -18,6 +18,8 @@ const SMALL := {
 	"morning": [["You're early today!", "Doctor said walk forty minutes. I walk twenty and drink tea for twenty.", "Total is forty. Correct only."], ["Fresh air is only till eight o'clock.", "After that it is all horn and smoke.", "So walk fast, {you}."]],
 	"place": [["More visitors than usual for {spot}.", "Holiday season. Not one room is free.", "Good for the shops, at least.", "And bad for finding a seat in the bus."], ["You know, I live ten minutes from {spot} and I last went in as a child.", "Everybody here is like that.", "This Sunday, we go. Fixed?", "Fixed. You said this last year also."], ["They want to widen {street}.", "Where will all these shops go?", "That's what my uncle is asking them."]],
 	"phone": [["Your phone is new?", "Second hand. Camera is good.", "Take one photo of me, then.", "Stand there. Smile. Not that much!"], ["I sent you ten messages!", "It was on silent.", "For three days?", "...it is a very silent phone."]],
+	"mall": [["You went to the new mall?", "Went. The cold air is free, that is the best thing in it.", "You bought anything?", "One coffee. For that price I could have bought the cup."], ["Which shop has good shoes?", "Any shop. Press them near the toe first.", "And the price?", "Say half, then walk slowly to the door."], ["My wife asked for jasmine and I brought marigold.", "And you are still alive?", "I am sleeping in the hall, {you}."]],
+	"film": [["That new film is still running?", "Third week. The songs are good, the story went out for tea.", "Then I will go for the songs.", "Take a corner seat. The middle ones squeak."], ["Did you see the interval fight?", "I was in the line for popcorn!", "You missed the whole film, then."]],
 	"dreams": [["If I win one lottery, I'll buy this whole street.", "And then?", "Then I'll put one bench and sit.", "You can sit now also, for free."], ["I am thinking of opening a small shop.", "What will you sell?", "Whatever you people ask for.", "Then sell patience. Nobody here has it."]],
 	"health": [["My knee is telling rain will come.", "Your knee said that last week also.", "Last week it was the other knee."], ["You look tired, {you}.", "Mosquitoes had a meeting in my room.", "Close the window before six.", "They come through the door, like guests."]],
 	"dogs": [["That brown dog follows me every day up to {street}.", "He knows you carry biscuits.", "I bought them for myself!", "Tell him that."]],
@@ -44,20 +46,20 @@ static func _fresh(pool: Array, r: RandomNumberGenerator) -> Variant:
 static func chat(a: Brain, b: Brain) -> Array:
 	if a.news_for(b).is_empty() and b.news_for(a).is_empty() and a.r.randf() < 0.65: var here := Local.chat(a, b); if not here.is_empty(): return here
 	var r := a.r; var o := []; var hi: String = Brain.HELLO.get(World.P.head.state, "Namaste"); var known: float = a.know(b)
-	if known > 0.3: o.append([0, ["%s, how are you?", "Ei %s! Long time.", "%s! I was just thinking of you."][r.randi() % 3] % b.name, "talk"]); o.append([1, ["All good, %s. You?", "Going on, %s, going on.", "Oh, %s! Come, come."][r.randi() % 3] % a.name, "talk"])
+	if known > 0.3: o.append([0, ["%s, how are you?", "Ei %s! Long time.", "%s! I was just thinking of you.", "Look who it is. %s!", "%s! You got thinner, or the shirt got bigger?", "Hey %s, one minute."][r.randi() % 6] % b.name, "talk"]); o.append([1, ["All good, %s. You?", "Going on, %s, going on.", "Oh, %s! Come, come.", "Same as yesterday, %s. That is a good thing.", "Alive and hungry, %s.", "Tell, %s, what news?"][r.randi() % 6] % a.name, "talk"])
 	else: o.append([0, ["%s. Hot day, no?" if GameState.hour > 10 and GameState.hour < 17 else "%s. You are from here?", "Excuse me, %s..."][r.randi() % 2] % hi, "talk"]); o.append([1, ["%s. Tell me.", "%s. Yes?"][r.randi() % 2] % hi, "talk"])
 	var n := a.news_for(b); if n.is_empty(): var m := b.news_for(a); if not m.is_empty(): _tell(o, 1, b, a, m)
 	if not n.is_empty(): _tell(o, 0, a, b, n)
 	for i in 2 if a.social + b.social > 1.35 and o.size() < 4 else 1:
 		var s: Array = _fresh(SMALL[topic(a, b)], r); for k in s.size(): o.append([k % 2, fill(s[k], a if k % 2 == 0 else b, b if k % 2 == 0 else a, r), "laugh" if k == s.size() - 1 and r.randf() < 0.6 else "talk"])
 	if a.temper + b.temper > 1.35 and r.randf() < 0.5: o.append([0, "You always say that. You are always wrong!", "argue"]); o.append([1, "Me wrong? Who told you {spot} closes at five?".format({"spot": Brain.landmark()}), "argue"]); o.append([0, "Okay, that was one time.", "laugh"])
-	o.append([0, ["Okay, I'll make a move.", "Right, see you.", "Let me go, it's getting late."][r.randi() % 3], "talk"]); o.append([1, ["Okay, bye!", "Go carefully.", "Say hello at home."][r.randi() % 3], "wave"]); return o
+	o.append([0, ["Okay, I'll make a move.", "Right, see you.", "Let me go, it's getting late.", "My phone is ringing. We will talk.", "I have to buy milk before they close.", "Enough gossip. Work is waiting."][r.randi() % 6], "talk"]); o.append([1, ["Okay, bye!", "Go carefully.", "Say hello at home.", "Come home on Sunday!", "See you, see you.", "Don't forget what I said!"][r.randi() % 6], "wave"]); return o
 static func _tell(o: Array, w: int, a: Brain, b: Brain, n: Dictionary) -> void:
 	o.append([w, "Did you hear? %s" % n.text, "talk"]); o.append([1 - w, ["Really? Here?", "Aiyo! When?", "What are you saying!"][a.r.randi() % 3], "talk"])
 	o.append([w, "I saw it myself." if n.get("told", n.seen) else "Somebody at the tea stall told me.", "talk"]); o.append([1 - w, ("I'll keep away from that one." if n.bad else "Good people are still there.") if n.you else "What is happening to this town.", "talk"])
 ## What these two would talk about now.
 static func topic(a: Brain, b: Brain) -> String:
-	var h := GameState.hour; var w := {"price": 1.0, "traffic": 1.4, "food": 1.0 + a.needs.hunger + b.needs.hunger, "family": 1.2, "cricket": 0.8 * (a.curious + b.curious), "place": 0.9, "phone": 0.6, "dreams": 0.7, "health": 0.7, "dogs": 0.5}; var j := [a.job, b.job]
+	var h := GameState.hour; var w := {"price": 1.0, "traffic": 1.4, "food": 1.0 + a.needs.hunger + b.needs.hunger, "family": 1.2, "cricket": 0.8 * (a.curious + b.curious), "place": 0.9, "phone": 0.6, "dreams": 0.7, "health": 0.7, "dogs": 0.5, "mall": 0.9, "film": 0.7}; var j := [a.job, b.job]
 	if h > 10.5 and h < 16: w["heat"] = 1.6
 	if h > 19.5 or h < 4: w["night"] = 3.0
 	if h > 4 and h < 8.5: w["morning"] = 3.0

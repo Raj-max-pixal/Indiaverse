@@ -15,6 +15,7 @@ func _ready() -> void:
 	var was := ""; var cam := Camera3D.new(); cam.fov = 66; cam.far = 80; add_child(cam); main.hud.hide()
 	if arg("only", "") == "ui": await _ui(); get_tree().quit(); return
 	if arg("only", "").begins_with("stand_"): await _stand(arg("only", "").trim_prefix("stand_")); get_tree().quit(); return
+	if arg("only", "").begins_with("town_"): await _town(arg("only", "").trim_prefix("town_")); get_tree().quit(); return
 	for g in arg("only", "home").split(","):
 		for q in V[g]:
 			if was != q[1]: var p: Vector3 = main.spawn_point(); main.life.go_in({"t": q[1], "n": "", "p": [p.x, p.y, p.z], "yaw": 0.0}); was = q[1]
@@ -45,3 +46,12 @@ func _stand(id: String) -> void:
 		var q: Array = f.bays; var c := Vector3(q[1], q[2], q[3]); var fw := Vector3(sin(q[4]), 0, cos(q[4])); main.player.teleport(c + fw * 13.0 + Vector3.UP * 0.4, q[4] + PI); main.traffic.fresh = 2.0; for i in 150: await get_tree().physics_frame
 		while main.world.pending() > 0: await get_tree().process_frame
 		var C := Camera3D.new(); add_child(C); C.fov = 65; C.look_at_from_position(c + fw * 17.0 + Vector3.UP.cross(fw) * 9.0 + Vector3.UP * 4.2, c + Vector3.UP * 1.5); C.current = true; await _shot("stand_%s%d" % [id, n]); n += 1; C.queue_free()
+func _town(id: String) -> void:
+	main.travel(id); await get_tree().create_timer(0.5).timeout
+	while main.state != main.PLAY or World.P.id != id: await get_tree().process_frame
+	main.hud.hide(); main.traffic.fresh = 3.0; var k := 0
+	for t in ["flower", "clothes", "cinema", "market", "jewel", "food", "mobile"]:
+		var f: Dictionary = main.life.nearest(t, main.player.global_position); if f.is_empty() or k > 1: continue
+		var w: Vector3 = Life.front(f, 5.0); main.player.teleport(w + Vector3.UP * 0.2, f.yaw + PI); main.cam.yaw = f.yaw; main.cam.pitch = -0.12; main.cam.snap(); for i in 200: await get_tree().physics_frame
+		while main.world.pending() > 0: await get_tree().process_frame
+		main.cam.cam.current = true; await _shot("%s%d" % [id, k]); print(id, k, " ", f.n); k += 1

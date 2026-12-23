@@ -1,5 +1,14 @@
 # Progress
 
+Done in v0.7
+- [x] A home to walk through: hall with TV, kitchen, bathroom, bedroom, study
+- [x] Phone with 18 apps: shop with delivery, food, cab, bank, camera, music and more
+- [x] 17 kinds of shops that each sell their own goods, a mall, a cinema, clothes and accessories that are worn
+- [x] Buses in bays at every mapped bus stand
+- [x] 28 villages and small towns around Nagercoil; Go there works for any mapped spot in India (Windows version)
+- [x] Shop, theatre and market names from the open map data
+- [x] People rebuilt with photographed skin and cloth; film look; weeds and bushes on open plots
+
 Done in v0.6
 - [x] Pets, race show with boost and sliding, test robot, browser version
 - [x] Webcam running and reversing
