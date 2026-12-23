@@ -5,10 +5,14 @@
     keyboard, mouse ------------------------------------> GameInput -+-> Player, Vehicle
 
 - **GameInput** merges sources by mode: KEYBOARD, WEBCAM, HYBRID. If tracking stops for 1.2 s, held webcam input is released and the keyboard takes over.
-- **World** is 80 m chunks built on worker threads around the player, with MultiMesh props and visibility ranges.
-- **Traffic** drives on the left along lanes and claims junctions. Vehicles and people spawn near the player only.
-- **Missions** are data in `game/data/missions.json` with three step types: talk, goto, drive. A future offline mission creator can fill the same format.
+- **Place** (`systems/world/place.gd`) reads one baked place: height map, land classes, road surfaces, street graph, buildings, trees, landmarks.
+- **World** opens a place, builds 100 m chunks in full detail around the player on worker threads and draws the rest as a light skyline. A mask texture hides the skyline where detail is loaded.
+- **Brain** (`systems/ai/brain.gd`) is the mind of one person: five personality traits, six needs, a job with hours, and an opinion of the player. It scores about 40 actions and picks one of the best, and scores reactions to punches, crashes, thefts and injuries in the same way.
+- **Npc** (`scripts/npc.gd`) is the body: walks the street graph, uses real spots (shops, tea stalls, benches, temples, monuments), talks, fights, helps, films, calls the police.
+- **Traffic** keeps 90 residents per place. The same people come back and remember the player while the game runs. It also owns vehicles, junction claims, pickpockets and carjacking.
+- **Law** counts a crime only when a person reports it or an officer sees it. Up to three stars, which fade when no officer sees the player.
+- **Missions** are data in `game/data/missions.json` with three step types: talk, goto, drive. A step can name a place.
 - **Settings** has LOW, MEDIUM, HIGH and ULTRA presets plus adaptive 3D resolution.
-- **Saves** go to `user://save.json`, written to a temporary file first. Damaged saves are rejected.
-- **Characters** share one skeleton and are animated in code, so webcam arm poses can be blended in.
-- Renderer: Godot Compatibility (OpenGL), chosen for older and integrated GPUs.
+- **Saves** go to `user://save.json` (version 2, reads version 1), written to a temporary file first. Damaged saves are rejected.
+- **Characters** share one skeleton and are animated in code, so webcam arm poses and street gestures can be blended in.
+- **Renderer**: Compatibility (OpenGL) by default, for integrated GPUs. `Play ULTRA (gaming PC).bat` starts the same game with Forward+, which adds global light, reflections, contact shadows and mist.

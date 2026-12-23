@@ -31,4 +31,5 @@ func _process(dt: float) -> void:
 	var q := PhysicsShapeQueryParameters3D.new(); q.shape = _probe; q.collision_mask = 17 if _veh else 25; q.transform.origin = _pivot; q.motion = back
 	var f: float = get_world_3d().direct_space_state.cast_motion(q)[0]; var d := maxf(0.35, _want * f)
 	_dist = d if d < _dist else lerpf(_dist, d, 1 - exp(-5 * dt))
+	if target is Player and not _veh: (target as Player).rig.visible = _dist > 0.95      # pressed against a wall: look past the character
 	cam.global_transform = Transform3D(b, _pivot + back * (_dist / _want)); cam.fov = lerpf(cam.fov, Settings.v.fov + shake_fov(), 1 - exp(-5 * dt))

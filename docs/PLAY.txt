@@ -1,14 +1,25 @@
-INDIAVERSE v0.1 prototype
+INDIAVERSE v0.2: South India
 
 START
 1. Extract the whole zip.
 2. Double-click INDIAVERSE.exe. Windows may warn about an unknown publisher because
    the file is not signed: "More info", then "Run anyway".
-3. If it feels slow: Settings > Quality preset > LOW.
+3. If it feels slow: Settings > Quality preset > LOW. Still slow: 3D resolution 720p.
+
+GAMING PC OR CLOUD GAMING PC
+Double-click "Play ULTRA (gaming PC).bat". It needs a real graphics card.
+Do not use it on a laptop with only integrated graphics.
 
 KEYS
-WASD move, mouse look, Shift sprint, Space jump, C crouch, E talk, F enter or leave a vehicle,
-left click punch, Q/R dodge, M control mode, Esc pause. Full list: Controls in the menu.
+WASD move, mouse look, Shift sprint, Space jump, C crouch, E talk, buy or sit,
+F get in or out, or take a vehicle from traffic, left click punch, Q/R dodge,
+B dance, wave, greet, T travel to another place, M control mode, Esc pause and map.
+Full list: Controls in the menu.
+
+THE STREET
+People have jobs, moods and memory. Be kind and they greet you; hit someone and they may
+run, fight back, film you or call the police. Stars mean the police are looking for you:
+stay out of sight until they go, or stand still and pay the fine.
 
 WEBCAM (optional)
 1. Extract INDIAVERSE-Webcam-Addon.zip into the same place, so that the vision-ai folder
@@ -16,3 +27,5 @@ WEBCAM (optional)
 2. In the game: Webcam setup > Webcam On. Stand 2 to 3 metres back, arms down, until calibrated.
 3. Choose Webcam or Hybrid. Keep space around you clear.
 The picture stays on your PC. Without the add-on the keyboard works as normal.
+
+Map data (c) OpenStreetMap contributors and Overture Maps Foundation.

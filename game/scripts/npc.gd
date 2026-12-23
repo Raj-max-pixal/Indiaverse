@@ -30,6 +30,8 @@ var stolen := false
 var _t := 0.0
 var _heading := 0.0
 var _lod := 0
+var _dodge := 0.0
+var _wait := false
 var _rng := RandomNumberGenerator.new()
 var _hit := 0.0
 var _slide := Vector3.ZERO
@@ -145,16 +147,20 @@ func steal_run() -> void: _leave(); _away = Vector3(sin(_heading), 0, cos(_headi
 # --- every frame ---------------------------------------------------------------
 func _physics_process(dt: float) -> void:
 	if not player: player = get_tree().get_first_node_in_group("player"); if not player: return
-	var pp := player.global_position; var d := global_position.distance_squared_to(pp); _lod += 1; var every := 1 if d < 900 or state in ["fight", "arrest"] else (2 if d < 3000 else 4)
-	if _lod % every: return
+	var pp := player.global_position; var d := global_position.distance_squared_to(pp); _lod += 1; var every := 1 if d < 140 else (2 if d < 900 or state in ["fight", "arrest"] else (4 if d < 2500 else 6))      # far people think and move in bigger steps
+	if (_lod + brain.id) % every: return
 	dt *= every; _t -= dt; _hit -= dt; _greeted -= dt; var v := 0.0; var face := _heading; var to := (goal - global_position) * Vector3(1, 0, 1); var down := 0.0; var cr := 0.0
 	match state:
 		"act":
 			brain.tick(dt)
 			if action in Brain.MOVING:
 				if to.length() < 0.5: _ahead()
-				else: v = {"jog": 3.0, "stroll": 0.8, "phone_walk": 1.0, "carry_load": 0.9, "patrol": 1.1}.get(action, speed); face = atan2(to.x, to.z); if to.length() > 7 and mgr.car_near(global_position + to.normalized() * 3.5): v = 0.0
-				var q := _avoid(pp); face += q; if q != 0: v *= 0.7
+				else:
+					v = {"jog": 3.0, "stroll": 0.8, "phone_walk": 1.0, "carry_load": 0.9, "patrol": 1.1}.get(action, speed); face = atan2(to.x, to.z)
+					if (_lod / every) % 3 == 0: _wait = to.length() > 7 and mgr.car_near(global_position + to.normalized() * 3.5)
+					if _wait and to.length() > 7: v = 0.0
+				if (_lod / every) % 4 == 0: _dodge = _avoid(pp)
+				face += _dodge; if _dodge != 0: v *= 0.7
 				if d < 9 and _greeted <= 0 and absf(brain.opinion) > 0.45:
 					_greeted = 40
 					if brain.opinion > 0: rig.act = "wave"; bark(Brain.HELLO.get(World.P.head.state, "Hello") + "!"); _t = minf(_t, 1.6)

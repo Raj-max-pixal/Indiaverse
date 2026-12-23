@@ -31,6 +31,7 @@ func _ready() -> void:
 	if part in ["all", "missions"]: await _missions()
 	if part in ["all", "body"]: await _body()
 	if part in ["all", "streets"]: await _streets()
+	if part == "cost": await _cost()
 	if part in ["all", "people"]: await _people()
 	if part in ["all", "police"]: await _police()
 	if part.begins_with("places"): await _places(int(part.trim_prefix("places")))
@@ -96,18 +97,26 @@ func _body() -> void:
 
 func _streets() -> void:
 	Settings.v.traffic = 14; Settings.v.npcs = 24; await at(road.p + road.d * 20, road.yaw); await secs(25); var T: Traffic = main.traffic; ok(T.cars.size() >= 7 and T.people.size() >= 18, "traffic and people spawn", "%d vehicles, %d people" % [T.cars.size(), T.people.size()])
-	var overlap := 0; var worst := 0.0; var avg := 0.0; var off := 0; var checks := 0; var from := {}; var gone := {}; var lost := 0
+	var overlap := 0; var worst := 0.0; var avg := 0.0; var off := 0; var checks := 0; var from := {}; var gone := {}; var lost := 0; var cost := 0.0; var draw := 0.0
 	for i in 80:
-		await secs(0.5); for o in T.cars: if not from.has(o): from[o] = o.global_position
+		await secs(0.5); for o in T.cars: if not from.has(o.brain): from[o.brain] = o.global_position
 		for o in T.cars:
-			gone[o] = maxf(gone.get(o, 0.0), o.global_position.distance_to(from[o])); worst = maxf(worst, o.stuck); avg += o.speed; checks += 1; var h := World.P.height(o.global_position.x, o.global_position.z); if absf(o.global_position.y - h) > 0.7 and not World.P.ebridge(o.e): off += 1
+			gone[o.brain] = maxf(gone.get(o.brain, 0.0), o.global_position.distance_to(from[o.brain])); worst = maxf(worst, o.stuck); avg += o.speed; checks += 1; var h := World.P.height(o.global_position.x, o.global_position.z); if absf(o.global_position.y - h) > 0.7 and not World.P.ebridge(o.e): off += 1
 			for q in T.cars: if o.get_instance_id() < q.get_instance_id() and o.global_position.distance_to(q.global_position) < 1.2: overlap += 1
+		cost += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0 / 80; draw += Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0 / 80
 		for o in T.people: if absf(o.global_position.y - o._floor()) > 1.5 and o.state != "down": lost += 1
-	var mv := 0; for o in gone: mv += int(gone[o] > 8)
+	printerr("INFO  game logic per tick %.2f ms, per frame %.2f ms with %d people and %d vehicles" % [cost, draw, T.people.size(), T.cars.size()])
+	var mv := 0; for g in gone.values(): mv += int(g > 8)
 	ok(mv >= gone.size() * 0.65, "traffic keeps flowing", "%d of %d drove on, longest stop %.0f s, average %.1f m/s" % [mv, gone.size(), worst, avg / maxf(checks, 1)]); ok(overlap < 12, "vehicles keep apart", "%d overlaps in 40 s" % overlap); ok(off == 0 and lost < 20, "nobody floats or sinks", "%d / %d" % [off, lost])
 	var c: TrafficCar = null; for o in T.cars: if not c or o.global_position.distance_to(P.global_position) < c.global_position.distance_to(P.global_position): c = o
-	c.halted = 5; c.speed = 0; await get_tree().physics_frame; P.teleport(c.global_position + c.global_basis.x * (c.size.x / 2 + 0.6) + Vector3.UP * 0.2); await secs(0.2); var had := T.people.size(); await tap("vehicle"); await secs(0.3); ok(P.vehicle != null and P.vehicle.stolen, "take a vehicle from traffic"); ok(T.people.size() > had, "its driver is thrown out"); if P.vehicle: P.leave_vehicle()
+	c.halted = 5; c.speed = 0; await get_tree().physics_frame; P.teleport(c.global_position + c.global_basis.x * (c.size.x / 2 + 0.6) + Vector3.UP * 0.2); await secs(0.2); var who := c.brain; await tap("vehicle"); await secs(0.3); ok(P.vehicle != null and P.vehicle.stolen, "take a vehicle from traffic"); ok(T.people.any(func(o): return o.brain == who), "its driver is thrown out"); if P.vehicle: P.leave_vehicle()
 
+## Time spent in game code, by part. Not a frame rate: drawing is not included.
+func _cost() -> void:
+	for q in [[0, 0], [14, 0], [0, 24], [12, 24], [7, 14]]:
+		Settings.v.traffic = q[0]; Settings.v.npcs = q[1]; main.traffic.fresh = 2.0; await at(road.p + road.d * 20, road.yaw); await secs(7)
+		var top := 0.0; var a := 0.0; var b := 0.0; for i in 120: await get_tree().physics_frame; top = maxf(top, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000); a += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) / 0.12; b += Performance.get_monitor(Performance.TIME_PROCESS) / 0.12
+		printerr("INFO  %d vehicles, %d people: %.2f ms per tick (worst %.0f), %.2f ms per frame" % [main.traffic.cars.size(), main.traffic.people.size(), a, top, b])
 func _people() -> void:
 	# --- who they are and what they do
 	var T: Traffic = main.traffic; var jobs := {}; for b in T.residents: jobs[b.job] = jobs.get(b.job, 0) + 1
@@ -123,7 +132,10 @@ func _people() -> void:
 	for i in 8: if is_instance_valid(n) and n.state != "down": P.teleport(n.global_position + Vector3(0, 0.1, 0.8), PI); await secs(0.03); P.heading = PI; var h0 := n.brain.health; await tap("punch"); await secs(0.5); hits += int(n.brain.health < h0)
 	await secs(3); ok(hits > 0 and n.brain.opinion < o0 - 0.3, "a punched person remembers", "%d hits, health %d, opinion %.2f" % [hits, n.brain.health, n.brain.opinion]); ok(T.stats.size() >= 2, "bystanders react", T.stats)
 	var m := T.people.filter(func(x): return x.named == "" and x.state != "down"); m[0].struck(m[0].global_position - Vector3(1, 0, 0), 7, null); await secs(1.2); ok(m[0].rig.down > 0.9, "a hit person falls"); m[0]._t = 0.0; await secs(1.6); ok(m[0].rig.down < 0.1, "and gets up again")
-	T.start_theft(); await secs(1); ok(T.thief != null and T.thief.state == "steal", "a pickpocket runs"); if T.thief: var c := GameState.coins; T.thief.on_punched(P); await secs(0.2); ok(GameState.coins == c + 60 and T.victim.brain.opinion > 0.9, "stopping the thief is rewarded")
+	for i in 20:
+		if T.start_theft(): break
+		await secs(1)
+	await secs(1); ok(T.thief != null and T.thief.state == "steal", "a pickpocket runs"); if T.thief: var c := GameState.coins; T.thief.on_punched(P); await secs(0.2); ok(GameState.coins == c + 60 and T.victim.brain.opinion > 0.9, "stopping the thief is rewarded")
 	var f := _nearest(); f.brain.opinion = 0; f._resume(); P.teleport(f.global_position + Vector3(0.9, 0.1, 0)); f.interact(P); ok(f.state == "talk" and f.brain.opinion > 0, "talking makes friends", f.brain.line())
 func _nearest() -> Npc:
 	var n: Npc = null; for o in main.traffic.people: if o.named == "" and o.state == "act" and o.brain.job != "police" and (n == null or o.global_position.distance_to(P.global_position) < n.global_position.distance_to(P.global_position)): n = o

@@ -22,6 +22,8 @@ var _wheels: Array[Node3D] = []
 var _model: Node3D
 var _rng := RandomNumberGenerator.new()
 var _lane := 1.0
+var _gap := 99.0
+var _tick := randi() % 5
 static func make(k: String, b: Brain) -> TrafficCar:
 	var c := TrafficCar.new(); c.kind = k; c.brain = b; c._rng.seed = b.id * 7 + 1; c.size = Vehicle.SPECS[k].size; var paint := [Color(0.86, 0.86, 0.84), Color(0.45, 0.05, 0.06), Color(0.08, 0.14, 0.28), Color(0.50, 0.52, 0.55), Color(0.10, 0.10, 0.11), Color(0.30, 0.10, 0.06)]
 	c.tint = paint[c._rng.randi() % 6] if k in ["car", "scooter"] else Color.WHITE; c._model = Vehicle.model(k, c.tint); c.add_child(c._model); for w in c._model.find_children("wheel*", "", true, false): c._wheels.append(w)
@@ -43,7 +45,9 @@ func _pick() -> void:
 		if P.ecls(q / 2) <= P.ecls(e): o.append(q)
 	nxt = o[_rng.randi() % o.size()] if o.size() > 0 else back
 func _physics_process(dt: float) -> void:
-	var P := World.P; var f := Vector3(sin(rotation.y), 0, cos(rotation.y)); halted -= dt; var want: float = minf(CRUISE[kind], STREET[clampi(P.ecls(e), 0, 6)]) * (0.8 + 0.4 * brain.temper); var gap := mgr.gap_ahead(self, f); want = minf(want, maxf(0, gap - 1.8 + brain.temper) * 1.1); if halted > 0: want = 0
+	var P := World.P; var f := Vector3(sin(rotation.y), 0, cos(rotation.y)); halted -= dt; var want: float = minf(CRUISE[kind], STREET[clampi(P.ecls(e), 0, 6)]) * (0.8 + 0.4 * brain.temper); _tick += 1; if _tick % 5 == 0 or _gap < 6 and _tick % 2 == 0: _gap = mgr.gap_ahead(self, f)
+	else: _gap -= speed * dt
+	var gap := _gap; want = minf(want, maxf(0, gap - 1.8 + brain.temper) * 1.1); if halted > 0: want = 0
 	var end := P.elen[e] - _trim(); var node := P.enode(e, 1 if dirn > 0 else 0)
 	if _curve.is_empty():
 		var left := end - s; var ahead: Vector3 = at(minf(s + 9, P.elen[e]))[1]; want = minf(want, lerpf(3.0, 16.0, clampf(ahead.dot(f), 0, 1)))

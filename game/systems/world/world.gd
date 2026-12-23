@@ -25,7 +25,7 @@ static func water_level() -> float: return 0.0 if P and P.sea else -999.0
 
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	for i in 6: var l := OmniLight3D.new(); l.omni_range = 14; l.light_color = Color(1, 0.74, 0.42); l.light_energy = 0; l.shadow_enabled = false; add_child(l); _lamps.append(l)
+	for i in 10: var l := OmniLight3D.new(); l.omni_range = 17; l.light_color = Color(1, 0.74, 0.42); l.light_energy = 0; l.shadow_enabled = false; add_child(l); _lamps.append(l)
 	add_child(cover); Settings.changed.connect(_ranges)
 
 ## Switches the world to another real place. Everything from the old one is freed.
@@ -137,8 +137,11 @@ func _ranges() -> void: for k in chunks: _range(chunks[k])
 func _place_lamps(f: Vector3) -> void:
 	var all: Array[Vector3] = []
 	if night > 0.05: for k in chunks: if (chunks[k].position - f).length() < 160 + absf(chunks[k].position.y - f.y): for p in chunks[k].get_meta("lights"): all.append(p)
-	all.sort_custom(func(a, b): return a.distance_squared_to(f) < b.distance_squared_to(f)); var cnt := 6 if Settings.v.shadows > 1 else 4
-	for i in _lamps.size(): _lamps[i].visible = i < all.size() and i < cnt; _lamps[i].light_energy = 2.4 * night; if i < all.size(): _lamps[i].position = all[i]
+	if night > 0.05: for q in spots: if q[0] in ["shop", "tea", "stall"] and q[1].distance_squared_to(f) < 1600: all.append(q[1] + Vector3(sin(q[2]), 0, cos(q[2])) * -0.6 + Vector3.UP * 2.3)     # open shops light the street
+	all.sort_custom(func(a, b): return a.distance_squared_to(f) < b.distance_squared_to(f)); var kept: Array[Vector3] = []
+	for p in all: if kept.size() < 10 and not kept.any(func(o): return o.distance_squared_to(p) < 36): kept.append(p)
+	all = kept; var cnt: int = [4, 6, 8, 10][Settings.v.shadows]
+	for i in _lamps.size(): _lamps[i].visible = i < all.size() and i < cnt; _lamps[i].light_energy = 3.6 * night; if i < all.size(): _lamps[i].position = all[i]
 func _finish_jobs() -> void:
 	for k in _jobs: WorkerThreadPool.wait_for_task_completion(_jobs[k])
 	_jobs.clear(); _ready_q.clear(); cover.stop()

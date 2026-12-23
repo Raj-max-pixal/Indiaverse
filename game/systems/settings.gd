@@ -25,7 +25,8 @@ func _ready() -> void:
 		for k in v:
 			var x = c.get_value("settings", k, v[k])
 			if typeof(x) == typeof(v[k]): v[k] = x
-	if OS.get_cmdline_user_args().size() > 0: persist = false   # tests never touch the player's options
+	var args := OS.get_cmdline_user_args(); if "--ultra" in args and not v.preset in ["HIGH", "ULTRA", "CUSTOM"]: v.preset = "ULTRA"; v.merge(PRESETS.ULTRA, true)
+	if args.size() > 0 and args != PackedStringArray(["--ultra"]): persist = false   # tests never touch the player's options
 	apply.call_deferred()
 
 func put(key: String, value) -> void:
