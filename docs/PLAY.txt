@@ -1,7 +1,8 @@
 INDIAVERSE v0.6.1
 
 START
-1. Extract the whole zip. Everything is in it, the webcam controls too.
+1. Put INSTALL-ME.bat, part 1 and part 2 into one folder and double-click INSTALL-ME.bat.
+   By hand: extract both zips into the same place; vision-ai must be next to INDIAVERSE.exe.
 2. Double-click INDIAVERSE.exe. Windows may warn about an unknown publisher because
    the file is not signed: "More info", then "Run anyway".
 3. If it feels slow: Settings > Quality preset > LOW. Still slow: 3D resolution 720p.
