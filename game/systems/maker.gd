@@ -23,7 +23,7 @@ func cancel() -> void: if busy: OS.kill(_pid); busy = false; finished.emit(id, "
 func _process(dt: float) -> void:
 	if not busy: return
 	_t += dt; _seen += dt; if _t < 0.4: return
-	_t = 0; var f := OUT + id + ".progress"; var d = JSON.parse_string(FileAccess.get_file_as_string(f)) if FileAccess.file_exists(f) else null
+	_t = 0; var f := OUT + id + ".progress"; var w := FileAccess.get_file_as_string(f) if FileAccess.file_exists(f) else ""; var d = JSON.parse_string(w) if w.ends_with("}") else null
 	if d is Dictionary:
 		progress.emit(float(d.f), d.text); if d.get("done", false): _end(""); return
 		if d.get("error", false): _end(d.text); return

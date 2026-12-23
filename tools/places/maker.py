@@ -76,6 +76,12 @@ def auto(c, raw, key):
     return {**o, **{k: v for k, v in c.items() if k != "auto"}}
 
 
+def swap(q, p):
+    for i in range(40):              # Windows refuses while the game is reading the file
+        try: os.replace(q, p); return
+        except PermissionError: time.sleep(.05)
+
+
 def main():
     a = argparse.ArgumentParser(); a.add_argument("lat", type=float); a.add_argument("lon", type=float); a.add_argument("out"); a.add_argument("--name", default="My place"); a.add_argument("--area", default=""); a.add_argument("--r", type=int, default=1200); a.add_argument("--id"); a.add_argument("--airport", action="store_true"); a = a.parse_args()
     if not (6 < a.lat < 37.5 and 68 < a.lon < 97.5): sys.exit("That point is outside India")
@@ -85,7 +91,7 @@ def main():
 
     def say(f, t, **k):
       with lock:
-        p = out / f"{key}.progress"; q = out / f"{key}.progress.tmp"; q.write_text(json.dumps({"f": round(f, 3), "text": t, "t": round(time.time() - t0, 1), **k})); os.replace(q, p); print(round(time.time() - t0, 1), t, flush=True)
+        p = out / f"{key}.progress"; q = out / f"{key}.progress.tmp"; q.write_text(json.dumps({"f": round(f, 3), "text": t, "t": round(time.time() - t0, 1), **k})); swap(q, p); print(round(time.time() - t0, 1), t, flush=True)
     raw = Path(tempfile.mkdtemp(prefix="indiaverse_"))
     try:
         say(.02, "Reading the map index"); cache = out / "map_index.json"
