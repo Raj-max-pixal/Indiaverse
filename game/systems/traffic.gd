@@ -142,8 +142,9 @@ func hijack(c: TrafficCar) -> Vehicle:
 # --- a pickpocket now and then --------------------------------------------------
 func start_theft() -> bool:
 	var o := people.filter(func(n): return n.state == "act" and n.named == "" and n.brain.job != "police" and n.global_position.distance_to(player.global_position) < 40 and not n.brain.look in ["woman_sari", "woman_elder"])
-	if o.size() < 2: return false
-	thief = o[0]; victim = o[1]; thief.global_position = victim.global_position + Vector3(2.4, 0, 1.2); thief._resume(); thief.steal_run(); thief._flee_from(victim.global_position); victim._start("shout", thief, thief.global_position)
+	var bad := o.filter(func(n): return n.brain.work.is_empty() and n.legs.is_empty())      # nobody turns thief on the way to the bank counter
+	if o.size() < 2 or bad.is_empty(): return false
+	bad.sort_custom(func(a, b): return a.brain.kind < b.brain.kind); thief = bad[0]; o.erase(thief); victim = o[0]; thief.global_position = victim.global_position + Vector3(2.4, 0, 1.2); thief._resume(); thief.steal_run(); thief._flee_from(victim.global_position); victim._start("shout", thief, thief.global_position)
 	get_tree().create_timer(1.6, false).timeout.connect(func(): if is_instance_valid(thief) and is_instance_valid(victim) and thief.stolen and victim.state != "down": victim._start("chase", thief, thief.global_position))
 	GameState.toast.emit("Pickpocket!", "Someone grabbed a bag. Stop the thief."); return true
 func recovered(t: Npc, by: Node3D) -> void:
