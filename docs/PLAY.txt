@@ -1,0 +1,18 @@
+INDIAVERSE v0.1 prototype
+
+START
+1. Extract the whole zip.
+2. Double-click INDIAVERSE.exe. Windows may warn about an unknown publisher because
+   the file is not signed: "More info", then "Run anyway".
+3. If it feels slow: Settings > Quality preset > LOW.
+
+KEYS
+WASD move, mouse look, Shift sprint, Space jump, C crouch, E talk, F enter or leave a vehicle,
+left click punch, Q/R dodge, M control mode, Esc pause. Full list: Controls in the menu.
+
+WEBCAM (optional)
+1. Extract INDIAVERSE-Webcam-Addon.zip into the same place, so that the vision-ai folder
+   ends up next to INDIAVERSE.exe.
+2. In the game: Webcam setup > Webcam On. Stand 2 to 3 metres back, arms down, until calibrated.
+3. Choose Webcam or Hybrid. Keep space around you clear.
+The picture stays on your PC. Without the add-on the keyboard works as normal.

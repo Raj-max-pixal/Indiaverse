@@ -1,0 +1,21 @@
+{
+  "people": {
+    "Anbu": {"look": "man_veshti", "seed": 11, "at": [21.2, 6.7], "yaw": 3.14},
+    "Lakshmi": {"look": "woman_sari", "seed": 5, "at": [139.0, 6.7], "yaw": 3.14},
+    "Selvam": {"look": "man_shirt", "seed": 21, "at": [51.5, 6.9], "yaw": 3.14}
+  },
+  "missions": [
+    {"id": "001", "title": "Welcome to Chennai", "reward": 50, "steps": [
+      {"type": "talk", "npc": "Anbu", "objective": "Talk to Anbu outside Murugan Tea Stall", "gives": "parcel", "lines": ["Vanakkam, thambi! New to our street?", "Good timing. Lakshmi akka is waiting for this tiffin parcel and my boy is on leave.", "Take it to Sri Lakshmi Stores, down Market Road towards the sea. Yellow board, you can't miss it."]},
+      {"type": "talk", "npc": "Lakshmi", "objective": "Carry the parcel to Lakshmi at Sri Lakshmi Stores", "takes": "parcel", "lines": ["Ah, Anbu's idli! Still hot, too.", "Here, something for your trouble. If you want more work, ask Selvam at the auto stand."]}
+    ]},
+    {"id": "002", "title": "Meter Podu", "reward": 120, "steps": [
+      {"type": "talk", "npc": "Selvam", "objective": "Find Selvam at the auto stand on Market Road", "lines": ["So you're the one Lakshmi akka called about.", "I need my auto at the lighthouse for the evening crowd. You drive?", "Take the yellow one at the kerb. Two and a half minutes, no scratches!"]},
+      {"type": "drive", "vehicle": "auto", "objective": "Drive the auto to the lighthouse on Beach Road", "to": [323.0, -36.0], "radius": 9, "time": 150}
+    ]},
+    {"id": "003", "title": "Koil Street Walk", "reward": 80, "steps": [
+      {"type": "goto", "objective": "Visit the temple tower on Koil Street", "to": [40.0, -83.5], "radius": 7},
+      {"type": "goto", "objective": "Walk through the gateway to the golden flag mast", "to": [40.0, -104.0], "radius": 6}
+    ]}
+  ]
+}

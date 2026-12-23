@@ -1,0 +1,78 @@
+class_name Hud extends CanvasLayer
+var main: Node
+var root := Control.new()
+var map := MiniMap.new()
+var _obj := Style.label("", 20, Style.CREAM, false, 600)
+var _title := Style.label("", 15, Style.MARI, false, 700)
+var _timer := Style.label("", 26, Style.CREAM, true, 800)
+var _fps := Style.label("", 14, Style.CREAM, false, 600)
+var _mode := Style.label("", 14, Style.CREAM, false, 600)
+var _coins := Style.label("", 24, Style.MARI, true, 800)
+var _place := Style.label("", 15, Style.CREAM, false, 600)
+var _speed := Style.label("", 44, Style.CREAM, true, 800)
+var _prompt := PanelContainer.new()
+var _pl := Style.label("", 18, Style.CREAM, false, 600)
+var _dlg := PanelContainer.new()
+var _who := Style.label("", 20, Style.MARI, true, 700)
+var _line := Style.label("", 21, Style.CREAM)
+var _toasts := VBoxContainer.new()
+var _banner := VBoxContainer.new()
+var _bars: Control = Control.new()
+var _hp := 100.0
+var _cam := TextureRect.new()
+
+func _ready() -> void:
+	layer = 2; process_mode = Node.PROCESS_MODE_ALWAYS; add_child(root); root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for l in [_obj, _title, _timer, _fps, _mode, _coins, _place, _speed]: l.add_theme_color_override("font_outline_color", Color(Style.INK, 0.75)); l.add_theme_constant_override("outline_size", 6)
+	map.main = main; _put(map, 0, 0, 24, 24, 172, 172); _put(_place, 0, 0, 24, 204, 400, 24)
+	var ob := VBoxContainer.new(); ob.add_theme_constant_override("separation", -2); _put(ob, 0, 0, 216, 26, 520, 90); ob.add_child(_title); _obj.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _obj.custom_minimum_size.x = 420; ob.add_child(_obj); ob.add_child(_timer)
+	_right(_coins, 24, 22); _right(_mode, 24, 58); _right(_fps, 24, 80); _put(_bars, 0, 1, 24, -62, 300, 44); _bars.draw.connect(_draw_bars)
+	_speed.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; _put(_speed, 1, 1, -264, -84, 240, 60)
+	_prompt.add_theme_stylebox_override("panel", Style.box(Color(Style.INK, 0.82), 6, 16)); _prompt.add_child(_pl); root.add_child(_prompt); _prompt.anchor_left = 0.5; _prompt.anchor_right = 0.5; _prompt.anchor_top = 1; _prompt.anchor_bottom = 1; _prompt.offset_top = -128; _prompt.offset_bottom = -92; _prompt.grow_horizontal = Control.GROW_DIRECTION_BOTH; _prompt.hide()
+	_dlg.add_theme_stylebox_override("panel", Style.box(Color(Style.INK, 0.90), 8, 24)); var dv := VBoxContainer.new(); dv.add_child(_who); dv.add_child(_line); _line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _line.custom_minimum_size = Vector2(640, 58); _dlg.add_child(dv); root.add_child(_dlg); _dlg.anchor_left = 0.5; _dlg.anchor_right = 0.5; _dlg.anchor_top = 1; _dlg.anchor_bottom = 1; _dlg.offset_bottom = -146; _dlg.offset_top = -260; _dlg.grow_horizontal = Control.GROW_DIRECTION_BOTH; _dlg.grow_vertical = Control.GROW_DIRECTION_BEGIN; _dlg.hide()
+	root.add_child(_toasts); _toasts.anchor_left = 1; _toasts.anchor_right = 1; _toasts.offset_left = -384; _toasts.offset_right = -24; _toasts.offset_top = 118; _toasts.add_theme_constant_override("separation", 8)
+	root.add_child(_banner); _banner.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE); _banner.offset_top = 150; _banner.alignment = BoxContainer.ALIGNMENT_CENTER; _banner.add_theme_constant_override("separation", -8)
+	_put(_cam, 1, 1, -204, -236, 180, 135); _cam.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; _cam.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; BodySync.preview.connect(func(t): _cam.texture = t); hide()
+func _put(c: Control, ax: float, ay: float, x: float, y: float, w: float, h: float) -> void: root.add_child(c); c.anchor_left = ax; c.anchor_right = ax; c.anchor_top = ay; c.anchor_bottom = ay; c.offset_left = x; c.offset_top = y; c.offset_right = x + w; c.offset_bottom = y + h; c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+func _right(l: Label, x: float, y: float) -> void: _put(l, 1, 0, -x - 380, y, 380, 26); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+func set_objective(t: String, title: String) -> void: _obj.text = t; _title.text = title
+func set_dialogue(w: String, l: String) -> void: _dlg.visible = l != ""; _who.text = w; _line.text = l
+func set_prompt(a: String, b := "") -> void: var t := ("[E]  " + a if a != "" else "") + ("      " if a != "" and b != "" else "") + ("[F]  " + b if b != "" else ""); _prompt.visible = t != ""; _pl.text = t
+func toast(t: String, body: String) -> void:
+	var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", Style.box(Color(Style.INK, 0.88), 6, 16)); var v := VBoxContainer.new(); v.add_theme_constant_override("separation", -2); p.add_child(v); if t != "": v.add_child(Style.label(t, 17, Style.MARI, false, 700))
+	var l := Style.label(body, 17); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.custom_minimum_size.x = 320; v.add_child(l); _toasts.add_child(p); if _toasts.get_child_count() > 3: _toasts.get_child(0).queue_free()
+	var tw := p.create_tween(); p.modulate.a = 0; tw.tween_property(p, "modulate:a", 1.0, 0.15); tw.tween_interval(4.0); tw.tween_property(p, "modulate:a", 0.0, 0.4); tw.tween_callback(p.queue_free)
+func mission_done(title: String, reward: int) -> void:
+	for c in _banner.get_children(): c.queue_free()
+	for q in [["Mission complete", 58, Style.MARI, true], ["%s   +₹%d" % [title, reward], 26, Style.CREAM, false]]: var l := Style.label(q[0], q[1], q[2], q[3], 800); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.add_theme_color_override("font_outline_color", Style.INK); l.add_theme_constant_override("outline_size", 12); _banner.add_child(l)
+	_banner.modulate.a = 1; var tw := _banner.create_tween(); tw.tween_interval(4.5); tw.tween_property(_banner, "modulate:a", 0.0, 0.6)
+func _draw_bars() -> void:
+	var w := 260.0; _bars.draw_rect(Rect2(0, 16, w, 14), Color(Style.INK, 0.7)); var c := Style.CREAM if _hp > 35 else Style.VERM; _bars.draw_rect(Rect2(2, 18, (w - 4) * _hp / 100, 10), c); _bars.draw_rect(Rect2(0, 33, w, 6), Color(Style.INK, 0.7)); _bars.draw_rect(Rect2(2, 34, (w - 4) * main.player.stamina, 4), Style.TEAL.lightened(0.2))
+	_bars.draw_string_outline(Style.font(false, 700), Vector2(0, 11), "HEALTH", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 5, Color(Style.INK, 0.75)); _bars.draw_string(Style.font(false, 700), Vector2(0, 11), "HEALTH", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Style.CREAM)
+func _process(_dt: float) -> void:
+	if not visible: return
+	_hp = lerpf(_hp, GameState.health, 0.15); _bars.queue_redraw(); map.queue_redraw(); var h := int(GameState.hour); _coins.text = "₹%d    %02d:%02d" % [GameState.coins, h, int(fmod(GameState.hour, 1.0) * 60)]
+	_fps.visible = Settings.v.show_fps; _fps.text = "%d FPS   %d MB" % [Engine.get_frames_per_second(), OS.get_static_memory_usage() / 1048576]; var live := "" if GameInput.mode() == 0 else ("  camera tracking" if BodySync.tracking() else "  camera not tracking, keyboard active"); _mode.text = GameInput.MODE_NAMES[GameInput.mode()] + live; _mode.add_theme_color_override("font_color", Style.CREAM if GameInput.mode() == 0 else (Style.TEAL.lightened(0.4) if BodySync.tracking() else Style.MARI))
+	_place.text = World.place_name(main.player.global_position); var v: Vehicle = main.player.vehicle; _speed.text = "%d km/h" % roundi(absf(v.speed) * 3.6) if v else ""; var t: float = main.missions.time_left; _timer.text = "%d:%02d" % [int(t) / 60, int(t) % 60] if t >= 0 else ""; _timer.visible = t >= 0
+	_cam.visible = GameInput.mode() != 0 and Settings.v.cam_preview and BodySync.tracking()
+
+class MiniMap extends Control:
+	var main: Node
+	func _draw() -> void:
+		var R := size.x / 2; var c := Vector2(R, R); var p: Vector3 = main.player.global_position; var yaw: float = main.cam.yaw; var z := 0.95; var clip := func(q: Vector2) -> Vector2: return q
+		draw_circle(c, R, Color(Style.PLUM, 0.88)); var to := func(x: float, y: float) -> Vector2: return (Vector2(x - p.x, y - p.z) * z).rotated(yaw)
+		var seg := func(a: Vector2, b: Vector2, col: Color, w: float) -> void:   # clip a line to the round frame
+			var d := b - a; var A := d.length_squared(); if A < 0.01: return
+			var B := a.dot(d); var C := a.length_squared() - (R - 3) * (R - 3); var disc := B * B - A * C; if disc <= 0: return
+			var s := sqrt(disc); var t0 := maxf(0, (-B - s) / A); var t1 := minf(1, (-B + s) / A); if t1 > t0: draw_line(c + a + d * t0, c + a + d * t1, col, w)
+		var ci := roundi(p.x / 80); var cj := roundi(p.z / 80)
+		for i in range(ci - 3, ci + 4): if i <= 4: seg.call(to.call(i * 80.0, p.z - 260), to.call(i * 80.0, p.z + 260), Color(Style.DIM, 0.55), 8.0)
+		for j in range(cj - 3, cj + 4): seg.call(to.call(p.x - 260, j * 80.0), to.call(minf(p.x + 260, 320), j * 80.0), Color(Style.DIM, 0.55), 8.0)
+		if p.x > 200: for k in 20: seg.call(to.call(388.0 + k * 9, p.z - 260), to.call(388.0 + k * 9, p.z + 260), Color(Style.TEAL, 0.5), 9.5)
+		for v in main.vehicles: var q: Vector2 = to.call(v.global_position.x, v.global_position.z); if q.length() < R - 6 and v != main.player.vehicle: draw_rect(Rect2(c + q - Vector2(3, 3), Vector2(6, 6)), Style.CREAM)
+		var m: Vector3 = main.missions.marker
+		if m != Vector3.INF: var q: Vector2 = to.call(m.x, m.z); q = q.limit_length(R - 9); draw_colored_polygon([c + q + Vector2(0, -9), c + q + Vector2(8, 0), c + q + Vector2(0, 9), c + q + Vector2(-8, 0)], Style.INK); draw_colored_polygon([c + q + Vector2(0, -6), c + q + Vector2(5.5, 0), c + q + Vector2(0, 6), c + q + Vector2(-5.5, 0)], Style.MARI)
+		var h: float = -main.player.heading + yaw + PI; var ar := [Vector2(0, -9), Vector2(6.5, 7), Vector2(0, 3.5), Vector2(-6.5, 7)]; var pts := PackedVector2Array(); for a in ar: pts.append(c + a.rotated(h))
+		draw_colored_polygon(pts, Style.VERM)
+		pts.append(pts[0]); draw_polyline(pts, Style.CREAM, 1.5, true); draw_arc(c, R - 1, 0, TAU, 64, Style.INK, 4, true); draw_arc(c, R - 3.5, 0, TAU, 64, Style.MARI, 1.5, true)
+		var n: Vector2 = Vector2(0, -1).rotated(yaw) * (R - 12); draw_circle(c + n, 9, Style.INK); draw_string(Style.font(false, 800), c + n + Vector2(-5, 5), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Style.CREAM)

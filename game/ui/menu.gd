@@ -1,0 +1,86 @@
+class_name Menu extends CanvasLayer
+var main: Node
+var root := Control.new()
+var panel := PanelContainer.new()
+var page := ""
+var from := "main"
+var tab := "Graphics"
+var _load := Control.new()
+var _bar := ColorRect.new()
+var _live: Array[Callable] = []
+
+func _ready() -> void:
+	layer = 5; process_mode = Node.PROCESS_MODE_ALWAYS; for c in [root, _load]: add_child(c); c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var bg := ColorRect.new(); bg.color = Style.INK; bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); _load.add_child(bg); var t := Style.label("INDIAVERSE", 72, Style.MARI, true, 800); _load.add_child(t); t.set_anchors_preset(Control.PRESET_BOTTOM_LEFT); t.offset_left = 72; t.offset_top = -190
+	var s := Style.label("Building the neighbourhood…", 18, Style.DIM); _load.add_child(s); s.set_anchors_preset(Control.PRESET_BOTTOM_LEFT); s.offset_left = 76; s.offset_top = -88; _bar.color = Style.VERM; _load.add_child(_bar); _bar.set_anchors_preset(Control.PRESET_BOTTOM_LEFT); _bar.offset_top = -8; _bar.offset_bottom = 0; root.hide()
+func show_loading(on: bool) -> void: _load.visible = on; if on: root.hide()
+func set_loading(f: float) -> void: _bar.size.x = _load.size.x * f
+func close() -> void: root.hide(); page = ""
+func _back() -> void: open(from)
+func open(p: String) -> void:
+	if p in ["main", "pause"]: from = p
+	page = p; _live.clear(); for c in root.get_children(): root.remove_child(c); c.queue_free()
+	root.show(); var shade := TextureRect.new(); var g := Gradient.new(); g.set_color(0, Color(Style.INK, 0.96)); g.set_color(1, Color(Style.INK, 0.05 if p == "main" else 0.55)); g.set_offset(0, 0.18); g.set_offset(1, 0.72 if p == "main" else 1.0); var gt := GradientTexture2D.new(); gt.gradient = g; gt.width = 512; gt.height = 4; shade.texture = gt; shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; root.add_child(shade); shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var stripe := ColorRect.new(); stripe.color = Style.MARI; root.add_child(stripe); stripe.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE); stripe.offset_right = 10; var st2 := ColorRect.new(); st2.color = Style.INK; root.add_child(st2); st2.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE); st2.offset_left = 10; st2.offset_right = 14
+	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 2); root.add_child(v); v.position = Vector2(64, 0); v.anchor_bottom = 1; v.offset_left = 64; v.offset_right = 1190; v.offset_top = 36; v.offset_bottom = -28
+	match p:
+		"main": _main(v)
+		"pause": _head(v, "Paused", World.place_name(main.player.global_position)); _btn(v, "Resume", main.resume); _btn(v, "Save game", _save); _btn(v, "Settings", open.bind("settings")); _btn(v, "Controls", open.bind("controls")); _btn(v, "Webcam setup", open.bind("webcam")); _btn(v, "Save and quit to menu", func(): main.save(); main.open_menu())
+		"settings": _settings(v)
+		"controls": _controls(v)
+		"webcam": _webcam(v)
+		"credits": _credits(v)
+	for c in v.get_children(): if c is Button and not c.disabled: c.grab_focus(); break
+func _btn(v: Control, t: String, f: Callable, size := 23) -> Button: var b := Style.button(t, size, f); b.custom_minimum_size.x = 320; b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; v.add_child(b); return b
+func _head(v: Control, t: String, sub := "") -> void: v.add_child(Style.label(t, 50, Style.MARI, true, 800)); if sub != "": v.add_child(Style.label(sub, 17, Style.DIM)); _gap(v, 12)
+func _gap(v: Control, h: float) -> void: var c := Control.new(); c.custom_minimum_size.y = h; v.add_child(c)
+func _save() -> void: main.hud.toast("Saved", "Your progress is safe.") if main.save() else main.hud.toast("Could not save", "Check that your disk is not full.")
+func _main(v: VBoxContainer) -> void:
+	_gap(v, 26); var t := Style.label("INDIAVERSE", 92, Style.MARI, true, 800); t.add_theme_color_override("font_shadow_color", Style.VERM); t.add_theme_constant_override("shadow_offset_x", 4); t.add_theme_constant_override("shadow_offset_y", 4); v.add_child(t); v.add_child(Style.label("வணக்கம் சென்னை  ·  Chapter one: Chennai", 21, Style.CREAM, false, 600)); _gap(v, 26)
+	var has := GameState.has_save(); if has: _btn(v, "Continue", main.continue_game)
+	_btn(v, "Start game" if not has else "New game", main.new_game if not has else open.bind("confirm") if false else main.new_game); _btn(v, "Settings", open.bind("settings")); _btn(v, "Controls", open.bind("controls")); _btn(v, "Webcam setup", open.bind("webcam")); _btn(v, "Credits", open.bind("credits")); _btn(v, "Exit", func(): get_tree().quit())
+	var s := Control.new(); s.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(s); v.add_child(Style.label("v%s prototype   ·   %s" % [ProjectSettings.get_setting("application/config/version"), RenderingServer.get_video_adapter_name()], 14, Style.DIM))
+func _row(v: Control, name_: String, w: Control, note := "") -> void:
+	var h := HBoxContainer.new(); var l := Style.label(name_, 19, Style.CREAM, false, 500); l.custom_minimum_size.x = 300; h.add_child(l); h.add_child(w); if note != "": var n := Style.label("   " + note, 15, Style.DIM); h.add_child(n)
+	h.custom_minimum_size.y = 40; v.add_child(h)
+func _pick(v: Control, name_: String, opts: Array, cur: int, f: Callable, note := "") -> void:
+	var h := HBoxContainer.new(); for i in opts.size():
+		var b := Style.button(str(opts[i]), 17, func(): f.call(i); open(page)); if i == cur: b.add_theme_stylebox_override("normal", Style.box(Style.VERM, 5, 16)); b.add_theme_stylebox_override("hover", Style.box(Style.VERM, 5, 16)); b.add_theme_color_override("font_hover_color", Style.CREAM)
+		h.add_child(b)
+	_row(v, name_, h, note)
+func _toggle(v: Control, name_: String, key: String, note := "", after := Callable()) -> void: _pick(v, name_, ["Off", "On"], int(Settings.v[key]), func(i): Settings.put(key, i == 1); if after.is_valid(): after.call(), note)
+func _slide(v: Control, name_: String, key: String, lo: float, hi: float, st: float, fmt: String, mul := 1.0, after := Callable()) -> void:
+	var h := HBoxContainer.new(); var s := HSlider.new(); s.min_value = lo; s.max_value = hi; s.step = st; s.value = Settings.v[key]; s.custom_minimum_size = Vector2(280, 34); s.add_theme_stylebox_override("slider", Style.box(Color(Style.CREAM, 0.25), 3, 3)); s.add_theme_stylebox_override("grabber_area", Style.box(Style.MARI, 3, 3)); s.add_theme_stylebox_override("grabber_area_highlight", Style.box(Style.MARI, 3, 3)); var l := Style.label("  " + fmt % (s.value * mul), 17, Style.CREAM, false, 600)
+	s.value_changed.connect(func(x): Settings.put(key, int(x) if Settings.v[key] is int else x); l.text = "  " + fmt % (x * mul); if after.is_valid(): after.call()); h.add_child(s); h.add_child(l); _row(v, name_, h)
+func _settings(v: VBoxContainer) -> void:
+	_head(v, "Settings"); var tabs := HBoxContainer.new(); v.add_child(tabs)
+	for t in ["Graphics", "World", "Input & audio"]: var b := Style.button(t, 19, func(): tab = t; open("settings")); if t == tab: b.add_theme_stylebox_override("normal", Style.box(Color.TRANSPARENT, 0, 16, Style.MARI, 0)); b.add_theme_color_override("font_color", Style.MARI); tabs.add_child(b)
+	_gap(v, 8)
+	match tab:
+		"Graphics":
+			var ps: Array = Settings.PRESETS.keys(); _pick(v, "Quality preset", ps, ps.find(Settings.v.preset), func(i): Settings.use_preset(ps[i]), "Custom" if Settings.v.preset == "CUSTOM" else "")
+			var hs := [540, 720, 1080, 1440, 2160]; _pick(v, "3D resolution", ["540p", "720p", "1080p", "1440p", "4K"], hs.find(Settings.v.target_height), func(i): Settings.put("target_height", hs[i]), "capped to your screen")
+			_toggle(v, "Adaptive resolution", "adaptive", "lowers 3D resolution when under 30 FPS"); _pick(v, "Shadows", ["Off", "Low", "Medium", "High"], Settings.v.shadows, func(i): Settings.put("shadows", i)); _pick(v, "Texture detail", ["Low", "Medium", "High"], Settings.v.texture, func(i): Settings.put("texture", i)); _pick(v, "Anti-aliasing", ["Off", "2×", "4×"], Settings.v.msaa, func(i): Settings.put("msaa", i)); _toggle(v, "Glow", "glow"); _toggle(v, "V-Sync", "vsync"); _toggle(v, "Show FPS", "show_fps"); _toggle(v, "Fullscreen", "fullscreen")
+		"World": _slide(v, "View distance", "view_chunks", 1, 6, 1, "%d m", 80); _slide(v, "Detail distance", "detail_range", 40, 260, 10, "%d m"); _slide(v, "Pedestrians", "npcs", 0, 40, 1, "%d"); _slide(v, "Traffic", "traffic", 0, 28, 1, "%d"); _slide(v, "Field of view", "fov", 55, 95, 1, "%d°")
+		_: _slide(v, "Mouse sensitivity", "mouse_sens", 0.2, 3.0, 0.05, "%.2f"); _toggle(v, "Invert vertical look", "invert_y"); _slide(v, "Volume", "volume", 0, 1, 0.05, "%d%%", 100); _slide(v, "Menu music", "music", 0, 1, 0.05, "%d%%", 100)
+	_gap(v, 10); _btn(v, "Back", _back, 20)
+func _controls(v: VBoxContainer) -> void:
+	_head(v, "Controls"); _pick(v, "Control mode", ["Keyboard", "Webcam", "Hybrid"], GameInput.mode(), func(i): GameInput.set_mode(i), "press M in game to switch"); _gap(v, 8); var g := GridContainer.new(); g.columns = 4; g.add_theme_constant_override("h_separation", 30); g.add_theme_constant_override("v_separation", 1); v.add_child(g)
+	for q in [["W A S D", "Move, or steer when driving"], ["Raise right arm", "Raise right arm"], ["Mouse", "Look around"], ["Raise left arm", "Raise left arm"], ["Shift", "Sprint"], ["Punch forward", "Punch"], ["Alt", "Walk slowly"], ["Lean left or right", "Dodge"], ["Space", "Jump, or handbrake"], ["Squat", "Crouch"], ["Ctrl or C", "Crouch"], ["Jump", "Jump"], ["E", "Talk, buy, continue"], ["Both fists up", "Combat stance"], ["F", "Get in or out of a vehicle"], ["Hold right palm above head", "Interact"], ["Left click", "Punch"], ["March on the spot", "Walk (webcam mode)"], ["Q and R", "Dodge left and right"], ["Hold left palm above head", "Auto-walk on or off (webcam mode)"], ["X", "Combat stance"], ["Turn your head", "Turn the camera (webcam mode)"], ["H", "Horn"], ["Hold an invisible wheel", "Steer a vehicle"], ["V", "Camera behind you"], ["", ""], ["Esc", "Pause"], ["", ""]]: g.add_child(Style.label(q[0], 17, Style.MARI, false, 700)); g.add_child(Style.label(q[1], 17))
+	_gap(v, 12); _btn(v, "Back", _back, 20)
+func _webcam(v: VBoxContainer) -> void:
+	_head(v, "Webcam setup", "Your camera is processed on this PC only. No picture is saved or sent anywhere."); var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 32); v.add_child(h); var L := VBoxContainer.new(); h.add_child(L); var cfg := BodySync.push_config
+	_pick(L, "Webcam", ["Off", "On"], int(Settings.v.cam_enabled), func(i): if i: BodySync.start() else: BodySync.stop()); _pick(L, "Camera", ["1", "2", "3", "4"], Settings.v.cam_index, func(i): Settings.put("cam_index", i); BodySync.push_config()); _pick(L, "Control mode", ["Keyboard", "Webcam", "Hybrid"], GameInput.mode(), func(i): GameInput.set_mode(i)); _toggle(L, "Show preview", "cam_preview", "", cfg); _toggle(L, "Finger tracking", "cam_hands", "fists; slower", cfg); _toggle(L, "Turn away for stealth", "stealth_turn", "crouch-walk", cfg); _slide(L, "Gesture sensitivity", "cam_sensitivity", 0.5, 1.6, 0.05, "%.2f", 1, cfg); _slide(L, "Tracking confidence", "cam_confidence", 0.3, 0.9, 0.05, "%d%%", 100, cfg)
+	var b := _btn(L, "Calibrate: stand straight, arms down", BodySync.calibrate, 19); b.add_theme_stylebox_override("normal", Style.box(Style.TEAL.darkened(0.35), 5, 16)); var R := VBoxContainer.new(); h.add_child(R); var pr := TextureRect.new(); pr.custom_minimum_size = Vector2(360, 270); pr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; pr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; var fr := PanelContainer.new(); fr.add_theme_stylebox_override("panel", Style.box(Color(0, 0, 0, 0.6), 6, 4)); fr.add_child(pr); R.add_child(fr)
+	var st := Style.label("", 17, Style.CREAM, false, 600); st.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; st.custom_minimum_size = Vector2(360, 50); R.add_child(st); var ge := Style.label("", 17, Style.MARI, false, 600); ge.custom_minimum_size.x = 360; ge.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; R.add_child(ge); var con := func(t): if is_instance_valid(pr): pr.texture = t
+	BodySync.preview.connect(con); pr.tree_exiting.connect(func(): BodySync.preview.disconnect(con)); _live.append(func(): st.text = BodySync.status + ("\n%d%% confidence, %d FPS, %s" % [BodySync.confidence * 100, BodySync.fps, "calibrated" if BodySync.calibrated else "not calibrated"] if BodySync.linked() else ""); var g: Array[String] = []; for k in BodySync.counts: g.append("%s ×%d" % [str(k).replace("_", " "), BodySync.counts[k]]); ge.text = "   ".join(g))
+	_gap(v, 6); _btn(v, "Back", _back, 20)
+func _credits(v: VBoxContainer) -> void:
+	_head(v, "Credits"); for t in ["INDIAVERSE is an original game. Its streets, shops, people and temple are fictional and only inspired by Chennai.", "Made with Godot Engine (MIT licence) and Blender.", "People are built from the MakeHuman base mesh, released as CC0 by the MakeHuman community.", "Body tracking by Google MediaPipe (Apache 2.0) and OpenCV (Apache 2.0).", "Typefaces: Anek Tamil and Baloo Thambi 2 by Ek Type (SIL Open Font Licence).", "Buildings, vehicles, textures, music and sound effects were generated for this project."]: var l := Style.label(t, 19); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.custom_minimum_size.x = 820; v.add_child(l); _gap(v, 6)
+	_btn(v, "Back", _back, 20)
+func _process(_dt: float) -> void: if root.visible: for c in _live: c.call()
+func _input(e: InputEvent) -> void:
+	if not root.visible or not e.is_action_pressed("pause"): return
+	if page == "pause": main.resume()
+	elif page != "main": _back()
+	get_viewport().set_input_as_handled()

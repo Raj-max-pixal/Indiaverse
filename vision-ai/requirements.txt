@@ -1,0 +1,5 @@
+# 0.10.32 on purpose: mediapipe 1.5.0 opens an internet connection (play.googleapis.com) each time a
+# tracker starts. This version was checked and makes none. Re-check with strace before upgrading.
+mediapipe==0.10.32
+opencv-contrib-python==5.1.0.95
+numpy==2.5.5

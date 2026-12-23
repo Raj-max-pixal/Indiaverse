@@ -1,0 +1,13 @@
+.godot/
+build/
+.venv
+runtime/
+__pycache__/
+*.pyc
+*.log
+*.tmp
+.env
+*.mp4
+*.avi
+.DS_Store
+Thumbs.db
