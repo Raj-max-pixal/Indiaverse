@@ -18,12 +18,31 @@ func open(p: Place) -> void:
 		for i in range(0, v.size() - 2, 3):
 			var a := Vector3(v[i], v[i + 1], v[i + 2]); if L.pts.size() > 0: L.len += a.distance_to(L.pts[-1])
 			L.pts.append(a); L.cum.append(L.len)
-		if L.len > 40: lines.append(L)
-	lines.sort_custom(func(a, b): return a.len > b.len)
+		if L.pts.size() > 1: lines.append(L)
+	_join(); lines = lines.filter(func(l): return l.len > 40); lines.sort_custom(func(a, b): return a.len > b.len)
 	for f in P.head.get("facilities", []): if f.t in ["rail", "metro"]: _platform(f)
 	for L in lines: _track(L)
 	for f in P.head.get("facilities", []): board(f)
 	for r in P.head.get("runways", []): _runway(r)
+## The map data cuts one track into many pieces: pieces that meet end to end and run straight on become one line again.
+func _join() -> void:
+	var again := true
+	while again:
+		again = false
+		for i in lines.size():
+			for e in 2:
+				var a: PackedVector3Array = lines[i].pts.duplicate(); if e == 0: a.reverse()
+				var end := a[-1]; var d := (a[-1] - a[-2]).normalized(); var best := -1; var bd := 0.93; var flip := false
+				for j in lines.size():
+					if j == i or lines[j].k != lines[i].k: continue
+					var b: PackedVector3Array = lines[j].pts
+					if b[0].distance_to(end) < 0.8 and (b[1] - b[0]).normalized().dot(d) > bd: best = j; bd = (b[1] - b[0]).normalized().dot(d); flip = false
+					if b[-1].distance_to(end) < 0.8 and (b[-2] - b[-1]).normalized().dot(d) > bd: best = j; bd = (b[-2] - b[-1]).normalized().dot(d); flip = true
+				if best < 0: continue
+				var c: PackedVector3Array = lines[best].pts.duplicate(); if flip: c.reverse()
+				a.append_array(c.slice(1)); var cum := PackedFloat32Array([0.0]); for q in range(1, a.size()): cum.append(cum[-1] + a[q].distance_to(a[q - 1]))
+				lines[i].pts = a; lines[i].cum = cum; lines[i].len = cum[-1]; lines.remove_at(best); again = true; break
+			if again: break
 static func at(L: Dictionary, s: float) -> Array:      # [point, direction] along a line
 	s = clampf(s, 0, L.len); var i: int = clampi(L.cum.bsearch(s), 1, L.pts.size() - 1); var a: Vector3 = L.pts[i - 1]; var b: Vector3 = L.pts[i]; var t: float = (s - L.cum[i - 1]) / maxf(L.cum[i] - L.cum[i - 1], 0.01); return [a.lerp(b, t), (b - a).normalized()]
 static func project(L: Dictionary, p: Vector3) -> Array:      # [distance along, distance away]
@@ -152,6 +171,7 @@ func _process(dt: float) -> void:
 	_wait -= dt; if _wait > 0: return
 	_wait = 9.0; for i in range(trains.size() - 1, -1, -1): if not is_instance_valid(trains[i]): trains.remove_at(i)
 	if trains.size() >= 2: return
-	for L in lines:
+	var order: Array = lines.duplicate(); order.sort_custom(func(a, b): return a.len + 9000 * int(a.halts.size() > 0) > b.len + 9000 * int(b.halts.size() > 0))
+	for L in order:
 		if L.len < 420 or trains.any(func(t): return t.L == L): continue
 		var t := Train.make(L, L.k, 1 if randf() < 0.5 else -1); t.process_mode = Node.PROCESS_MODE_PAUSABLE; _root.add_child(t); trains.append(t); _wait = 25.0; return

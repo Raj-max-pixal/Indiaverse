@@ -628,9 +628,9 @@ class Bake:
         if k == "warangal": [add("thorana", 17.95620 + a, 79.61560 + b, y, 9, name="Kakatiya Kala Thoranam" if a > 0 else "") for a, b, y in ((.00066, 0, 0), (-.00066, 0, 0), (0, .00069, g), (0, -.00069, g))]
         if k == "tirupati": add("gopuram", 13.62980, 79.41870, g, 15, w=26, d=17, h=50, tiers=7, name="Govindaraja Swamy Temple")
         if k == "suchindram": add("gopuram", 8.15553, 77.46640, g, 17, w=26, d=17, h=40.8, tiers=7, name="Thanumalayan Temple, Suchindram")
-        if k == "agra": add("taj", 27.17501, 78.04214, 0, 62, name="Taj Mahal")
+        if k == "agra": add("taj", 27.17501, 78.04209, 0, 62, name="Taj Mahal")
         if k == "delhi": add("india_gate", 28.61291, 77.22951, g, 24, name="India Gate")
-        if k == "mumbai": add("gateway", 18.92195, 72.83468, -.55, 18, name="Gateway of India")
+        if k == "mumbai": add("gateway", 18.92196, 72.83456, .66, 22, name="Gateway of India")
         out = [l for l in out if abs(l["p"][0]) < self.R - 20 and abs(l["p"][2]) < self.R - 20]
         return out
 

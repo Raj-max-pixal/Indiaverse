@@ -37,6 +37,7 @@ func _fill(k: String, o: Vector2, R: float, p: Place) -> void:
 					b.append_array([tx.x * s, 0.0, tz.x * s, x, tx.y * s, s, 0.0, y, tx.z * s, 0.0, tz.z * s, z, c, c, c * 0.95, 1.0])
 				else:
 					var q: float = [0.03, 0.85, 0.40, 0.0, 0.55, 0.0, 0.05, 0.0, 0.0, 0.75, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0][l & 15] if l < 16 else 0.0; if _h(i, j, 3) > q or p.land_at(x + 2.2, z) > 15 or p.land_at(x - 2.2, z) > 15 or p.land_at(x, z + 2.2) > 15 or p.land_at(x, z - 2.2) > 15: continue
+					if p.paved(Vector3(x, 0, z)): continue
 					y = p.height(x, z) - 0.02; var a := h0 * 6.28; var s := (0.7 + 0.7 * _h(i, j, 4)) * (1.4 if l == 4 else 1.0) * clampf((R * R - dd) / (R * R * 0.35), 0.2, 1.0); var ca := cos(a) * s; var sa := sin(a) * s; var c := 0.75 + 0.45 * _h(i, j, 5)
 					b.append_array([ca, 0.0, sa, x, 0.0, s, 0.0, y, -sa, 0.0, ca, z, c, c, c, 1.0])
 	_mx.lock(); _out[k] = b; _mx.unlock()

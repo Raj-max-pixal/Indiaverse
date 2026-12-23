@@ -31,7 +31,7 @@
  "colachel": {"auto": true, "name": "Colachel", "area": "Harbour town", "state": "Tamil Nadu", "at": [8.1775, 77.256], "r": 1300},
  "trivandrum_airport": {"auto": true, "name": "Thiruvananthapuram Airport", "area": "Shankumugham and the runway", "state": "Kerala", "at": [8.48, 76.92], "r": 2200, "airport": true},
  "chennai_airport": {"auto": true, "name": "Chennai Airport", "area": "Meenambakkam and Tirusulam", "state": "Tamil Nadu", "at": [12.99, 80.17], "r": 2400, "airport": true, "kind": "city"},
- "delhi": {"auto": true, "name": "Delhi", "area": "India Gate and Connaught Place", "state": "Delhi", "at": [28.6225, 77.221], "r": 1700, "kind": "city", "floors": [1, 4]},
- "mumbai": {"auto": true, "name": "Mumbai", "area": "Gateway, Fort and Marine Drive", "state": "Maharashtra", "at": [18.932, 72.829], "r": 1700, "kind": "city", "floors": [2, 6]},
- "agra": {"auto": true, "name": "Agra", "area": "Taj Mahal and Taj Ganj", "state": "Uttar Pradesh", "at": [27.17, 78.04], "r": 1200, "kind": "city"}
+ "delhi": {"auto": true, "stand": [28.6131, 77.2280, 92], "name": "Delhi", "area": "India Gate and Connaught Place", "state": "Delhi", "at": [28.6225, 77.221], "r": 1700, "kind": "city", "floors": [1, 4]},
+ "mumbai": {"auto": true, "stand": [18.92245, 72.83398, 128], "name": "Mumbai", "area": "Gateway, Fort and Marine Drive", "state": "Maharashtra", "at": [18.932, 72.829], "r": 1700, "kind": "city", "floors": [2, 6]},
+ "agra": {"auto": true, "stand": [27.17365, 78.04209, 0], "name": "Agra", "area": "Taj Mahal and Taj Ganj", "state": "Uttar Pradesh", "at": [27.17, 78.04], "r": 1200, "kind": "city"}
 }

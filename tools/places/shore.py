@@ -29,7 +29,7 @@ def inland(fn, b, base, head):
     lab, k = nd.label(wet); size = nd.sum(wet, lab, range(k + 1)) * s * s
     for i in range(1, k + 1):
         c = lab == i; deep = (nd.distance_transform_edt(c) * s).max(); steep = np.ptp(lv[c]) / max(np.sqrt(size[i]), 1)
-        if size[i] < 2500 or deep < 7 or steep > .03: wet[c] = False                   # ditches, small tanks and rapids
+        if size[i] < (20000 if any(q["type"] == "taj" for q in head["landmarks"]) else 2500) or deep < 7 or steep > .03: wet[c] = False                   # ditches, small tanks and rapids
     if not wet.any(): return None
     d, ix = nd.distance_transform_edt(~wet, return_indices=True); lv = nd.gaussian_filter(np.where(wet, lv, lv[tuple(ix)]), 1.0); d = np.where(wet, nd.distance_transform_edt(wet) * s, 0)
     out = np.stack([d, lv], -1).astype("f4"); open(fn[:-6] + ".sea", "wb").write(zlib.compress(out.tobytes(), 9)); return f"{head['name']}: {wet.sum() * s * s / 1e4:.1f} ha of water for boats, widest {2 * d.max():.0f} m, {os.path.getsize(fn[:-6] + '.sea') // 1024} KB"

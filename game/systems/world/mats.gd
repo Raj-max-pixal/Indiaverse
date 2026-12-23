@@ -80,6 +80,7 @@ static func get_mat(n: String) -> Material:
 				"gold": s.roughness = 0.28; s.metallic = 0.95; s.albedo_color = Color(1, 0.72, 0.28)
 				"runpaint": s.roughness = 0.8; s.albedo_color = Color(0.86, 0.86, 0.84); s.render_priority = 1
 				"cloth": s.roughness = 0.95
+				"marble": s.albedo_texture = tex("plaster.jpg"); s.albedo_color = Color(1.06, 1.05, 1.03); s.roughness = 0.42
 				"rail": s.roughness = 0.35; s.metallic = 0.7
 				"trimgrey": s.roughness = 0.5
 				"gloss": s.roughness = 0.22

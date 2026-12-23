@@ -20,6 +20,7 @@ var road: PackedVector3Array
 var walk: PackedVector3Array
 var path: PackedVector3Array
 var water: PackedVector3Array
+var hard := PackedByteArray()        # 16 where the ground is paved for aircraft and trains
 var apron: PackedVector3Array        # runways, taxiways and aprons
 var kerb: PackedFloat32Array
 var trees: PackedFloat32Array
@@ -75,7 +76,29 @@ static func load_place(n: String) -> Place:
 	p.kerb = raw.call("kerb").to_float32_array(); p.trees = raw.call("tree").to_float32_array(); p.bi = raw.call("bi").to_int32_array(); p.bf = raw.call("bf").to_float32_array(); p.bv = raw.call("bv").to_vector2_array(); p.be = raw.call("be"); p.ei = raw.call("ei").to_int32_array(); p.ep = raw.call("ep").to_vector3_array()
 	for k in ["road", "walk", "path", "water", "kerb", "tree", "bld", "apron"]: if s.has("i_" + k): p.ix[k] = raw.call("i_" + k).to_int32_array()
 	if s.has("apron"): p.apron = raw.call("apron").to_vector3_array()
-	p._graph(); return p
+	for l in p.head.landmarks: if l.has("axis"):          # an open view: no trees between the garden gate and the monument
+		for i in range(0, p.trees.size(), 5): if absf(p.trees[i] - l.p[0]) < l.axis[0] and p.trees[i + 2] - l.p[2] > 0 and p.trees[i + 2] - l.p[2] < l.axis[1]: p.trees[i + 4] = 0.0
+	p._harden(); p._graph(); return p
+## Nothing grows on runways, tracks and platforms.
+func _harden() -> void:
+	hard.resize(N * N); var F := func(v: Vector3) -> Vector2: return Vector2((v.x + R) / G, (v.z + R) / G)
+	for i in range(0, apron.size() - 2, 3):
+		var t: Array[Vector2] = [F.call(apron[i]), F.call(apron[i + 1]), F.call(apron[i + 2])]
+		for z in range(maxi(0, floori(minf(t[0].y, minf(t[1].y, t[2].y)))), mini(N - 1, ceili(maxf(t[0].y, maxf(t[1].y, t[2].y)))) + 1):
+			var lo := INF; var hi := -INF
+			for e in 3:
+				var a := t[e]; var b := t[(e + 1) % 3]; var u0 := clampf(z - 0.6, minf(a.y, b.y), maxf(a.y, b.y)); var u1 := clampf(z + 0.6, minf(a.y, b.y), maxf(a.y, b.y)); if absf(u0 - z) > 0.61 or absf(u1 - z) > 0.61: continue
+				for u in [u0, u1]: var x := a.x if absf(b.y - a.y) < 0.001 else lerpf(a.x, b.x, (u - a.y) / (b.y - a.y)); lo = minf(lo, x); hi = maxf(hi, x)
+				if absf(b.y - a.y) < 0.001: lo = minf(lo, b.x); hi = maxf(hi, b.x)
+			if lo < INF: for x in range(clampi(floori(lo), 0, N - 1), clampi(ceili(hi), 0, N - 1) + 1): hard[z * N + x] = 16
+	var st: Array = (head.get("facilities", []) as Array).filter(func(q): return q.t == "rail")
+	for l in head.get("rails", []):
+		if l.k == "metro": continue
+		for i in range(3, l.p.size() - 2, 3):
+			var a := Vector3(l.p[i - 3], 0, l.p[i - 1]); var b := Vector3(l.p[i], 0, l.p[i + 2]); var n := ceili(a.distance_to(b) / G) + 1
+			for k in n:
+				var c := a.lerp(b, float(k) / n); var w := 2 if st.any(func(q): return Vector2(q.c[0] - c.x, q.c[1] - c.z).length() < 170) else 1; var o: Vector2 = F.call(c)
+				for x in range(-w, w + 1): for z in range(-w, w + 1): hard[clampi(roundi(o.y) + z, 0, N - 1) * N + clampi(roundi(o.x) + x, 0, N - 1)] = 16
 
 func _graph() -> void:
 	elen.resize(ei.size() / 8)
@@ -102,7 +125,7 @@ func height(x: float, z: float) -> float:
 	var a := h[j * N + i]; var d := h[(j + 1) * N + i + 1]
 	if u >= v: var b := h[j * N + i + 1]; return a + u * (b - a) + v * (d - b)
 	var c := h[(j + 1) * N + i]; return a + v * (c - a) + u * (d - c)
-func land_at(x: float, z: float) -> int: return land[clampi(roundi((z + R) / G), 0, N - 1) * N + clampi(roundi((x + R) / G), 0, N - 1)]
+func land_at(x: float, z: float) -> int: var i := clampi(roundi((z + R) / G), 0, N - 1) * N + clampi(roundi((x + R) / G), 0, N - 1); return land[i] | hard[i]
 func normal(x: float, z: float) -> Vector3: return Vector3(height(x - 1, z) - height(x + 1, z), 2, height(x, z - 1) - height(x, z + 1)).normalized()
 
 # --- streets ------------------------------------------------------------------
@@ -147,6 +170,13 @@ func on_road(p: Vector3, margin := 0.0, skip := -1, bridges := false) -> bool:
 				if seen.has(e) or ecls(e) > 8 or ebridge(e) and not bridges: continue
 				seen[e] = true; var o := ei[e * 8 + 2]; var lim := ewidth(e) / 2 + margin
 				for i in range(o, o + ei[e * 8 + 3] - 1): if Geometry2D.get_closest_point_to_segment(q, Vector2(ep[i].x, ep[i].z), Vector2(ep[i + 1].x, ep[i + 1].z)).distance_to(q) < lim: return true
+	return false
+## Any street, lane or footpath: grass keeps off it.
+func paved(p: Vector3) -> bool:
+	var q := Vector2(p.x, p.z)
+	for e in grid.get(Vector2i(floori(p.x / 50), floori(p.z / 50)), []):
+		var o := ei[e * 8 + 2]; var lim := ewidth(e) / 2 + (2.9 if ecls(e) <= 8 else 0.25)
+		for i in range(o, o + ei[e * 8 + 3] - 1): if Geometry2D.get_closest_point_to_segment(q, Vector2(ep[i].x, ep[i].z), Vector2(ep[i + 1].x, ep[i + 1].z)).distance_to(q) < lim: return true
 	return false
 ## How many building corners of chunk k lie within r of w.
 func corners_near(k: Vector2i, w: Vector2, r: float) -> int:

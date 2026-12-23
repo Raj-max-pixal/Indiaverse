@@ -44,7 +44,8 @@ func _draw() -> void:
 			var k := P.ecls(e); if k > 8 and zoom < 0.5: continue
 			var o := P.ei[e * 8 + 2]; var m := P.ep[o]; if m.x < lo.x - P.elen[e] or m.x > hi.x + P.elen[e] or m.z < lo.y - P.elen[e] or m.z > hi.y + P.elen[e]: continue
 			var pts := PackedVector2Array(); for i in range(o, o + P.ei[e * 8 + 3]): pts.append(to(P.ep[i].x, P.ep[i].z))
-			var w := maxf(P.ewidth(e) * zoom, 3.0 if k <= 2 else (1.8 if k <= 5 else 1.0)); if pass_ == 0: if zoom > 0.4 and k <= 8: draw_polyline(pts, Color("5b4a3f"), w + 2.0)
+			var w := maxf(P.ewidth(e) * zoom, 3.0 if k <= 2 else (1.8 if k <= 5 else 1.0)); if pass_ == 0:
+				if zoom > 0.4 and k <= 8: draw_polyline(pts, Color("5b4a3f"), w + 2.0)
 			else: draw_polyline(pts, Color("ffd27a") if k <= 2 else (Color("fff6e2") if k <= 8 else Color("d8c6a4")), w)
 	if P.apron.size() > 0:
 		for i in range(0, P.apron.size() - 2, 3): var t := PackedVector2Array([to(P.apron[i].x, P.apron[i].z), to(P.apron[i + 1].x, P.apron[i + 1].z), to(P.apron[i + 2].x, P.apron[i + 2].z)]); if absf((t[1] - t[0]).cross(t[2] - t[0])) > 0.5: draw_colored_polygon(t, Color("8c8f96"))

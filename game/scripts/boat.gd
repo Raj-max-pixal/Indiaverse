@@ -70,7 +70,8 @@ func _sail(dt: float) -> void:
 		for b in get_tree().get_nodes_in_group("boats"): if b != self: var d: Vector3 = b.global_position - global_position; if d.length() < size.z + 9 and d.dot(f) > 0: st += 0.8 * signf(d.dot(f.cross(Vector3.UP)) + 0.01) * -1.0; th *= 0.5
 		var pl := get_tree().get_first_node_in_group("player") as Node3D; if pl: var d := pl.global_position - global_position; if d.length() < size.z / 2 + 7 and d.dot(f) > 0 and absf(d.dot(f.cross(Vector3.UP))) < size.x: th = 0
 	var run := driver != null or route.size() > 0
-	if run and spec.engine != "": if not _engine.playing: _engine.play()
+	if run and spec.engine != "":
+		if not _engine.playing: _engine.play()
 	elif _engine.playing: _engine.stop()
 	_engine.pitch_scale = (0.55 if kind != "jetski" else 0.9) + absf(speed) / spec.top * 0.9 + absf(th) * 0.15; _lamp.visible = run and World.night > 0.35
 	var dp := Sea.depth(global_position); var ahead := Sea.depth(global_position + f * signf(speed + th * 0.1) * (size.z * 0.42)); aground = dp < spec.draft

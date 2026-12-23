@@ -55,7 +55,7 @@ func build_far(p: Place, c0: Vector2i, n: int) -> ChunkBuilder:
 			if not P.has_chunk(C): continue
 			r.seed = hash("%s/%d/%d" % [P.id, C.x, C.y]); _buildings(false); var s := P.span("tree", C); var every := 1 if s.y < 40 else (2 if s.y < 80 else 3)
 			for i in range(s.x, s.x + s.y, every):
-				var o := i * 5; var t := int(P.trees[o + 3]); if t == 6: continue
+				var o := i * 5; var t := int(P.trees[o + 3]); if t == 6 or P.trees[o + 4] <= 0: continue
 				var k: float = P.trees[o + 4] * (1.0 + 0.16 * (every - 1)); var q := Vector3(P.trees[o], P.trees[o + 1], P.trees[o + 2]) - O; add(["far_neem", "far_rain", "far_palm", "far_oak", "far_neem"][t], q, fposmod(q.x * 7.3, TAU), k, _green(i))
 	return self
 func _green(i: int) -> Color: var a := fposmod(i * 0.618, 1.0); return Color(0.86 + 0.2 * a, 0.92 + 0.12 * a, 0.86)
@@ -307,7 +307,8 @@ func _bridge(e: int) -> void:
 func _plants() -> void:
 	var s := P.span("tree", C)
 	for i in range(s.x, s.x + s.y):
-		var o := i * 5; var t := int(P.trees[o + 3]); var k := P.trees[o + 4]; var p := Vector3(P.trees[o], P.trees[o + 1], P.trees[o + 2]) - O; var yaw := fposmod(p.x * 7.3, TAU)
+		var o := i * 5; var t := int(P.trees[o + 3]); var k := P.trees[o + 4]; if k <= 0: continue
+		var p := Vector3(P.trees[o], P.trees[o + 1], P.trees[o + 2]) - O; var yaw := fposmod(p.x * 7.3, TAU)
 		if t == 6 and P.on_road(O + p, 1.6 * k): continue
 		if t == 6: add("boulder_a" if i % 3 else "boulder_b", p - Vector3(0, 0.18 * k, 0), yaw, k * (0.9 if i % 3 else 2.4), Color.WHITE.darkened(fposmod(i * 0.37, 0.25)), Vector3(1.7, 1.15, 2.0) * k * 0.9); continue
 		if P.on_road(O + p, 0.35): continue

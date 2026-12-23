@@ -229,3 +229,92 @@ static func _vidhana(b: ChunkBuilder, _l: Dictionary) -> void:     # Vidhana Sou
 	b.base.box("granite", Vector3(0, 25, 0), Vector3(28, 9, 28), c, "fblrt", true); cyl(b, "granite", Vector3(0, 29.5, 0), 10.5, 10.5, 4.5, c.lightened(0.05), 32); ring(b, 16, func(_i): cyl(b, "granite", Vector3(0, 29.5, 11.3), 0.45, 0.45, 4.5, c.lightened(0.1), 8)); dome(b, "granite", Vector3(0, 34, 0), 11.4, 10.0, c.lightened(0.1), 32)
 	cyl(b, "gold", Vector3(0, 43.8, 0), 0.9, 0.1, 4.0, Color.WHITE, 10)
 	for x in [-1, 1]: for z in [-1, 1]: b.base.box("granite", Vector3(x * (W / 2 - 9), H + 2, z * (D / 2 - 9)), Vector3(15, 5, 15), c, "fblrt", true); dome(b, "granite", Vector3(x * (W / 2 - 9), H + 4.5, z * (D / 2 - 9)), 6.0, 6.0, c.lightened(0.1), 20); cyl(b, "gold", Vector3(x * (W / 2 - 9), H + 10.4, z * (D / 2 - 9)), 0.4, 0.05, 1.8, Color.WHITE, 8)
+
+# --- northern and western monuments --------------------------------------------------
+## Height of a pointed (four-centred) or round arch line at u = -1..1, 0 at the springing, 1 at the crown.
+static func _bow(u: float, pointed: bool) -> float: u = absf(u); return (sqrt(maxf(0, 1 - u * u)) * 0.72 + (1 - u) * 0.28) if pointed else sqrt(maxf(0, 1 - u * u))
+## A block W x H x D around c (middle of its foot) with a real archway cut through along z.
+static func gate(b: ChunkBuilder, m: String, c: Vector3, W: float, H: float, D: float, w: float, h: float, col: Color, pointed := false, through := true, inner := Color(0, 0, 0, 0)) -> void:
+	var n := 14; var rise := w / 2 * (1.15 if pointed else 1.0); var s := h - rise; var pw := (W - w) / 2; var ic := inner if inner.a > 0 else col.darkened(0.12)
+	for q in [-1, 1]: b.base.box(m, c + Vector3(q * (w / 2 + pw / 2), H / 2, 0), Vector3(pw, H, D), col, "fblr", true); b.solid(c + Vector3(q * (w / 2 + pw / 2), H / 2, 0), Vector3(pw, H, D))
+	b.base.box(m, c + Vector3(0, H, 0), Vector3(W, 0.02, D), col, "t"); b.solid(c + Vector3(0, (h + H) / 2, 0), Vector3(w, maxf(H - h, 0.1), D)); var zb := -D / 2 if through else D / 2 - minf(D * 0.45, w * 0.35)
+	for i in n:
+		var u0 := float(i) / n * 2 - 1; var u1 := float(i + 1) / n * 2 - 1; var a := c + Vector3(u0 * w / 2, s + rise * _bow(u0, pointed), 0); var e := c + Vector3(u1 * w / 2, s + rise * _bow(u1, pointed), 0); var f := Vector3(0, 0, D / 2); var g := Vector3(0, 0, zb); var ta := Vector3(a.x, c.y + H, 0); var te := Vector3(e.x, c.y + H, 0)
+		b.base.quad(m, a + f, e + f, te + f, ta + f, col); b.base.quad(m, e + f, a + f, a + g, e + g, ic); if through: b.base.quad(m, e - f, a - f, ta - f, te - f, col)
+		else: b.base.quad(m, Vector3(a.x, c.y, 0) + g, Vector3(e.x, c.y, 0) + g, e + g, a + g, ic, ic.darkened(0.25))
+	if not through: b.solid(c + Vector3(0, h / 2, (zb - D / 2) / 2), Vector3(w, h, zb + D / 2)); b.base.quad(m, c + Vector3(w / 2, 0, -D / 2), c + Vector3(-w / 2, 0, -D / 2), c + Vector3(-w / 2, H, -D / 2), c + Vector3(w / 2, H, -D / 2), col)
+static func chhatri(b: ChunkBuilder, c: Vector3, rad: float, h: float, col: Color, n := 8) -> void:
+	for i in n: var a := TAU * (i + 0.5) / n; cyl(b, "marble", c + Vector3(cos(a) * rad * 0.86, 0, sin(a) * rad * 0.86), rad * 0.09, rad * 0.08, h, col, 6)
+	b.base.lathe("marble", c, [Vector2(rad * 1.05, 0), Vector2(rad * 1.05, h * 0.10)], n, col); b.base.lathe("marble", c + Vector3.UP * h, [Vector2(rad * 0.9, 0), Vector2(rad * 1.35, 0.02), Vector2(rad * 1.30, h * 0.10), Vector2(rad * 0.98, h * 0.14), Vector2(rad * 1.0, h * 0.32)], 16, col)
+	onion(b, c + Vector3.UP * h * 1.3, rad, rad * 1.55, col, 16)
+static func onion(b: ChunkBuilder, c: Vector3, rad: float, h: float, col: Color, seg := 40) -> void:
+	var pr := []; for q in [[0.93, 0.0], [1.02, 0.10], [1.06, 0.22], [1.04, 0.36], [0.95, 0.50], [0.80, 0.64], [0.58, 0.77], [0.34, 0.88], [0.16, 0.95], [0.07, 1.0]]: pr.append(Vector2(q[0] * rad, q[1] * h))
+	b.base.lathe("marble", c, pr, seg, col); var k := h * 0.012; b.base.lathe("gold", c + Vector3.UP * h * 0.985, [Vector2(6 * k, 0), Vector2(4 * k, 2 * k), Vector2(2 * k, 4 * k), Vector2(6 * k, 8 * k), Vector2(2 * k, 12 * k), Vector2(4 * k, 15 * k), Vector2(1.5 * k, 18 * k), Vector2(0, 26 * k)], 10, Color.WHITE)
+## The Taj Mahal: 95 m terrace, 40 m minarets, the tomb with its deep pointed gates, 73 m to the finial. +z looks down the garden.
+static func _taj(b: ChunkBuilder, _l: Dictionary) -> void:
+	var W := Color(0.97, 0.955, 0.93); var K := Color(0.16, 0.15, 0.15); var P := 6.6
+	b.base.box("sandstone", Vector3(0, 0.0, 0), Vector3(118, 2.4, 118), Color(0.72, 0.42, 0.32), "fblrt", true); b.solid(Vector3(0, 0.0, 0), Vector3(118, 2.4, 118)); b.base.box("marble", Vector3(0, P / 2 + 0.6, 0), Vector3(95, P - 1.2, 95), W, "fblrt", true); b.solid(Vector3(0, P / 2, 0), Vector3(95, P, 95))
+	for e in 4:
+		at(b, Vector3.ZERO, e * PI / 2)
+		for i in 19: var x := -45.0 + i * 5.0; if absf(x) > 6 or e != 0: arch(b, x, 1.5, 47.53, 3.0, 4.0, W, Color(0.80, 0.78, 0.75))
+		b.detail.box("marble", Vector3(0, P + 0.45, 47.3), Vector3(94.6, 0.9, 0.25), W, "fbt")
+	at(b, Vector3.ZERO)
+	for i in 11: b.base.box("marble", Vector3(0, 1.2 + i * 0.27, 47.5 + (20 - i) * 0.32), Vector3(9.0, 0.54, 0.6), W, "ft")
+	for x in [-1, 1]:
+		for z in [-1, 1]:          # minarets
+			var c := Vector3(x * 43.5, P, z * 43.5); b.base.lathe("marble", c, [Vector2(4.6, 0), Vector2(4.6, 0.9), Vector2(3.0, 1.0), Vector2(2.75, 11.0), Vector2(3.7, 11.8), Vector2(3.7, 12.7), Vector2(2.6, 12.72), Vector2(2.4, 22.0), Vector2(3.4, 22.8), Vector2(3.4, 23.7), Vector2(2.3, 23.72), Vector2(2.1, 32.0), Vector2(3.1, 32.8), Vector2(3.1, 33.6), Vector2(1.9, 33.62)], 24, W); b.solid(c + Vector3(0, 17, 0), Vector3(5.4, 34, 5.4)); chhatri(b, c + Vector3.UP * 33.6, 1.9, 2.6, W)
+			for t in [11.0, 22.0, 32.0]: b.detail.lathe("flat", c + Vector3.UP * (t - 0.25), [Vector2(2.85 - t * 0.022, 0), Vector2(2.85 - t * 0.022, 0.22)], 24, K)
+	# the tomb: a 56 m block with cut corners
+	var H := 24.0; var R0 := 28.0; var cut := 8.5; var F := P
+	for e in 4:
+		at(b, Vector3(0, F, 0), e * PI / 2); var pd := 5.0
+		gate(b, "marble", Vector3(0, 0, R0 - pd / 2 + 1.0), 20.0, 32.0, pd, 12.6, 24.5, W, true, false, W.darkened(0.10)); var zf := R0 + 1.02
+		for q in [-1, 1]:          # inlaid border and panels round the great arch
+			b.detail.box("flat", Vector3(q * 9.0, 14.5, zf), Vector3(0.12, 28.0, 0.03), K, "f"); b.detail.box("flat", Vector3(q * 7.2, 14.5, zf), Vector3(0.10, 28.0, 0.03), K, "f"); cyl(b, "marble", Vector3(q * 10.1, 0, R0 + 0.9), 0.55, 0.5, 34.5, W, 10); b.base.lathe("marble", Vector3(q * 10.1, 34.5, R0 + 0.9), [Vector2(0.5, 0), Vector2(0.9, 0.5), Vector2(0.6, 1.4), Vector2(0.1, 2.3), Vector2(0, 3.2)], 10, W)
+			for k in 24: b.detail.box("flat", Vector3(q * 8.1, 1.6 + k * 1.16, zf), Vector3(0.62, 0.14, 0.03), K.lightened(0.15), "f")
+			var wx: float = q * (10.0 + (R0 - cut - 10.0) / 2); var ww := R0 - cut - 10.0
+			for lv in 2: _niche(b, Vector3(wx, 0.4 + lv * 11.6, R0 - 1.0), ww - 1.2, 10.4, W, K)
+			b.base.box("marble", Vector3(wx, H / 2, R0 - 3.2), Vector3(ww, H, 4.0), W, "fblr", true); b.base.box("marble", Vector3(wx, 11.6, R0 - 0.6), Vector3(ww, 1.2, 1.2), W, "fblrtd"); b.base.box("marble", Vector3(wx, H - 0.6, R0 - 0.6), Vector3(ww, 1.2, 1.2), W, "fblrtd")
+			b.base.box("marble", Vector3(wx + q * (ww / 2 - 0.3), H / 2, R0 - 0.6), Vector3(0.6, H, 1.2), W, "fblr"); b.base.box("marble", Vector3(wx - q * (ww / 2 - 0.3), H / 2, R0 - 0.6), Vector3(0.6, H, 1.2), W, "fblr")
+		b.detail.box("flat", Vector3(0, 28.6, zf), Vector3(18.1, 0.12, 0.03), K, "f"); b.detail.box("flat", Vector3(0, 30.6, zf), Vector3(18.1, 0.12, 0.03), K, "f"); b.detail.box("flat", Vector3(0, 7.0, R0 - 1.2), Vector3(4.2, 7.4, 0.05), Color(0.34, 0.31, 0.28), "f"); b.detail.box("flat", Vector3(0, 2.6, R0 - 1.1), Vector3(2.4, 4.6, 0.05), Color(0.12, 0.10, 0.09), "f")
+		at(b, Vector3(0, F, 0), e * PI / 2 + PI / 4); var dz := (2 * R0 - cut) / sqrt(2.0); var cw := cut * sqrt(2.0)
+		b.base.box("marble", Vector3(0, H / 2, dz - 3.0), Vector3(cw, H, 3.6), W, "fblr", true); for lv in 2: _niche(b, Vector3(0, 0.4 + lv * 11.6, dz - 1.1), cw - 2.4, 10.4, W, K); b.base.box("marble", Vector3(0, 11.6 + lv * 11.8, dz - 0.6), Vector3(cw, 1.2, 1.3), W, "fblrtd")
+		for q in [-1, 1]: b.base.box("marble", Vector3(q * (cw / 2 - 0.5), H / 2, dz - 0.6), Vector3(1.0, H, 1.3), W, "fblr"); cyl(b, "marble", Vector3(q * cw / 2, 0, dz + 0.0), 0.5, 0.45, H + 3.0, W, 8); b.base.lathe("marble", Vector3(q * cw / 2, H + 3.0, dz), [Vector2(0.45, 0), Vector2(0.8, 0.4), Vector2(0.4, 1.2), Vector2(0, 2.4)], 8, W)
+	at(b, Vector3(0, F, 0)); b.base.lathe("marble", Vector3(0, H, 0), [Vector2(35.0, 0), Vector2(0, 0.01)], 8, W); b.solid(Vector3(0, F + 14, 0), Vector3(54, 28, 46)); b.solid(Vector3(0, F + 14, 0), Vector3(40, 28, 57))
+	for e in 4: at(b, Vector3(0, F, 0), e * PI / 2); b.base.box("marble", Vector3(0, H + 1.0, R0 - 4.8), Vector3(38, 2.0, 0.8), W, "fbt")
+	at(b, Vector3(0, F, 0)); b.base.lathe("marble", Vector3(0, H, 0), [Vector2(10.2, 0), Vector2(10.2, 8.6), Vector2(10.9, 8.9), Vector2(10.9, 9.7), Vector2(10.2, 9.9)], 48, W); b.detail.lathe("flat", Vector3(0, H + 8.0, 0), [Vector2(10.24, 0), Vector2(10.24, 0.3)], 48, K); onion(b, Vector3(0, H + 9.8, 0), 10.6, 26.5, W, 56)
+	for x in [-1, 1]: for z in [-1, 1]: chhatri(b, Vector3(x * 15.5, H, z * 15.5), 4.3, 6.2, W)
+## A deep two-storey niche with a pointed head: side walls, back wall and the dark window in it.
+static func _niche(b: ChunkBuilder, c: Vector3, w: float, h: float, col: Color, line: Color) -> void:
+	var n := 8; var rise := w * 0.55; var s := h - rise; var z := Vector3(0, 0, 1.02)
+	for i in n:
+		var u0 := float(i) / n * 2 - 1; var u1 := float(i + 1) / n * 2 - 1; var a := c + z + Vector3(u0 * w / 2, s + rise * _bow(u0, true), 0); var e := c + z + Vector3(u1 * w / 2, s + rise * _bow(u1, true), 0); b.base.quad("marble", a, e, Vector3(e.x, c.y + h + 0.9, e.z), Vector3(a.x, c.y + h + 0.9, a.z), col)
+		b.detail.quad("flat", a + Vector3(0, 0.25, 0.02), e + Vector3(0, 0.25, 0.02), e + Vector3(0, 0.40, 0.02), a + Vector3(0, 0.40, 0.02), line)
+	b.base.box("marble", c + Vector3(0, h / 2, -0.15), Vector3(w, h, 0.02), col.darkened(0.16), "f"); b.detail.box("flat", c + Vector3(0, h * 0.30, -0.1), Vector3(w * 0.40, h * 0.55, 0.04), Color(0.30, 0.27, 0.25), "f"); b.detail.box("marble", c + Vector3(0, 0.6, 0.85), Vector3(w, 1.2, 0.12), col, "fbt")
+## India Gate, 42 m, on its low red base. The road passes along z.
+static func _india_gate(b: ChunkBuilder, _l: Dictionary) -> void:
+	var C := Color(0.90, 0.76, 0.56); var D := C.darkened(0.12); b.base.box("sandstone", Vector3(0, 0.1, 0), Vector3(31, 0.9, 20), Color(0.62, 0.34, 0.26), "fblrt", true); b.solid(Vector3(0, 0.1, 0), Vector3(31, 0.9, 20))
+	gate(b, "sandstone", Vector3(0, 0.5, 0), 23.0, 30.0, 11.5, 9.1, 22.8, C, false, true, D)
+	for z in [-1, 1]:
+		for x in [-1, 1]: b.base.box("sandstone", Vector3(x * 9.4, 1.8, z * 5.9), Vector3(4.6, 2.8, 1.0), C, "fblrt", true); b.detail.box("flat", Vector3(x * 8.1, 15.0, z * 5.78), Vector3(3.6, 12.0, 0.04), D, "fb"); b.detail.box("sandstone", Vector3(x * 8.1, 22.0, z * 5.8), Vector3(4.4, 0.6, 0.3), C, "fblrtd"); b.detail.lathe("sandstone", Vector3(x * 8.1, 25.0, z * 5.7), [Vector2(1.2, -0.1), Vector2(1.2, 0.1)], 18, D)
+		for q in 9: b.detail.box("flat", Vector3(-2.6 + q * 0.65, 33.2, z * 5.12), Vector3(0.34, 1.3, 0.05), Color(0.35, 0.24, 0.16), "fb")
+	for x in [-1, 1]: at(b, Vector3(x * 11.5, 0, 0), x * PI / 2); arch(b, 0, 0.6, 0.06, 4.2, 13.0, C, Color(0.16, 0.12, 0.10), false); b.detail.box("sandstone", Vector3(0, 15.0, 0.1), Vector3(9.0, 0.5, 0.3), C, "flrtd")
+	at(b, Vector3.ZERO)
+	for q in [[29.2, 24.4, 12.9, 0.8], [30.4, 24.0, 12.5, 0.5], [31.6, 21.2, 10.2, 4.6], [35.9, 22.4, 11.2, 0.7], [37.2, 18.0, 8.6, 1.9], [38.9, 14.0, 7.0, 1.5], [40.2, 9.6, 5.6, 1.1]]: b.base.box("sandstone", Vector3(0, q[0] + q[3] / 2, 0), Vector3(q[1], q[3], q[2]), C if q[3] > 0.8 else C.lightened(0.05), "fblrtd", q[3] > 1.4)
+	b.base.lathe("sandstone", Vector3(0, 41.2, 0), [Vector2(2.6, 0), Vector2(3.0, 0.7), Vector2(2.8, 0.8), Vector2(0, 0.5)], 24, C)
+	for a in 16: var u := TAU * a / 16; b.detail.lathe("metal", Vector3(cos(u) * 19, 0, sin(u) * 14), [Vector2(0.09, 0), Vector2(0.09, 0.9), Vector2(0.14, 0.95), Vector2(0, 1.05)], 6, Color(0.1, 0.1, 0.1))
+## The Gateway of India: basalt, 26 m, three arches and four turrets. -z looks at the city, +z at the harbour.
+static func _gateway(b: ChunkBuilder, _l: Dictionary) -> void:
+	var C := Color(0.86, 0.70, 0.46); var D := C.darkened(0.15); b.base.box("sandstone", Vector3(0, 0.0, 0), Vector3(48, 1.2, 24), Color(0.55, 0.50, 0.44), "fblrt", true); b.solid(Vector3(0, 0.0, 0), Vector3(48, 1.2, 24))
+	gate(b, "sandstone", Vector3(0, 0.6, 0), 17.6, 19.0, 15.0, 9.4, 14.6, C, true, true, D)
+	for x in [-1, 1]:
+		gate(b, "sandstone", Vector3(x * 14.6, 0.6, 0), 11.6, 13.2, 13.4, 5.4, 9.6, C, true, true, D)
+		for z in [-1, 1]:
+			var c := Vector3(x * 9.0, 0.6, z * 7.3); b.base.lathe("sandstone", c, [Vector2(1.9, 0), Vector2(1.9, 1.4), Vector2(1.55, 1.6), Vector2(1.5, 9.0), Vector2(1.8, 9.3), Vector2(1.5, 9.7), Vector2(1.45, 18.6), Vector2(2.0, 19.2), Vector2(2.0, 19.9), Vector2(1.4, 20.0), Vector2(1.35, 22.4), Vector2(1.9, 22.7), Vector2(1.5, 23.1)], 16, C); b.solid(c + Vector3(0, 10, 0), Vector3(3.2, 20, 3.2)); dome(b, "sandstone", c + Vector3(0, 23.0, 0), 1.5, 2.1, C, 14, 0.1); b.base.lathe("sandstone", c + Vector3(0, 25.0, 0), [Vector2(0.25, 0), Vector2(0, 1.2)], 8, C)
+			for k in 7: arch(b, x * (10.4 + k * 1.35), 14.0, z * 6.75, 0.9, 1.3, C, Color(0.20, 0.15, 0.10)) if z > 0 else null
+		b.base.box("sandstone", Vector3(x * 14.6, 14.2, 0), Vector3(12.4, 0.8, 14.6), C, "fblrtd"); b.base.box("sandstone", Vector3(x * 14.6, 15.0, 0), Vector3(11.6, 1.2, 13.4), D, "fblrt")
+		b.detail.box("sandstone", Vector3(x * 20.3, 7, 0), Vector3(0.4, 12.0, 6.0), D, "lr")
+	for z in [-1, 1]:
+		b.base.box("sandstone", Vector3(0, 17.4, z * 7.7), Vector3(16.4, 0.7, 1.0), C, "fblrtd"); b.base.box("sandstone", Vector3(0, 19.8, z * 7.6), Vector3(18.4, 0.8, 1.2), C, "fblrtd"); b.detail.box("flat", Vector3(0, 18.5, z * 7.53), Vector3(9.4, 1.0, 0.05), Color(0.72, 0.56, 0.35), "fb")
+		for k in 13: b.detail.box("sandstone", Vector3(-7.8 + k * 1.3, 20.9, z * 7.4), Vector3(0.7, 1.3, 0.4), C, "fblrt")
+	dome(b, "sandstone", Vector3(0, 19.6, 0), 6.6, 4.4, D, 28)

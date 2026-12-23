@@ -234,7 +234,7 @@ func start_job(k: String, f: Dictionary) -> void:
 func _task() -> void:      # one customer at the counter
 	if shift.n >= shift.of: _end_shift(true, ""); return
 	shift.n += 1; var j: Dictionary = jobs.jobs[shift.id]; var q := _question(j.tasks[randi() % j.tasks.size()]); var o := []; for a in q[2]: o.append([a, _judge.bind(a == q[1], q[1])])
-	o.shuffle(); ask("%s  %d / %d" % [j.ranks[rank(shift.id)], shift.n, shift.of], q[0], o); Sfx.play("talk", -8, randf_range(0.9, 1.2))
+	shift["ans"] = q[1]; o.shuffle(); ask("%s  %d / %d" % [j.ranks[rank(shift.id)], shift.n, shift.of], q[0], o); Sfx.play("talk", -8, randf_range(0.9, 1.2))
 	if room and room.staff.size() > 0: room.staff[0].act = "talk"
 func _judge(ok: bool, right: String) -> void:
 	if shift.is_empty(): return
@@ -246,8 +246,8 @@ func _question(t: String) -> Array:       # [text, right answer, all answers]
 		var a := [n]; for d in [step, -step, step * 2, step * 3]: if n + d > 0 and a.size() < 4: a.append(n + d)
 		return a.map(func(x): return "₹%d" % x)
 	match t:
-		"change": var p := (randi() % 45 + 3) * 10 + 5 * (randi() % 2); var g: int = [100, 200, 500][randi() % 3]; while g <= p:
-			g += 100
+		"change":
+			var p := (randi() % 45 + 3) * 10 + 5 * (randi() % 2); var g: int = [100, 200, 500][randi() % 3]; while g <= p: g += 100
 			return ["The bill is ₹%d. The customer hands you ₹%d. How much change?" % [p, g], "₹%d" % (g - p), near.call(g - p, 10)]
 		"notes": var a := randi() % 6 + 1; var b := randi() % 5 + 1; var c := randi() % 9; var s := a * 500 + b * 200 + c * 50; return ["Count the deposit: %d × ₹500, %d × ₹200, %d × ₹50." % [a, b, c], "₹%d" % s, near.call(s, 100)]
 		"balance": var a := (randi() % 80 + 10) * 100; var b := (randi() % 30 + 2) * 50; var c := (randi() % 20 + 1) * 50; return ["Opening balance ₹%d, paid in ₹%d, taken out ₹%d. Closing balance?" % [a, b, c], "₹%d" % (a + b - c), near.call(a + b - c, 50)]

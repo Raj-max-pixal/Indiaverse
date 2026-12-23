@@ -38,7 +38,7 @@ func _ready() -> void:
 	if part == "cost": await _cost()
 	if part in ["all", "people"]: await _people()
 	if part in ["all", "police"]: await _police()
-	if part in ["talk", "roads", "rides", "sky", "sea", "surf", "rain", "challan"]: await call("_" + part)
+	if part in ["talk", "roads", "rides", "sky", "sea", "surf", "rain", "challan", "flight", "airliner", "life", "hospital", "trains", "bigmap", "jobs", "lives"]: await call("_" + part)
 	if part.begins_with("places"): await _places(int(part.trim_prefix("places")))
 	if part.begins_with("fleet"): await _fleet(int(part.trim_prefix("fleet")))
 	if part == "live": await _live()
@@ -415,3 +415,102 @@ func _fleet(k: int) -> void:
 			for j in v.route.size() - 1: if not Fleet.clear_line(v.route[j], v.route[j + 1], 4.0): bad.append(v.kind + " route over land")
 			for w in main.vehicles: if w is Boat and w != v and w.global_position.distance_to(v.global_position) < 2.5: bad.append("%s on %s" % [v.kind, w.kind])
 		ok(bad.is_empty() and (n.size() > 0 or Sea.kind == 0), ids[i] + (" boats" if Sea.kind > 0 else " has no water for boats"), [n, bad] if n.size() > 0 else bad)
+# --- version 0.5 ------------------------------------------------------------------
+func _open(id: String) -> void: main.travel(id); await secs(0.2); while main.state != 2 or World.P.id != id: await get_tree().process_frame
+func _answer(t: String) -> bool:
+	for i in main.life._dlg.size(): if str(main.life._dlg[i][0]).begins_with(str(t)): GameInput.virtual["opt%d!" % (i + 1)] = 1.0; await secs(0.12); GameInput.virtual.clear(); return true
+	return false
+func _flight() -> void: await _fly_test("plane", "trivandrum_airport")
+func _airliner() -> void: await _fly_test("airliner", "trivandrum_airport")
+func _fly_test(k: String, id: String) -> void:
+	await _open(id); ok(main.vehicles.any(func(v): return v is Aeroplane and v.kind == "plane") and main.vehicles.any(func(v): return v is Aeroplane and v.kind == "airliner"), "both aircraft are parked at the airport")
+	var v: Aeroplane = main.life.fly_from_here(k); await secs(0.5); ok(P.vehicle == v and not v.flying, k + ": on the runway", v.global_position); var s0 := v.global_position; var g := GameInput; var t := 0.0
+	while not v.flying and t < 80:
+		g.virtual = {"sprint": 1.0}; if v.speed > v.d.vr: g.virtual["back"] = 1.0
+		await get_tree().physics_frame; t += 1 / 60.0
+	ok(v.flying, k + ": takes off", "%.0f m, %.0f s, %.0f km/h" % [v.global_position.distance_to(s0), t, v.speed * 3.6]); t = 0
+	while v.height() < 140 and t < 60:
+		g.virtual = {"sprint": 1.0}; if v.pitch < 0.17: g.virtual["back"] = 0.6
+		await get_tree().physics_frame; t += 1 / 60.0
+	ok(v.height() >= 140, k + ": climbs", "%.0f m after %.0f s" % [v.height(), t]); g.virtual = {}; var y0 := v.rotation.y; await hold({"right": 0.8}, 5.0); ok(absf(wrapf(v.rotation.y - y0, -PI, PI)) > 0.1, k + ": turns", "%.0f deg" % rad_to_deg(wrapf(v.rotation.y - y0, -PI, PI)))
+	var st := Aeroplane.strip(World.P); var a: Vector3 = st[0]; var d: Vector3 = st[2]; v.launch_at(a - d * 1100 + Vector3.UP * 72, st[1], v.d.vs * 1.35, 0.04); t = 0.0; var alive: Player = P
+	while v.flying and t < 60:         # a simple autopilot flies the approach
+		var back := maxf(0, -(v.global_position - a).dot(d) + 250); var want := a.y + back * 0.0524; var hh := v.height(); var vy_want := clampf((want - v.global_position.y) * 0.5, -v.speed * 0.09, 3.0) if hh > 14 else -1.0
+		g.virtual = {}; if v.speed < v.d.vs * 1.28: g.virtual["sprint"] = 1.0
+		elif v.speed > v.d.vs * 1.4 or hh < 4: g.virtual["crouch"] = 1.0
+		if v.vy < vy_want - 0.3: g.virtual["back"] = clampf((vy_want - v.vy) * 0.3, 0.1, 1.0)
+		elif v.vy > vy_want + 0.3: g.virtual["forward"] = clampf((v.vy - vy_want) * 0.3, 0.1, 1.0)
+		await get_tree().physics_frame; t += 1 / 60.0
+	g.virtual = {"jump": 1.0}; var sp := v.speed; await secs(16); g.virtual = {}; ok(alive.vehicle == v and not v.flying and v.speed < 1 and main.life.room == null, k + ": lands and stops", "touchdown %.0f km/h, now at %s" % [sp * 3.6, v.global_position.round()])
+	await tap("interact"); await secs(0.8); ok(P.vehicle == null, k + ": get out"); var n: Aeroplane = main.life.fly_from_here(k); n.launch_at(n.global_position + Vector3.UP * 60, n.rotation.y, n.d.vs * 1.3); GameInput.virtual = {"forward": 1.0}; t = 0
+	while main.life.room == null and t < 20: await get_tree().physics_frame; t += 1 / 60.0
+	GameInput.virtual = {}; ok(main.life.room != null and P.vehicle == null, k + ": a crash ends in hospital")
+func _hospital() -> void:
+	for id in ["nagercoil", "chennai", "hampi"]:
+		await _open(id); P.teleport(main.spawn_point()); await secs(0.3); GameState.coins = 500; P._hurt = 0; P.damage(500); await secs(1.0); var L: Life = main.life
+		ok(L.room != null and L._wake > 0, id + ": waking up in hospital", L.room.fac if L.room and "fac" in L.room else ""); await secs(4.0); ok(L._wake == 0 and P.is_on_floor() and P.global_position.y > 2900 and GameState.health > 40, id + ": standing beside the bed", P.global_position); ok(GameState.coins < 500, id + ": the bill was paid", GameState.coins)
+		var y := P.global_position; await hold({"forward": 1.0}, 1.0); ok(P.global_position.distance_to(y) > 0.5, id + ": can walk in the ward"); L.go_out(); await secs(1.0); ok(L.room == null and P.global_position.y < 500 and P.is_on_floor(), id + ": back on the street", P.global_position)
+func _life() -> void:
+	await _open("nagercoil"); var L: Life = main.life; GameState.coins = 900; var bad := []; var n := 0; var kinds := {}
+	for f in L.facilities():
+		if not kinds.has(f.t): kinds[f.t] = f
+	print(kinds.keys())
+	for k in kinds:
+		var f: Dictionary = kinds[k]; P.teleport(Life.front(f, 0.6)); await secs(0.4); var y := P.global_position.y; if absf(y - World.P.height(P.global_position.x, P.global_position.z)) > 1.5: bad.append([k, "stands at %.1f" % (y - World.P.height(P.global_position.x, P.global_position.z))])
+		if k == "atm": continue
+		await tap("interact"); await secs(0.5); n += 1; if L.room == null: bad.append([k, "did not open"]); continue
+		if not P.is_on_floor(): bad.append([k, "no floor"])
+		for q in L.room.spots:
+			P.teleport(L.room.position + q[0]); await secs(0.15); await tap("interact"); await secs(0.1); if L.asking(): L.close()
+			if L.room == null: break
+		if L.shift.size() > 0: L._end_shift(false, "")
+		if L.room: L.go_out(); await secs(0.2)
+	ok(bad.is_empty() and n > 8, "every kind of building opens: %d kinds" % n, bad)
+	var hs: Array = L.homes(); ok(hs.size() >= 3, "houses to rent", hs.size()); var h: Dictionary = hs[0]; GameState.coins = 2000; GameState.home = {}; P.teleport(Life.front(h, 0.6)); await secs(0.4); await tap("interact"); await secs(0.2); ok(await _answer("Rent it"), "the owner offers the house"); await secs(0.5); ok(L.is_mine(h) and L.room != null and GameState.coins < 2000, "rented and inside", GameState.home)
+	GameState.hour = 21.0; var day: int = GameState.day; L._sleep(); await secs(0.6); ok(GameState.day == day + 1 and absf(GameState.hour - 6.5) < 0.2, "sleep until morning", "day %d, %.1f h" % [GameState.day, GameState.hour])
+	GameState.hunger = 0.8; L.eat(0.5); ok(GameState.hunger < 0.35, "eating helps"); GameState.bank.open = true; var tot := L.have(); L._move(-200, "Bank") if GameState.bank.balance >= 200 else L._move(200, "Bank"); ok(L.have() == tot, "moving money keeps the sum", [GameState.coins, GameState.bank.balance])
+	var c: int = GameState.coins; main.save(); var home: Dictionary = GameState.home.duplicate(); GameState.reset(); main.continue_game(); await secs(0.3); while main.state != 2: await get_tree().process_frame
+	await secs(0.5); ok(GameState.coins == c and absf(GameState.home.get("x", 0) - home.x) < 0.1 and GameState.day == day + 1 and P.global_position.y < 500, "saved and loaded", [GameState.coins, GameState.day])
+func _jobs() -> void:
+	await _open("nagercoil"); var L: Life = main.life; Settings.v.traffic = 0
+	for k in L.jobs.jobs:
+		var j: Dictionary = L.jobs.jobs[k]; if j.type != "counter": continue
+		var f := {}; for t in j.at: if f.is_empty(): f = L.nearest(t, P.global_position)
+		if f.is_empty(): print("no place for ", k); continue
+		L.go_in(f); await secs(0.2); GameState.energy = 1.0; GameState.shifts = 0; GameState.hour = 10; var b0: int = GameState.bank.balance; L.start_job(k, f); var guard := 0
+		while L.shift.size() > 0 and guard < 300:
+			guard += 1; if L.asking() and L.shift.has("ans"): await _answer(L.shift.ans)
+			await secs(0.1)
+		ok(GameState.bank.balance > b0, "job: " + j.title, "salary ₹%d" % (GameState.bank.balance - b0)); L.close(); if L.room: L.go_out(); await secs(0.1)
+	for k in L.jobs.jobs:
+		var j: Dictionary = L.jobs.jobs[k]; if j.type != "route": continue
+		var f := {}; for t in j.at: if f.is_empty(): f = L.nearest(t, P.global_position)
+		if f.is_empty(): print("no place for ", k); continue
+		P.teleport(Life.front(f)); await secs(0.3); GameState.energy = 1.0; GameState.shifts = 0; GameState.hour = 10; var b0: int = GameState.bank.balance; L.start_job(k, f); await secs(0.6); ok(L.shift.size() > 0 and L.shift.pts.size() >= 2 and (j.vehicle == "" or P.vehicle != null), "job: %s begins" % j.title, "%d stops, %.0f s" % [L.shift.get("of", 0), L.shift.get("left", 0)])
+		var guard := 0
+		while L.shift.size() > 0 and guard < 30:
+			guard += 1; var q: Vector3 = L.shift.beam; if P.vehicle: P.vehicle.global_position = q + Vector3.UP * 0.4; P.vehicle.speed = 0; P.vehicle.velocity = Vector3.ZERO
+			else: P.teleport(q)
+			await secs(0.7)
+		ok(GameState.bank.balance > b0, "job: %s is paid" % j.title, "₹%d" % (GameState.bank.balance - b0)); P.leave_vehicle(); await secs(0.2)
+func _trains() -> void:
+	for id in ["nagercoil", "delhi", "chennai"]:
+		await _open(id); var H: Hubs = main.hubs; var k := {}
+		for l in H.lines: k[l.k] = k.get(l.k, 0) + 1
+		print(id, " lines ", k, " longest ", H.lines.map(func(l): return int(l.len)).max() if H.lines.size() > 0 else 0, " halts ", H.lines.map(func(l): return l.halts.size() if l.has("halts") else -1)); await secs(6); ok(H.trains.size() > 0, id + ": a train is running")
+		if H.trains.is_empty(): continue
+		var tr: Train = H.trains[0]; var p0 := tr.s; var seen := false
+		for i in 90:
+			await secs(1); if not is_instance_valid(tr): break
+			if tr.at_halt.size() > 0 and tr.doors > 0.6: seen = true; var hp: Vector3 = tr.at_halt.f.halt; P.teleport(hp + Vector3.UP * 0.2); await secs(0.5); print("   platform to train ", tr.near(P.global_position)); break
+		ok(seen, id + ": it stops at a station and opens its doors", "" if not is_instance_valid(tr) else "%.0f -> %.0f m" % [p0, tr.s]); if seen: ok(P.is_on_floor(), id + ": the platform carries the player", P.global_position.y - World.ground(P.global_position))
+func _bigmap() -> void:
+	await _open("nagercoil"); ok(Place.index().size() >= 35, "places on the map", Place.index().size()); main.pause(); main.menu.open("map"); await secs(0.5); var b: BigMap = main.menu._big; ok(b != null, "the map opens"); ok(Geo.search("Nagercoil").size() > 0, "search finds Nagercoil", Geo.search("Nagercoil").slice(0, 2))
+	for q in [["Chennai", 13.0632, 80.2822, "chennai"], ["Agra", 27.1740, 78.0421, "agra"], ["Vattakottai", 8.124, 77.565, ""]]: var ll := Vector2(q[1], q[2]); var u := Geo.km(ll.x, ll.y); var v := Geo.latlon(u); ok(v.distance_to(ll) < 0.0005 and Place.at_latlon(ll) == q[3], "pin on " + q[0], [v, Place.at_latlon(ll)])
+	var u := Geo.km(8.0866, 77.5508); b.set_pin(u, "Test"); await secs(0.2); ok(main.travel_pin(GameState.pin), "travel to the pin"); await secs(0.3); while main.state != 2: await get_tree().process_frame
+	await secs(0.5); var w := World.P.from_latlon(GameState.pin); ok(World.P.id == "kanyakumari" and Vector2(w.x - P.global_position.x, w.z - P.global_position.z).length() < 60 and P.is_on_floor(), "standing at the pin", "%.0f m from it" % Vector2(w.x - P.global_position.x, w.z - P.global_position.z).length())
+func _lives() -> void:
+	Settings.v.npcs = 20; await _open("nagercoil"); await secs(3); var T: Traffic = main.traffic; var w := 0; var h := 0
+	for b in T.residents: w += int(b.work.size() > 0); h += int(b.home != Vector3.INF)
+	ok(w > 5, "people with a workplace", w); ok(h > 5, "people with a home", h)
+

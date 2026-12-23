@@ -47,8 +47,9 @@ func _physics_process(dt: float) -> void:
 	var G := GameInput; var mv := G.move_vector() if driver and auto == "" else Vector2.ZERO; if driver and auto == "": mv.x = G.steer()
 	if Settings.v.get("invert_plane", false): mv.y = -mv.y
 	if auto == "takeoff": thr = move_toward(thr, 1.0, dt * 0.5); mv.y = 0.55 if speed > d.vr and pitch < 0.20 else (-0.2 if pitch > 0.22 else 0.0)
-	elif driver: thr = clampf(thr + (float(G.held("sprint")) - float(G.held("crouch"))) * 0.42 * dt, 0, 1); if G.just("horn"): Sfx.play("horn_bus", -6)
+	elif driver: thr = clampf(thr + (float(G.held("sprint")) - float(G.held("crouch"))) * 0.42 * dt, 0, 1)
 	else: thr = 0.0 if not flying else 0.3
+	if driver and G.just("horn"): Sfx.play("horn_bus", -6)
 	if not _engine.playing: _engine.play()
 	_engine.pitch_scale = (0.8 + 0.9 * thr if kind == "plane" else 0.6 + 1.1 * thr) + 0.1 * speed / d.top; _engine.volume_db = lerpf(-16, -5, thr); _lamp.visible = driver != null and World.night > 0.3
 	flaps = move_toward(flaps, clampf(1.6 - speed / (d.vs * 1.35), 0, 1) if on else 0.0, dt * 0.3); gear = move_toward(gear, 0.0 if flying and height() > 55 and (vy > -1 or height() > 230) and kind == "airliner" else 1.0, dt * 0.35)
