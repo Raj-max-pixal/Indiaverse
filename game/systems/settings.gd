@@ -11,7 +11,7 @@ const PRESETS := {
 var v := {
 	"preset": "LOW", "target_height": 900, "shadows": 1, "view_chunks": 1, "detail_range": 65.0, "npcs": 14, "traffic": 7, "texture": 1, "msaa": 0, "glow": false,
 	"adaptive": true, "vsync": true, "show_fps": true, "fullscreen": true, "fov": 68.0, "mouse_sens": 1.0, "invert_y": false, "volume": 0.8, "music": 0.6,
-	"control_mode": 0, "cam_index": 0, "cam_enabled": false, "cam_preview": true, "cam_sensitivity": 1.0, "cam_confidence": 0.6, "cam_hands": true, "cam_face": false, "stealth_turn": false, "voices": true, "weather": 0,
+	"control_mode": 0, "cam_index": 0, "cam_enabled": false, "cam_preview": true, "cam_sensitivity": 1.0, "cam_confidence": 0.6, "cam_hands": true, "cam_face": false, "stealth_turn": false, "voices": true, "local_talk": true, "weather": 0,
 }
 var persist := true
 var _adapt := 1.0

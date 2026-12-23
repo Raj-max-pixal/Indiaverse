@@ -32,6 +32,7 @@ var _look := 0.0
 var _served := -1               # bus stop already done
 var _rider: CharacterRig = null
 var _trip := 0.0
+var _say: Bubble = null
 static func make(k: String, b: Brain) -> TrafficCar:
 	var c := TrafficCar.new(); c.kind = k; c.brain = b; c._rng.seed = b.id * 7 + 1; c.size = Vehicle.SPECS[k].size; var paint := [Color(0.86, 0.86, 0.84), Color(0.45, 0.05, 0.06), Color(0.08, 0.14, 0.28), Color(0.50, 0.52, 0.55), Color(0.10, 0.10, 0.11), Color(0.30, 0.10, 0.06)]
 	c.tint = paint[c._rng.randi() % 6] if k in ["car", "scooter", "bike"] else Color.WHITE; c._model = Vehicle.model(k, c.tint); c.add_child(c._model); for w in c._model.find_children("wheel*", "", true, false): c._wheels.append(w)
@@ -81,10 +82,16 @@ func _physics_process(dt: float) -> void:
 	if Vector2(d.x, d.z).length() > 0.001: rotation.y = lerp_angle(rotation.y, atan2(d.x, d.z), 1 - exp(-10 * dt))
 	var hz := size.z * 0.4; var h0 := P.height(global_position.x + f.x * hz, global_position.z + f.z * hz); var h1 := P.height(global_position.x - f.x * hz, global_position.z - f.z * hz); _model.rotation.x = lerp_angle(_model.rotation.x, 0.0 if P.ebridge(e) else -atan2(h0 - h1, hz * 2), 0.2)
 	for w in _wheels: Vehicle.spin(w, mv, 0)
-	stuck = stuck + dt if speed < 0.3 and not waiting and halted <= 0 else 0.0; if stuck > 2.5 - brain.temper and stuck < 2.6 - brain.temper + dt * 1.5 and _rng.randf() < 0.3 + brain.temper * 0.6: mgr.honk(self)
+	stuck = stuck + dt if speed < 0.3 and not waiting and halted <= 0 else 0.0; if stuck > 2.5 - brain.temper and stuck < 2.6 - brain.temper + dt * 1.5 and _rng.randf() < 0.3 + brain.temper * 0.6: mgr.honk(self); _shout()
 	if stuck > 1.6 and _gap < 3.5 and _tick % 40 == 0: mgr.make_way(self, f)
 	if stuck > 7: stuck = 0.0 if halted <= 0 and _curve.is_empty() and gap > 3 else stuck
 var waiting := false             # at a red light: patient, no horn
+## The driver says it too, when you are the one in the way.
+func _shout() -> void:
+	var p: Node3D = mgr.player.vehicle if mgr.player.vehicle else mgr.player; if p.global_position.distance_to(global_position) > 11: return
+	var w := Local.shout("angry_driver", _rng); if w == "": return
+	if not _say: _say = Bubble.on(self, size.y + 0.4)
+	_say.put(w, 3.0); Voice.say(w, brain.id, false, 0.7)
 func busy() -> bool: return is_instance_valid(fare) or _rider != null or halted > 0
 ## Speed allowed by a passenger waving, or by a bus stop on this side of the road.
 func _stop_for(left: float) -> float:

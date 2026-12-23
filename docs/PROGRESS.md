@@ -18,13 +18,21 @@ Done in v0.3
 - [x] Skydiving and parachute, street races in all ten places
 - [x] Vehicles, clothes and street props remade with Blender and Poly Haven
 
+Done in v0.4
+- [x] 16 more places, 26 in all; Kanyakumari whole
+- [x] Sky view, street map with routes, asking people the way
+- [x] Conversations with news, local languages, Windows voices
+- [x] Traffic lights, overtaking, bus stops, auto rides, red-light fines
+- [x] Sea with waves, swimming and diving, surfing, five kinds of boats
+- [x] Rain and wet streets
+
 Next
 - [ ] Measure FPS on the target laptop and tune LOW
 - [ ] Try the webcam with real people and tune the gestures
 - [ ] More missions in each place
 
 Not started
-- [ ] Weather, building interiors
+- [ ] Building interiors
 - [ ] Zombie mode
 - [ ] AI Mission Creator (offline, from safe templates)
 - [ ] Android. Plan after Windows is stable: touch controls, a smaller streaming radius, LOW textures, no webcam add-on (it would need MediaPipe's Android library)

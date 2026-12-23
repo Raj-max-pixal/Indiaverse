@@ -38,7 +38,7 @@ var _slide := Vector3.ZERO
 var _arrest := 0.0
 var _greeted := 0.0
 var _far := Vector3.ZERO
-var _say: Label3D
+var _say: Bubble
 var script_: Array = []          # the conversation this person started: [who, line, mood]
 var turn := 0
 var turn_t := 0.0
@@ -104,10 +104,10 @@ func _do(a: String, near := {}, pal: Npc = null) -> void:
 	else:
 		rig.act = d[0]; if a == "hail_auto": mgr.hail(self)
 		if a == "sit_ground": goal = global_position
-func say(k: String) -> void: bark(BARK[k][_rng.randi() % BARK[k].size()])
+func say(k: String) -> void: var h := Local.shout(k, _rng); bark(h if h != "" and _rng.randf() < 0.75 else BARK[k][_rng.randi() % BARK[k].size()])
 func bark(t: String, keep := 2.8) -> void:
-	if not _say: _say = Label3D.new(); _say.billboard = BaseMaterial3D.BILLBOARD_ENABLED; _say.font = Style.font(false, 600); _say.font_size = 40; _say.outline_size = 14; _say.pixel_size = 0.0045; _say.position.y = 2.05; _say.modulate = Style.CREAM; _say.outline_modulate = Style.INK; _say.no_depth_test = false; _say.visibility_range_end = 22; _say.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _say.width = 560; _say.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM; _say.offset = Vector2(0, 40); add_child(_say)
-	_say.text = t; _say.visible = true; Sfx.at("talk", global_position, -4, _rng.randf_range(0.85, 1.25)); var far := global_position.distance_to(player.global_position) if player else 99.0; Voice.say(t, brain.id, brain.look.begins_with("woman"), clampf(1.0 - far / 11.0, 0, 0.8)); get_tree().create_timer(keep).timeout.connect(func(): if is_instance_valid(_say) and _say.text == t: _say.visible = false)
+	if not _say: _say = Bubble.on(self, 2.05)
+	_say.put(t, keep); Sfx.at("talk", global_position, -4, _rng.randf_range(0.85, 1.25)); var far := global_position.distance_to(player.global_position) if player else 99.0; Voice.say(t, brain.id, brain.look.begins_with("woman"), clampf(1.0 - far / 11.0, 0, 0.8))
 
 # --- the player and the world acting on this person ---------------------------
 func prompt() -> String: return "" if state in ["flee", "down", "fight", "arrest", "steal", "cower"] else "Talk" + (" to " + named if named != "" else "")
@@ -175,7 +175,7 @@ func _physics_process(dt: float) -> void:
 				face += _dodge; if _dodge != 0: v *= 0.7
 				if d < 9 and _greeted <= 0 and absf(brain.opinion) > 0.45:
 					_greeted = 40
-					if brain.opinion > 0: rig.act = "wave"; bark(Brain.HELLO.get(World.P.head.state, "Hello") + "!"); _t = minf(_t, 1.6)
+					if brain.opinion > 0: rig.act = "wave"; var hi := Local.shout("hi", _rng); bark(hi if hi != "" else Brain.HELLO.get(World.P.head.state, "Hello") + "!"); _t = minf(_t, 1.6)
 					else: _start("flee" if brain.brave < 0.5 else "shout", player, pp)
 			elif action == "chat":
 				if not is_instance_valid(partner): _t = 0
@@ -188,7 +188,7 @@ func _physics_process(dt: float) -> void:
 								if turn >= script_.size(): Talk.shared(brain, partner.brain); acted.emit("talked"); script_ = []; mood = ""; partner.mood = ""; partner._t = 0; _t = 0
 								else:
 									var l: Array = script_[turn]; var sp: Npc = self if l[0] == 0 else partner; var ot: Npc = partner if l[0] == 0 else self; turn += 1; sp.mood = l[2]; ot.mood = ""; if ot._say: ot._say.visible = false
-									turn_t = 1.1 + 0.05 * str(l[1]).length(); if d < 600 and mgr.speaker(self): sp.bark(l[1], turn_t + 0.2)
+									turn_t = 1.1 + 0.05 * str(l[1]).get_slice("|", 0).length() + (0.9 if str(l[1]).contains("|") else 0.0); if d < 600 and mgr.speaker(self): sp.bark(l[1], turn_t + 0.2)
 						rig.act = mood
 			elif action == "sit_ground": rig.sit = move_toward(rig.sit, 1.0, dt * 2); rig.cross = rig.sit; rig.position.y = -0.80 * rig.sit
 			elif spot.size() > 0:

@@ -5,12 +5,16 @@
 - Racing rivals follow the course and avoid each other and you, but they do not crash or get damaged. Streets are closed to traffic during a race.
 - From the parachute, distant buildings are plain blocks until you get lower.
 - Vehicles in Andhra Pradesh show Telangana number plates.
-- Each place is about 2 km wide with an invisible edge. Places are joined by the Travel page, not by road.
+- Each place is 2 to 4 km wide with an invisible edge. Places are joined by the Travel page, not by road.
 - Most building heights are estimates, because the map rarely has them. Landmarks are simplified models, and shop names are invented.
 - Map data has gaps: some open ground is really built up, and some walls or gates are missing.
 - People do not go inside buildings. Shop interiors are shallow displays.
 - People remember you until you travel or close the game; their opinions are not saved.
-- The Vivekananda rock can only be reached by swimming; there is no ferry.
+- The launch to the Vivekananda rock runs between fixed points off the shore; swim or take a boat to reach it.
+- Some towns with little open water have only small boats, and Munnar and Chadayamangalam have none.
+- Wet roads shine and catch lamps, but they do not mirror the buildings around them.
+- The lines in Tamil, Malayalam, Kannada and Telugu were not checked by native speakers. Windows voices could not be heard on the build machine, and most PCs read those lines with an English voice.
+- Bubbles over heads can be seen through walls from close by.
 - Gestures were tuned on film of the game's own characters. No real person or webcam has been tested, so expect to adjust sensitivity.
 - MediaPipe's network check was done on the Linux build. The Windows files were only searched for the logging address.
 - The exe is not code-signed, so Windows SmartScreen may warn.

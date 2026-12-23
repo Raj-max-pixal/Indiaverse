@@ -42,6 +42,7 @@ static func _fresh(pool: Array, r: RandomNumberGenerator) -> Variant:
 
 ## A whole conversation between a and b: [[who (0 = a, 1 = b), line, mood], ...]
 static func chat(a: Brain, b: Brain) -> Array:
+	if a.news_for(b).is_empty() and b.news_for(a).is_empty() and a.r.randf() < 0.65: var here := Local.chat(a, b); if not here.is_empty(): return here
 	var r := a.r; var o := []; var hi: String = Brain.HELLO.get(World.P.head.state, "Hello"); var known: float = a.know(b)
 	if known > 0.3: o.append([0, ["%s, how are you?", "Ei %s! Long time.", "%s! I was just thinking of you."][r.randi() % 3] % b.name, "talk"]); o.append([1, ["All good, %s. You?", "Going on, %s, going on.", "Oh, %s! Come, come."][r.randi() % 3] % a.name, "talk"])
 	else: o.append([0, ["%s. Hot day, no?" if GameState.hour > 10 and GameState.hour < 17 else "%s. You are from here?", "Excuse me, %s..."][r.randi() % 2] % hi, "talk"]); o.append([1, ["%s. Tell me.", "%s. Yes?"][r.randi() % 2] % hi, "talk"])

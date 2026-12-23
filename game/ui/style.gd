@@ -4,7 +4,7 @@ const INK := Color("180e15"); const PLUM := Color("35152a"); const MARI := Color
 static var _f := {}
 static func font(display := false, w := 500) -> Font:
 	var k := "%s%d" % [display, w]
-	if not _f.has(k): var v := FontVariation.new(); v.base_font = load("res://assets/fonts/%s.ttf" % ("BalooThambi2" if display else "AnekTamil")); v.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): w}; _f[k] = v
+	if not _f.has(k): var v := FontVariation.new(); v.base_font = load("res://assets/fonts/%s.ttf" % ("BalooThambi2" if display else "AnekTamil")); v.fallbacks = ["AnekMalayalam", "AnekKannada", "AnekTelugu"].map(func(n): return load("res://assets/fonts/%s.ttf" % n)) as Array[Font]; v.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): w}; _f[k] = v
 	return _f[k]
 static func box(c: Color, r := 6, pad := 12, border := Color.TRANSPARENT, bw := 0) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new(); s.bg_color = c; s.set_corner_radius_all(r); s.content_margin_left = pad; s.content_margin_right = pad; s.content_margin_top = pad * 0.5; s.content_margin_bottom = pad * 0.5; s.border_color = border; s.set_border_width_all(bw); return s

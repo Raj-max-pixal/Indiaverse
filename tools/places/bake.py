@@ -491,7 +491,7 @@ class Bake:
         if k == "hyderabad": add("charminar", 17.3616, 78.47464, 0, 22, h=48.7, name="Charminar"); add("mosque", 17.36039, 78.47319, 0, 40, name="Mecca Masjid")
         if k == "visakhapatnam": add("submarine", 17.71725, 83.33010, -.75, 45, name="INS Kursura Submarine Museum")
         g = math.pi / 2      # gate towers face a temple's street: yaw 0 looks north-south, a quarter turn east-west
-        if k == "kanyakumari": add("lighthouse", 8.08135, 77.54697, 0, 9, h=30.5, name="Kanyakumari Lighthouse"); add("gopuram", 8.07955, 77.55185, 0, 9, w=11, d=8, h=14, tiers=3, name="Bhagavathy Amman Temple")
+        if k == "kanyakumari": add("lighthouse", 8.08135, 77.54697, 0, 9, h=30.5, name="Kanyakumari Lighthouse"); add("gopuram", 8.08075, 77.55099, 0, 9, w=11, d=8, h=14, tiers=3, name="Bhagavathy Amman Temple")
         if k == "rameswaram": add("gopuram", 9.28807, 79.31885, g, 17, w=32, d=20, h=38.4, tiers=9, name="Ramanathaswamy Temple"); add("gopuram", 9.28807, 79.31600, g, 14, w=22, d=14, h=24, tiers=5, name="")
         if k == "thanjavur": add("gopuram", 10.78259, 79.13115, 0, 26, w=30, d=30, h=63, tiers=13, stone=1, name="Brihadeeswara Temple"); add("gopuram", 10.78285, 79.13290, g, 15, w=24, d=15, h=20, tiers=3, stone=1, name="")
         if k == "mahabalipuram": add("gopuram", 12.61648, 80.19930, 0, 13, w=11, d=11, h=18, tiers=6, stone=1, name="Shore Temple"); add("gopuram", 12.61650, 80.19908, 0, 8, w=6, d=6, h=9, tiers=4, stone=1, name=""); add("lighthouse", 12.61536, 80.19182, 0, 8, h=25.9, stone=1, name="Mahabalipuram Lighthouse"); add("gopuram", 12.60870, 80.18951, 0, 9, w=9, d=9, h=11, tiers=3, stone=1, name="Five Rathas")

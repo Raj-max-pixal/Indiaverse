@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.0
+New: 16 more places, 26 in all: Rameswaram, Thanjavur, Mahabalipuram, Ooty, Coimbatore, Srirangam, Puducherry, Nagercoil, Kochi, Thiruvananthapuram, Kozhikode, Bengaluru, Mangaluru, Warangal, Tirupati and Vijayawada. Kanyakumari now covers the whole town, 4 km across.
+New: Sky view (G). Rise above the real streets like a globe, read the names, and step out anywhere. Street map (N) with a route to any place.
+New: people hold whole conversations, partly in Tamil, Malayalam, Kannada or Telugu with the sounds and the meaning below. They pass on news about you. You can ask them the way. They speak aloud with the voices installed in Windows.
+New: traffic lights where the map has them, overtaking, bus stops, autos that pick people up, drivers who honk and shout when you block them, and a fine for jumping a red light.
+New: a real sea. Waves that rise and break, clear shallows, light on the sand, foam, swimming and diving.
+New: boats at the beaches, lakes and canals: fishing boats, water scooters, surfboards, launches and houseboats. In Kanyakumari the launch goes to the Vivekananda rock. Surfing with points.
+New: rain, wet streets with puddles, and head and tail lights that shine on the road.
+Fixed: people walking in the wrong half of the road and stopping in front of buses. The Bhagavathy Amman temple tower stands on the shore.
+
 ## 0.3.0
 New: skydiving. Jump from a plane at 950 m, steer in free fall, open the parachute and land on the mark for prize money. The parachute also works when you fall from any high place.
 New: street races in all ten places with auto-rickshaws, scooters, motorbikes, cars and supercars, against five rivals, with lap times, prizes and records.

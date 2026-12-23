@@ -22,6 +22,7 @@ func light(k: int, f: Vector3) -> int:
 	return 0 if t < GREEN else (1 if t < GREEN + AMBER else 2)
 func go(k: int, f: Vector3) -> bool: return not axis.has(k) or light(k, f) == 0
 func _process(dt: float) -> void:
+	if P and not axis.is_empty(): watch(get_parent().player.vehicle, dt)
 	_tick -= dt; if _tick > 0 or not P or axis.is_empty(): return
 	_tick = 0.25; var f: Vector3 = get_parent().player.global_position
 	for k in axis:
@@ -29,6 +30,15 @@ func _process(dt: float) -> void:
 		if near and not _at.has(k): _build(k)
 		elif not near and _at.has(k): _at[k].queue_free(); _at.erase(k)
 	for k in _at: for h in _at[k].get_children(): var on := light(k, h.get_meta("f")); for i in 3: h.get_child(i + 1).material_override = _lamp[i] if i == [2, 1, 0][on] else _dark
+## Driving over the line on red costs a challan, like a camera at the post.
+var _in := -1
+var _wait := 0.0
+func watch(v: Vehicle, dt: float) -> bool:
+	_wait -= dt; var at := -1; if not v or v is Boat or get_parent().get_parent().race.active(): _in = -1; return false
+	for k in axis: var q: Vector3 = P.npos[k] - v.global_position; if q.x * q.x + q.z * q.z < 72.0 and absf(q.y) < 4: at = k; break
+	var fresh := at >= 0 and at != _in; _in = at; if not fresh or _wait > 0 or v.speed < 2.5: return false
+	if light(at, Vector3(sin(v.rotation.y), 0, cos(v.rotation.y))) != 2: return false
+	_wait = 25.0; var pay := mini(200, GameState.coins); GameState.coins -= pay; get_parent().get_parent().hud.toast("Red light", "Challan ₹200. Paid ₹%d." % pay); Sfx.play("objective", -6, 0.7); return true
 func _build(k: int) -> void:
 	if _lamp.is_empty():
 		for c in [Color(1, 0.08, 0.04), Color(1, 0.62, 0.05), Color(0.1, 1, 0.35)]: var m := StandardMaterial3D.new(); m.albedo_color = c; m.emission_enabled = true; m.emission = c; m.emission_energy_multiplier = 2.2; _lamp.append(m)

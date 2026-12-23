@@ -1,4 +1,4 @@
-INDIAVERSE v0.3.0: South India
+INDIAVERSE v0.4.0: South India
 
 START
 1. Extract the whole zip.
@@ -13,18 +13,29 @@ Do not use it on a laptop with only integrated graphics.
 KEYS
 WASD move, mouse look, Shift sprint, Space jump, C crouch, E talk, buy or sit,
 F get in or out (it brakes for you), or take a vehicle from traffic, left click punch, Q/R dodge,
-B dance, wave, greet, T travel to another place, M control mode, Esc pause and map.
+B dance, wave, greet, T travel to another place, N street map, G sky view, M control mode, Esc pause and map.
 Full list: Controls in the menu.
 
 RACES AND SKYDIVING
-Press J (or Pause > Races and skydiving). Pick a race or the skydive.
+Press J (or Pause > Races, skydiving and the sea). Pick a race or the skydive.
 Race: drive as usual, follow the yellow line on the small map. R puts you back on the road.
 Skydive: Space jumps out, W dives, S slows, A/D turn. Space again opens the parachute;
 then A/D steer, W goes faster, and hold S just before you touch down. Land on the round mark.
 To stop early: Esc > Leave this event. If you fall from somewhere high, Space opens it too.
 
+THE SEA
+Boats wait at the beaches, lakes and canals. Swim or walk up to one and press F. WASD steers.
+Quick start: press J and choose Surfing, Water scooter, Fishing boat or Houseboat.
+Surfing: paddle with W, point at the beach, and keep paddling when the wave lifts you.
+A and D carve, Space jumps. Swimming: hold Ctrl or C to dive.
+In Kanyakumari the launch goes from the shore to the Vivekananda rock and back.
+
+SKY VIEW
+G lifts you above the town. WASD moves, the mouse wheel changes height, E steps out below.
+
 THE STREET
-People have jobs, moods and memory. Be kind and they greet you; hit someone and they may
+People have jobs, moods and memory, and they talk in the language of the place.
+Settings can switch the local languages, the voices and the weather. Red lights cost a fine. Be kind and they greet you; hit someone and they may
 run, fight back, film you or call the police. Stars mean the police are looking for you:
 stay out of sight until they go, or stand still and pay the fine.
 

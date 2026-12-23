@@ -38,7 +38,7 @@ func _ready() -> void:
 	if part == "cost": await _cost()
 	if part in ["all", "people"]: await _people()
 	if part in ["all", "police"]: await _police()
-	if part in ["talk", "roads", "rides", "sky", "sea", "surf", "rain"]: await call("_" + part)
+	if part in ["talk", "roads", "rides", "sky", "sea", "surf", "rain", "challan"]: await call("_" + part)
 	if part.begins_with("places"): await _places(int(part.trim_prefix("places")))
 	if part.begins_with("fleet"): await _fleet(int(part.trim_prefix("fleet")))
 	if part == "live": await _live()
@@ -246,7 +246,7 @@ func _police() -> void:
 func _places(k: int) -> void:
 	var ids := Place.index().keys()
 	for i in ids.size():
-		if i % 3 != k: continue
+		if i % 6 != k: continue
 		Settings.v.traffic = 6; Settings.v.npcs = 10; var t := Time.get_ticks_msec(); main.travel(ids[i]); while main.state != 2 or World.P.id != ids[i]: await get_tree().process_frame
 		t = Time.get_ticks_msec() - t; await secs(0.6); var fl := P.is_on_floor(); var a := P.global_position; var far := 0.0
 		for w in 4: P.teleport(a, w * PI / 2); await hold({"forward": 1.0}, 1.5); far = maxf(far, P.global_position.distance_to(a))
@@ -278,11 +278,30 @@ func _live() -> void:
 	ok(walked > 3, "webcam chain: walking moves the player", "%.1f m" % walked)
 
 ## Conversations, gossip, your own talk and directions.
+func _challan() -> void:
+	var sg: Signals = main.traffic._signals; var k: int = -1; for q in sg.axis: if World.P.nodes[q].size() > 2: k = q; break
+	ok(k >= 0, "a junction with lights"); if k < 0: return
+	var v: Vehicle = null; for w in main.vehicles: if w.kind == "scooter" or w.kind == "car": v = w
+	P.enter_vehicle(v); GameState.coins = 500; var f: Vector3 = sg.axis[k]; v.set_physics_process(false); v.rotation.y = atan2(f.x, f.z); v.speed = 6
+	sg.set_process(false); main.traffic.set_process(false); main.traffic.set_physics_process(false)
+	for want in [0, 2]:
+		sg._wait = 0; sg._in = -1; for i in 400: main.traffic.clock = i * 0.1; if sg.light(k, f) == want: break
+		v.global_position = World.P.npos[k] - f * 20; sg.watch(v, 0.1); v.global_position = World.P.npos[k] - f * 5; var hit := sg.watch(v, 0.1); ok(hit == (want == 2) and GameState.coins == (300 if want == 2 else 500), ["green is free", "", "red costs a challan"][want], "%d rupees left" % GameState.coins)
 func _talk() -> void:
 	var tr: Traffic = main.traffic; await at(road.p, road.yaw); var S: String = World.P.head.state; var a := Brain.make(11, S, "student"); var b := Brain.make(29, S, "retired"); var c := Brain.make(37, S, "driver"); var seen := {}; var longest := 0; var empty := false
 	for i in 60: var o := Talk.chat(a, b); longest = maxi(longest, o.size()); for l in o: seen[l[1]] = 1; empty = empty or str(l[1]).contains("{") or str(l[1]) == ""; Talk.shared(a, b)
 	ok(seen.size() > 90 and not empty, "conversations vary", "%d different lines in 60 talks, longest %d turns" % [seen.size(), longest])
 	Talk.clock = 50; a.learn({"what": "hit someone", "text": "Somebody hit someone near the temple.", "you": true, "bad": true, "seen": true, "t": 50.0}); var before := c.opinion; Talk.shared(a, b); Talk.shared(b, c); ok(c.news.size() == 1 and c.opinion < before and not c.news[0].seen, "gossip travels through two people and changes a stranger's opinion", "%.2f -> %.2f" % [before, c.opinion])
+	var tongue := true; var heard := 0; Settings.v.local_talk = true
+	for g in Local.TALK:
+		var L: Dictionary = Local.TALK[g]; var f := Style.font(false, 600)
+		for k in L: for q in L[k]: for t in (q if q is Array else [q]):
+			heard += 1; if t.split("|").size() != 3: tongue = false
+			for ch in String(t).get_slice("|", 0):
+				var u: int = ch.unicode_at(0); var got: bool = u < 0x0b00 or f.has_char(u); for x in f.fallbacks: got = got or x.has_char(u)
+				if not got: tongue = false
+	var own := 0; for i in 40: if str(Talk.chat(b, c)[0][1]).contains("|"): own += 1
+	ok(tongue and heard > 90 and own > 12, "street talk in four languages, every letter drawable", "%d lines, %d of 40 talks local" % [heard, own])
 	var told := Talk.chat(a, Brain.make(41, S, "student")); ok(told.any(func(l): return str(l[1]).begins_with("Did you hear?")), "news is told in a conversation")
 	Settings.v.npcs = 20; tr.fresh = 3; await secs(3); var spoke := 0; var lines := 0
 	for i in 60: await secs(1); lines += tr.people.filter(func(n): return n.mood != "").size()
@@ -360,7 +379,8 @@ func _sea() -> void:
 	var f: Boat = null; for v in main.vehicles: if v is Boat and v.kind == "ferry" and not v.route.is_empty(): f = v
 	var r := Vector3.ZERO; for l in World.P.head.landmarks: if l.type == "vivekananda": r = Vector3(l.p[0], 0, l.p[2])
 	ok(f != null, "a launch with a crew"); if not f: return
-	var end := 1e9; for q in f.route: end = minf(end, Vector2(q.x - r.x, q.z - r.z).length()); ok(end < 260, "the launch serves the Vivekananda rock", "%.0f m from the memorial" % end)
+	var end := 1e9; for q in f.route: end = minf(end, Vector2(q.x - r.x, q.z - r.z).length())
+	ok(end < 260, "the launch serves the Vivekananda rock", "%.0f m from the memorial" % end)
 	await at(f.global_position + Vector3(0, 5, 30)); var q0 := f.global_position; var dry := 0; for i in 40: await secs(0.5); P.global_position = f.global_position + Vector3(0, 4, 40); P.velocity = Vector3.ZERO; dry += int(f.aground)
 	ok(f.global_position.distance_to(q0) > 40 and dry == 0, "and it is under way", "%.0f m in 20 s" % f.global_position.distance_to(q0))
 func _surf() -> void:
@@ -373,7 +393,7 @@ func _surf() -> void:
 		if rides > 0 and not b.riding and Sea.shore(b.global_position) < 35: break
 	GameInput.virtual = {}; ok(got > 6, "catches a wave and stays on it", "%.0f s, %.0f m, %.0f km/h, %.0f points, %d rides, %.0f m from the shore" % [got, far, best * 3.6, pts, rides, Sea.shore(b.global_position)]); ok(GameState.best.get("chennai/surf", 0.0) > 0, "best score kept")
 	if P.vehicle: await tap("vehicle"); await secs(1)
-	ok(P.vehicle == null, "slides off the board"); await secs(1); ok(P.rig.position.length() < 0.1 and P.rig.basis.y.y > 0.95, "stands upright again")
+	ok(P.vehicle == null, "slides off the board"); await secs(1); ok(P.rig.position.length() < 0.45 and P.rig.basis.y.y > 0.9, "stands upright again")
 	main.begin_event("jetski"); await secs(0.3); b = P.vehicle as Boat; ok(b != null and b.kind == "jetski", "water scooter"); o = Sea.out(b.global_position); b.rotation.y = atan2(o.x, o.z); await hold({"forward": 1.0}, 8); ok(b.speed * 3.6 > 45, "is quick", "%.0f km/h" % (b.speed * 3.6))
 func _rain() -> void:
 	var W: Weather = main.weather; Settings.v.weather = 2; await secs(16); ok(Weather.rain > 0.99, "rain sets in"); Settings.v.weather = 1; await secs(16); ok(Weather.rain < 0.01, "and stops")

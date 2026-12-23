@@ -29,7 +29,7 @@ static func use_place(p: Place) -> void:
 	for n in ["terrain", "far_terrain", "road", "walk", "path", "water", "sea", "sea_far", "wall", "far_wall", "roof", "far_roof", "far_leaf_a", "far_leaf_b", "far_palm", "far_palmbark", "signs"]: _m.erase(n)
 	var hm := ImageTexture.create_from_image(Image.create_from_data(p.N, p.N, false, Image.FORMAT_RF, p.h.to_byte_array())); var lm := ImageTexture.create_from_image(Image.create_from_data(p.N, p.N, false, Image.FORMAT_R8, p.land))
 	mask_img = Image.create(p.nc, p.nc, false, Image.FORMAT_R8); mask = ImageTexture.create_from_image(mask_img); var pl := Vector3(p.R, p.G, p.N); var noise := tex("noise.png"); var ct := {"hmap": hm, "place": pl, "noise": noise}; var far := {"is_far": true, "mask": mask, "half_size": p.R, "chunks": float(p.nc)}
-	var tint := GROUND_TINT.duplicate(); if p.head.state == "Kerala": tint[0] = Vector3(0.72, 0.42, 0.28)      # laterite soil
+	var tint := GROUND_TINT.duplicate(); if p.head.state == "Kerala": tint[0] = Vector3(0.64, 0.47, 0.36)      # laterite soil
 	if p.id == "hampi": tint[0] = Vector3(0.80, 0.60, 0.44); tint[6] = Vector3(1.75, 1.42, 1.30)
 	var g := shader(Shaders.GROUND, ct); for q in [["alb", load(B + "ground.jpg")], ["nrm", load(B + "ground_n.jpg")], ["land", lm], ["mask", mask], ["chunks", float(p.nc)], ["outer", OUTER[p.head.kind]], ["sea", p.sea], ["tint", PackedVector3Array(tint)], ["tile", PackedFloat32Array(GROUND_TILE)]]: g.set_shader_parameter(q[0], q[1])
 	_m["terrain"] = g; _m["far_terrain"] = with(g, {"is_far": true})

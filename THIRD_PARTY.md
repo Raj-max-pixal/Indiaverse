@@ -7,7 +7,7 @@
 | OpenStreetMap through Overture Maps, release 2026-12-16.0 | streets, buildings, water, land use | ODbL, © OpenStreetMap contributors, Overture Maps Foundation |
 | Mapzen terrain tiles (AWS open data) | hills | public elevation sources such as SRTM; see https://github.com/tilezen/joerd/blob/master/docs/attribution.md |
 | Poly Haven | ground, wall, road, sky, rock and leaf photographs and models; street props such as chairs, crates and utility boxes | CC0 |
-| Anek family, Baloo Thambi 2 | fonts | SIL Open Font License 1.1 (texts in game/assets/fonts) |
+| Anek Tamil, Malayalam, Kannada and Telugu, Baloo Thambi 2 | fonts | SIL Open Font License 1.1 (texts in game/assets/fonts) |
 | Blender 5.3 (tool only, not shipped) | vehicles, clothes, props | GPL, does not apply to its output |
 | MediaPipe 0.10.32 and its pose, hand and face models | webcam add-on | Apache 2.0 |
 | OpenCV, NumPy, Python 3.12 and MediaPipe's dependencies | webcam add-on | Apache 2.0, BSD, PSF and similar; texts are inside vision-ai/runtime |

@@ -10,6 +10,10 @@
 - **Brain** (`systems/ai/brain.gd`) is the mind of one person: five personality traits, six needs, a job with hours, and an opinion of the player. It scores about 40 actions and picks one of the best, and scores reactions to punches, crashes, thefts and injuries in the same way.
 - **Npc** (`scripts/npc.gd`) is the body: walks the street graph, uses real spots (shops, tea stalls, benches, temples, monuments), talks, fights, helps, films, calls the police.
 - **Traffic** keeps 90 residents per place. The same people come back and remember the player while the game runs. It also owns vehicles, junction claims, pickpockets and carjacking.
+- **Talk**, **Local** and **Voice** (`systems/ai`, `systems/voice.gd`) build conversations from who is speaking, the hour, the place and the news, in English or the state's language, and read them with Windows voices.
+- **Signals** runs the traffic lights and the red-light fine.
+- **Sea** (`systems/world/sea.gd`) works out wave height for swimmers and boats with the same formula as the water shader. **Fleet** places boats and their crews; **Boat** is a Vehicle that floats, planes and surfs. **Weather** runs the rain.
+- **FlyView** is the sky view.
 - **Law** counts a crime only when a person reports it or an officer sees it. Up to three stars, which fade when no officer sees the player.
 - **Missions** are data in `game/data/missions.json` with three step types: talk, goto, drive. A step can name a place.
 - **Settings** has LOW, MEDIUM, HIGH and ULTRA presets plus adaptive 3D resolution.
