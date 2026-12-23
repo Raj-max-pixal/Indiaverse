@@ -130,13 +130,13 @@ func hold(n: String) -> void:
 			"lathi": b.lathe("flat", Vector3(0, -0.75, 0), [Vector2(0.016, 0), Vector2(0.018, 1.15)], 7, Color(0.45, 0.28, 0.14))
 			"bag": b.box("flat", Vector3(0, -0.30, 0), Vector3(0.34, 0.34, 0.14), Color(0.70, 0.55, 0.22)); b.box("flat", Vector3(0, -0.06, 0), Vector3(0.18, 0.14, 0.02), Color(0.55, 0.42, 0.16))
 			"load": b.lathe("flat", Vector3(0, 0.05, 0), [Vector2(0.10, 0), Vector2(0.30, 0.10), Vector2(0.33, 0.24), Vector2(0.24, 0.36), Vector2(0.0, 0.42)], 12, Color(0.62, 0.52, 0.36))
-			"cap": b.lathe("flat", Vector3(0, 0, 0), [Vector2(0.118, -0.02), Vector2(0.122, 0.05), Vector2(0.145, 0.09), Vector2(0.0, 0.12)], 14, Color(0.33, 0.26, 0.15)); b.box("flat", Vector3(0, 0.0, 0.13), Vector3(0.17, 0.012, 0.09), Color(0.10, 0.08, 0.06))
+			"cap": b.lathe("flat", Vector3(0, 0, 0), [Vector2(0.100, -0.03), Vector2(0.101, 0.018)], 18, Color(0.10, 0.075, 0.05)); b.lathe("flat", Vector3(0, 0, 0), [Vector2(0.102, 0.018), Vector2(0.128, 0.052), Vector2(0.122, 0.066), Vector2(0.0, 0.076)], 18, Color(0.36, 0.28, 0.16)); b.box("flat", Vector3(0, -0.026, 0.108), Vector3(0.15, 0.008, 0.07), Color(0.07, 0.055, 0.045)); b.box("flat", Vector3(0, 0.032, 0.112), Vector3(0.03, 0.034, 0.012), Color(0.72, 0.58, 0.25))
 		_hm[key] = b.commit()
 	var m := MeshInstance3D.new(); m.mesh = _hm[key]; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _held = BoneAttachment3D.new(); _held.bone_name = "head" if n == "load" else "hand_R"; skel.add_child(_held)
 	if n == "load": m.position = Vector3(0, 0.20, 0.0)
 	else: var d: Vector3 = _dir["fR"]; var z := -d; var y := (Vector3.BACK - z * Vector3.BACK.dot(z)).normalized(); m.transform = Transform3D(Basis(y.cross(z), y, z), d * 0.085) if n != "bag" else Transform3D(Basis(), d * 0.10)
 	_held.add_child(m)
-func wear_cap() -> void: hold("cap"); var c := _held; _held = null; _held_n = ""; c.bone_name = "head"; c.get_child(0).transform = Transform3D(Basis(), Vector3(0, 0.175, 0.015))
+func wear_cap() -> void: hold("cap"); var c := _held; _held = null; _held_n = ""; c.bone_name = "head"; c.get_child(0).transform = Transform3D(Basis(Vector3.RIGHT, 0.10).scaled(Vector3(0.96, 1.0, 1.12)), Vector3(0, 0.106, 0.010))
 func punch(side := "") -> void:
 	if _punch < 0: _punch = 0.0; _punch_side = side if side != "" else ("L" if _punch_side == "R" else "R")
 func punching() -> bool: return _punch >= 0

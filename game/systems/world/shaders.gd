@@ -1,6 +1,10 @@
 class_name Shaders
 ## Shader sources. They run on both the laptop (Compatibility) and the Forward+ renderer.
-const COMMON := "global uniform float night; global uniform float rain; uniform highp sampler2D hmap : filter_nearest, repeat_disable; uniform highp vec3 place; uniform sampler2D occ : filter_linear_mipmap, repeat_disable, hint_default_black; // place: R, grid, N; occ: near a wall, share of street
+## Light of all street lamps and open shops together: one small picture of the streets round the player, painted by World._paint_lamps.
+const LAMP := "global uniform sampler2D lamp_map; global uniform vec4 lamp_at;
+vec3 pool(vec2 p){ vec2 u=(p-lamp_at.xy)/lamp_at.z; vec2 e=smoothstep(vec2(0.0),vec2(0.06),u)*smoothstep(vec2(1.0),vec2(0.94),u); return textureLod(lamp_map,u,0.0).rgb*e.x*e.y*1.8; }
+"
+const COMMON := LAMP + "global uniform float night; global uniform float rain; uniform highp sampler2D hmap : filter_nearest, repeat_disable; uniform highp vec3 place; uniform sampler2D occ : filter_linear_mipmap, repeat_disable, hint_default_black; // place: R, grid, N; occ: near a wall, share of street
 vec2 near(vec2 p){ vec2 u=(p+place.x)/(2.0*place.x); return (u.x<0.0||u.y<0.0||u.x>1.0||u.y>1.0)?vec2(0.0):texture(occ,u).rg; }
 float hgt(vec2 p){ highp vec2 q=clamp((p+place.x)/place.y,vec2(0.0),vec2(place.z-1.001)); ivec2 i=ivec2(q); vec2 f=q-vec2(i); return mix(mix(texelFetch(hmap,i,0).r,texelFetch(hmap,i+ivec2(1,0),0).r,f.x),mix(texelFetch(hmap,i+ivec2(0,1),0).r,texelFetch(hmap,i+ivec2(1,1),0).r,f.x),f.y); }
 vec3 gnorm(vec2 p){ return normalize(vec3(hgt(p-vec2(4.0,0.0))-hgt(p+vec2(4.0,0.0)),8.0,hgt(p-vec2(0.0,4.0))-hgt(p+vec2(0.0,4.0)))); }
@@ -27,7 +31,7 @@ void fragment(){
  if(street) a=vec3(0.115,0.115,0.118)*(0.85+0.3*big.r);
  if(sea&&w.y<0.0){ vec2 q1=texture(noise,w.xz*0.11+vec2(TIME*0.021,TIME*0.013)).rg; vec2 q2=texture(noise,w.xz*0.13-vec2(TIME*0.017,TIME*0.023)).gr; float ca=pow(1.0-min(1.0,abs(q1.x-q2.x)*5.0),6.0); a*=1.0+1.5*ca*smoothstep(0.0,-0.5,w.y)*smoothstep(-5.0,-1.0,w.y)*(1.0-night); a*=exp(w.y*vec3(0.42,0.10,0.08)); }
  if(sea){ float wet=smoothstep(1.35,0.25,w.y+n1.x*0.5); a*=mix(1.0,0.52,wet); rg=mix(rg,0.28,wet); }
- if(w.y>0.0||!sea){ a*=mix(1.0,0.62,rain); rg=mix(rg,0.55,rain); } float ao=1.0; ALBEDO=a; ROUGHNESS=rg; SPECULAR=0.35; NORMAL_MAP=nm; NORMAL_MAP_DEPTH=0.95*(1.0-far*0.8);
+ if(w.y>0.0||!sea){ a*=mix(1.0,0.62,rain); rg=mix(rg,0.55,rain); } float ao=1.0; ALBEDO=a; ROUGHNESS=rg; SPECULAR=0.35; NORMAL_MAP=nm; NORMAL_MAP_DEPTH=0.95*(1.0-far*0.8); if(night>0.02) EMISSION=a*pool(w.xz)*night;
 }"
 ## Streets, footpaths and trails lie on the terrain; normals come from the height map.
 const ROAD := "shader_type spatial; render_mode diffuse_burley; " + COMMON + "
@@ -42,10 +46,10 @@ void fragment(){ float d=length(CAMERA_POSITION_WORLD-w); vec3 a=texture(alb,w.x
  a*=1.0-0.34*smoothstep(0.03,0.62,oc.r);
  if(slab>0.0){ vec2 q=w.xz*slab; vec2 g=abs(fract(q)-0.5); float e=smoothstep(0.47,0.495,max(g.x,g.y))*(1.0-smoothstep(10.0,34.0,d)); a*=1.0-0.28*e; a*=0.88+0.24*fract(sin(dot(floor(q),vec2(12.9,78.2)))*437.5); }
  float pud=0.0; if(rain>0.01){ vec2 r1=texture(noise,w.xz*0.047+0.6).rg; pud=rain*smoothstep(0.50-0.06*rain,0.57,r1.x*0.7+m.g*0.3); a*=mix(1.0,mix(0.50,0.90,night),rain); a=mix(a,a*0.55,pud); rg=mix(rg,0.30,rain); rg=mix(rg,mix(0.035,0.13,night),pud); }
- ALBEDO=a; ROUGHNESS=rg; SPECULAR=mix(0.42,0.62,rain); vec3 nn=texture(nrm,w.xz*scale).xyz; if(pud>0.0){ vec2 rp=texture(noise,w.xz*0.9+vec2(TIME*0.9,-TIME*0.7)).rg-texture(noise,w.xz*0.9-vec2(TIME*0.8,TIME*0.6)).rg; nn=mix(nn,vec3(0.5+rp*0.10,1.0),pud); } NORMAL_MAP=nn; NORMAL_MAP_DEPTH=0.9*(1.0-far*0.7)*mix(1.0,0.6,rain); }"
+ ALBEDO=a; ROUGHNESS=rg; SPECULAR=mix(0.42,0.62,rain); vec3 nn=texture(nrm,w.xz*scale).xyz; if(pud>0.0){ vec2 rp=texture(noise,w.xz*0.9+vec2(TIME*0.9,-TIME*0.7)).rg-texture(noise,w.xz*0.9-vec2(TIME*0.8,TIME*0.6)).rg; nn=mix(nn,vec3(0.5+rp*0.10,1.0),pud); } if(night>0.02) EMISSION=a*pool(w.xz)*night*(1.0+0.8*rain); NORMAL_MAP=nn; NORMAL_MAP_DEPTH=0.9*(1.0-far*0.7)*mix(1.0,0.6,rain); }"
 ## Building walls. UV = metres along the wall and up from its foot; UV2 = wall length + 1000*style, wall height; COLOR = paint + seed.
 ## Windows, doors and shutters are drawn with real recess depth, so one quad per wall looks modelled.
-const WALL := "shader_type spatial; render_mode diffuse_burley; global uniform float night; uniform sampler2D plaster : source_color, filter_linear_mipmap_anisotropic, repeat_enable; uniform sampler2D pnrm : filter_linear_mipmap_anisotropic, repeat_enable; uniform sampler2D stone : source_color, filter_linear_mipmap_anisotropic, repeat_enable; uniform sampler2D noise : filter_linear_mipmap, repeat_enable; uniform sampler2D mask : filter_nearest, repeat_disable; uniform bool is_far=false; uniform float half_size=1000.0; uniform float chunks=20.0; uniform bool stripes=false;
+const WALL := "shader_type spatial; render_mode diffuse_burley; " + LAMP + "global uniform float night; uniform sampler2D plaster : source_color, filter_linear_mipmap_anisotropic, repeat_enable; uniform sampler2D pnrm : filter_linear_mipmap_anisotropic, repeat_enable; uniform sampler2D stone : source_color, filter_linear_mipmap_anisotropic, repeat_enable; uniform sampler2D noise : filter_linear_mipmap, repeat_enable; uniform sampler2D mask : filter_nearest, repeat_disable; uniform bool is_far=false; uniform float half_size=1000.0; uniform float chunks=20.0; uniform bool stripes=false;
 varying flat vec4 pc; varying flat vec2 dim; varying flat float style; varying highp vec3 w; varying vec3 vt;
 float h1(vec2 p){ p=fract(p*vec2(0.1031,0.1171)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x*17.13); }
 void vertex(){ pc=COLOR; style=floor(UV2.x/1000.0); dim=vec2(UV2.x-style*1000.0,UV2.y); 
@@ -74,13 +78,14 @@ void fragment(){
      float mul=min(abs(s.x),in2); if(ww>1.5) mul=min(mul,min(abs(s.x-ww*0.25),abs(s.x+ww*0.25))); float fr=1.0-smoothstep(0.032-aa,0.032+aa,mul); if(!door) fr=max(fr,1.0-smoothstep(0.02-aa,0.02+aa,abs(s.y-hs.y*0.45)));
      if(door||shut>0.5){ float pl=door?abs(fract(s.x/0.26)-0.5):abs(fract(s.y/0.075)-0.5); g=wood*(0.72+0.5*smoothstep(0.02,0.16,pl))*(0.75+0.5*gr.g); gr2=0.7; gs=0.3; g=mix(g,wood*0.45,fr*0.6); }
      else { float curtain=step(0.42,fract(r*7.3)); vec3 cc=mix(vec3(0.55,0.44,0.32),mix(vec3(0.30,0.42,0.48),vec3(0.62,0.30,0.22),fract(r*13.7)),step(0.5,fract(r*3.9))); float fold=0.8+0.2*sin(s.x*52.0+sin(s.x*9.0)*2.0); vec3 room=vec3(0.045,0.042,0.045)+0.05*smoothstep(-hs.y,hs.y,s.y); float open_=smoothstep(0.10,0.16,abs(s.x)-hs.x*(0.15+0.7*fract(r*5.1))+0.13); g=mix(room,cc*0.36*fold,curtain*open_); float bars=1.0-smoothstep(0.007-aa*0.4,0.012+aa*0.6,abs(fract(s.y/0.15)-0.5)*0.15); g=mix(g,vec3(0.13),bars*0.75*(1.0-smoothstep(0.012,0.04,px))); g=mix(g,wood*(0.85+0.3*gr.g),fr); gr2=mix(0.10,0.6,max(fr,curtain*open_*0.35)); 
-      float lit=step(0.52,r2)*night; ge=mix(vec3(1.0,0.66,0.32),vec3(0.80,0.92,1.0),step(0.86,r2))*lit*(0.35+0.5*curtain*fold)*(1.0-fr)*(0.75+0.25*s.y); }
+      float lit=step(0.52,r2)*night; ge=mix(vec3(1.0,0.66,0.32),vec3(0.80,0.92,1.0),step(0.86,r2))*lit*(0.75+0.95*curtain*fold)*(1.0-fr)*(0.75+0.25*s.y); }
      g*=0.45+0.55*smoothstep(-0.01,0.20,in2)*smoothstep(-0.05,0.55,hs.y-s.y);
     }
     a=mix(a,g,inw); rg=mix(rg,gr2,inw); sp=mix(sp,gs,inw); em=ge*inw; nd*=1.0-inw;
    } } }
  if(style==2.0){ float rr=sin(p.x*60.0)*0.5+0.5; a=mix(vec3(0.42,0.44,0.45),paint*0.8,0.45)*(0.7+0.4*rr*(1.0-smoothstep(0.02,0.06,px)))*(0.75+0.4*gr.r); a=mix(a,vec3(0.30,0.14,0.07),smoothstep(0.55,0.8,gr.g)*0.6); rg=0.55; nd=0.0; }
  a*=1.0-0.40*smoothstep(0.55,0.0,p.y)*step(-0.2,p.y); a*=1.0-0.22*smoothstep(0.9,0.0,dim.y-p.y)*float(style<4.5);
+ if(night>0.02) em+=a*pool(w.xz)*night*mix(1.0,0.10,smoothstep(3.0,9.5,p.y));
  ALBEDO=a; ROUGHNESS=rg; SPECULAR=sp; EMISSION=em; NORMAL_MAP=nm; NORMAL_MAP_DEPTH=nd*(1.0-smoothstep(0.03,0.12,px)); }"
 ## Flat roofs: stained concrete in world space. COLOR = tint; also used for tiled roofs through 'mode'.
 const ROOF := "shader_type spatial; render_mode diffuse_burley, cull_disabled; uniform sampler2D alb : source_color, filter_linear_mipmap_anisotropic, repeat_enable; uniform sampler2D nrm : filter_linear_mipmap_anisotropic, repeat_enable; uniform sampler2D noise : filter_linear_mipmap, repeat_enable; uniform sampler2D mask : filter_nearest, repeat_disable; uniform bool is_far=false; uniform float half_size=1000.0; uniform float chunks=20.0; uniform float scale=0.3; varying highp vec3 w; varying vec3 c;
@@ -130,5 +135,5 @@ const SKY := "shader_type sky; uniform sampler2D day_tex : source_color, filter_
 float h(vec3 p){ p=fract(p*0.3183+0.1); p*=17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
 void sky(){ vec3 d=EYEDIR; float el=asin(clamp(d.y,-1.0,1.0)); float u=atan(d.x,-d.z)/TAU; float v=clamp(1.0-max(el,0.003)/(PI*0.5),0.0,0.997);
  vec3 a=textureLod(day_tex,vec2(u+ru,v),0.0).rgb; vec3 e=textureLod(eve_tex,vec2(u+eu,v),0.0).rgb; a=mix(vec3(dot(a,vec3(0.3,0.55,0.15))),a,0.72)*1.45; vec3 c=mix(a,e*1.1,warm); float hz=exp(-max(d.y,0.0)*7.5); c=mix(c,horizon,hz*haze); c=mix(c,horizon*(0.80+0.35*dot(c,vec3(0.33)))*mix(1.0,0.85,max(d.y,0.0)),gloom*0.92); c*=mix(0.02,1.0,day);
- vec3 n=mix(vec3(0.022,0.032,0.075),vec3(0.135,0.120,0.140),hz); vec3 g=floor(d*190.0); float s=step(0.9972,h(g))*smoothstep(0.02,0.25,d.y); n+=s*vec3(0.75,0.80,0.95)*h(g+3.0); vec3 md=normalize(vec3(-0.4,0.62,0.55)); float m=dot(d,md); n+=smoothstep(0.99955,0.9997,m)*vec3(0.95,0.94,0.86)+pow(max(m,0.0),260.0)*0.10; c+=mix(n,vec3(0.115,0.105,0.120)+0.10*hz*vec3(1.0,0.80,0.62),gloom)*(1.0-day);
+ vec3 n=mix(vec3(0.013,0.022,0.058),vec3(0.135,0.115,0.130),hz); if(!AT_CUBEMAP_PASS&&day<0.9&&d.y>0.0){ vec3 q=d*150.0; vec3 g=floor(q); float r=h(g); float br=h(g+3.0); float s=step(0.985,r)*(1.0-smoothstep(0.05,0.05+0.13*br*br+0.03,length(fract(q)-0.5)))*smoothstep(0.02,0.30,d.y); float mw=exp(-pow(dot(d,normalize(vec3(0.62,0.35,-0.70)))*3.4,2.0)); float cl=textureLod(eve_tex,vec2(u*2.0,v),2.0).r; n+=s*mix(vec3(0.70,0.80,1.0),vec3(1.0,0.86,0.68),h(g+7.0))*(0.7+2.4*br*br)+vec3(0.045,0.048,0.075)*mw*(0.5+cl)*smoothstep(0.05,0.5,d.y); } vec3 md=normalize(vec3(-0.4,0.62,0.55)); float m=dot(d,md); n+=smoothstep(0.99955,0.9997,m)*vec3(0.95,0.94,0.86)+pow(max(m,0.0),260.0)*0.10; c+=mix(n,vec3(0.115,0.105,0.120)+0.10*hz*vec3(1.0,0.80,0.62),gloom)*(1.0-day);
  float sd=dot(d,sun_dir); c+=mix(vec3(1.0,0.95,0.85),vec3(1.0,0.55,0.25),warm)*(smoothstep(0.99985,0.99996,sd)*9.0+pow(max(sd,0.0),900.0)*0.55+pow(max(sd,0.0),24.0)*0.10)*smoothstep(-0.06,0.02,sun_dir.y)*(1.0-gloom); if(d.y<0.0) c=mix(c,horizon*(AT_CUBEMAP_PASS?mix(0.05,0.62,day):mix(0.05,1.0,day)),AT_CUBEMAP_PASS?smoothstep(0.0,-0.08,d.y):1.0); COLOR=c; }"

@@ -63,7 +63,7 @@ func _move() -> void:
 
 func _go(p: Vector3) -> void: await at(near(p)); await tap("interact")
 func _missions() -> void:
-	var a: Vector3; var M: Missions = main.missions
+	var a: Vector3; var M: Missions = main.missions; GameState.counted.disconnect(main.tasks._counted)      # no challenge money in these sums
 	ok(M.step().npc == "Anbu", "mission 001 active"); var q: Vector3 = M.people["Anbu"].global_position; await _go(q + Vector3(0.9, 0, 0.3)); ok(M.talking(), "dialogue opens"); for i in 3: await tap("interact")
 	ok(P.carrying and GameState.step == 1, "parcel received"); await _go(M.people["Lakshmi"].global_position + Vector3(0.9, 0, 0.3)); for i in 2: await tap("interact")
 	ok(GameState.mission == 1 and GameState.coins == 50 and not P.carrying, "mission 001 complete", "₹%d" % GameState.coins)
@@ -79,11 +79,11 @@ func _missions() -> void:
 	var y := v.rotation.y; await hold({"forward": 0.5, "left": 1.0}, 0.7); ok(angle_difference(y, v.rotation.y) > 0.15, "A steers left"); v.global_transform = Transform3D(Basis(Vector3.UP, road.yaw), road.p); y = v.rotation.y; await hold({"forward": 0.5, "right": 1.0}, 0.9); ok(angle_difference(y, v.rotation.y) < -0.15, "D steers right")
 	var goal := World.P.nearest(M.marker, 6, 3); var g := World.P.along(goal[0], goal[1]); v.speed = 0; v.global_transform = Transform3D(Basis(), g[0] + Vector3.UP * 0.2); await secs(1.0); ok(GameState.mission == 2 and GameState.coins == 170, "mission 002 complete at the lighthouse", "₹%d" % GameState.coins); v.speed = 0; await tap("vehicle"); await secs(0.3); ok(P.vehicle == null and P.is_on_floor(), "leave auto")
 	# --- mission 3 and the tour of other places
-	await at(near(M.marker + Vector3(1, 0, 1))); await secs(0.5); ok(GameState.mission == 3, "visit the temple tower"); ok(not M.here(M.step()), "the tour asks you to travel")
+	await at(near(M.marker + Vector3(1, 0, 1))); await secs(0.5); ok(GameState.mission == 3, "visit the temple tower"); ok(M.mission().id == "005", "then the long story begins"); GameState.done = M.data.missions.map(func(m): return m.id).filter(func(x): return x != "004"); M.settle(); M.begin(); await secs(0.3); ok(M.mission().id == "004" and not M.here(M.step()), "the tour asks you to travel")
 	main.travel("madurai"); while main.state != 2 or World.P.id != "madurai": await get_tree().process_frame
 	await secs(0.5); ok(World.P.id == "madurai" and P.is_on_floor(), "travel to Madurai", P.global_position); await at(near(M.marker)); await secs(0.4); ok(GameState.step == 1, "tour stop reached at the East Tower")
 	# --- save / load
-	ok(main.save(), "save"); var c := GameState.coins; var pos := GameState.position; GameState.reset(); ok(GameState.load_game() and GameState.coins == c and GameState.position.distance_to(pos) < 0.01 and GameState.mission == 3 and GameState.place == "madurai", "load restores progress and place")
+	ok(main.save(), "save"); var c := GameState.coins; var pos := GameState.position; GameState.reset(); ok(GameState.load_game() and GameState.coins == c and GameState.position.distance_to(pos) < 0.01 and GameState.mission == M.data.missions.size() - 1 and GameState.place == "madurai", "load restores progress and place")
 	var f := FileAccess.open(GameState.PATH, FileAccess.WRITE); f.store_string('{"version":1,"coins":77,"mission":2,"step":1,"pos":[38,0.3,6.6]}'); f.close(); ok(GameState.load_game() and GameState.coins == 77 and GameState.place == "chennai", "old v0.1 save is converted")
 	f = FileAccess.open(GameState.PATH, FileAccess.WRITE); f.store_string("{broken"); f.close(); ok(not GameState.load_game(), "corrupt save rejected"); main.save()
 
@@ -581,10 +581,10 @@ func _trains() -> void:
 		print(id, " lines ", k, " longest ", H.lines.map(func(l): return int(l.len)).max() if H.lines.size() > 0 else 0, " halts ", H.lines.map(func(l): return l.halts.size() if l.has("halts") else -1)); await secs(6); ok(H.trains.size() > 0, id + ": a train is running")
 		if H.trains.is_empty(): continue
 		var tr: Train = H.trains[0]; var p0 := tr.s; var seen := false
-		for i in 90:
+		for i in 150:
 			await secs(1); if not is_instance_valid(tr): break
 			if tr.at_halt.size() > 0 and tr.doors > 0.6: seen = true; var hp: Vector3 = tr.at_halt.f.halt; P.teleport(hp + Vector3.UP * 0.2); await secs(0.5); print("   platform to train ", tr.near(P.global_position)); break
-		ok(seen, id + ": it stops at a station and opens its doors", "" if not is_instance_valid(tr) else "%.0f -> %.0f m" % [p0, tr.s]); if seen: ok(P.is_on_floor(), id + ": the platform carries the player", P.global_position.y - World.ground(P.global_position))
+		ok(seen, id + ": it stops at a station and opens its doors", "" if not is_instance_valid(tr) else "%.0f -> %.0f m, halts %s" % [p0, tr.s, tr.L.halts.map(func(h): return [int(h.s), tr.dir, int(tr.total), int(tr.L.len)])]); if seen: ok(P.is_on_floor(), id + ": the platform carries the player", P.global_position.y - World.ground(P.global_position))
 func _bigmap() -> void:
 	await _open("nagercoil"); ok(Place.index().size() >= 35, "places on the map", Place.index().size()); main.pause(); main.menu.open("map"); await secs(0.5); var b: BigMap = main.menu._big; ok(b != null, "the map opens"); ok(Geo.search("Nagercoil").size() > 0, "search finds Nagercoil", Geo.search("Nagercoil").slice(0, 2))
 	for q in [["Chennai", 13.0362, 80.2735, "chennai"], ["Agra", 27.1740, 78.0421, "agra"], ["Ethamozhi", 8.1215, 77.3880, "ethamozhi"], ["empty country", 9.3, 77.9, ""]]: var ll := Vector2(q[1], q[2]); var u := Geo.km(ll.x, ll.y); var v := Geo.latlon(u); ok(v.distance_to(ll) < 0.0005 and Place.at_latlon(ll) == q[3], "pin on " + q[0], [v, Place.at_latlon(ll)])

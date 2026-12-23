@@ -29,7 +29,7 @@ static func mesh(n: String) -> Mesh:
 	var b := MeshBuilder.new(); var r := RandomNumberGenerator.new(); r.seed = hash(n)
 	match n:
 		"neem", "rain", "jack", "oak", "bougain":     # photographed leaf clusters on cards around a real branching trunk
-			var q: Array = {"neem": [3.0, 2.6, 0.80, 34, "leaf_a", 1.0], "rain": [3.4, 4.4, 0.55, 48, "leaf_b", 1.0], "jack": [2.2, 1.9, 1.05, 26, "leaf_a", 0.80], "oak": [7.0, 1.7, 3.1, 34, "leaf_b", 0.85], "bougain": [0.7, 1.0, 0.8, 12, "leaf_bougain", 1.0]}[n]
+			var q: Array = {"neem": [3.0, 2.6, 0.80, 34, "leaf_a", 1.0], "rain": [3.4, 4.4, 0.55, 48, "leaf_b", 1.0], "jack": [2.2, 1.9, 1.05, 26, "leaf_a", 0.80], "oak": [7.0, 1.7, 3.1, 34, "leaf_b", 0.85], "bougain": [0.7, 1.0, 0.8, 22, "leaf_bougain", 1.0]}[n]
 			var h: float = q[0]; var R: float = q[1]; var flat: float = q[2]; var N: int = q[3]; var col := Color(0.95, 0.88, 0.80); var top := h + R * flat * (0.75 if n != "oak" else 0.55); var bg := n == "bougain"; var th := 1.0 if not bg else 0.3
 			var bend := [Vector3.ZERO, Vector3(0.10, h * 0.45, 0.05), Vector3(0.02, h, -0.06)]; b.lathe("bark", bend[0], [Vector2(0.42, -0.4) * th, Vector2(0.30, 0.25) * th, Vector2(0.21, h * 0.5), Vector2(0.17, h)] if not bg else [Vector2(0.05, 0), Vector2(0.03, h)], 9, col)
 			if not bg:

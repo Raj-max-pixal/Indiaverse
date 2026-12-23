@@ -19,6 +19,9 @@ func go() -> void:
 		get_viewport().disable_3d = false; for i in 5: await get_tree().process_frame
 		var P: Vector3 = main.player.global_position; print("view %d at %s, ground %.2f, surface %.2f, land %d" % [n, P, World.ground(P), World.surface(P + Vector3.UP, 2, 6), World.P.land_at(P.x, P.z)], " tris ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), " calls ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
 		get_viewport().get_texture().get_image().save_png("%s/look_%s%d.png" % [out, arg("tag", ""), n]); n += 1
+	for app in arg("phone", "").split(",", false):      # --phone=home,tasks,biz
+		main.hud.visible = true; main.phone.open("" if app == "home" else app); await get_tree().create_timer(1.0).timeout; for i in 3: await get_tree().process_frame
+		get_viewport().get_texture().get_image().save_png("%s/phone_%s.png" % [out, app]); main.phone.close(); await get_tree().create_timer(0.5).timeout
 	if arg("tris", "") != "": get_tree().paused = true; await tris(get_tree().root, {})
 	get_tree().quit()
 func tris(r: Node, _u: Dictionary) -> void:      # what the triangles are spent on: hide one group at a time and count again

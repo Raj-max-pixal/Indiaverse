@@ -64,8 +64,8 @@ func show_app(a: String) -> void:
 	for c in _page.find_children("*", "Button", true, false): c.grab_focus(); break
 func _leave(f: Callable) -> void: close(); f.call()
 func _home() -> void:
-	var t := Style.label("%02d:%02d" % [int(GameState.hour), int(fmod(GameState.hour, 1) * 60)], 54, Color.WHITE, true, 700); t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _page.add_child(t); t.custom_minimum_size.y = 74; var d := Style.label("Day %d   ·   ₹%s" % [GameState.day + 1, Store.money(main.life.have())], 15, Color(1, 1, 1, 0.8)); d.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _page.add_child(d)
-	var g := GridContainer.new(); g.columns = 4; g.add_theme_constant_override("h_separation", 8); g.add_theme_constant_override("v_separation", 3); _page.add_child(g)
+	var t := Style.label("%02d:%02d" % [int(GameState.hour), int(fmod(GameState.hour, 1) * 60)], 38, Color.WHITE, true, 700); t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _page.add_child(t); t.custom_minimum_size.y = 44; var d := Style.label("Day %d   ·   ₹%s" % [GameState.day + 1, Store.money(main.life.have())], 15, Color(1, 1, 1, 0.8)); d.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _page.add_child(d)
+	var g := GridContainer.new(); g.columns = 4; g.add_theme_constant_override("h_separation", 8); g.add_theme_constant_override("v_separation", 0); _page.add_child(g)
 	for q in APPS:
 		var b := Button.new(); b.custom_minimum_size = Vector2(66, 74); b.flat = true; b.add_theme_stylebox_override("focus", Style.box(Color(1, 1, 1, 0.10), 12, 0, Style.MARI, 2)); b.add_theme_stylebox_override("hover", Style.box(Color(1, 1, 1, 0.16), 12, 0)); b.pressed.connect(func(): Sfx.play("click", -12, 1.2); show_app(q[0])); g.add_child(b)
 		var i := Control.new(); i.position = Vector2(8, 4); i.size = Vector2(50, 50); i.mouse_filter = Control.MOUSE_FILTER_IGNORE; i.draw.connect(_icon.bind(i, q[0], q[2])); b.add_child(i); var l := Style.label(q[1], 12, Color.WHITE, false, 600); l.position = Vector2(0, 57); l.size = Vector2(66, 18); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(l)
@@ -179,9 +179,9 @@ func _app_biz() -> void:
 func _app_garage() -> void:
 	var K: Tasks = main.tasks; var v := _title("Garage", "Your own vehicles come free of charge, wherever you are.")
 	for i in GameState.garage.size():
-		var g: Dictionary = GameState.garage[i]; _btn(v, "%s, %s" % [Vehicle.SPECS[g.kind].name, Tasks.PAINT[int(g.c)][0].to_lower()], func(): _fetch(i), "Bring it here.   Engine stage %d" % int(g.tune))
+		var g: Dictionary = GameState.garage[i]; _btn(v, "%s, %s" % [Vehicle.SPECS[g.kind].name.capitalize(), Tasks.PAINT[int(g.c)][0].to_lower()], func(): _fetch(i), "Bring it here.   Engine stage %d" % int(g.tune))
 		_btn(v, "Paint: next colour", func(): if main.life.pay(300, "Paint"): g.c = (int(g.c) + 1) % Tasks.PAINT.size(); _own(i); show_app("garage"), "₹300"); if int(g.tune) < 3: _btn(v, "Tune the engine", func(): if main.life.pay(K.tune_price(g), "Engine tuning"): g.tune = int(g.tune) + 1; _own(i); show_app("garage"), "Stage %d for ₹%s: quicker and faster" % [int(g.tune) + 1, Store.money(K.tune_price(g))])
-	_text(v, "Buy", 20, Style.MARI); for k in Tasks.PRICE: _btn(v, Vehicle.SPECS[k].name, func(): K.buy_vehicle(k); show_app("garage"), "₹" + Store.money(Tasks.PRICE[k]))
+	_text(v, "Buy", 20, Style.MARI); for k in Tasks.PRICE: _btn(v, Vehicle.SPECS[k].name.capitalize(), func(): K.buy_vehicle(k); show_app("garage"), "₹" + Store.money(Tasks.PRICE[k]))
 func _own(i: int) -> void: for w in main.vehicles: if is_instance_valid(w) and w.get_meta("own", -1) == i: Tasks.dress(w, GameState.garage[i])
 func _fetch(i: int) -> void:
 	var P := World.P; if main.life.room or main.player.vehicle: GameState.toast.emit("Go to the street", "The vehicle needs a road beside you."); return

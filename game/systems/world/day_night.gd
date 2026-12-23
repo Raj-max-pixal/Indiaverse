@@ -17,7 +17,7 @@ func _ready() -> void:
 	var w := WorldEnvironment.new(); _we = w; w.environment = env; add_child(w); add_child(sun); sun.directional_shadow_blend_splits = true; sun.shadow_bias = 0.04; sun.shadow_normal_bias = 1.4; sun.light_angular_distance = 0.5; Settings.changed.connect(_opts); _opts(); update()
 func _opts() -> void:
 	var q: int = Settings.v.shadows; sun.shadow_enabled = q > 0; sun.directional_shadow_mode = [0, 1, 1, 2, 2][q]; sun.directional_shadow_max_distance = [30, 70, 110, 190, 320][q]; sun.directional_shadow_split_1 = 0.22; env.glow_enabled = Settings.v.glow
-	env.tonemap_agx_contrast = 1.16; if q >= 3: env.ssao_enabled = true; env.ssao_radius = 1.2; env.ssao_intensity = 2.2
+	env.tonemap_agx_contrast = 1.12; if q >= 3: env.ssao_enabled = true; env.ssao_radius = 1.2; env.ssao_intensity = 2.2
 	if rich(): env.ssao_enabled = true; env.ssao_radius = 1.4; env.ssao_intensity = 1.8; env.ssil_enabled = true; env.ssr_enabled = true; env.sdfgi_enabled = q >= 3; env.sdfgi_use_occlusion = true; env.volumetric_fog_enabled = q >= 3; env.volumetric_fog_density = 0.0009 if q >= 4 else 0.0007; env.volumetric_fog_length = 220; env.volumetric_fog_anisotropy = 0.55; env.ssr_max_steps = 128 if q >= 4 else 64; env.ssr_fade_in = 0.08; env.sdfgi_cascades = 6 if q >= 4 else 4; env.sdfgi_min_cell_size = 0.15; env.sdfgi_bounce_feedback = 0.45; env.ssao_detail = 0.8; _lens(q >= 4)
 	_sky_h = -9
 ## A real lens: the far end of the street goes slightly soft.
@@ -30,7 +30,7 @@ func _process(dt: float) -> void:
 	_acc += dt; if _acc > 0.2: _acc = 0; update()
 func update() -> void:
 	var h := GameState.hour; var a := (h - 6.0) / 12.0 * PI; var el := sin(a); var day := smoothstep(-0.12, 0.16, el); var warm := (1 - smoothstep(0.06, 0.46, absf(el))) * smoothstep(-0.22, 0.0, el); World.night = 1 - day; RenderingServer.global_shader_parameter_set("night", World.night)
-	var up := el > -0.03; var dir := Vector3(cos(a), maxf(el, 0.09), 0.42) if up else Vector3(-0.4, 0.62, 0.55); dir = dir.normalized(); sun.look_at_from_position(dir * 50, Vector3.ZERO); sun.light_energy = 2.05 * smoothstep(-0.03, 0.22, el) if up else 0.42; sun.light_color = Color(1, 0.945, 0.86).lerp(Color(1, 0.56, 0.27), warm) if up else Color(0.55, 0.66, 1.0)
+	var up := el > -0.03; var dir := Vector3(cos(a), maxf(el, 0.09), 0.42) if up else Vector3(-0.4, 0.62, 0.55); dir = dir.normalized(); sun.look_at_from_position(dir * 50, Vector3.ZERO); sun.light_energy = 2.05 * smoothstep(-0.03, 0.22, el) * (1.0 if rich() else 1.12) if up else 0.34; sun.light_color = Color(1, 0.945, 0.86).lerp(Color(1, 0.56, 0.27), warm) if up else Color(0.55, 0.66, 1.0)
 	var hor := Color(0.085, 0.092, 0.150).lerp(Color(0.66, 0.74, 0.82), day).lerp(Color(0.92, 0.62, 0.42), warm * 0.75)
 	var R := Weather.rain; hor = hor.lerp(Color(0.46, 0.50, 0.54) * lerpf(0.16, 1.0, day), R * 0.85); sun.light_energy *= 1.0 - 0.72 * R * day; hor += Color(0.10, 0.075, 0.055) * R * (1.0 - day)
 	if absf(h - _sky_h) > 0.05 or absf(R - _gloom) > 0.06:       # the sky image and its ambient light refresh a few times a minute, not every frame
@@ -38,7 +38,7 @@ func update() -> void:
 		var az := atan2(dir.x, -dir.z) / TAU; sky.set_shader_parameter("ru", 0.604 - az); sky.set_shader_parameter("eu", 0.582 - az)
 	if rich() and up: sun.light_energy *= 1.45      # bounced light is computed here, so the direct sun can be stronger
 	var eye := get_viewport().get_camera_3d(); var thin := 1.0 if not eye or not World.P else lerpf(1.0, 0.42, smoothstep(60.0, 450.0, eye.global_position.y - World.P.height(eye.global_position.x, eye.global_position.z)))      # clearer air from high up
-	env.fog_light_color = hor; env.fog_light_energy = 1.0; env.glow_intensity = lerpf(0.22, 0.45, day); env.fog_sun_scatter = 0.10 * day; env.fog_density = (0.00075 if not World.P or World.P.head.kind != "hill" else 0.00055) * thin; env.ambient_light_energy = lerpf(3.4, 1.95 if not rich() else 1.3, day); env.ambient_light_sky_contribution = lerpf(0.35, 0.80, day); env.ambient_light_color = Color(0.27, 0.31, 0.46).lerp(Color(0.62, 0.62, 0.64), day)
+	env.fog_light_color = hor; env.fog_light_energy = 1.0; env.glow_intensity = lerpf(0.55, 0.45, day); env.fog_sun_scatter = 0.10 * day; env.fog_density = (0.00075 if not World.P or World.P.head.kind != "hill" else 0.00055) * thin; env.ambient_light_energy = lerpf(1.9, 3.3 if not rich() else 1.3, day); env.ambient_light_sky_contribution = lerpf(0.35, 0.80, day); env.ambient_light_color = Color(0.27, 0.31, 0.46).lerp(Color(0.62, 0.62, 0.64), day)
 	env.fog_density *= 1.0 + 3.2 * R; env.fog_sky_affect = 0.0; env.ambient_light_energy *= lerpf(1.0 + 0.9 * R, 1.0 - 0.18 * R, day)
 	if under: env.fog_light_color = Color(0.03, 0.30, 0.36) * lerpf(0.12, 1.0, day); env.fog_density = 0.085; env.fog_sky_affect = 1.0; env.fog_sun_scatter = 0.0; env.fog_aerial_perspective = 0.0
 	else: env.fog_aerial_perspective = 0.55

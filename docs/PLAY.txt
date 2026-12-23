@@ -1,11 +1,12 @@
-INDIAVERSE v0.7.0
+INDIAVERSE v0.8.0
 
 START
 1. Put INDIAVERSE-FIX.bat, part 1 and part 2 into one folder and double-click INDIAVERSE-FIX.bat.
    By hand: extract both zips into the same place; vision-ai, world_maker and places must be next to INDIAVERSE.exe.
 2. Double-click INDIAVERSE.exe. Windows may warn about an unknown publisher because
    the file is not signed: "More info", then "Run anyway".
-3. If it feels slow: Settings > Quality preset > LOW. Still slow: 3D resolution 720p.
+3. The game looks for the best picture your PC can hold by itself. It starts on LOW and goes up when it runs smoothly
+   for half a minute. Settings > Automatic quality switches that off. Still slow: 3D resolution 720p.
 
 GAMING PC OR CLOUD GAMING PC
 Double-click "Play ULTRA (gaming PC).bat". It needs a real graphics card.
@@ -13,10 +14,23 @@ Do not use it on a laptop with only integrated graphics.
 
 KEYS
 WASD move, mouse look, Shift sprint, Space jump, C crouch, E talk, buy or sit,
-F get in or out (it brakes for you), or take a vehicle from traffic, left click punch, Q/R dodge,
+F get in or out (it brakes for you), or take a vehicle from traffic, left click punch, K or right click kick, hold X to block,
+Q/R dodge, Y radio and Z passengers in a vehicle,
 B dance, wave, greet, M map, T list of places, G sky view, J races and sea, L whistle for your pet,
 TAB or O phone, F2 keyboard or webcam, Esc pause.
 Full list: Controls in the menu.
+
+STORY AND STREET TASKS
+Yellow light: the next step of the story, 16 missions in all. After the first three the story of the Blue Ledger
+begins in Chennai and goes on to Nagercoil and Kanyakumari. You can leave it any time and come back.
+Orange sign over somebody: they need a hand. Press E. Parcels, a lost wallet, the way, a photo, a race, bullies, a lift.
+Z in any vehicle: people wave, take them where they want to go. Bumps cost money, quick rides pay more.
+Phone > Tasks: three challenges a day, medals, and 12 peacock feathers hidden in every place.
+Phone > Business: buy a shop; it pays every morning while its shelves are full. Phone > Garage: buy, paint and tune vehicles.
+
+FIGHTING
+Left click punches, K kicks: people really fall, and things on the street fly. Hold X to take a hit on the arms.
+There are no guns.
 
 THE MAP
 Press M. Turn the wheel to zoom, from all India down to the streets. Click a spot to mark it,
@@ -62,6 +76,10 @@ Names and the choice of who walks with you: Esc > Pets.
 TEST ROBOT
 Esc > Test robot. It plays by itself and writes down every fault with its position. "Copy the report"
 puts it on the clipboard so that you can paste it to Claude.
+
+TWO AGENTS OUTSIDE THE GAME (for the project folder, needs Python 3 and Godot 4.7.2)
+Double-click tools\agents\run.bat. Agent 1 plays the game and writes down faults, agent 2 repairs them and plays again to check.
+With run.bat --ai the hard ones go to Claude Code, if you have it installed. See docs/AGENTS.md.
 
 THE SEA
 Boats wait at the beaches, lakes and canals. Swim or walk up to one and press F. WASD steers.

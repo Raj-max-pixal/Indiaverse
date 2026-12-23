@@ -1,11 +1,16 @@
 # Known issues and limits
 
+- The story plays in Chennai, Nagercoil and Kanyakumari. The other places have favours, taxi work and feathers, but no missions of their own.
+- Bullies fight with fists only. There are no weapons, heists or gangs, and no play with friends.
+- Automatic quality was tested with invented frame rates, not on a real laptop.
+- In some streets the wall lamps' light also reaches the back of a house, because the lamp light is a flat map.
+
 - The bays of a bus stand are laid on the nearest free ground of the map, which can be up to 120 m from the real yard. Parked buses do not leave by themselves; buses on the road stop in front of the stand.
 - Going to a spot that is not built yet needs the internet and works only where the open map has roads. Tested on Linux in 22 seconds; not timed on a Windows laptop.
 - A cab ride is skipped, not driven. Photos are saved on the PC only.
 - Browser version: tested only in Chromium on a machine without a graphics card. The first visit downloads about 85 MB, then 3 to 13 MB for each place. Webcam control and the World Maker work only in the Windows version. Phones have finger controls, tried only in an emulated phone; real phones are not tested yet.
 - ULTRA was checked for correct pictures with a software renderer, never for speed on a real graphics card.
-- The test robot reports faults; it does not repair them by itself. It is rule-based, not a language model. In hilly places it still finds a person floating about a metre up now and then, and rarely a vehicle under a low ramp.
+- The test robot inside the game only reports faults. Repairs are made by tools/agents, which work on the project folder, not on the finished exe. Their recipes cure a few well-known kinds of fault; everything else needs Claude Code, and a passed check does not prove that a repair is the best one. In hilly places it still finds a person floating about a metre up now and then, and rarely a vehicle under a low ramp.
 - Pets do not come into shops or on boats and planes; they wait and return to you afterwards.
 - The World Maker was run on Linux and under Wine, not on a real Windows PC. It needs the internet, and villages with little map data come out nearly empty.
 - Houses look South Indian everywhere, also in the north. Landmarks other than the listed ones are plain buildings.

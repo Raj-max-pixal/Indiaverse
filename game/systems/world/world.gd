@@ -156,14 +156,34 @@ func _range(n: Node3D) -> void:
 		elif k < 0: m.visibility_range_begin = d * 0.75 + 45; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		elif k > 0: m.visibility_range_end = d * k + 60; m.visibility_range_end_margin = 8
 func _ranges() -> void: for k in chunks: _range(chunks[k])
+## Every lamp of the neighbourhood as a pool of light in one picture (2 m per dot), read by the ground, road and wall shaders.
+var _pool_img: Image
+var _pool_tex: ImageTexture
+var _pool_key := 0
+static var _blots: Array[Image] = []
+func _blot(r: int, c: Color) -> Image:
+	var im := Image.create(r * 2, r * 2, false, Image.FORMAT_RGBA8)
+	for y in r * 2: for x in r * 2: var d := Vector2(x + 0.5 - r, y + 0.5 - r).length() / r; var a := maxf(0.0, 1.0 - d * d); im.set_pixel(x, y, Color(c.r, c.g, c.b, a * a * (0.35 + 0.65 * exp(-d * 2.2))))
+	return im
+func _paint_lamps(f: Vector3) -> void:
+	var o := Vector2(snappedf(f.x, 64.0) - 256.0, snappedf(f.z, 64.0) - 256.0); var hr := int(GameState.hour); var key := hash([o, chunks.keys(), hr]); if key == _pool_key: return
+	_pool_key = key; if _blots.is_empty(): _blots = [_blot(11, Color(1.0, 0.60, 0.27)), _blot(6, Color(1.0, 0.80, 0.55))]
+	if not _pool_img: _pool_img = Image.create(256, 256, false, Image.FORMAT_RGBA8)
+	_pool_img.fill(Color.BLACK)
+	for k in chunks: for p in chunks[k].get_meta("lights"): _pool_img.blend_rect(_blots[0], Rect2i(0, 0, 22, 22), Vector2i(int((p.x - o.x) / 2) - 11, int((p.z - o.y) / 2) - 11))
+	if hr >= 17 and hr < 23: for q in spots: if q[0] in ["shop", "tea", "stall"]: _pool_img.blend_rect(_blots[1], Rect2i(0, 0, 12, 12), Vector2i(int((q[1].x - o.x) / 2) - 6, int((q[1].z - o.y) / 2) - 6))
+	if _pool_tex: _pool_tex.update(_pool_img)
+	else: _pool_tex = ImageTexture.create_from_image(_pool_img); RenderingServer.global_shader_parameter_set("lamp_map", _pool_tex)
+	RenderingServer.global_shader_parameter_set("lamp_at", Vector4(o.x, o.y, 512, 0))
 func _place_lamps(f: Vector3) -> void:
+	if night > 0.02: _paint_lamps(f)
 	var all: Array[Vector3] = []
 	if night > 0.05: for k in chunks: if (chunks[k].position - f).length() < 160 + absf(chunks[k].position.y - f.y): for p in chunks[k].get_meta("lights"): all.append(p)
 	if night > 0.05: for q in spots: if q[0] in ["shop", "tea", "stall"] and q[1].distance_squared_to(f) < 1600: all.append(q[1] + Vector3(sin(q[2]), 0, cos(q[2])) * -0.6 + Vector3.UP * 2.3)     # open shops light the street
 	all.sort_custom(func(a, b): return a.distance_squared_to(f) < b.distance_squared_to(f)); var kept: Array[Vector3] = []
 	for p in all: if kept.size() < 10 and not kept.any(func(o): return o.distance_squared_to(p) < 36): kept.append(p)
 	all = kept; var cnt: int = [4, 6, 8, 10, 10][Settings.v.shadows]
-	for i in _lamps.size(): _lamps[i].visible = i < all.size() and i < cnt; _lamps[i].light_energy = 3.6 * night; if i < all.size(): _lamps[i].position = all[i]
+	for i in _lamps.size(): _lamps[i].visible = i < all.size() and i < cnt; _lamps[i].light_energy = 2.4 * night; if i < all.size(): _lamps[i].position = all[i]
 func _finish_jobs() -> void:
 	for k in _jobs: WorkerThreadPool.wait_for_task_completion(_jobs[k])
 	_jobs.clear(); _ready_q.clear(); cover.stop()

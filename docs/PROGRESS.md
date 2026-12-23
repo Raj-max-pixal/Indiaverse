@@ -1,5 +1,15 @@
 # Progress
 
+Done in v0.8
+- [x] 12 more story missions ("The Blue Ledger") with fights, a chase, following, collecting, photos and an escape
+- [x] Street favours, taxi work, three challenges a day, 24 medals, 12 feathers in every place
+- [x] Shops of your own, a garage with paint and tuning, a radio
+- [x] Kicks, combos, blocking; people fall with a simulated body; loose things fly
+- [x] 24 street trades with their own work routine
+- [x] Two agents outside the game: one finds faults, one repairs and checks (docs/AGENTS.md)
+- [x] Street lamps light every street, darker nights, brighter shade, richer house fronts, garden walls and trees, a third of the triangles on LOW
+- [x] The game finds the best picture setting for the computer by itself
+
 Done in v0.7
 - [x] A home to walk through: hall with TV, kitchen, bathroom, bedroom, study
 - [x] Phone with 19 apps: shop with delivery, food, cab, bank, camera, music, people and more
@@ -51,10 +61,10 @@ Done in v0.4
 Next
 - [ ] Measure FPS on the target laptop and tune LOW
 - [ ] Try the webcam with real people and tune the gestures
-- [ ] More missions in each place
+- [ ] Missions of their own in the other places
 
 Not started
-- [ ] Business, farming, loans, courts, families, multiplayer (see LIFE_SIMULATION.md)
+- [ ] Farming, loans, courts, multiplayer (see LIFE_SIMULATION.md)
 - [ ] Regional house styles for the north, west and east
 - [ ] Zombie mode
 - [ ] AI Mission Creator (offline, from safe templates)

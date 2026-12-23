@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.8.0
+New: the story of the Blue Ledger, 12 missions in Chennai, Nagercoil and Kanyakumari, with fights, a chase, following somebody, collecting pages, evidence photos and an escape from the police.
+New: people on the street ask for help: parcels, a lost wallet, the way, a photo, a race, bullies, a lift. Taxi work with any vehicle (Z).
+New: three challenges a day, medals, and 12 peacock feathers in each place.
+New: buy shops that pay every morning. Buy, paint and tune vehicles. Radio in vehicles (Y).
+New: kicks (K or right click), combos and blocking. People fall with a simulated body, and loose things on the street fly.
+New: 24 street trades work in their own way: sweepers, postmen, electricians, traffic police, fishers and more.
+New: two agents in tools/agents find faults and repair them.
+Better looks: all street lamps light the ground and walls, darker nights with lit windows, brighter shade by day, richer house fronts, garden walls, flower bushes and street trees. LOW draws about a third of the triangles it drew before (measured in one Chennai street).
+New: the game goes up or down in quality by itself until it runs smoothly.
+Fixed: the police cap floated above the head.
+
+## 0.7.0
+New: a home to walk through, a phone, 17 kinds of shops, a mall, a cinema, buses at every stand, 120 residents a place with a plan for each day, 28 villages and towns around Nagercoil.
+
 ## 0.6.0
 New: pets. Dogs, cats, goats and parakeets live in the streets, and cows rest beside the road. Feed one until it trusts you, take it home, name it. It follows, sits, stays, fetches, rides along, and a dog chases thieves. L whistles.
 New: races have an opening flight, starting lamps, a cheering crowd behind barriers, garlands over the street, kerbs, confetti and a finish camera. Shift opens the boost. The handbrake in a bend makes the car slide, with smoke and tyre marks.
