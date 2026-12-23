@@ -39,6 +39,11 @@ var _arrest := 0.0
 var _greeted := 0.0
 var _far := Vector3.ZERO
 var _say: Label3D
+var script_: Array = []          # the conversation this person started: [who, line, mood]
+var turn := 0
+var turn_t := 0.0
+var mood := ""                   # gesture while speaking, "" while listening
+var ride: TrafficCar = null      # vehicle this person is getting into
 
 static func make(b: Brain, name_ := "") -> Npc:
 	var n := Npc.new(); n.brain = b; b.npc = n; n.named = name_; n._rng.seed = b.id; var t := {"skin": SKINS[n._rng.randi() % 4]}; for q in LOOKS[b.look]: t[q] = LOOKS[b.look][q][n._rng.randi() % LOOKS[b.look][q].size()]
@@ -50,7 +55,7 @@ func _ready() -> void:
 
 # --- streets ------------------------------------------------------------------
 static func lane(p: Place, e_: int, s_: float, d: int, sd: float) -> Vector3:
-	var a := p.along(e_, s_, d); var w := p.ewidth(e_); var n: Vector3 = a[1].cross(Vector3.UP).normalized(); var q: Vector3 = a[0] + n * sd * ((w / 2 + 0.85) if p.epaved(e_) else maxf(0.3, w / 2 - 0.45)); if not p.ebridge(e_): q.y = p.height(q.x, q.z) + (0.15 if p.epaved(e_) else 0.04)
+	var a := p.along(e_, s_, d); var w := p.ewidth(e_); var n: Vector3 = a[1].cross(Vector3.UP).normalized(); var q: Vector3 = a[0] + n * sd * ((w / 2 + 0.85) if p.epaved(e_) else maxf(0.3, w / 2 - (0.15 if w > 5.5 else 0.45))); if not p.ebridge(e_): q.y = p.height(q.x, q.z) + (0.15 if p.epaved(e_) else 0.04)
 	return q
 func place(e_: int, s_: float, d: int) -> void: e = e_; s = s_; dirn = d; side = 1.0 if _rng.randf() < 0.5 else -1.0; global_position = lane(World.P, e, s, dirn, side); var t: Vector3 = World.P.along(e, s, dirn)[1]; _heading = atan2(t.x, t.z); rotation.y = _heading; _ahead(); _think()
 var _away := Vector3.FORWARD
@@ -62,6 +67,7 @@ func _ahead() -> void:           # next point to walk to; at a corner, pick anot
 		if o.is_empty(): dirn = -dirn; s = minf(3, P.elen[e]); side = -side
 		else: var q: int = o[_rng.randi() % o.size()]; e = q / 2; dirn = 1 if q % 2 == 0 else -1; s = minf(4.0 + 0.5 * P.ewidth(e), P.elen[e] * 0.5); if _rng.randf() < 0.3: side = -side
 	goal = lane(P, e, s, dirn, side)
+	if s > 6 and s < P.elen[e] - 6 and P.on_road(goal, -0.3, e): var o := lane(P, e, s, dirn, -side); if not P.on_road(o, -0.3, e): side = -side; goal = o      # the kerb here belongs to another carriageway
 func _resume() -> void:          # back to the nearest street
 	if brain.visitor: _leave(); _think(); return
 	var b := World.P.nearest(global_position, 11, 3); if b[0] >= 0: e = b[0]; s = b[1] if dirn > 0 else World.P.elen[e] - b[1]; s = maxf(0, s); goal = lane(World.P, e, s, dirn, side)
@@ -69,11 +75,12 @@ func _resume() -> void:          # back to the nearest street
 func _leave() -> void:
 	if spot.size() > 0: mgr.taken.erase(spot[1]); spot = []
 	if partner and is_instance_valid(partner) and partner.partner == self: partner.partner = null; partner._t = minf(partner._t, 0.6)
-	partner = null; rig.sit = 0; rig.cross = 0; rig.position = Vector3.ZERO
+	partner = null; script_ = []; mood = ""; ride = null; rig.sit = 0; rig.cross = 0; rig.position = Vector3.ZERO
 
 # --- choosing -----------------------------------------------------------------
 func _think() -> void:
 	if named != "": state = "stand"; return
+	if e >= 0 and not brain.visitor and post.is_empty() and World.P.on_road(global_position, -0.6): _leave(); action = "walk"; state = "act"; rig.act = ""; rig.hold(""); _t = 3.0; return      # never stop in the middle of the road
 	var near := {}; for q in World.spots: if q[1].distance_squared_to(global_position) < 1100 and not mgr.taken.has(q[1]) and (q[0] != "vendor" or post == q): near[q[0]] = q
 	if brain.visitor: var q := mgr.view_spot(global_position); if q.size() > 0: near["view"] = q
 	var pal := _pal(); var a := brain.choose(near, pal != null); if post.size() > 0 and global_position.distance_to(post[1]) > 1.5: a = "sell"
@@ -83,7 +90,7 @@ func _pal() -> Npc:
 	return null
 func _do(a: String, near := {}, pal: Npc = null) -> void:
 	_leave(); action = a; var d: Array = Brain.DO[a]; _t = _rng.randf_range(d[3], d[4]); state = "act"; rig.act = ""; rig.hold(d[1])
-	if a == "chat" and pal: partner = pal; pal._leave(); pal.partner = self; pal.action = "chat"; pal.state = "act"; pal._t = _t + 0.5; pal.rig.hold(""); goal = pal.global_position
+	if a == "chat" and pal: partner = pal; pal._leave(); pal.partner = self; script_ = Talk.chat(brain, pal.brain); turn = 0; turn_t = 0; _t = 90; pal.script_ = []; mood = ""; pal.mood = ""; pal.action = "chat"; pal.state = "act"; pal._t = _t + 0.5; pal.rig.hold(""); goal = pal.global_position
 	elif d[2] != "":
 		var q: Array = post if d[2] == "vendor" and post.size() > 0 else near.get(d[2], [])
 		if q.is_empty():
@@ -94,22 +101,27 @@ func _do(a: String, near := {}, pal: Npc = null) -> void:
 			state = "go"
 			goal = q[1]
 	elif a in Brain.MOVING: rig.act = d[0]
-	else: rig.act = d[0]; if a == "sit_ground": goal = global_position
+	else:
+		rig.act = d[0]; if a == "hail_auto": mgr.hail(self)
+		if a == "sit_ground": goal = global_position
 func say(k: String) -> void: bark(BARK[k][_rng.randi() % BARK[k].size()])
-func bark(t: String) -> void:
-	if not _say: _say = Label3D.new(); _say.billboard = BaseMaterial3D.BILLBOARD_ENABLED; _say.font = Style.font(false, 600); _say.font_size = 40; _say.outline_size = 14; _say.pixel_size = 0.0045; _say.position.y = 2.05; _say.modulate = Style.CREAM; _say.outline_modulate = Style.INK; _say.no_depth_test = false; _say.visibility_range_end = 22; add_child(_say)
-	_say.text = t; _say.visible = true; Sfx.at("talk", global_position, -4, _rng.randf_range(0.85, 1.25)); get_tree().create_timer(2.8).timeout.connect(func(): if is_instance_valid(_say) and _say.text == t: _say.visible = false)
+func bark(t: String, keep := 2.8) -> void:
+	if not _say: _say = Label3D.new(); _say.billboard = BaseMaterial3D.BILLBOARD_ENABLED; _say.font = Style.font(false, 600); _say.font_size = 40; _say.outline_size = 14; _say.pixel_size = 0.0045; _say.position.y = 2.05; _say.modulate = Style.CREAM; _say.outline_modulate = Style.INK; _say.no_depth_test = false; _say.visibility_range_end = 22; _say.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _say.width = 560; _say.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM; _say.offset = Vector2(0, 40); add_child(_say)
+	_say.text = t; _say.visible = true; Sfx.at("talk", global_position, -4, _rng.randf_range(0.85, 1.25)); var far := global_position.distance_to(player.global_position) if player else 99.0; Voice.say(t, brain.id, brain.look.begins_with("woman"), clampf(1.0 - far / 11.0, 0, 0.8)); get_tree().create_timer(keep).timeout.connect(func(): if is_instance_valid(_say) and _say.text == t: _say.visible = false)
 
 # --- the player and the world acting on this person ---------------------------
 func prompt() -> String: return "" if state in ["flee", "down", "fight", "arrest", "steal", "cower"] else "Talk" + (" to " + named if named != "" else "")
 func interact(p: Player) -> void:
 	player = p; if named != "": Missions.current.talk_to(self); return
-	_leave(); state = "talk"; _t = 4.0; rig.act = "greet" if brain.opinion > 0.3 else "talk"; rig.hold(""); GameState.toast.emit("%s, %s" % [brain.name, brain.job], brain.line()); Sfx.play("talk", -6, _rng.randf_range(0.9, 1.2)); brain.opinion = minf(1.0, brain.opinion + 0.07); brain.needs.social = maxf(0, brain.needs.social - 0.3)
+	_leave(); state = "talk"; _t = 90.0; rig.act = "greet" if brain.opinion > 0.3 else "talk"; rig.hold(""); mgr.get_parent().converse(self); brain.opinion = minf(1.0, brain.opinion + 0.07); brain.needs.social = maxf(0, brain.needs.social - 0.3)
 func scare(p: Vector3, r: float) -> void: if named == "" and state == "act" and global_position.distance_to(p) < r * 0.6: rig.flinch()
 ## Something happened nearby. who caused it, victim is the person hurt.
 func perceive(ev: String, at: Vector3, who: Node3D, victim: Npc = null) -> void:
 	if named != "" or state in ["down", "arrest", "steal", "fight", "help"] or victim == self: return
 	var d := global_position.distance_to(at); if d > 32: return
+	if ev != "horn":
+		var st := World.place_name(at); var word: String = Talk.NEWS_WORD.get(ev, "made trouble"); var you := who is Player
+		brain.learn({"what": word, "text": ("Somebody %s near %s." if you or ev in ["theft", "crash"] else "There was trouble near %s: somebody %s.") % ([word, st] if you or ev in ["theft", "crash"] else [st, word]), "you": you, "bad": true, "seen": true, "t": Talk.clock})
 	if victim: brain.opinion = maxf(-1, brain.opinion - 0.25) if who is Player else brain.opinion
 	_start(brain.react(ev, d, false), who, at, victim)
 func _start(k: String, who: Node3D, at: Vector3, victim: Npc = null) -> void:
@@ -169,18 +181,32 @@ func _physics_process(dt: float) -> void:
 				if not is_instance_valid(partner): _t = 0
 				else:
 					var q := (partner.global_position - global_position) * Vector3(1, 0, 1); face = atan2(q.x, q.z); if q.length() > 1.25: v = speed if q.length() > 1.6 else 0.6
-					else: var turn := int(Time.get_ticks_msec() / 2600 + (brain.id if brain.id > partner.brain.id else partner.brain.id)) % 2 == (0 if brain.id > partner.brain.id else 1); rig.act = ("laugh" if int(Time.get_ticks_msec() / 5200) % 4 == 3 else ("argue" if brain.temper > 0.75 else "talk")) if turn else ("laugh" if int(Time.get_ticks_msec() / 5200) % 4 == 3 else "")
+					else:
+						if script_.size() > 0:
+							turn_t -= dt
+							if turn_t <= 0:
+								if turn >= script_.size(): Talk.shared(brain, partner.brain); acted.emit("talked"); script_ = []; mood = ""; partner.mood = ""; partner._t = 0; _t = 0
+								else:
+									var l: Array = script_[turn]; var sp: Npc = self if l[0] == 0 else partner; var ot: Npc = partner if l[0] == 0 else self; turn += 1; sp.mood = l[2]; ot.mood = ""; if ot._say: ot._say.visible = false
+									turn_t = 1.1 + 0.05 * str(l[1]).length(); if d < 600 and mgr.speaker(self): sp.bark(l[1], turn_t + 0.2)
+						rig.act = mood
 			elif action == "sit_ground": rig.sit = move_toward(rig.sit, 1.0, dt * 2); rig.cross = rig.sit; rig.position.y = -0.80 * rig.sit
 			elif spot.size() > 0:
 				face = spot[2]
 				if action == "view_rest": rig.sit = move_toward(rig.sit, 1.0, dt * 2); rig.cross = rig.sit; rig.position.y = -0.80 * rig.sit
 				if spot[0] == "bench": rig.sit = move_toward(rig.sit, 1.0, dt * 2); rig.position.y = -0.36 * rig.sit
 			elif action == "sell" and _rng.randf() < dt * 0.15: say("sell")
+			if action == "bus_wait" and _t <= 0 and not brain.last.has("chat"): _t = 6.0 if _rng.randf() < 0.6 else 0.0
 			if action == "hail_auto" and _t < 0 and _rng.randf() < 0.5: say("hail_auto")
 			if _t <= 0:
 				brain.satisfied(action)
 				if action in Brain.MOVING: _think()
 				else: _resume()
+		"board":
+			if not is_instance_valid(ride) or ride.gone_from(self): _resume()
+			else:
+				var q := (ride.door(global_position) - global_position) * Vector3(1, 0, 1); face = atan2(q.x, q.z); v = 2.6
+				if q.length() < 0.7: ride.take(self); return
 		"go":
 			if to.length() < 0.35: state = "act"; global_position.x = goal.x; global_position.z = goal.z; rig.act = Brain.DO[action][0]
 			else: v = speed; face = atan2(to.x, to.z) + _avoid(pp)

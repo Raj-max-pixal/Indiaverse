@@ -407,6 +407,136 @@ def arch():
     for x in (-1, 1): v.box((x * w, 0, .12), (1.1, 1.3, .24), "trim", (.08, .08, .09), .04)
     v.save()
 
+def hull(v, st, n, mat, stripes, inner, floor, thick=.05, keel=1.5):
+    """Open boat from stations (y, half beam, keel height, gunwale height). stripes = [(from height share, colour)...]"""
+    ts = np.linspace(0, 1, n); R = []
+    for y, w, lo, hi in dense(st, 40):
+        R.append([Vector((w * math.sin(t * math.pi / 2) ** (1 / keel), y - .0, lo + (hi - lo) * (1 - math.cos(t * math.pi / 2)) ** 1.05)) for t in ts])
+    def shell(off, sel, m, col, flip):
+        bm = bmesh.new(); V = {}
+        def at(a, i, sd):
+            k = (a, i, sd if i else 0)
+            if k not in V: p = R[a][i]; q = Vector((max(0, p.x - off), p.y, p.z + (off * 1.2 if i < n - 1 else 0))); V[k] = bm.verts.new((q.x * sd, q.y, q.z))
+            return V[k]
+        for a in range(len(R) - 1):
+            for i in range(n - 1):
+                if not sel((ts[i] + ts[i + 1]) / 2): continue
+                for sd in (1, -1):
+                    f = [at(a, i, sd), at(a + 1, i, sd), at(a + 1, i + 1, sd), at(a, i + 1, sd)]; f = list(dict.fromkeys(f)); c = sum((q.co for q in f), Vector()) / len(f); nn = (f[1].co - f[0].co).cross(f[2].co - f[0].co); out = Vector((c.x, 0, c.z - hi0)); 
+                    if (nn.dot(out) < 0) != flip: f = f[::-1]
+                    try: bm.faces.new(f)
+                    except ValueError: pass
+        me = bpy.data.meshes.new("h"); bm.to_mesh(me); bm.free()
+        for f in me.polygons: f.use_smooth = True
+        v.add(me, m, col)
+    hi0 = max(s[3] for s in st) + .6
+    for k, (a, col) in enumerate(stripes): b = stripes[k + 1][0] if k + 1 < len(stripes) else 1.01; shell(0, lambda t, a=a, b=b: a <= t < b, mat, col, False)
+    shell(thick, lambda t: True, "matte", inner, True)
+    for sd in (1, -1):
+        for a in range(0, len(R) - 2, 2): p, q = R[a][-1], R[a + 2][-1]; v.rod((p.x * sd - .02 * sd, p.y, p.z), (q.x * sd - .02 * sd, q.y, q.z), .032, "matte", stripes[-1][1], 6)
+    bm = bmesh.new(); L = [r for r in dense(st, 40)]; row = []
+    for a, (y, w, lo, hi) in enumerate(L):
+        if lo > floor - .02: continue
+        t = math.acos(max(0, 1 - max(0, (floor - lo) / (hi - lo)) ** (1 / 1.05))); x = max(.01, w * math.sin(min(t, math.pi / 2)) ** (1 / keel) - .02); row.append((bm.verts.new((-x, y, floor)), bm.verts.new((x, y, floor))))
+    for a, b in zip(row, row[1:]): bm.faces.new((a[0], a[1], b[1], b[0]))
+    v.mesh(bm, "matte", tuple(c * .8 for c in inner)); return L
+def dense(st, m): return [cr([np.array(q, float) for q in st], u) for u in np.linspace(0, len(st) - 1, m)]
+def beam(L, y): k = min(L, key=lambda q: abs(q[1 - 1] - y)); return k[1], k[2], k[3]
+def boat():
+    """Painted fibreglass beach boat of the southern coast: high prow, outboard motor, nets and floats. Height 0 is the waterline."""
+    v = Veh("boat", ground=None, dust=.25); st = [(-4.6, .10, .55, 1.75), (-4.1, .46, .10, 1.42), (-3.0, .84, -.18, 1.08), (-1.4, 1.05, -.30, .86), (.6, 1.10, -.32, .78), (2.4, 1.02, -.28, .76), (3.6, .90, -.20, .78)]
+    L = hull(v, st, 12, "paint", [(0, (.10, .22, .30)), (.42, (.95, .95, .93)), (.62, (.92, .30, .04)), (.76, (.95, .95, .93))], (.42, .62, .66), .22)
+    w, lo, hi = beam(L, 3.6); v.box((0, 3.58, .32), (w * 1.86, .07, .92), "matte", (.92, .92, .90), .02)
+    for y in (-2.4, -.6, 1.3, 2.7): w, lo, hi = beam(L, y); v.box((0, y, .56), (w * 1.90, .30, .05), "matte", (.50, .34, .20), .012)
+    v.box((0, 3.78, .92), (.34, .42, .40), "trim", (.05, .05, .055), .09); v.box((0, 3.80, .70), (.26, .32, .12), "metal", (.75, .76, .78), .03); v.box((0, 3.80, .22), (.12, .22, .90), "trim", (.08, .08, .09), .04); v.box((0, 3.90, -.26), (.05, .42, .20), "trim", (.08, .08, .09), .02); v.rod((0, 3.60, .92), (0, 2.95, 1.00), .024, "trim", (.04, .04, .045), 8); v.box((0, 3.66, .62), (.26, .16, .30), "metal", (.55, .56, .58), .03)
+    v.nodes["prop"] = Vector((0, 4.06, -.26))
+    for i in range(3): a = i * 2.0944; v.box((math.cos(a) * .10, 4.06, -.26 + math.sin(a) * .10), (.18, .015, .09), "metal", (.7, .7, .72), .005, (.4, -a, 0), node="prop")
+    rng = np.random.default_rng(2)
+    for i in range(26): a = rng.uniform(0, 6.3); r = rng.uniform(.05, .38); p = Vector((math.cos(a) * r, -1.5 + math.sin(a) * r * 1.1, .30 + (.42 - r) * .7)); q = p + Vector((rng.uniform(-.35, .35), rng.uniform(-.35, .35), rng.uniform(-.06, .08))); v.rod(p, q, .055, "cloth", (.10, .34, .26) if i % 3 else (.06, .22, .30), 5)
+    for i in range(9): a = i * .7; v.cyl((math.cos(a) * .42, -1.5 + math.sin(a) * .46, .34 + .05 * (i % 3)), .06, .11, "X", "cloth", (.95, .42, .05), 10, bevel=.02)
+    v.box((.42, .4, .38), (.50, .70, .30), "trim", (.10, .26, .52), .04); v.box((.42, .4, .55), (.53, .73, .05), "trim", (.92, .92, .90), .02); v.box((-.45, 2.1, .36), (.30, .44, .28), "trim", (.72, .06, .04), .05); v.cyl((-.45, 2.1, .53), .05, .07, "Z", "trim", (.05, .05, .05), 10)
+    v.rod((.80, -2.6, .72), (.72, 2.4, .70), .030, "matte", (.62, .48, .28), 7); v.rod((-.80, -2.2, .74), (-.74, 2.2, .72), .024, "matte", (.62, .48, .28), 7); v.rod((0, -4.1, 1.30), (0, -4.1, 2.35), .022, "metal", (.7, .7, .7), 7); v.quad([(0, -4.08, 1.95), (0, -3.50, 1.90), (0, -3.50, 2.28), (0, -4.08, 2.33)], "cloth", (.85, .12, .05)); v.quad([(0, -4.08, 2.33), (0, -3.50, 2.28), (0, -3.50, 1.90), (0, -4.08, 1.95)], "cloth", (.85, .12, .05)); v.save()
+def jetski():
+    """Water scooter. Height 0 is the waterline."""
+    v = Veh("jetski", ground=None, dust=0.); st = [(-1.62, .06, .34, .52), (-1.35, .28, .02, .56), (-.8, .46, -.20, .52), (0, .56, -.26, .46), (.9, .58, -.26, .42), (1.55, .54, -.22, .40)]
+    hull(v, st, 9, "paint", [(0, (.06, .06, .07)), (.60, (.95, .95, .95))], (.10, .10, .11), .30, .03)
+    v.box((0, 1.53, .10), (1.04, .05, .56), "matte", (.07, .07, .08), .02); v.box((0, .95, .36), (1.02, 1.15, .07), "cloth", (.07, .07, .08), .02)
+    bm = bmesh.new(); S_ = [(-1.50, .10, .50, .56), (-1.15, .30, .50, .80), (-.70, .36, .48, 1.00), (-.42, .30, .48, 1.06), (-.15, .20, .46, .84)]; rows = []
+    for y, w, lo, hi in dense(S_, 16): rows.append([bm.verts.new((math.cos(a) * w * (1.15 - .25 * math.sin(a)), y, lo + math.sin(a) * (hi - lo))) for a in np.linspace(0, math.pi, 13)])
+    for a, b in zip(rows, rows[1:]):
+        for i in range(12): bm.faces.new((a[i], a[i + 1], b[i + 1], b[i]))
+    bm.faces.new(rows[-1]); v.mesh(bm, "paint", (.95, .95, .95), angle=60)
+    v.prism([(-.25, .44), (-.10, .82), (.35, .76), (.80, .84), (1.25, .92), (1.32, .60), (1.30, .40), (-.2, .40)], .34, "cloth", (.05, .05, .055), wtop=.24, bevel=.05); v.box((0, .98, .90), (.26, .10, .10), "trim", (.8, .12, .05), .03)
+    for x in (-1, 1): v.box((x * .30, -.95, .72), (.05, .55, .10), "paint", (.95, .35, .05), .02, (0, x * -.5, 0)); v.rod((x * .06, -.42, 1.10), (x * .38, -.30, 1.16), .017, "trim", (.04, .04, .045), 8); v.cyl((x * .36, -.31, 1.155), .025, .13, "X", "trim", (.03, .03, .03), 10); v.box((x * .24, -.86, 1.03), (.16, .06, .10), "trim", (.05, .05, .06), .03)
+    v.prism([(-.86, .96), (-.62, 1.22), (-.60, 1.20), (-.78, .94)], .42, "glass", GL, bevel=.005); v.box((0, -.44, 1.10), (.18, .20, .07), "trim", (.05, .05, .055), .03); v.save()
+def surf():
+    """Surfboard. Height 0 is the waterline."""
+    v = Veh("surf", ground=None, dust=0., ao=False); bm = bmesh.new(); rows = []
+    for u in np.linspace(0, 1, 34):
+        y = -1.15 + 2.3 * u; w = max(.012, .285 * (math.sin(math.pi * min(1, u * .93 + .02)) ** .62) * (1 if u < .75 else 1 - (u - .75) * .55)); z = .035 + .20 * max(0, .32 - u) ** 2 * 6 + .04 * max(0, u - .8) * 2; t = .034 * math.sin(math.pi * min(1, u * .9 + .06)) ** .5
+        rows.append([bm.verts.new((math.cos(a) * w, y, z + math.sin(a) * t)) for a in np.linspace(0, 2 * math.pi, 20, endpoint=False)])
+    top, bot = bmesh.new(), None
+    for a, b in zip(rows, rows[1:]):
+        for i in range(20): bm.faces.new((a[i], a[(i + 1) % 20], b[(i + 1) % 20], b[i]))
+    bm.faces.new(rows[0]); bm.faces.new(rows[-1]); v.mesh(bm, "paint", (.96, .95, .90), angle=70)
+    for x, w, c in ((0, .012, (.35, .20, .10)), (-.09, .05, (.95, .35, .05)), (.09, .05, (.02, .38, .42))): v.box((x, .12, .0705), (w, 1.5, .003), "paint", c, 0)
+    v.box((0, .78, .078), (.30, .34, .010), "cloth", (.05, .05, .055), .004)
+    for x, y in ((0, 1.0), (-.14, .82), (.14, .82)): v.prism([(y - .06, .02), (y + .05, .02), (y + .10, -.12), (y + .05, -.12)], .010, "trim", (.05, .05, .06), x=x, bevel=.002)
+    v.save()
+def canopy(v, y0, y1, w, z, rise, mat, col, n=10, t=.05):
+    bm = bmesh.new(); A = [(math.sin(a) * w, z + math.cos(a) * rise) for a in np.linspace(-math.pi / 2, math.pi / 2, n + 1)]; P = [[bm.verts.new((x, y, h + d)) for x, h in A] for y, d in ((y0, 0), (y1, 0), (y1, -t), (y0, -t))]
+    for a, b in ((0, 1), (1, 2), (2, 3), (3, 0)):
+        for i in range(n): bm.faces.new((P[a][i], P[a][i + 1], P[b][i + 1], P[b][i]))
+    v.mesh(bm, mat, col, angle=50)
+def ferry():
+    """Small passenger launch like those that carry visitors to an island memorial. Height 0 is the waterline."""
+    v = Veh("ferry", ground=None, dust=.3); st = [(-8.6, .15, 1.0, 2.35), (-7.4, 1.05, .1, 2.10), (-5.2, 1.95, -.5, 1.80), (-2, 2.35, -.75, 1.60), (2.5, 2.40, -.75, 1.55), (6.2, 2.20, -.60, 1.60), (7.8, 1.95, -.35, 1.65)]; W = (.94, .94, .92); B = (.04, .20, .42)
+    L = hull(v, st, 12, "paint", [(0, (.32, .06, .05)), (.38, B), (.66, W), (.80, (.92, .42, .05)), (.86, W)], (.80, .82, .80), .55, .07); v.box((0, 7.75, .85), (4.0, .10, 1.7), "matte", W, .03)
+    for y in np.arange(-4.6, 6.4, 1.56):
+        w = beam(L, y)[0] - .14
+        for x in (-1, 1): v.rod((x * w, y, 1.4), (x * w, y, 3.05), .035, "metal", (.86, .87, .88), 8)
+    for z in (2.0, 2.3):
+        for x in (-1, 1):
+            q = [(x * (beam(L, y)[0] - .14), y, z) for y in np.arange(-4.6, 6.4, 1.56)]
+            for a, b in zip(q, q[1:]): v.rod(a, b, .020, "metal", (.86, .87, .88), 6)
+    canopy(v, -5.3, 7.0, 2.45, 3.02, .42, "matte", (.95, .95, .93)); canopy(v, -5.4, -5.15, 2.52, 3.02, .46, "matte", (.92, .42, .05), t=.16); canopy(v, 6.9, 7.1, 2.52, 3.02, .46, "matte", (.92, .42, .05), t=.16)
+    for y in np.arange(-3.0, 6.3, 1.05):
+        for x in (-1, 1): v.box((x * 1.18, y, .98), (1.55, .42, .06), "trim", (.10, .32, .55), .02); v.box((x * 1.18, y + .22, 1.26), (1.55, .05, .52), "trim", (.10, .32, .55), .02); v.box((x * 1.18, y, .75), (1.3, .08, .42), "metal", (.6, .6, .62), .01)
+    v.box((0, -5.05, 1.25), (1.7, .55, 1.0), "matte", W, .05); v.box((0, -4.78, 1.78), (1.3, .24, .10), "trim", (.06, .06, .07), .02)
+    bm = bmesh.new(); bmesh.ops.create_circle(bm, segments=18, radius=.30); bm.transform(Matrix.Translation((0, -4.62, 1.72)) @ Matrix.Rotation(1.2, 4, "X")); pts = [q.co.copy() for q in bm.verts]; bm.free()
+    for a, b in zip(pts, pts[1:] + pts[:1]): v.rod(a, b, .02, "matte", (.35, .20, .10), 6)
+    for i in (0, 6, 12): v.rod(pts[i], (0, -4.62, 1.72), .014, "metal", (.8, .8, .8), 6)
+    v.quad([(-1.55, -5.32, 1.9), (1.55, -5.32, 1.9), (1.5, -5.18, 3.0), (-1.5, -5.18, 3.0)], "glass", GL); v.quad([(-1.5, -5.18, 3.0), (1.5, -5.18, 3.0), (1.55, -5.32, 1.9), (-1.55, -5.32, 1.9)], "glass", GL)
+    for x in (-1, 1):
+        for y in (-3.4, .2, 3.8):
+            w, lo, hi = beam(L, y); q = [Vector((x * (w + .05), y + math.cos(a) * .30, 1.02 + math.sin(a) * .30)) for a in np.linspace(0, 2 * math.pi, 13)[:-1]]
+            for i, (a, b) in enumerate(zip(q, q[1:] + q[:1])): v.rod(a, b, .075, "matte", (.95, .32, .04) if i % 3 else W, 8)
+    v.rod((0, -5.0, 3.4), (0, -5.0, 5.0), .035, "metal", (.86, .87, .88), 8)
+    for k, c in enumerate(((.95, .40, .04), (.95, .95, .93), (.03, .30, .08))):
+        z = 4.78 - k * .16; v.quad([(0, -4.97, z), (0, -4.25, z), (0, -4.25, z + .16), (0, -4.97, z + .16)], "cloth", c); v.quad([(0, -4.97, z + .16), (0, -4.25, z + .16), (0, -4.25, z), (0, -4.97, z)], "cloth", c)
+    v.save()
+def houseboat():
+    """Kerala kettuvallam: a long wooden barge under a woven roof. Height 0 is the waterline."""
+    v = Veh("houseboat", ground=None, dust=.3); st = [(-10.4, .12, 1.9, 3.0), (-9.2, .75, .7, 2.1), (-7.0, 1.70, -.1, 1.45), (-3.5, 2.20, -.45, 1.10), (2.5, 2.25, -.45, 1.08), (6.6, 1.85, -.2, 1.30), (8.8, .80, .55, 1.95), (9.8, .15, 1.5, 2.7)]; D = (.10, .065, .045); C = (.60, .44, .24)
+    L = hull(v, st, 11, "matte", [(0, D), (.80, (.16, .10, .06))], (.34, .22, .13), .62, .07)
+    for y0, y1, w, z, r in ((-3.0, 5.6, 2.35, 2.25, 1.35), (-6.4, -2.7, 2.0, 2.55, .85)):
+        canopy(v, y0, y1, w, z, r, "matte", C, 14, .09)
+        for y in np.arange(y0, y1 + .01, .62): canopy(v, y - .035, y + .035, w + .035, z, r + .035, "matte", (.42, .28, .14), 14, .05)
+    for x in (-1, 1):
+        for y in (-6.2, -4.5, -2.9): v.rod((x * 1.75, y, .9), (x * 1.9, y, 2.62), .05, "matte", (.38, .22, .12), 8)
+        v.box((x * 2.12, 1.3, 1.62), (.07, 8.4, 1.35), "matte", (.66, .50, .29), .01)
+        for y in (-1.6, .7, 3.0): v.box((x * 2.17, y, 1.75), (.05, 1.1, .78), "glass", GL, .01); v.box((x * 2.18, y, 1.33), (.09, 1.3, .07), "matte", (.38, .22, .12), .01); v.box((x * 2.18, y, 2.17), (.09, 1.3, .07), "matte", (.38, .22, .12), .01)
+        for y in np.arange(-6.2, -2.8, .28): v.rod((x * 1.78, y, 1.25), (x * 1.80, y, 1.72), .016, "matte", (.45, .28, .15), 6)
+        v.rod((x * 1.80, -6.2, 1.74), (x * 1.80, -2.9, 1.74), .035, "matte", (.38, .22, .12), 8)
+    for y in (-3.0, 5.55): v.box((0, y, 2.0), (4.2, .07, 2.6), "matte", (.62, .46, .26), .01)
+    v.box((0, -3.05, 1.75), (.90, .05, 1.9), "matte", (.32, .18, .10), .01)
+    for x in (-1, 1): v.box((x * 1.1, -4.4, .92), (.70, 1.9, .16), "cloth", (.62, .10, .08), .05); v.box((x * 1.42, -4.4, 1.22), (.14, 1.9, .5), "cloth", (.62, .10, .08), .05)
+    v.box((0, -4.5, 1.0), (.55, .80, .06), "matte", (.40, .24, .12), .02); v.rod((0, -4.5, .65), (0, -4.5, 1.0), .04, "matte", (.40, .24, .12), 8); v.box((0, -7.0, 1.1), (.60, .55, .10), "matte", (.40, .24, .12), .03); v.rod((0, -7.35, .7), (0, -7.55, 1.55), .03, "metal", (.7, .7, .72), 8)
+    bm = bmesh.new(); bmesh.ops.create_circle(bm, segments=16, radius=.30); bm.transform(Matrix.Translation((0, -7.55, 1.55)) @ Matrix.Rotation(1.3, 4, "X")); pts = [q.co.copy() for q in bm.verts]; bm.free()
+    for a, b in zip(pts, pts[1:] + pts[:1]): v.rod(a, b, .02, "matte", (.35, .20, .10), 6)
+    for x in np.arange(-1.4, 1.5, .7): v.cyl((x, -6.42, 2.95 + .25 * math.cos(x)), .07, .12, "Z", "lamp", (1, .85, .55), 10)
+    v.save()
+
 def scooter():
     v = Veh("scooter"); P = (1, 1, 1)
     v.prism([(.02, .34), (.62, .30), (.92, .52), (.90, .72), (.25, .74), (.10, .60)], .34, "paint", P, wtop=.24, bevel=.07, seg=4); v.box((0, -.18, .31), (.32, .50, .07), "matte", BLK, .02); v.prism([(-.44, .30), (-.36, .30), (-.46, .92), (-.55, .90)], .40, "paint", P, bevel=.05, seg=3); v.prism([(-.80, .40), (-.62, .54), (-.44, .42), (-.48, .36), (-.62, .46), (-.76, .36)], .15, "paint", P, bevel=.02)
@@ -414,5 +544,5 @@ def scooter():
     for x in (-.30, .30): v.rod((x, -.42, 1.02), (x * 1.2, -.46, 1.20), .008, "metal", CH, 6); v.cyl((x * 1.22, -.46, 1.22), .05, .015, "Y", "matte", BLK, 12)
     v.rod((.16, .35, .28), (.17, .95, .36), .035, "metal", CH); v.rod((-.16, .10, .30), (-.24, .22, .02), .012, "metal", CH); v.wheel("wheel_f", (0, -.62, .23), .23, .09); v.wheel("wheel_r", (0, .62, .23), .23, .10); v.save()
 
-bpy.ops.wm.read_factory_settings(use_empty=True); ALL = {f.__name__: f for f in (auto, car, sport, bus, scooter, bike, plane, chute, arch)}
+bpy.ops.wm.read_factory_settings(use_empty=True); ALL = {f.__name__: f for f in (auto, car, sport, bus, scooter, bike, plane, chute, arch, boat, jetski, surf, ferry, houseboat)}
 for k in sys.argv[2:] or ALL: ALL[k]()

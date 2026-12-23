@@ -2,6 +2,7 @@ class_name TrafficCar extends AnimatableBody3D
 ## Drives the real street network on the left, slows for bends, queues, yields at junctions and has a driver with a mind.
 const CRUISE := {"auto": 9.0, "car": 13.0, "bus": 9.5, "scooter": 11.0, "bike": 13.0, "sport": 14.0}
 const STREET := [16.0, 12.5, 11.0, 9.5, 8.0, 6.5, 5.0]
+const HALF := {"scooter": 1, "bike": 1}      # two-wheelers slip through gaps others cannot
 const NEED := {"auto": 4.0, "car": 5.0, "bus": 7.0, "scooter": 3.2, "bike": 3.2, "sport": 5.0}
 var kind := "auto"
 var tint := Color.WHITE
@@ -24,6 +25,13 @@ var _rng := RandomNumberGenerator.new()
 var _lane := 1.0
 var _gap := 99.0
 var _tick := randi() % 5
+var fare: Npc = null            # who waved for this auto
+var lat := 0.0                  # metres left of the normal line, while passing something slow
+var _lat_to := 0.0
+var _look := 0.0
+var _served := -1               # bus stop already done
+var _rider: CharacterRig = null
+var _trip := 0.0
 static func make(k: String, b: Brain) -> TrafficCar:
 	var c := TrafficCar.new(); c.kind = k; c.brain = b; c._rng.seed = b.id * 7 + 1; c.size = Vehicle.SPECS[k].size; var paint := [Color(0.86, 0.86, 0.84), Color(0.45, 0.05, 0.06), Color(0.08, 0.14, 0.28), Color(0.50, 0.52, 0.55), Color(0.10, 0.10, 0.11), Color(0.30, 0.10, 0.06)]
 	c.tint = paint[c._rng.randi() % 6] if k in ["car", "scooter", "bike"] else Color.WHITE; c._model = Vehicle.model(k, c.tint); c.add_child(c._model); for w in c._model.find_children("wheel*", "", true, false): c._wheels.append(w)
@@ -38,7 +46,7 @@ func _ready() -> void:
 	sync_to_physics = false; collision_layer = 8; collision_mask = 0; add_to_group("traffic"); physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; var c := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = size; c.shape = b; c.position.y = size.y / 2 + 0.3; add_child(c)
 static func usable(P: Place, q: int, k: String) -> bool: var x := q / 2; return P.ecls(x) <= 6 and P.ewidth(x) >= NEED[k] and not (P.eoneway(x) and q % 2 == 1)
 func at(s_: float) -> Array:
-	var P := World.P; var a := P.along(e, s_, dirn); var w := P.ewidth(e); var off := (w * 0.25 if not P.eoneway(e) else (0.0 if w < 6 else w * 0.2 * _lane)); var q: Vector3 = a[0] + Vector3.UP.cross(a[1]).normalized() * minf(off, w / 2 - size.x / 2 - 0.2); if not P.ebridge(e): q.y = P.height(q.x, q.z)
+	var P := World.P; var a := P.along(e, s_, dirn); var w := P.ewidth(e); var off := (w * 0.25 if not P.eoneway(e) else (0.0 if w < 6 else w * 0.2 * _lane)); var q: Vector3 = a[0] + Vector3.UP.cross(a[1]).normalized() * (minf(off, w / 2 - size.x / 2 - (0.5 if kind == "bus" else 0.2)) + lat); if not P.ebridge(e): q.y = P.height(q.x, q.z)
 	q.y += 0.05; return [q, a[1]]
 func _trim() -> float: return minf(World.P.elen[e] * 0.35, 3.0 + World.P.ewidth(e) * 0.5)
 func start(e_: int, d: int, f: float) -> void: e = e_; dirn = d; _lane = 1.0 if _rng.randf() < 0.6 else -1.0; s = lerpf(_trim(), World.P.elen[e] - _trim(), f); _pick(); var a := at(s); global_position = a[0]; rotation.y = atan2(a[1].x, a[1].z)
@@ -54,23 +62,73 @@ func _physics_process(dt: float) -> void:
 	else: _gap -= speed * dt
 	var gap := _gap; want = minf(want, maxf(0, gap - 1.8 + brain.temper) * 1.1); if halted > 0: want = 0
 	var end := P.elen[e] - _trim(); var node := P.enode(e, 1 if dirn > 0 else 0)
+	_look -= dt; if _look <= 0 and _curve.is_empty(): _look = 0.35; _choose_lane(f, want, end - s)
+	var was := lat; lat = move_toward(lat, _lat_to, dt * minf(speed * 0.35, 1.7)); if _rider: _trip -= dt; if _trip <= 0 and _curve.is_empty() and _gap > 5: halted = 3.0; _drop()
 	if _curve.is_empty():
-		var left := end - s; var ahead: Vector3 = at(minf(s + 9, P.elen[e]))[1]; want = minf(want, lerpf(3.0, 16.0, clampf(ahead.dot(f), 0, 1)))
+		var left := end - s; want = minf(want, _stop_for(left)); var ahead: Vector3 = at(minf(s + 9, P.elen[e]))[1]; want = minf(want, lerpf(3.0, 16.0, clampf(ahead.dot(f), 0, 1)))
 		if left < 14: want = minf(want, 5.5)
-		if left < 14 and P.nodes[node].size() > 2 and not mgr.claim(node, self): want = minf(want, maxf(0, left - 0.6) * 0.8)
-		if left <= 0.2 and (P.nodes[node].size() <= 2 or mgr.claim(node, self)):
-			var p0 := global_position; e = nxt / 2; dirn = 1 if nxt % 2 == 0 else -1; s = _trim(); var a := at(s); var L := p0.distance_to(a[0]); _curve = [p0, p0 + f * L * 0.45, a[0] - a[1] * L * 0.45, a[0], node]; _len = maxf(L * 1.1, 0.5); _u = 0
+		var red := left < 22 and not mgr._signals.go(node, f); if red: want = minf(want, maxf(0, left - 0.5) * 0.7); if left < 3: waiting = true
+		else: waiting = false
+		if not red and left < 14 and P.nodes[node].size() > 2 and not mgr.claim(node, self): want = minf(want, maxf(0, left - 0.6) * 0.8)
+		if left <= 0.2 and not red and (P.nodes[node].size() <= 2 or mgr.claim(node, self)):
+			var p0 := global_position; e = nxt / 2; dirn = 1 if nxt % 2 == 0 else -1; s = _trim(); var a := at(s); var L := p0.distance_to(a[0]); _curve = [p0, p0 + f * L * 0.45, a[0] - a[1] * L * 0.45, a[0], node]; _len = maxf(L * 1.1, 0.5); _u = 0; lat = 0; _lat_to = 0
 	else: want = minf(want, 5.0)
 	speed = move_toward(speed, want, (9.0 if want < speed else 2.6) * dt); var mv := speed * dt; var before := global_position; var d := f
-	if _curve.is_empty(): s += mv; var a := at(s); global_position = a[0]; d = a[1]
+	if _curve.is_empty(): s += mv; var a := at(s); global_position = a[0]; d = a[1] + Vector3.UP.cross(a[1]) * clampf((lat - was) / maxf(mv, 0.02), -0.35, 0.35)
 	else:
 		_u += mv / _len; var u := minf(_u, 1.0); global_position = _bez(u); d = _bez(u + 0.03) - _bez(u - 0.03); if not P.ebridge(e): global_position.y = P.height(global_position.x, global_position.z) + 0.05
 		if _u >= 1: mgr.release(_curve[4], self); _curve = []; _pick()
 	if Vector2(d.x, d.z).length() > 0.001: rotation.y = lerp_angle(rotation.y, atan2(d.x, d.z), 1 - exp(-10 * dt))
 	var hz := size.z * 0.4; var h0 := P.height(global_position.x + f.x * hz, global_position.z + f.z * hz); var h1 := P.height(global_position.x - f.x * hz, global_position.z - f.z * hz); _model.rotation.x = lerp_angle(_model.rotation.x, 0.0 if P.ebridge(e) else -atan2(h0 - h1, hz * 2), 0.2)
 	for w in _wheels: Vehicle.spin(w, mv, 0)
-	stuck = stuck + dt if speed < 0.3 else 0.0; if stuck > 2.5 - brain.temper and stuck < 2.6 - brain.temper + dt * 1.5 and _rng.randf() < 0.3 + brain.temper * 0.6: mgr.honk(self)
+	stuck = stuck + dt if speed < 0.3 and not waiting and halted <= 0 else 0.0; if stuck > 2.5 - brain.temper and stuck < 2.6 - brain.temper + dt * 1.5 and _rng.randf() < 0.3 + brain.temper * 0.6: mgr.honk(self)
+	if stuck > 1.6 and _gap < 3.5 and _tick % 40 == 0: mgr.make_way(self, f)
 	if stuck > 7: stuck = 0.0 if halted <= 0 and _curve.is_empty() and gap > 3 else stuck
+var waiting := false             # at a red light: patient, no horn
+func busy() -> bool: return is_instance_valid(fare) or _rider != null or halted > 0
+## Speed allowed by a passenger waving, or by a bus stop on this side of the road.
+func _stop_for(left: float) -> float:
+	if kind == "auto" and fare != null:
+		if not is_instance_valid(fare) or not fare.state in ["act", "board"] or fare.state == "act" and fare.action != "hail_auto": fare = null; return 99.0
+		var f := Vector3(sin(rotation.y), 0, cos(rotation.y)); var q := fare.global_position - global_position; var z := q.dot(f); if z < -4 or absf(q.y) > 4: fare = null; return 99.0
+		if z < 1.6 and q.length() < 9: halted = maxf(halted, 6.0) if fare.state == "act" else halted; if fare.state == "act": var n := fare; n._leave(); n.ride = self; n.state = "board"
+		return maxf(0, z - 1.0) * 0.8 if z < 16 else 99.0
+	if kind == "bus":
+		for q in mgr._stops.get(e, []):
+			if q[1] == _served or q[2] != dirn and not World.P.eoneway(e): continue
+			var z: float = (q[0] if dirn > 0 else World.P.elen[e] - q[0]) - s; if z < -2 or z > 26: continue
+			if z < 1.2 or left < 1.5 and z < 9: _served = q[1]; halted = 7.0; _lat_to = 0.0; mgr.bus_at(self, global_position); return 0.0
+			return maxf(0.6, z * 0.6)
+	return 99.0
+## Stuck behind something slow: look left and right for a line that is free, the way drivers here really do.
+func _choose_lane(f: Vector3, want: float, left: float) -> void:
+	var P := World.P; var w := P.ewidth(e); var small := HALF.has(kind); if kind == "bus" or left < (7.0 if small else 24.0) and lat == 0.0: return
+	var base: float = minf(w * 0.25 if not P.eoneway(e) else (0.0 if w < 6 else w * 0.2 * _lane), w / 2 - size.x / 2 - 0.2)      # metres left of the middle
+	if lat == 0.0 and (_gap > 9.0 or speed > want + 0.5 and _gap > 6.0 or halted > 0): return
+	var best := 0.0; var bg: float = mgr.gap_ahead(self, f, lat) + (0.0 if small else 2.0)      # going back to the normal line is worth a little
+	if left < 20 and not small: _lat_to = 0.0 if bg > 3 else _lat_to; return
+	var right_edge := -(w / 2 - size.x / 2 - 0.3) if not P.eoneway(e) else -(w / 2 - size.x / 2 - 0.3)
+	for x in ([0.9, -0.9, -1.5, -2.1] if small else [-1.7, -2.4]):
+		var y: float = base + x; if y > w / 2 - size.x / 2 - 0.1 or y < right_edge: continue
+		var g: float = mgr.gap_ahead(self, f, lat - x); if y < size.x / 2 and not P.eoneway(e): if not _clear_ahead(f, -y, 26.0 if small else 45.0): continue      # over the middle line: only when nobody is coming
+		if g > bg + 5.0: bg = g; best = x
+	if best != 0.0 and _lat_to == 0.0 and _rng.randf() < 0.25 + 0.4 * brain.temper: mgr.honk(self)
+	if best != _lat_to: mgr.stats["pass"] = mgr.stats.get("pass", 0) + int(best != 0.0)
+	_lat_to = best
+func _clear_ahead(f: Vector3, side: float, reach: float) -> bool:
+	for o in mgr.cars + ([mgr.player.vehicle] if mgr.player.vehicle else []):
+		if o == self or not is_instance_valid(o): continue
+		var q: Vector3 = o.global_position - global_position; var z := q.dot(f); if z > 0 and z < reach and q.length() < reach * 1.1 and Vector3(sin(o.rotation.y), 0, cos(o.rotation.y)).dot(f) < 0.3 and absf(q.dot(f.cross(Vector3.UP))) < 5.0 + absf(side): return false
+	return true
+## Where people get in: the kerb side.
+func door(from: Vector3) -> Vector3: var x := size.x / 2 + 0.45; return to_global(Vector3(x, 0, clampf(to_local(from).z, -size.z * 0.35, size.z * 0.35)))
+func gone_from(n: Npc) -> bool: return global_position.distance_to(n.global_position) > 16 or halted <= 0 and speed > 2.5
+func take(n: Npc) -> void:
+	if fare == n:
+		fare = null; halted = minf(halted, 1.2); _trip = 25.0 + _rng.randf() * 40.0; _rider = CharacterRig.make(n.brain.look, n.rig.tints); add_child(_rider); _rider.transform = Transform3D(Basis(), Vector3(0.18, -0.12, -0.92)); _rider.sit = 1; _rider.mesh.visibility_range_end = 45; _rider.animate(0.25); _rider.skel.force_update_all_bone_transforms(); set_meta("who", n.brain)
+	mgr.boarded(n)
+func _drop() -> void:
+	_rider.queue_free(); _rider = null; var b: Brain = get_meta("who"); if not is_instance_valid(b.npc) and mgr.people.size() < Settings.v.npcs + 2: mgr._step_out(b, self)
 func _bez(u: float) -> Vector3: var a: Vector3 = _curve[0]; return a.bezier_interpolate(_curve[1], _curve[2], _curve[3], u)
 ## Rammed by the player: the driver stops, and an angry one gets out.
 func bumped(by: Node3D, v: float) -> void:

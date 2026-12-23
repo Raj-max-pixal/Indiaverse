@@ -41,3 +41,8 @@ q = np.arange(L) / SR; m = lambda f: np.round(f * L / SR) * SR / L; x += .06 * (
 # rushing air for freefall and the parachute (own random stream, so the sounds above never change)
 R2 = np.random.default_rng(31); t = T(8.5); no = R2.standard_normal(len(t)); save("wind", loop(bp(no, 90, 700) * (1 + .25 * np.sin(2 * np.pi * t / 4)) + bp(no, 700, 3200) * .35 * (1 + .4 * np.sin(2 * np.pi * t / 2)), .5), .6)
 u = T(.9); save("chute", bp(R2.standard_normal(len(u)), 80, 900) * np.exp(-u * 5) + .8 * np.sin(2 * np.pi * 60 * u) * np.exp(-u * 14), .8); u = T(.9); save("beep", (np.sin(2 * np.pi * 440 * u) + .3 * np.sin(2 * np.pi * 880 * u)) * np.exp(-u * 5), .4)
+R3 = np.random.default_rng(5); u = T(.9); save("splash", bp(R3.standard_normal(len(u)), 350, 5200) * np.minimum(1, u / .012) * np.exp(-u * 6.5) + .6 * bp(R3.standard_normal(len(u)), 60, 420) * np.exp(-u * 11), .8)
+t = T(8.5); no = R3.standard_normal(len(t)); dr = np.zeros(len(t)); k = R3.integers(0, len(t) - 400, 5200); e = np.exp(-np.arange(300) / 45.) * np.sin(np.arange(300) * .9)
+for i in k: dr[i:i + 300] += e * R3.uniform(.1, 1)
+save("rain", loop(bp(no, 500, 8000) * .5 + dr * .55, .5), .6)
+t = T(6.5); no = R3.standard_normal(len(t)); save("under", loop(bp(no, 40, 260) * (1 + .4 * np.sin(2 * np.pi * t / 3)), .5), .6)

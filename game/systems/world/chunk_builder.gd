@@ -6,6 +6,7 @@ const PAL := {
 	"Kerala": [Color(0.93, 0.92, 0.87), Color(0.88, 0.84, 0.70), Color(0.68, 0.78, 0.66), Color(0.84, 0.70, 0.55), Color(0.72, 0.80, 0.84), Color(0.92, 0.80, 0.58), Color(0.80, 0.78, 0.74)],
 	"Karnataka": [Color(0.92, 0.84, 0.62), Color(0.86, 0.80, 0.70), Color(0.78, 0.52, 0.40), Color(0.90, 0.89, 0.84), Color(0.70, 0.74, 0.62), Color(0.84, 0.72, 0.58), Color(0.66, 0.74, 0.80)],
 	"Telangana": [Color(0.86, 0.80, 0.68), Color(0.80, 0.74, 0.62), Color(0.70, 0.76, 0.74), Color(0.90, 0.86, 0.78), Color(0.76, 0.62, 0.50), Color(0.62, 0.72, 0.66), Color(0.82, 0.78, 0.76)],
+	"Puducherry": [Color(0.96, 0.80, 0.42), Color(0.95, 0.93, 0.88), Color(0.93, 0.72, 0.36), Color(0.90, 0.88, 0.82), Color(0.80, 0.84, 0.86), Color(0.92, 0.62, 0.50)],
 	"Andhra Pradesh": [Color(0.90, 0.88, 0.84), Color(0.84, 0.76, 0.64), Color(0.66, 0.76, 0.84), Color(0.92, 0.80, 0.56), Color(0.78, 0.60, 0.54), Color(0.74, 0.80, 0.70), Color(0.86, 0.84, 0.86)],
 }
 class Walls:                         # every wall quad of a chunk or skyline tile

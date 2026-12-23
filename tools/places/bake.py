@@ -24,6 +24,9 @@ FINE = 2.0      # planning raster
 CLASS = {"motorway": (0, 13), "trunk": (0, 13), "primary": (1, 12), "secondary": (2, 10), "tertiary": (3, 8), "unclassified": (4, 6), "residential": (5, 5.6), "living_street": (6, 4.6), "unknown": (6, 4.4), "service": (7, 4.0), "pedestrian": (8, 5.0), "track": (9, 3.0), "footway": (10, 2.2), "path": (10, 1.8), "cycleway": (10, 2.2), "steps": (11, 2.4), "bridleway": (10, 2.0)}
 LAND = {"dirt": 0, "grass": 1, "forest": 2, "tea": 3, "field": 4, "sand": 5, "rock": 6, "paved": 7, "wet": 8, "park": 9}
 
+PUBLIC = {"hindu_place_of_worship": "temple", "christian_place_of_worship": "church", "muslim_place_of_worship": "mosque", "historic_site": "sight", "museum": "sight", "beach": "beach", "park": "park", "public_transit_facility_or_service": "station", "movie_theater": "cinema", "shopping_mall": "market", "high_school": "school", "college_university": "school", "police_station": "police", "hospital": "hospital"}
+PRIVATE = r"(?i)\bdr\b|clinic|dental|hotel|oyo|homestay|home stay|resort|tours|travel|permanently|closed|\bnear\b|tattoo|spa\b|pvt|private limited|\bltd|consult|flat|apartment"
+
 
 def polys(g):
     if g.is_empty: return []
@@ -114,7 +117,7 @@ class Bake:
         cont = [r["g"] for r in land if r["subtype"] == "land" and r["g"].geom_type.endswith("Polygon")]
         big = self.box.buffer(40)
         sea = big.difference(unary_union([shapely.make_valid(g).intersection(big) for g in cont]).buffer(0)) if cont else Polygon()
-        if c["kind"] in ("ruins", "hill") or self.k in ("madurai", "mysuru", "hyderabad", "jatayu"): sea = Polygon()
+        if c.get("inland") or c["kind"] in ("ruins", "hill") or self.k in ("madurai", "mysuru", "hyderabad", "jatayu"): sea = Polygon()
         wat = []
         for r in water:
             if r["subtype"] in ("ocean", "physical") or r["class"] in ("sea", "ocean"): continue
@@ -427,7 +430,28 @@ class Bake:
             if b_ is None: continue
             dv = np.array([b_.x - a_.x, b_.y - a_.y]); dv /= np.hypot(*dv); nr = np.array([-dv[1], dv[0]]); nr = nr if (x - a_.x) * nr[0] + (z - a_.y) * nr[1] >= 0 else -nr; q = (a_.x + nr[0] * (e["w"] / 2 + 1.5), a_.y + nr[1] * (e["w"] / 2 + 1.5))
             if all(math.hypot(q[0] - t[0], q[1] - t[2]) > 25 for t in stops) and not br[int((q[1] + R) / FINE), int((q[0] + R) / FINE)]: stops.append([round(q[0], 2), round(self.at(T, *q), 2), round(q[1], 2), round(math.atan2(-nr[0], -nr[1]), 3), r["en"]])
-        head = {"v": 1, "id": self.k, "name": c["name"], "area": c["area"], "state": c["state"], "kind": c["kind"], "lat": self.la, "lon": self.lo, "R": R, "chunk": CH, "nc": nc, "grid": G, "n": self.N, "far": self.F, "far_n": 161, "sea": bool(sea.area > 100), "names": names, "stops": stops, "landmarks": LM, "spawn": [sp[0], float(self.at(T, sp[0], sp[1])), sp[1]], "look": c["look"], "sec": {}}
+        # signalled junctions, and well-known public places for signs, directions and the map
+        npos = {}
+        for e in E:
+            if e["c"] <= 6 and not e["br"]: npos.setdefault(e["a"], []).append(e["p"][0]); npos.setdefault(e["b"], []).append(e["p"][-1])
+        cand = [(k, v[0]) for k, v in npos.items() if len(v) >= 3]; signals = []
+        for r in infra:
+            if r["class"] != "traffic_signals" or r["g"].geom_type != "Point" or not cand: continue
+            d, k = min((math.hypot(v[0] - r["g"].x, v[1] - r["g"].y), k) for k, v in cand)
+            if d < 25 and k not in signals: signals.append(k)
+        pois = []
+        def poi(x, z, n, t):
+            n = re.sub(r"\s+", " ", n).strip()
+            if 3 < len(n) <= 36 and n.isascii() and max(abs(x), abs(z)) < R - 25 and not re.search(PRIVATE, n) and all(math.hypot(x - q[0], z - q[1]) > (90 if n.split()[0].lower() == q[2].split()[0].lower() else 28) for q in pois): pois.append([round(x, 1), round(z, 1), n, t])
+        for l in LM:
+            if l.get("name"): poi(l["p"][0], l["p"][2], l["name"], "sight")
+        for r in sorted((r for r in use + infra + land if r["en"]), key=lambda r: -r["g"].area):
+            t = {"park": "park", "stadium": "park", "garden": "park", "beach": "beach", "bus_station": "station", "railway_station": "station", "hospital": "hospital", "college": "school", "university": "school", "lighthouse": "sight", "viewpoint": "sight", "marketplace": "market"}.get(r["class"])
+            if t: q = r["g"].centroid; poi(q.x, q.y, r["en"], t)
+        for r in sorted(place, key=lambda r: -(r.get("confidence") or 0)):
+            t = PUBLIC.get(r.get("basic_category")); cf = r.get("confidence") or 0
+            if t and cf > .7 and len(pois) < 220 and sum(q[3] == t for q in pois) < 40: poi(r["g"].x, r["g"].y, r["en"], t)
+        head = {"signals": signals, "pois": pois, "v": 1, "id": self.k, "name": c["name"], "area": c["area"], "state": c["state"], "kind": c["kind"], "lat": self.la, "lon": self.lo, "R": R, "chunk": CH, "nc": nc, "grid": G, "n": self.N, "far": self.F, "far_n": 161, "sea": bool(sea.area > 100), "names": names, "stops": stops, "landmarks": LM, "spawn": [sp[0], float(self.at(T, sp[0], sp[1])), sp[1]], "look": c["look"], "sec": {}}
         blob = b""
         for k, v in sec.items():
             raw = np.ascontiguousarray(v).tobytes(); z = zlib.compress(raw, 9) if raw else b""; head["sec"][k] = [len(blob), len(z), len(raw), v.dtype.str[1:]]; blob += z
@@ -466,6 +490,22 @@ class Bake:
         if k == "mysuru": add("palace", 12.30522, 76.65440, math.pi / 2, 88, name="Mysore Palace")
         if k == "hyderabad": add("charminar", 17.3616, 78.47464, 0, 22, h=48.7, name="Charminar"); add("mosque", 17.36039, 78.47319, 0, 40, name="Mecca Masjid")
         if k == "visakhapatnam": add("submarine", 17.71725, 83.33010, -.75, 45, name="INS Kursura Submarine Museum")
+        g = math.pi / 2      # gate towers face a temple's street: yaw 0 looks north-south, a quarter turn east-west
+        if k == "kanyakumari": add("lighthouse", 8.08135, 77.54697, 0, 9, h=30.5, name="Kanyakumari Lighthouse"); add("gopuram", 8.07955, 77.55185, 0, 9, w=11, d=8, h=14, tiers=3, name="Bhagavathy Amman Temple")
+        if k == "rameswaram": add("gopuram", 9.28807, 79.31885, g, 17, w=32, d=20, h=38.4, tiers=9, name="Ramanathaswamy Temple"); add("gopuram", 9.28807, 79.31600, g, 14, w=22, d=14, h=24, tiers=5, name="")
+        if k == "thanjavur": add("gopuram", 10.78259, 79.13115, 0, 26, w=30, d=30, h=63, tiers=13, stone=1, name="Brihadeeswara Temple"); add("gopuram", 10.78285, 79.13290, g, 15, w=24, d=15, h=20, tiers=3, stone=1, name="")
+        if k == "mahabalipuram": add("gopuram", 12.61648, 80.19930, 0, 13, w=11, d=11, h=18, tiers=6, stone=1, name="Shore Temple"); add("gopuram", 12.61650, 80.19908, 0, 8, w=6, d=6, h=9, tiers=4, stone=1, name=""); add("lighthouse", 12.61536, 80.19182, 0, 8, h=25.9, stone=1, name="Mahabalipuram Lighthouse"); add("gopuram", 12.60870, 80.18951, 0, 9, w=9, d=9, h=11, tiers=3, stone=1, name="Five Rathas")
+        if k == "ooty": add("church", 11.41473, 76.70223, g, 24, name="St Stephen's Church")
+        if k == "srirangam": add("gopuram", 10.85690, 78.68985, 0, 21, w=50, d=30, h=73, tiers=13, name="Rajagopuram, Srirangam"); add("gopuram", 10.86159, 78.68989, 0, 12, w=15, d=11, h=20, tiers=5, name="Ranganathaswamy Temple"); add("gopuram", 10.86234, 78.69105, g, 16, w=26, d=20, h=44, tiers=9, name="Vellai Gopuram"); add("gopuram", 10.86411, 78.68990, 0, 12, w=15, d=12, h=20, tiers=5, name="")
+        if k == "puducherry": add("lighthouse", 11.93298, 79.83562, 0, 12, h=29, name="Old Lighthouse"); add("cathedral", 11.93307, 79.83015, g, 50, h=30, name="Immaculate Conception Cathedral")
+        if k == "nagercoil": add("cathedral", 8.17482, 77.43861, g, 34, h=32, name="St Francis Xavier's Cathedral")
+        if k == "kochi": add("cathedral", 9.96484, 76.24280, g, 32, h=36, name="Santa Cruz Basilica"); add("church", 9.96594, 76.24106, g, 28, name="St Francis Church")
+        if k == "thiruvananthapuram": add("gopuram", 8.48276, 76.94442, g, 22, w=35, d=20, h=30.5, tiers=7, name="Padmanabhaswamy Temple")
+        if k == "kozhikode": add("lighthouse", 11.25844, 75.76917, 0, 7, h=15, name="Calicut Lighthouse")
+        if k == "bengaluru": add("vidhana", 12.97971, 77.59065, -g, 112, name="Vidhana Soudha")
+        if k == "mangaluru": add("church", 12.86741, 74.84434, -g, 30, name="Milagres Church")
+        if k == "warangal": [add("thorana", 17.95620 + a, 79.61560 + b, y, 9, name="Kakatiya Kala Thoranam" if a > 0 else "") for a, b, y in ((.00066, 0, 0), (-.00066, 0, 0), (0, .00069, g), (0, -.00069, g))]
+        if k == "tirupati": add("gopuram", 13.62980, 79.41870, g, 15, w=26, d=17, h=50, tiers=7, name="Govindaraja Swamy Temple")
         out = [l for l in out if abs(l["p"][0]) < self.R - 20 and abs(l["p"][2]) < self.R - 20]
         return out
 

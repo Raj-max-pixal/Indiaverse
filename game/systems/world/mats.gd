@@ -26,7 +26,7 @@ static func with(m: ShaderMaterial, p: Dictionary) -> ShaderMaterial:
 static func tex(n: String) -> Texture2D: return load(B + n)
 ## Materials that depend on the place: they read its height map, land classes and loaded-chunk mask.
 static func use_place(p: Place) -> void:
-	for n in ["terrain", "far_terrain", "road", "walk", "path", "water", "sea", "wall", "far_wall", "roof", "far_roof", "far_leaf_a", "far_leaf_b", "far_palm", "far_palmbark", "signs"]: _m.erase(n)
+	for n in ["terrain", "far_terrain", "road", "walk", "path", "water", "sea", "sea_far", "wall", "far_wall", "roof", "far_roof", "far_leaf_a", "far_leaf_b", "far_palm", "far_palmbark", "signs"]: _m.erase(n)
 	var hm := ImageTexture.create_from_image(Image.create_from_data(p.N, p.N, false, Image.FORMAT_RF, p.h.to_byte_array())); var lm := ImageTexture.create_from_image(Image.create_from_data(p.N, p.N, false, Image.FORMAT_R8, p.land))
 	mask_img = Image.create(p.nc, p.nc, false, Image.FORMAT_R8); mask = ImageTexture.create_from_image(mask_img); var pl := Vector3(p.R, p.G, p.N); var noise := tex("noise.png"); var ct := {"hmap": hm, "place": pl, "noise": noise}; var far := {"is_far": true, "mask": mask, "half_size": p.R, "chunks": float(p.nc)}
 	var tint := GROUND_TINT.duplicate(); if p.head.state == "Kerala": tint[0] = Vector3(0.72, 0.42, 0.28)      # laterite soil
@@ -35,10 +35,11 @@ static func use_place(p: Place) -> void:
 	_m["terrain"] = g; _m["far_terrain"] = with(g, {"is_far": true})
 	var rd := shader(Shaders.ROAD, ct); _m["road"] = with(rd, {"alb": tex("road.jpg"), "nrm": tex("road_n.jpg"), "tint": Color(0.60, 0.60, 0.62), "scale": 0.22, "lift": 0.045}); _m["walk"] = with(rd, {"alb": tex("walk.jpg"), "nrm": tex("walk_n.jpg"), "tint": Color(1.0, 0.95, 0.90), "scale": 0.35, "lift": 0.15, "patchy": 0.5, "slab": 1.65, "rough": 0.9})
 	_m["path"] = with(rd, {"alb": tex("concrete.jpg") if p.head.kind == "city" else tex("rock.jpg"), "nrm": tex("concrete_n.jpg"), "tint": Color(0.85, 0.80, 0.74) if p.head.kind == "city" else Color(1.35, 1.25, 1.1), "scale": 0.3, "lift": 0.03})
-	var w := shader(Shaders.SEA, ct); _m["sea"] = w; _m["water"] = with(w, {"ocean": false, "deep": Color(0.03, 0.10, 0.08), "shallow": Color(0.13, 0.20, 0.13)})
+	_m["water"] = shader(Shaders.WATER, ct.merged({"ocean": false, "deep": Color(0.03, 0.10, 0.08), "shallow": Color(0.13, 0.20, 0.13)}))
+	if p.sea: var st := ct.merged({"shore": Sea.tex}); _m["sea"] = shader(Shaders.SEA.replace("//A", "ALPHA=FRONT_FACING?clamp(max(max(body,fr),foam),0.0,1.0):0.96;"), st); _m["sea_far"] = shader(Shaders.SEA, st.merged({"horizon": true}))
 	var wl := shader(Shaders.WALL, {"plaster": tex("plaster.jpg"), "pnrm": tex("plaster_n.jpg"), "stone": tex("sandstone.jpg"), "noise": noise, "stripes": p.head.state == "Tamil Nadu"}); _m["wall"] = wl; _m["far_wall"] = with(wl, far); var rf := shader(Shaders.ROOF, {"alb": tex("concrete.jpg"), "nrm": tex("concrete_n.jpg"), "noise": noise}); _m["roof"] = rf; _m["far_roof"] = with(rf, far)
 	for q in [["far_leaf_a", B + "tree_a.png"], ["far_leaf_b", B + "tree_b.png"], ["far_palm", T + "leaf_palm.png"], ["far_palmbark", ""]]: _m[q[0]] = with(shader(Shaders.LEAF, {"cut": 0.33, "sway": 0.02, "tint": Color(0.62, 0.66, 0.50) if q[0] == "far_palm" else Color(0.85, 0.88, 0.76)}), far.merged({"tex": load(q[1])} if q[1] != "" else {"tex": tex("palmbark.jpg")}))
-	_m["signs"] = shader(SIGN, {"tex": load(T + "signs_%s.jpg" % {"Tamil Nadu": "ta", "Kerala": "ml", "Karnataka": "kn", "Telangana": "te", "Andhra Pradesh": "te"}[p.head.state])})
+	_m["signs"] = shader(SIGN, {"tex": load(T + "signs_%s.jpg" % {"Tamil Nadu": "ta", "Puducherry": "ta", "Kerala": "ml", "Karnataka": "kn", "Telangana": "te", "Andhra Pradesh": "te"}[p.head.state])})
 static func set_loaded(c: Vector2i, on: bool) -> void: mask_img.set_pixel(c.x, c.y, Color(1, 0, 0) if on else Color(0, 0, 0)); mask.update(mask_img)
 
 ## Car body paint with a clear lacquer coat, and dark window glass you can see through.

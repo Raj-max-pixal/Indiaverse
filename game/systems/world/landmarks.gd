@@ -199,3 +199,33 @@ static func _submarine(b: ChunkBuilder, _l: Dictionary) -> void:    # INS Kursur
 	b.base.box("metal", Vector3(0, 8.5, 0), Vector3(3.0, 0.8, 74), Color(0.09, 0.09, 0.10), "fblrt"); b.base.taper("metal", 0, 0, 1, 1, 1, 1, Color.BLACK); at(b, Vector3(0, 8.6, 6)); b.base.taper("metal", 0, 6.2, 2.6, 13, 2.0, 9.5, Color(0.08, 0.085, 0.09)); at(b, Vector3.ZERO); for i in 3: cyl(b, "metal", Vector3(0, 14.6, 4 + i * 1.6), 0.2, 0.16, 3 + i, Color(0.3, 0.3, 0.32), 8)
 	for i in 9: b.base.box("concrete", Vector3(0, 1.0, -36 + i * 9), Vector3(5.2, 3.2, 1.4), Color(0.8, 0.8, 0.78), "fblrt")
 	b.base.box("flat", Vector3(1.32, 11.4, 7), Vector3(0.05, 1.3, 3.2), Color(0.92, 0.92, 0.9), "r"); b.base.box("flat", Vector3(-1.32, 11.4, 7), Vector3(0.05, 1.3, 3.2), Color(0.92, 0.92, 0.9), "l")
+static func _lighthouse(b: ChunkBuilder, l: Dictionary) -> void:   # a round tower with a gallery and lantern
+	var h: float = l.h; var st: bool = l.has("stone"); var r: float = 1.9 + h * 0.035; var n := 6; var m := "sandstone" if st else "plaster"
+	for k in n: var r0 := lerpf(r, r * 0.72, float(k) / n); var r1 := lerpf(r, r * 0.72, float(k + 1) / n); cyl(b, m, Vector3(0, (h - 4.0) * k / n, 0), r0, r1, (h - 4.0) / n, Color(0.72, 0.66, 0.58) if st else (Color(0.76, 0.12, 0.09) if k % 2 else Color(0.94, 0.93, 0.89)), 24)
+	cyl(b, "concrete", Vector3(0, h - 4.2, 0), r + 0.5, r + 0.5, 0.35, Color(0.82, 0.81, 0.78), 24); b.base.lathe("concrete", Vector3(0, h - 3.85, 0), [Vector2(r + 0.5, 0), Vector2(0, 0.02)], 24, Color(0.7, 0.7, 0.68)); cyl(b, "metal", Vector3(0, h - 3.85, 0), r + 0.42, r + 0.42, 0.95, Color(0.75, 0.75, 0.75), 24)
+	cyl(b, "bulb", Vector3(0, h - 3.8, 0), 1.0, 1.0, 2.3, Color(0.9, 0.95, 1)); dome(b, "flat", Vector3(0, h - 1.5, 0), 1.25, 1.2, Color(0.62, 0.12, 0.09)); b.solid(Vector3(0, h / 2, 0), Vector3(r * 1.75, h, r * 1.75))
+	arch(b, 0, 0, r + 0.03, 1.1, 2.4, Color(0.85, 0.83, 0.78)); for k in 3: arch(b, 0, 5.0 + k * (h - 11) / 3.0, r * 0.93, 0.7, 1.5, Color(0.85, 0.83, 0.78), Color(0.1, 0.13, 0.16))
+static func _thorana(b: ChunkBuilder, _l: Dictionary) -> void:     # Kakatiya gateway: two pairs of stone pillars, brackets and a carved double lintel
+	var c := Color(0.52, 0.47, 0.42); var H := 7.2
+	for s in [-1, 1]:
+		b.base.box("granite", Vector3(s * 2.6, 0.35, 0), Vector3(1.7, 0.7, 1.7), c, "fblrt", true); b.base.box("granite", Vector3(s * 2.6, H / 2, 0), Vector3(0.95, H, 0.95), c, "fblr", true); b.solid(Vector3(s * 2.6, H / 2, 0), Vector3(1.0, H, 1.0))
+		b.base.box("granite", Vector3(s * 4.5, H * 0.42, 0), Vector3(0.7, H * 0.84, 0.7), c, "fblr", true); b.solid(Vector3(s * 4.5, H * 0.42, 0), Vector3(0.75, H * 0.84, 0.75))
+		for k in 3: b.base.box("granite", Vector3(s * (2.6 - 0.35 * k), H - 0.9 + 0.32 * k, 0), Vector3(1.2 + 0.5 * k, 0.3, 1.05), c.lightened(0.06 * k), "fblrtd", true)
+		b.base.box("granite", Vector3(s * 4.1, H * 0.87, 0), Vector3(2.7, 0.42, 0.85), c, "fblrtd", true); blob(b, "granite", Vector3(s * 5.6, H * 0.87 + 0.55, 0), Vector3(0.55, 0.6, 0.4), c); blob(b, "granite", Vector3(s * 3.3, H + 2.05, 0), Vector3(0.5, 0.62, 0.35), c)
+	b.base.box(M, Vector3(0, H + 0.35, 0), Vector3(7.4, 0.75, 1.0), c, "fblrtd", true); b.base.box("granite", Vector3(0, H + 1.0, 0), Vector3(8.0, 0.28, 1.25), c.lightened(0.08), "fblrtd", true); b.base.box(M, Vector3(0, H + 1.45, 0), Vector3(6.0, 0.7, 0.8), c, "fblrtd", true)
+	for i in 7: b.detail.box("granite", Vector3(-2.7 + i * 0.9, H + 2.1, 0), Vector3(0.16, 0.7, 0.16), c)
+static func _vidhana(b: ChunkBuilder, _l: Dictionary) -> void:     # Vidhana Soudha: a long granite front, tall porch of twelve columns, central and corner domes
+	var c := Color(0.80, 0.77, 0.71); var W := 210.0; var D := 60.0; var H := 21.0
+	b.base.box("granite", Vector3(0, H / 2 - 0.5, 0), Vector3(W, H + 1, D), c, "fblrt", true); b.solid(Vector3(0, H / 2, 0), Vector3(W, H, D)); b.base.box("granite", Vector3(0, H + 0.4, 0), Vector3(W + 2.4, 0.8, D + 2.4), c.lightened(0.08), "fblrtd", true)
+	for s in 2:
+		at(b, Vector3.ZERO, PI * s)
+		for f in 4:
+			b.base.box("granite", Vector3(0, 5.2 * f + 5.0, D / 2 + 0.3), Vector3(W, 0.4, 0.7), c.lightened(0.08), "ftd", true)
+			for i in 40: if absf(i - 19.5) > 6 or s == 1: arch(b, (i - 19.5) * 5.2, 5.2 * f + 0.8, D / 2 + 0.05, 2.6, 3.7, c.lightened(0.1), Color(0.10, 0.12, 0.14), false)
+	at(b, Vector3.ZERO); for i in 12: cyl(b, "granite", Vector3((i - 5.5) * 5.0, 3.4, D / 2 + 13), 1.0, 0.85, 13.6, c.lightened(0.1), 12); b.solid(Vector3((i - 5.5) * 5.0, 9, D / 2 + 13), Vector3(1.8, 14, 1.8))
+	b.base.box("granite", Vector3(0, 18.6, D / 2 + 7.5), Vector3(62, 3.2, 15), c, "fblrtd", true); b.base.box("granite", Vector3(0, 22.5, D / 2 + 2), Vector3(44, 5, 20), c, "fblrt", true)
+	for k in 14: b.base.box("granite", Vector3(0, 0.12 + k * 0.24, D / 2 + 22.0 - k * 0.5 - 4), Vector3(64, 0.25, 10.0), c.darkened(0.1), "flrt", true); b.solid(Vector3(0, 0.12 + k * 0.24, D / 2 + 22.0 - k * 0.5 - 4), Vector3(64, 0.25, 10.0))
+	b.solid(Vector3(0, 1.6, D / 2 + 6.5), Vector3(64, 3.4, 14)); b.base.box("granite", Vector3(0, 1.6, D / 2 + 6.5), Vector3(64, 3.4, 14), c, "lrt", true)
+	b.base.box("granite", Vector3(0, 25, 0), Vector3(28, 9, 28), c, "fblrt", true); cyl(b, "granite", Vector3(0, 29.5, 0), 10.5, 10.5, 4.5, c.lightened(0.05), 32); ring(b, 16, func(_i): cyl(b, "granite", Vector3(0, 29.5, 11.3), 0.45, 0.45, 4.5, c.lightened(0.1), 8)); dome(b, "granite", Vector3(0, 34, 0), 11.4, 10.0, c.lightened(0.1), 32)
+	cyl(b, "gold", Vector3(0, 43.8, 0), 0.9, 0.1, 4.0, Color.WHITE, 10)
+	for x in [-1, 1]: for z in [-1, 1]: b.base.box("granite", Vector3(x * (W / 2 - 9), H + 2, z * (D / 2 - 9)), Vector3(15, 5, 15), c, "fblrt", true); dome(b, "granite", Vector3(x * (W / 2 - 9), H + 4.5, z * (D / 2 - 9)), 6.0, 6.0, c.lightened(0.1), 20); cyl(b, "gold", Vector3(x * (W / 2 - 9), H + 10.4, z * (D / 2 - 9)), 0.4, 0.05, 1.8, Color.WHITE, 8)

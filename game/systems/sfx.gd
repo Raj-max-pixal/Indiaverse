@@ -1,12 +1,12 @@
 extends Node
-const LOOPS := ["city", "waves", "night", "theme", "wind", "engine_auto", "engine_car", "engine_bus"]
+const LOOPS := ["city", "waves", "night", "theme", "wind", "rain", "under", "engine_auto", "engine_car", "engine_bus"]
 var _s := {}
 var _pool: Array[AudioStreamPlayer] = []
 var _beds := {}
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	for i in 8: var p := AudioStreamPlayer.new(); add_child(p); _pool.append(p)
-	for n in ["city", "waves", "night", "theme", "wind"]:
+	for n in ["city", "waves", "night", "theme", "wind", "rain", "under"]:
 		var p := AudioStreamPlayer.new(); p.stream = stream(n); p.volume_db = -80; add_child(p); _beds[n] = p
 func stream(n: String) -> AudioStream:
 	if not _s.has(n):

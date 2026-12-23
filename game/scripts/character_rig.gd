@@ -40,14 +40,15 @@ var _splay := 0.0            # how far apart the legs are in the modelled pose
 var _foot := Vector3.ZERO
 var _ankle := 0.0
 
-static func make(kind: String, tints := {}) -> CharacterRig:
-	var r := CharacterRig.new(); var m: Node3D = load(DIR % kind).instantiate(); r.add_child(m)
+var tints := {}
+static func make(kind: String, tints_ := {}) -> CharacterRig:
+	var r := CharacterRig.new(); r.tints = tints_; var m: Node3D = load(DIR % kind).instantiate(); r.add_child(m)
 	r.skel = m.find_children("*", "Skeleton3D", true, false)[0]; r.mesh = m.find_children("*", "MeshInstance3D", true, false)[0]
 	r.skirt = kind in ["man_veshti", "woman_sari"]; r._setup()
 	for i in r.mesh.mesh.get_surface_count():
 		var n: String = r.mesh.mesh.surface_get_material(i).resource_name
 		if true:
-			var c: Color = tints.get(n, Color.WHITE); var k := "%s/%s/%s" % [kind, n, c.to_html()]
+			var c: Color = tints_.get(n, Color.WHITE); var k := "%s/%s/%s" % [kind, n, c.to_html()]
 			if not _cache.has(k): var q: StandardMaterial3D = r.mesh.mesh.surface_get_material(i).duplicate(); q.albedo_color = c; q.vertex_color_use_as_albedo = true; q.vertex_color_is_srgb = true; _cache[k] = q
 			r.mesh.set_surface_override_material(i, _cache[k])
 	return r
@@ -98,6 +99,10 @@ func _gesture(n: String) -> Dictionary:
 		"kneel": return {"r": [Vector3(-0.15, -0.72, 0.65), Vector3(0.05, -0.55, 0.8 + 0.1 * b), 0.2], "l": [Vector3(0.15, -0.72, 0.65), Vector3(-0.05, -0.55, 0.8 - 0.1 * b), 0.2], "crouch": 1.0, "bend": 0.35, "head": Vector2(0, 0.35)}
 		"skydive": return {"r": [Vector3(-1, 0.10 + 0.03 * c, -0.25), Vector3(-0.35, 1, -0.35 + 0.04 * c), 0.1], "l": [Vector3(1, 0.10 - 0.03 * c, -0.25), Vector3(0.35, 1, -0.35 - 0.04 * c), 0.1], "head": Vector2(0, -0.55), "bend": -0.18}
 		"chute": return {"r": [Vector3(-0.42, 0.95, 0.12), Vector3(0.12, 1, 0.10), 0.95], "l": [Vector3(0.42, 0.95, 0.12), Vector3(-0.12, 1, 0.10), 0.95], "head": Vector2(a * 0.15, 0.18)}
+		"paddle": return {"r": [Vector3(-0.55, 0.35 + 0.4 * a, 0.35 - 0.5 * absf(a)), Vector3(-0.15, 0.4 * a, 0.85), 0.2], "l": [Vector3(0.55, 0.35 - 0.4 * a, 0.35 - 0.5 * absf(a)), Vector3(0.15, -0.4 * a, 0.85), 0.2], "head": Vector2(0, -0.55)}
+		"surf": return {"r": [Vector3(-0.95, 0.10 + 0.12 * a, 0.15), Vector3(-0.75, 0.25 + 0.1 * a, 0.45), 0.1], "l": [Vector3(0.95, 0.02 - 0.12 * a, 0.10), Vector3(0.80, 0.10 - 0.1 * a, 0.40), 0.1], "crouch": 0.62, "bend": 0.28, "head": Vector2(0.75, -0.05)}
+		"helm": return {"r": [Vector3(-0.22, -0.72, 0.60), Vector3(0.05, 0.05, 0.98), 0.9], "l": [Vector3(0.22, -0.72, 0.60), Vector3(-0.05, 0.05, 0.98), 0.9], "head": Vector2(a * 0.15, 0)}
+		"splash": return {"r": [Vector3(-0.45, -0.55 + 0.45 * maxf(0, b), 0.65), Vector3(-0.1, -0.1 + 0.8 * maxf(0, b), 0.75), 0.1], "l": [Vector3(0.45, -0.55 + 0.45 * maxf(0, -b), 0.65), Vector3(0.1, -0.1 + 0.8 * maxf(0, -b), 0.75), 0.1], "bend": 0.22, "head": Vector2(0.1 * b, 0.1)}
 		"swim": return {"r": [Vector3(-0.7, 0.2, 0.4 + 0.5 * a), Vector3(-0.35, 0.0, 0.8 * a), 0.0], "l": [Vector3(0.7, 0.2, 0.4 + 0.5 * a), Vector3(0.35, 0.0, 0.8 * a), 0.0], "bend": 0.15, "head": Vector2(0, -0.2)}
 	return {}
 ## Puts something in the right hand (or on the head): phone, glass, plate, paper, broom, lathi, bag, load. "" empties it.

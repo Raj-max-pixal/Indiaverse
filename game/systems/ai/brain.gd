@@ -11,6 +11,7 @@ const DO := {
 	"read": ["read", "paper", "", 14, 34, 0.08, "fun", 0.4], "sit_ground": ["", "", "", 14, 40, 0.06, "tired", 0.7], "sit_bench": ["", "", "bench", 14, 40, 0.18, "tired", 0.9], "sit_phone": ["scroll", "phone", "bench", 14, 34, 0.12, "tired", 0.8],
 	"tea": ["drink", "glass", "tea", 14, 30, 0.20, "thirst", 0.9], "snack": ["eat", "plate", "stall", 12, 24, 0.16, "hunger", 0.7], "shop": ["talk", "", "shop", 8, 18, 0.16, "hunger", 0.3], "browse": ["look", "", "shop", 6, 14, 0.12, "fun", 0.3], "bus_wait": ["watch", "", "bus", 18, 45, 0.14, "", 0.0],
 	"view_photo": ["film", "phone", "view", 6, 14, 0.30, "", 0.0], "view_selfie": ["selfie", "phone", "view", 5, 10, 0.22, "fun", 0.2], "view_admire": ["lookup", "", "view", 7, 16, 0.30, "fun", 0.2], "view_point": ["point", "", "view", 4, 8, 0.12, "", 0.0], "view_rest": ["", "", "view", 14, 30, 0.12, "tired", 0.6],
+	"wade": ["splash", "", "wade", 12, 30, 0.55, "fun", 0.6], "wade_photo": ["selfie", "phone", "wade", 6, 12, 0.14, "fun", 0.3], "wade_look": ["akimbo", "", "wade", 8, 18, 0.18, "tired", 0.2],
 	"pray": ["pray", "", "temple", 8, 20, 0.20, "faith", 0.9], "sweep": ["sweep", "broom", "", 14, 34, 0.03, "", 0.0], "sell": ["shout", "", "vendor", 8, 20, 0.02, "", 0.0], "serve": ["akimbo", "", "vendor", 10, 24, 0.02, "", 0.0],
 	"chat": ["talk", "", "", 14, 40, 0.22, "social", 0.9], "argue": ["argue", "", "", 7, 14, 0.03, "", 0.0], "wave": ["wave", "", "", 2, 4, 0.05, "social", 0.1], "hail_auto": ["hail", "", "", 5, 12, 0.05, "", 0.0], "patrol": ["", "", "", 20, 45, 0.0, "", 0.0], "guide": ["point", "", "", 5, 10, 0.02, "", 0.0], "sightsee": ["lookup", "", "", 6, 14, 0.04, "fun", 0.5],
 }
@@ -21,8 +22,8 @@ const JOBS := {
 	"home maker": [7, 12, {"carry_bag": 4, "shop": 2.4, "sweep": 6, "pray": 1.5, "chat": 1.4}, {"stroll": 1.4, "chat": 1.6, "pray": 1.6, "carry_bag": 1.6}], "street vendor": [6, 21, {"sell": 26, "serve": 24}, {"walk": 1.4, "tea": 1.4}], "labourer": [7, 17, {"carry_load": 14, "walk": 1.3, "tea": 1.8, "sit_ground": 2.0, "stretch": 2}, {"tea": 1.8, "sit_ground": 2, "chat": 1.4}],
 	"sweeper": [5, 11, {"sweep": 28}, {"sit_ground": 2, "tea": 1.7, "walk": 1.2}], "retired": [6, 10, {"stroll": 3, "yoga": 8, "read": 3, "tea": 1.6}, {"sit_bench": 2.6, "read": 3.2, "chat": 1.8, "tea": 1.5, "fan": 2.5}], "tourist": [8, 19, {"photo": 6, "selfie": 5, "sightsee": 7, "browse": 2, "stroll": 2.2, "guide": 2}, {"stroll": 2, "snack": 1.6}], "driver": [6, 22, {"stand": 2.4, "tea": 2, "read": 2.2, "chat": 1.7, "wait": 2}, {"walk": 1.4, "tea": 1.4}], "devotee": [5, 9, {"pray": 5, "walk": 1.5}, {"pray": 2.6, "stroll": 1.4, "chat": 1.3}], "police": [0, 24, {"patrol": 60, "stand": 8, "look_around": 7}, {}],
 }
-const NAMES := {"Tamil Nadu": ["Murugan", "Karthik", "Senthil", "Priya", "Kavitha", "Meena", "Ravi", "Divya", "Kumar", "Valli"], "Kerala": ["Unni", "Biju", "Rajesh", "Anjali", "Sreeja", "Lekha", "Vishnu", "Asha", "Jose", "Fathima"], "Karnataka": ["Manju", "Basava", "Girish", "Shilpa", "Kavya", "Roopa", "Naveen", "Sudha", "Raghu", "Lata"], "Telangana": ["Raju", "Imran", "Srinu", "Swapna", "Ayesha", "Lavanya", "Naresh", "Padma", "Yusuf", "Sirisha"], "Andhra Pradesh": ["Ramana", "Satish", "Venkat", "Durga", "Lakshmi", "Sravani", "Prasad", "Jyothi", "Suresh", "Anitha"]}
-const HELLO := {"Tamil Nadu": "Vanakkam", "Kerala": "Namaskaram", "Karnataka": "Namaskara", "Telangana": "Namasthe", "Andhra Pradesh": "Namaskaram"}
+const NAMES := {"Tamil Nadu": ["Murugan", "Karthik", "Senthil", "Priya", "Kavitha", "Meena", "Ravi", "Divya", "Kumar", "Valli"], "Kerala": ["Unni", "Biju", "Rajesh", "Anjali", "Sreeja", "Lekha", "Vishnu", "Asha", "Jose", "Fathima"], "Karnataka": ["Manju", "Basava", "Girish", "Shilpa", "Kavya", "Roopa", "Naveen", "Sudha", "Raghu", "Lata"], "Telangana": ["Raju", "Imran", "Srinu", "Swapna", "Ayesha", "Lavanya", "Naresh", "Padma", "Yusuf", "Sirisha"], "Puducherry": ["Anand", "Louis", "Selva", "Marie", "Kavitha", "Meena", "Ravi", "Divya", "Kumar", "Valli"], "Andhra Pradesh": ["Ramana", "Satish", "Venkat", "Durga", "Lakshmi", "Sravani", "Prasad", "Jyothi", "Suresh", "Anitha"]}
+const HELLO := {"Tamil Nadu": "Vanakkam", "Kerala": "Namaskaram", "Karnataka": "Namaskara", "Telangana": "Namasthe", "Andhra Pradesh": "Namaskaram", "Puducherry": "Vanakkam"}
 var npc                              # the body
 var id := 0
 var visitor := false                # came to see the sights: stays around the monument
@@ -38,6 +39,8 @@ var health := 100.0
 var opinion := 0.0                   # of the player, -1 hates .. +1 likes; kept while the game runs
 var needs := {"hunger": 0.3, "thirst": 0.3, "tired": 0.2, "social": 0.3, "fun": 0.3, "faith": 0.2}
 var last: Array[String] = []
+var news: Array = []                 # what this person saw or was told: {what, text, you, bad, seen, t}
+var friends := {}                    # other people's id -> how well known, 0..1
 var r := RandomNumberGenerator.new()
 
 static func make(seed_: int, state: String, job_ := "") -> Brain:
@@ -106,6 +109,16 @@ func line() -> String:
 	if h > 19 or h < 5: g.append("Getting late. Go home safe.")
 	elif h > 16.5: g.append("Best time of the day, this light.")
 	return pick(L) if r.randf() < 0.6 else pick(g)
+func know(o: Brain) -> float: return friends.get(o.id, 0.45 if (id * 7 + o.id * 7) % 5 < 2 else 0.0)      # some have been neighbours for years
+func learn(n: Dictionary) -> void:
+	for q in news: if q.text == n.text: return
+	var c := n.duplicate(); news.append(c); if news.size() > 4: news.pop_front()
+	if n.you and not n.seen: opinion = clampf(opinion + (-0.2 if n.bad else 0.15), -1, 1)      # hearing it is weaker than seeing it
+## The latest thing this person knows and o does not. News older than ten minutes is not news.
+func news_for(o: Brain) -> Dictionary:
+	for i in range(news.size() - 1, -1, -1):
+		var n: Dictionary = news[i]; if Talk.clock - n.t < 600 and not o.news.any(func(q): return q.text == n.text): var c := n.duplicate(); c.seen = false; c["told"] = n.seen; return c
+	return {}
 static func landmark() -> String:
 	for l in World.P.head.landmarks: if l.name != "": return l.name
 	return "the market"

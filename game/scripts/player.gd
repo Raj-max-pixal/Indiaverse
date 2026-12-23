@@ -26,6 +26,8 @@ var _punch_hit := false
 var _fall_v := 0.0
 var _parcel: MeshInstance3D
 var _swim := 0.0
+var _flat := 0.0                 # how far the body leans into a swim
+var _prone := 1.0                # on a surfboard: 1 lying and paddling, 0 standing
 var resting: Array = []         # [kind, position, yaw] of the bench being used
 var resting_yaw := 0.0
 
@@ -57,7 +59,7 @@ func _physics_process(dt: float) -> void:
 	if GameInput.just("emote"): var em := ["dance", "wave", "greet", "clap", "selfie", ""]; _emote = em[(em.find(_emote) + 1) % 6]; rig.hold("phone" if _emote == "selfie" else "")
 	if GameInput.move_vector().length() > 0.2 and _emote != "": _emote = ""; rig.hold("")
 	var g := GameInput; var mv := g.move_vector(); var dir := Vector3(mv.x, 0, mv.y).rotated(Vector3.UP, cam.yaw)
-	_set_crouch(g.held("crouch")); var sprinting := g.held("sprint") and mv.length() > 0.3 and not _crouch and not carrying and stamina > 0.02
+	_set_crouch(g.held("crouch") and _swim < 0.5); var sprinting := g.held("sprint") and mv.length() > 0.3 and not _crouch and not carrying and stamina > 0.02
 	stamina = clampf(stamina + (-0.09 if sprinting else 0.16) * dt, 0, 1)
 	var top := SPRINT if sprinting else (WALK if g.held("walk") or _crouch else RUN)
 	if g.held("stance"): _stance = 1.6
@@ -68,10 +70,11 @@ func _physics_process(dt: float) -> void:
 	var h := Vector3(velocity.x, 0, velocity.z)
 	if _dodge > 0: _dodge -= dt; h = _dodge_dir * 7.5
 	else: h = h.move_toward(dir * top, (22.0 if is_on_floor() else 6.0) * dt)
-	var wet := World.water_level() - global_position.y; _swim = move_toward(_swim, 1.0 if wet > 1.15 else 0.0, dt * 3); if wet > 0.5: var k := 1.9 if sprinting else 1.5; h = h.limit_length(lerpf(3.6, k, clampf(wet - 0.5, 0, 1)))
+	var wet := Sea.height(global_position) - global_position.y; var dive := wet > 1.15 and g.held("crouch"); if wet > 1.15 and _swim < 0.1 and velocity.y < -3: Sfx.play("splash", -4)
+	_swim = move_toward(_swim, 1.0 if wet > 1.15 else 0.0, dt * 3); if wet > 0.5: var k := 1.9 if sprinting else 1.5; h = h.limit_length(lerpf(3.6, k, clampf(wet - 0.5, 0, 1)))
 	velocity.x = h.x; velocity.z = h.z
 	_coyote = 0.12 if is_on_floor() else _coyote - dt; _jump_buf = 0.12 if g.just("jump") else _jump_buf - dt
-	if wet > 1.25: velocity.y = lerpf(velocity.y, (wet - 1.35) * 4.0, 0.2); _fall_v = 0
+	if wet > 1.25: velocity.y = lerpf(velocity.y, -1.8 if dive else (2.2 if g.held("jump") and wet > 1.7 else clampf((wet - 1.35) * 4.0, -3.0, 1.2 if wet > 2.4 else 4.0)), 0.2); _fall_v = 0
 	elif _jump_buf > 0 and _coyote > 0: velocity.y = 6.4; _coyote = 0; _jump_buf = 0; Sfx.play("jump", -8)
 	elif not is_on_floor(): velocity.y -= GRAVITY * dt; _fall_v = velocity.y
 	else:
@@ -85,6 +88,7 @@ func _physics_process(dt: float) -> void:
 	heading = lerp_angle(heading, target, 1 - exp(-12 * dt)); rig.rotation.y = heading
 	rig.speed = fast if _dodge <= 0 else 0.0; rig.airborne = move_toward(rig.airborne, 0.0 if is_on_floor() else 1.0, dt * 6); rig.crouch = move_toward(rig.crouch, 1.0 if _crouch else 0.0, dt * 6)
 	rig.stance = move_toward(rig.stance, 1.0 if _stance > 0 else 0.0, dt * 6); rig.lean = lerpf(rig.lean, (signf(_dodge_dir.rotated(Vector3.UP, -heading).x) * -0.9) if _dodge > 0 else 0.0, 0.2); rig.act = "swim" if _swim > 0.5 else (_emote if fast < 0.3 and _stance <= 0 else ""); rig.sit = 0; rig.carry = move_toward(rig.carry, 1.0 if carrying else 0.0, dt * 5); _parcel.visible = carrying
+	_flat = move_toward(_flat, 1.2 if _swim > 0.5 and (fast > 0.6 or dive) else (0.25 if _swim > 0.5 else 0.0), dt * 2.5); rig.basis = Basis(Vector3.UP, heading) * Basis(Vector3.RIGHT, _flat); rig.position = Vector3.UP * (1.25 - 1.25 * cos(_flat)) - Vector3(sin(heading), 0, cos(heading)) * 1.25 * sin(_flat)
 	_body(dt); rig.animate(dt); cam.crouch = rig.crouch
 	if velocity.y < -8 and not is_on_floor() and wet < -20 and sky: sky.drop()
 	var lim := World.clamp_pos(global_position)
@@ -118,10 +122,11 @@ func damage(n: float) -> void:
 var want_out := false      # asked to get out: the vehicle brakes first. Set in main.gd, where getting in is read too, so one press does one thing
 func enter_vehicle(v: Vehicle) -> void:
 	if carrying and v.kind == "scooter": GameState.toast.emit("Hands full", "You can't ride the scooter with a parcel. Take the auto."); return
+	_prone = 1.0; _flat = 0; _swim = 0; if v is Boat: v.boarded()
 	vehicle = v; v.driver = self; want_out = false; velocity = Vector3.ZERO; _col.disabled = true; _set_crouch(false); _parcel.visible = false; cam.follow_vehicle(v); Sfx.play("click")
 func leave_vehicle() -> void:
 	if not vehicle: return
-	var v := vehicle; vehicle = null; v.driver = null; v.speed = 0; want_out = false; _col.disabled = false; rig.visible = true; rig.sit = 0; rig.position = Vector3.ZERO
+	var v := vehicle; vehicle = null; v.driver = null; v.speed = 0; want_out = false; _col.disabled = false; rig.visible = true; rig.sit = 0; rig.act = ""; rig.position = Vector3.ZERO
 	rig.basis = Basis(Vector3.UP, v.rotation.y); teleport_near(v); cam.follow_player()
 func teleport_near(v: Vehicle) -> void:
 	var sp := get_world_3d().direct_space_state
@@ -133,5 +138,8 @@ func teleport_near(v: Vehicle) -> void:
 
 func _ride() -> void:
 	global_position = vehicle.global_position; heading = vehicle.rotation.y; rig.visible = vehicle.spec.seat != null
-	if rig.visible: var sx := Vehicle.seat_xf(vehicle.kind); rig.position = vehicle.basis * sx.origin; rig.basis = vehicle.basis * sx.basis; rig.sit = 1; rig.speed = 0; rig.airborne = 0; rig.crouch = 0; rig.stance = 0; rig.carry = 0; rig.override_w = 0; rig.lean = 0; rig.animate(get_physics_process_delta_time())
-	if want_out and absf(vehicle.speed) < 1.5: leave_vehicle()
+	if rig.visible:
+		var dt := get_physics_process_delta_time(); var b := vehicle as Boat; var sx := b.seat() if b else Vehicle.seat_xf(vehicle.kind); var stand: bool = vehicle.spec.has("stand"); rig.position = vehicle.basis * sx.origin; rig.basis = vehicle.basis * sx.basis; rig.act = "helm" if stand else ""; rig.sit = 0 if stand else 1
+		if vehicle.kind == "surf": _prone = move_toward(_prone, 0.0 if b.riding else 1.0, dt * 3.5); rig.sit = 0; rig.act = "surf" if b.riding else "paddle"; rig.position += rig.basis * Vector3(0, 0.13, -0.98) * _prone; rig.basis = rig.basis * Basis(Vector3.RIGHT, _prone * PI / 2) * Basis(Vector3.UP, -1.05 * (1 - _prone))
+		rig.speed = 0; rig.airborne = 0; rig.crouch = 0; rig.stance = 0; rig.carry = 0; rig.override_w = 0; rig.lean = 0; rig.animate(dt)
+	if want_out and (absf(vehicle.speed) < 1.5 or vehicle.kind == "surf"): leave_vehicle()

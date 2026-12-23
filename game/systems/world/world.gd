@@ -13,7 +13,7 @@ var _far := {}
 var _far_n := 0
 var _mx := Mutex.new()
 var _root: Node3D
-var _sea: MeshInstance3D
+var sea := Sea.new()
 var _lamps: Array[OmniLight3D] = []
 var _tick := 0.0
 
@@ -26,20 +26,17 @@ static func water_level() -> float: return 0.0 if P and P.sea else -999.0
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	for i in 10: var l := OmniLight3D.new(); l.omni_range = 17; l.light_color = Color(1, 0.74, 0.42); l.light_energy = 0; l.shadow_enabled = false; add_child(l); _lamps.append(l)
-	add_child(cover); Settings.changed.connect(_ranges)
+	add_child(sea); add_child(cover); Settings.changed.connect(_ranges)
 
 ## Switches the world to another real place. Everything from the old one is freed.
 func open(id: String) -> void:
 	if P and P.id == id and _root: return
-	_finish_jobs(); P = Place.load_place(id); Place.cur = P; spots.clear(); chunks.clear(); _far.clear(); _far_n = 0
+	_finish_jobs(); P = Place.load_place(id); Place.cur = P; Sea.load_for(P); spots.clear(); chunks.clear(); _far.clear(); _far_n = 0
 	if _root: _root.queue_free()
 	_root = Node3D.new(); _root.name = "Place"; add_child(_root); Mats.use_place(P); Props.reset()
 	for n in ["asphalt", "paving", "plaster", "concrete", "rooftile", "carving", "shutter", "signs", "glass", "flat", "paint", "metal", "wire", "interior", "bulb", "sandstone", "granite", "rock", "gold", "tin", "road", "leaf_a", "leaf_b", "leaf_palm"]: Mats.get_mat(n)
 	_root.add_child(Landmarks.build(P)); _outer(); cover.open(P)
-	if P.sea:
-		_sea = MeshInstance3D.new(); var p := PlaneMesh.new(); p.size = Vector2(2000, 2000); p.subdivide_width = 160; p.subdivide_depth = 160; _sea.mesh = p; _root.add_child(_sea); var o := MeshInstance3D.new(); var q := PlaneMesh.new(); q.size = Vector2(30000, 30000); q.subdivide_width = 8; q.subdivide_depth = 8; o.mesh = q; o.position.y = -0.5; _root.add_child(o)
-		for m in [_sea, o]: m.material_override = Mats.get_mat("sea"); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	else: _sea = null
+	sea.open(P)
 	var n := int(ceil(float(P.nc) / TILE)); _far_n = n * n
 	for x in n: for z in n: var k := Vector2i(x, z); _far[k] = null; var c := k * TILE; _jobs["f%d_%d" % [x, z]] = WorkerThreadPool.add_task(_build_far.bind(k, c))
 	_tick = 0
@@ -78,7 +75,7 @@ func loading() -> float:             # 0..1 while entering a place
 
 func _process(dt: float) -> void:
 	if not focus or not P: return
-	_tick -= dt; var f := focus.global_position; var c := chunk_of(f); if _sea: _sea.position = Vector3(roundf(f.x / 25) * 25, 0, roundf(f.z / 25) * 25)
+	_tick -= dt; var f := focus.global_position; var c := chunk_of(f); sea.follow(f, dt)
 	cover.update(f)
 	if _tick <= 0:
 		_tick = 0.25; var R: int = Settings.v.view_chunks; var want: Array[Vector2i] = []; var near := 0
@@ -113,7 +110,16 @@ func _commit(k: Vector2i, b: ChunkBuilder) -> void:
 	var body := StaticBody3D.new(); body.collision_layer = 16; body.collision_mask = 0
 	if b.hull.size() > 0: var hc := CollisionShape3D.new(); var hs := ConcavePolygonShape3D.new(); hs.backface_collision = true; hs.set_faces(b.hull); hc.shape = hs; body.add_child(hc)
 	for s in b.solids: var sc := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = s[1]; sc.shape = x; sc.transform = s[0]; body.add_child(sc)
-	n.add_child(body); _root.add_child(n); chunks[k] = n; Mats.set_loaded(k, true); _range(n); spots.append_array(b.spots)
+	n.add_child(body); _root.add_child(n); chunks[k] = n; Mats.set_loaded(k, true); _range(n); _shore_spots(k, b.spots); n.set_meta("spots", b.spots); spots.append_array(b.spots)
+## Places at the water's edge where people paddle and splash.
+func _shore_spots(k: Vector2i, out: Array) -> void:
+	if not P.sea: return
+	var r := RandomNumberGenerator.new(); r.seed = k.x * 977 + k.y; var got := 0
+	for i in 60:
+		var p := Vector3((k.x + r.randf()) * P.CH - P.R, 0, (k.y + r.randf()) * P.CH - P.R); var h := P.height(p.x, p.z); if h > -0.25 or h < -0.75 or Sea.field(p).y < 0.25: continue
+		if P.height(p.x, p.z) - P.height(p.x + 3, p.z + 3) > 1.0: continue
+		p.y = h; var o := Sea.out(p); out.append(["wade", p, atan2(o.x, o.z) + r.randf_range(-1.2, 1.2)]); got += 1; if got >= 5: return
+
 static func _ups(n: int) -> PackedVector3Array: var a := PackedVector3Array(); a.resize(n); a.fill(Vector3.UP); return a
 func _props(n: Node3D, b: ChunkBuilder) -> void:
 	for p in b.inst:

@@ -12,16 +12,25 @@ var honks := AudioStreamPlayer3D.new()
 var stats := {}                           # action -> times seen, for the tests
 var fresh := 0.0                          # just arrived: fill the street at once instead of from afar
 var closed := false                       # streets closed for a race: nobody drives, crime waits
+var clock := 0.0                          # runs the signals
 var _claims := {}
+var _signals := Signals.new()
+var _stops := {}                          # street edge -> [[distance along it, stop number, side], ...]
+var _speaking: Npc = null
 var _t := 0.0
 var _event := 70.0
 var _rng := RandomNumberGenerator.new()
-func _ready() -> void: _rng.seed = 77; honks.unit_size = 6; honks.volume_db = -10; add_child(honks); add_child(law)
+func _ready() -> void: _rng.seed = 77; honks.unit_size = 6; honks.volume_db = -10; add_child(honks); add_child(law); add_child(_signals)
 func clear() -> void:
 	for o in cars + people: o.queue_free()
 	cars.clear(); people.clear(); taken.clear(); _claims.clear(); thief = null; law.clear()
 func settle(P: Place) -> void:            # a new place has its own people
-	clear(); residents.clear(); for i in 90: residents.append(Brain.make(hash(P.id) + i * 131, P.head.state, "street vendor" if i < 16 else ("police" if i < 20 else "")))
+	clear(); _signals.open(P); _stops.clear()
+	for i in P.head.stops.size():
+		var q: Array = P.head.stops[i]; var at := Vector3(q[0], 0, q[2]); var b := P.nearest(at, 6, 2); if b[0] < 0 or b[2] > 14: continue
+		var a := P.along(b[0], b[1]); var left := Vector3.UP.cross(a[1]).dot((at - a[0]) * Vector3(1, 0, 1)) > 0; if not _stops.has(b[0]): _stops[b[0]] = []
+		_stops[b[0]].append([b[1], i, 1 if left else -1])
+	residents.clear(); for i in 90: residents.append(Brain.make(hash(P.id) + i * 131, P.head.state, "street vendor" if i < 16 else ("police" if i < 20 else "")))
 
 # --- who saw it ---------------------------------------------------------------
 func event(kind: String, at: Vector3, who: Node3D, hurt: Npc = null) -> void: for o in people.duplicate(): if is_instance_valid(o): o.perceive(kind, at, who, hurt)
@@ -44,13 +53,33 @@ func honk(c: TrafficCar) -> void: honks.global_position = c.global_position; hon
 func car_near(p: Vector3) -> bool:
 	for c in cars: if c.speed > 1.5 and c.global_position.distance_squared_to(p) < 30: return true
 	return false
-func gap_ahead(c: Node3D, f: Vector3) -> float:
-	var best := 99.0; var p := c.global_position; var sd := f.cross(Vector3.UP); var hz: float = c.size.z / 2; var hx: float = c.size.x / 2
+## Only one conversation is heard at a time: the nearest one.
+func speaker(n: Npc) -> bool:
+	if is_instance_valid(_speaking) and _speaking != n and _speaking.script_.size() > 0 and _speaking.global_position.distance_to(player.global_position) < n.global_position.distance_to(player.global_position) + 2.0: return false
+	_speaking = n; return true
+## Whoever is standing in front of a waiting vehicle gets a honk and steps to the side.
+func make_way(c: TrafficCar, f: Vector3) -> void:
+	for o in people:
+		var q := o.global_position - c.global_position; var z := q.dot(f); if z > 0 and z < c.size.z / 2 + 4.5 and absf(q.dot(f.cross(Vector3.UP))) < c.size.x / 2 + 0.6 and o.state in ["act", "go", "talk"]: honk(c); o.jump_aside(c.global_position, f); return
+## Somebody is waving for an auto: the nearest one coming their way pulls up.
+func hail(n: Npc) -> void:
+	var best: TrafficCar = null; var bd := 55.0
+	for c in cars: if c.kind == "auto" and not c.busy(): var q := n.global_position - c.global_position; var d := q.length(); if d < bd and d > 5 and q.dot(Vector3(sin(c.rotation.y), 0, cos(c.rotation.y))) > 0.75 * d: bd = d; best = c
+	if best: best.fare = n; n._t = 16.0
+func boarded(n: Npc) -> void: stats["boarded"] = stats.get("boarded", 0) + 1; n._leave(); n.brain.npc = null; people.erase(n); n.queue_free()
+## A bus has stopped: people waiting here get in, and now and then somebody gets out.
+func bus_at(c: TrafficCar, at: Vector3) -> void:
+	stats["bus_stop"] = stats.get("bus_stop", 0) + 1
+	for o in people.duplicate(): if o.named == "" and o.state == "act" and o.action == "bus_wait" and o.global_position.distance_to(at) < 14: o._leave(); o.ride = c; o.state = "board"
+	if people.size() < Settings.v.npcs and at.distance_to(player.global_position) < 80: for i in 30: var b: Brain = residents[_rng.randi() % residents.size()]; if not is_instance_valid(b.npc) and not b.job in ["street vendor", "police"]: b.visitor = false; _step_out(b, c); break
+func _step_out(b: Brain, c: TrafficCar) -> void: var n := Npc.make(b); n.mgr = self; n.player = player; add_child(n); var p := c.door(c.global_position); p.y = World.ground(p) + 0.1; n.global_position = p; n._resume(); people.append(n); n.acted.connect(func(a): stats[a] = stats.get(a, 0) + 1); stats["got_off"] = stats.get("got_off", 0) + 1
+func gap_ahead(c: Node3D, f: Vector3, shift := 0.0) -> float:
+	var sd := f.cross(Vector3.UP); var best := 99.0; var p := c.global_position + sd * shift; var hz: float = c.size.z / 2; var hx: float = c.size.x / 2
 	var chk := func(q: Vector3, l: float, w: float) -> float: var d := q - p; var z := d.dot(f); return z - hz - l if z > 0 and z < 30 and absf(d.dot(sd)) < hx + w and absf(d.y) < 4 else 99.0
 	for o in cars: if o != c: var same := absf(f.dot(Vector3(sin(o.rotation.y), 0, cos(o.rotation.y)))); best = minf(best, chk.call(o.global_position, lerpf(o.size.x, o.size.z, same) / 2, lerpf(o.size.z, o.size.x, same) / 2 + 0.2))
 	if player.vehicle == null: best = minf(best, chk.call(player.global_position, 0.8, 0.6))
 	for o in get_tree().get_nodes_in_group("drivable"): if o.global_position.distance_squared_to(p) < 1200: best = minf(best, chk.call(o.global_position, o.size.z / 2, o.size.x / 2))
-	for o in people: if o.global_position.distance_squared_to(p) < 400: best = minf(best, chk.call(o.global_position, 0.8, 0.35))
+	for o in people: if o.global_position.distance_squared_to(p) < 400: best = minf(best, chk.call(o.global_position, 0.8, 0.24))
 	return best
 ## The driver gets out: thrown out by a carjacker, or angry about a crash.
 func driver_out(c: TrafficCar, by: Node3D, jacked: bool) -> Npc:
@@ -74,11 +103,12 @@ func recovered(t: Npc, by: Node3D) -> void:
 	if t != thief: return
 	thief = null; t.stolen = false
 	if by is Player: GameState.coins += 60; GameState.toast.emit("Thief stopped", "The owner thanks you with ₹60."); Sfx.play("coin", -5); if is_instance_valid(victim): victim.brain.opinion = 1.0; victim._resume(); victim.say("thanks"); victim.rig.act = "greet"
-	if by is Player: for o in people: if o.global_position.distance_to(t.global_position) < 25: o.brain.opinion = minf(1, o.brain.opinion + 0.3)
+	if by is Player: for o in people: if o.global_position.distance_to(t.global_position) < 25: o.brain.opinion = minf(1, o.brain.opinion + 0.3); o.brain.learn({"what": "caught a thief", "text": "Someone caught a bag thief near %s and gave the bag back!" % World.place_name(t.global_position), "you": true, "bad": false, "seen": true, "t": Talk.clock})
 func escaped(t: Npc) -> void: t.stolen = false; if t == thief: thief = null
 
 # --- keeping the street alive --------------------------------------------------
 func _physics_process(dt: float) -> void:
+	clock += dt; Talk.clock += dt
 	_t -= dt; if _t > 0 or not player or not World.P or residents.is_empty(): return
 	_t = 0.15; var p := player.global_position; _event -= 0.15
 	for i in range(cars.size() - 1, -1, -1): var d := cars[i].global_position.distance_to(p); if d > 200 or (cars[i].stuck > 5 and d > 60) or cars.size() > Settings.v.traffic: cars[i].queue_free(); cars.remove_at(i)

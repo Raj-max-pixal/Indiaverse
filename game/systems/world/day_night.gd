@@ -4,8 +4,10 @@ var sun := DirectionalLight3D.new()
 var env := Environment.new()
 var sky: ShaderMaterial
 var running := true
+static var under := false             # the camera is below the water
 var _acc := 9.0
 var _sky_h := -9.0
+var _gloom := 0.0
 static func rich() -> bool: return RenderingServer.get_current_rendering_method() == "forward_plus"
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; var B := "res://assets/pbr/"; sky = Mats.shader(Shaders.SKY, {"day_tex": load(B + "sky_day.jpg"), "eve_tex": load(B + "sky_eve.jpg")})
@@ -23,9 +25,13 @@ func update() -> void:
 	var h := GameState.hour; var a := (h - 6.0) / 12.0 * PI; var el := sin(a); var day := smoothstep(-0.12, 0.16, el); var warm := (1 - smoothstep(0.06, 0.46, absf(el))) * smoothstep(-0.22, 0.0, el); World.night = 1 - day; RenderingServer.global_shader_parameter_set("night", World.night)
 	var up := el > -0.03; var dir := Vector3(cos(a), maxf(el, 0.09), 0.42) if up else Vector3(-0.4, 0.62, 0.55); dir = dir.normalized(); sun.look_at_from_position(dir * 50, Vector3.ZERO); sun.light_energy = 1.75 * smoothstep(-0.03, 0.22, el) if up else 0.42; sun.light_color = Color(1, 0.945, 0.86).lerp(Color(1, 0.56, 0.27), warm) if up else Color(0.55, 0.66, 1.0)
 	var hor := Color(0.085, 0.092, 0.150).lerp(Color(0.66, 0.74, 0.82), day).lerp(Color(0.92, 0.62, 0.42), warm * 0.75)
-	if absf(h - _sky_h) > 0.05:       # the sky image and its ambient light refresh a few times a minute, not every frame
-		_sky_h = h; for q in [["day", day], ["warm", warm], ["sun_dir", Vector3(cos(a), el, 0.42).normalized()], ["horizon", hor], ["haze", 0.55]]: sky.set_shader_parameter(q[0], q[1])
+	var R := Weather.rain; hor = hor.lerp(Color(0.46, 0.50, 0.54) * lerpf(0.16, 1.0, day), R * 0.85); sun.light_energy *= 1.0 - 0.72 * R * day; hor += Color(0.10, 0.075, 0.055) * R * (1.0 - day)
+	if absf(h - _sky_h) > 0.05 or absf(R - _gloom) > 0.06:       # the sky image and its ambient light refresh a few times a minute, not every frame
+		_sky_h = h; _gloom = R; for q in [["gloom", R], ["day", day], ["warm", warm], ["sun_dir", Vector3(cos(a), el, 0.42).normalized()], ["horizon", hor], ["haze", 0.55]]: sky.set_shader_parameter(q[0], q[1])
 		var az := atan2(dir.x, -dir.z) / TAU; sky.set_shader_parameter("ru", 0.604 - az); sky.set_shader_parameter("eu", 0.582 - az)
 	if rich() and up: sun.light_energy *= 1.45      # bounced light is computed here, so the direct sun can be stronger
 	var eye := get_viewport().get_camera_3d(); var thin := 1.0 if not eye or not World.P else lerpf(1.0, 0.42, smoothstep(60.0, 450.0, eye.global_position.y - World.P.height(eye.global_position.x, eye.global_position.z)))      # clearer air from high up
 	env.fog_light_color = hor; env.fog_light_energy = 1.0; env.glow_intensity = lerpf(0.22, 0.45, day); env.fog_sun_scatter = 0.10 * day; env.fog_density = (0.00075 if not World.P or World.P.head.kind != "hill" else 0.00055) * thin; env.ambient_light_energy = lerpf(3.4, 1.0, day); env.ambient_light_sky_contribution = lerpf(0.35, 0.80, day); env.ambient_light_color = Color(0.27, 0.31, 0.46).lerp(Color(0.62, 0.62, 0.64), day)
+	env.fog_density *= 1.0 + 3.2 * R; env.fog_sky_affect = 0.0; env.ambient_light_energy *= lerpf(1.0 + 0.9 * R, 1.0 - 0.18 * R, day)
+	if under: env.fog_light_color = Color(0.03, 0.30, 0.36) * lerpf(0.12, 1.0, day); env.fog_density = 0.085; env.fog_sky_affect = 1.0; env.fog_sun_scatter = 0.0; env.fog_aerial_perspective = 0.0
+	else: env.fog_aerial_perspective = 0.55

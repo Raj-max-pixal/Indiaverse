@@ -38,7 +38,9 @@ func _ready() -> void:
 	if part == "cost": await _cost()
 	if part in ["all", "people"]: await _people()
 	if part in ["all", "police"]: await _police()
+	if part in ["talk", "roads", "rides", "sky", "sea", "surf", "rain"]: await call("_" + part)
 	if part.begins_with("places"): await _places(int(part.trim_prefix("places")))
+	if part.begins_with("fleet"): await _fleet(int(part.trim_prefix("fleet")))
 	if part == "live": await _live()
 	printerr("RESULT %d/%d passed" % [total - fails, total]); get_tree().quit(1 if fails else 0)
 
@@ -274,3 +276,113 @@ func _live() -> void:
 	printerr("seen ", seen, " previews ", frames[0], " tracker fps ", BodySync.fps, " status ", BodySync.status)
 	ok(frames[0] > 20, "preview pictures arrive"); for g in ["interact", "jump", "dodge_left", "dodge_right", "punch", "squat", "wheel"]: ok(seen.has(g), "webcam chain: " + g)
 	ok(walked > 3, "webcam chain: walking moves the player", "%.1f m" % walked)
+
+## Conversations, gossip, your own talk and directions.
+func _talk() -> void:
+	var tr: Traffic = main.traffic; await at(road.p, road.yaw); var S: String = World.P.head.state; var a := Brain.make(11, S, "student"); var b := Brain.make(29, S, "retired"); var c := Brain.make(37, S, "driver"); var seen := {}; var longest := 0; var empty := false
+	for i in 60: var o := Talk.chat(a, b); longest = maxi(longest, o.size()); for l in o: seen[l[1]] = 1; empty = empty or str(l[1]).contains("{") or str(l[1]) == ""; Talk.shared(a, b)
+	ok(seen.size() > 90 and not empty, "conversations vary", "%d different lines in 60 talks, longest %d turns" % [seen.size(), longest])
+	Talk.clock = 50; a.learn({"what": "hit someone", "text": "Somebody hit someone near the temple.", "you": true, "bad": true, "seen": true, "t": 50.0}); var before := c.opinion; Talk.shared(a, b); Talk.shared(b, c); ok(c.news.size() == 1 and c.opinion < before and not c.news[0].seen, "gossip travels through two people and changes a stranger's opinion", "%.2f -> %.2f" % [before, c.opinion])
+	var told := Talk.chat(a, Brain.make(41, S, "student")); ok(told.any(func(l): return str(l[1]).begins_with("Did you hear?")), "news is told in a conversation")
+	Settings.v.npcs = 20; tr.fresh = 3; await secs(3); var spoke := 0; var lines := 0
+	for i in 60: await secs(1); lines += tr.people.filter(func(n): return n.mood != "").size()
+	spoke = tr.stats.get("talked", 0); ok(spoke >= 2 and lines > 10, "people hold conversations in the street", "%d finished in a minute, %d speaking moments" % [spoke, lines])
+	var f: Npc = null; for n in tr.people: if n.named == "" and n.brain.job != "police" and n.state == "act": f = n; break
+	f.brain.opinion = 0; f._resume(); P.teleport(f.global_position + Vector3(0.9, 0.1, 0)); f.interact(P); await secs(0.2); ok(main.partner == f and main.hud._dlg.visible and main.hud._opts.visible, "a talk opens with choices", main.hud._line.text)
+	await tap("opt1"); ok(main.hud._line.text.length() > 5, "answers about the day", main.hud._line.text); await tap("opt3"); ok(main.partner == f, "asks for news", main.hud._line.text); var op := f.brain.opinion; await tap("opt4"); ok(f.brain.opinion > op, "a kind word is liked", main.hud._line.text)
+	await tap("opt2"); ok(main._ask.size() > 0, "offers real places", main.hud._opts.text.replace("\n", ", ")); await tap("opt1"); var L := 0.0; for i in range(1, main.way.size()): L += main.way[i].distance_to(main.way[i - 1])
+	ok(main.way.size() > 1 and L > 40, "gives directions along the streets", "%s (%d points, %.0f m)" % [main.hud._line.text, main.way.size(), L]); var off := 0.0; for q in main.way: off = maxf(off, World.P.nearest(q, 11, 2)[2]); ok(off < 1.0, "the way stays on the streets", "%.2f m" % off)
+	op = f.brain.opinion; await tap("opt5"); ok(f.brain.opinion < op, "a rude word is not", main.hud._line.text); if main.partner: await tap("interact"); await secs(0.2)
+	ok(main.partner == null and not main.hud._dlg.visible, "goodbye ends the talk")
+	f.interact(P); await secs(0.1); P.teleport(f.global_position + Vector3(9, 0.1, 0)); await secs(0.3); ok(main.partner == null, "walking away ends it too")
+## Buses, autos, signals, overtaking.
+func _roads() -> void:
+	var tr: Traffic = main.traffic; var W := World.P; Settings.v.npcs = 24; Settings.v.traffic = 16; ok(tr._signals.axis.size() > 3, "signals stand where the map has them", tr._signals.axis.size()); ok(tr._stops.size() > 5, "bus stops found on the streets", tr._stops.size())
+	var k: int = tr._signals.axis.keys()[0]; for n in tr._signals.axis: if W.npos[n].distance_to(main.spawn_point()) < W.npos[k].distance_to(main.spawn_point()): k = n
+	var f: Vector3 = tr._signals.axis[k]; var g := f.cross(Vector3.UP); var both := 0; var gone := [0, 0]; for i in 320: tr.clock = i * 0.1; both += int(tr._signals.go(k, f) and tr._signals.go(k, g)); gone[0] += int(tr._signals.go(k, f)); gone[1] += int(tr._signals.go(k, g))
+	ok(both == 0 and gone[0] > 90 and gone[1] > 90, "crossing streets never both have green", gone)
+	var q := W.nearest(W.npos[k], 6, 2); await at(W.roadside(W.npos[k]) + Vector3.UP * 0.2); await secs(1); ok(tr._signals._at.has(k) and tr._signals._at[k].get_child_count() >= 2, "signal posts are drawn", tr._signals._at.keys().size())
+	var ran := 0; var stops := 0; var prev := {}; var moving := 0.0; var n := 0; var jam := 0
+	for i in 60 * 6:
+		await secs(0.1667)
+		for c in tr.cars:
+			moving += c.speed; n += 1; jam += int(c.stuck > 12); stops += int(c.waiting and c.speed < 0.5)
+			var on := c._curve.size() > 0; if on and not prev.get(c, true) and tr._signals.axis.has(c._curve[4]) and tr._signals.light(c._curve[4], (c._curve[1] - c._curve[0]).normalized()) == 2: ran += 1
+			prev[c] = on
+	ok(stops > 5 and ran == 0, "vehicles wait at red", "%d waiting moments, %d ran a red light" % [stops, ran]); ok(moving / n > 2.0 and float(jam) / n < 0.06, "traffic keeps flowing", "%.1f m/s average, %.1f%% jammed" % [moving / n, 100.0 * jam / n])
+	ok(tr.stats.get("pass", 0) > 0, "drivers pass slow vehicles", tr.stats.get("pass", 0))
+## A bus stop with somebody waiting, then somebody waving for an auto.
+func _rides() -> void:
+	var tr: Traffic = main.traffic; var W := World.P; Settings.v.traffic = 0; await secs(0.5); var e := -1; var st: Array; for x in tr._stops: for y in tr._stops[x]: if y[2] == 1 and y[0] > 34 and W.elen[x] - y[0] > 12 and W.ewidth(x) >= 7 and e < 0: e = x; st = y
+	var bp := W.along(e, st[0]); await at(W.roadside(bp[0]) + Vector3.UP * 0.2); Settings.v.npcs = 10; tr.fresh = 2; await secs(2); Settings.v.traffic = 1; for c in tr.cars: c.queue_free()
+	tr.cars.clear(); var bus := TrafficCar.make("bus", Brain.make(5, W.head.state, "driver")); bus.mgr = tr; tr.add_child(bus); tr.cars.append(bus); bus.start(e, 1, 0.0); bus.s = st[0] - 28; var w: Npc = tr.people.filter(func(o): return o.named == "" and o.post.is_empty())[0]
+	w._leave(); w.state = "act"; w.action = "bus_wait"; w._t = 60; w.global_position = W.roadside(bp[0], -1.0); var got := false; for i in 60:
+		await secs(0.25);
+		if is_instance_valid(w) and w.state == "act": w._t = 60
+		got = got or tr.stats.get("boarded", 0) > 0
+	ok(tr.stats.get("bus_stop", 0) > 0 and got, "the bus stops and people get on", tr.stats)
+	# --- somebody hails an auto
+	tr.stats.clear(); for c in tr.cars: c.queue_free()
+	tr.cars.clear(); Settings.v.traffic = 0; await at(road.p, road.yaw); tr.fresh = 2; await secs(2); w = tr.people.filter(func(o): return o.named == "" and o.post.is_empty())[0]; Settings.v.traffic = 1; var au := TrafficCar.make("auto", Brain.make(8, W.head.state, "driver")); au.mgr = tr; tr.add_child(au); tr.cars.append(au); au.start(road.e, 1, 0.0)
+	w._leave(); w.global_position = Npc.lane(W, road.e, minf(au.s + 30, W.elen[road.e] - 5), 1, -1.0); w._do("hail_auto"); w._t = 16; ok(au.fare == w, "an auto notices the raised hand"); for i in 60: await secs(0.25); if au._rider: break
+	ok(au._rider != null and tr.stats.get("boarded", 0) == 1, "the passenger gets in"); au._trip = 0.0; for i in 80: await secs(0.25); if au._rider == null: break
+	ok(au._rider == null and tr.stats.get("got_off", 0) == 1, "and gets out again later", tr.stats)
+## From the air down to a street.
+func _sky() -> void:
+	ok(World.P.head.pois.size() > 40, "real place names", World.P.head.pois.size()); await tap("fly"); await secs(2.5); ok(main.fly.on and main.fly.cam.current and main.fly.up > 200, "sky view climbs", "%.0f m" % main.fly.up); var a: Vector3 = main.fly._pos
+	await hold({"forward": 1.0, "sprint": 1.0}, 2); ok(main.fly._pos.distance_to(a) > 150, "glides over the place", "%.0f m" % main.fly._pos.distance_to(a)); await hold({"crouch": 1.0}, 3.5); ok(main.fly.up < 25, "comes down to roof height", "%.0f m" % main.fly.up)
+	while main.world.pending() > 0: await get_tree().process_frame
+	await secs(0.5); await tap("interact"); await secs(1.2); ok(not main.fly.on and P.is_on_floor() and main.cam.cam.current and P.rig.visible, "steps out on the street", World.place_name(P.global_position)); var p := P.global_position; await hold({"forward": 1.0}, 1); ok(P.global_position.distance_to(p) > 1, "and walks on")
+	main.toggle_fly(Vector3(200, 0, 200)); await secs(1); ok(Vector2(main.fly._pos.x - 200, main.fly._pos.z - 200).length() < 5, "opens where the map was clicked"); main.travel("munnar"); while main.state != 2: await get_tree().process_frame
+	await secs(0.5); ok(not main.fly.on and P.is_on_floor() and P.is_physics_processing(), "travelling from the sky works")
+
+func _goto(id: String) -> void:
+	main.travel(id); while main.state != 2 or World.P.id != id: await get_tree().process_frame
+	Settings.v.traffic = 0; Settings.v.npcs = 0; await secs(0.5)
+func _boat(k: String) -> Boat:
+	for v in main.vehicles: if v is Boat and v.kind == k and v.route.is_empty(): return v
+	return null
+func _sea() -> void:
+	await _goto("kanyakumari"); var n := {}; for v in main.vehicles: if v is Boat: n[v.kind + ("" if v.route.is_empty() else "*")] = n.get(v.kind + ("" if v.route.is_empty() else "*"), 0) + 1
+	ok(n.get("boat", 0) >= 4 and n.get("surf", 0) >= 1 and n.get("jetski", 0) >= 1 and n.get("ferry", 0) == 1, "boats at the shore", n); ok(n.get("boat*", 0) >= 1 and n.get("ferry*", 0) >= 1, "crews out on the water")
+	# --- swimming and diving
+	var p := Fleet.berth(45, 90, 2.5, 9, [], 1.0); await at(Vector3(p.x, 0.5, p.z)); await secs(3); var lo := 9.0; var hi := -9.0
+	for i in 240: var d := Sea.height(P.global_position) - P.global_position.y; lo = minf(lo, d); hi = maxf(hi, d); await get_tree().physics_frame
+	ok(lo > 0.9 and hi < 1.9, "floats with the head out, wave after wave", "%.2f to %.2f m under" % [lo, hi]); var a := P.global_position; await hold({"forward": 1.0}, 3); ok(P.global_position.distance_to(a) > 2.5, "swims", "%.1f m" % P.global_position.distance_to(a))
+	GameInput.virtual = {"crouch": 1.0}; await secs(2); var dd := Sea.height(P.global_position) - P.global_position.y; ok(dd > 2.3, "dives with Ctrl", "%.1f m" % dd); GameInput.virtual = {}; await secs(4); dd = Sea.height(P.global_position) - P.global_position.y; ok(dd < 2.0, "comes up again", "%.1f m" % dd)
+	# --- a boat from the beach
+	var b := _boat("boat"); await at(b.global_position + b.global_basis.x * 1.8 + Vector3.UP * 0.6); await tap("vehicle"); ok(P.vehicle == b, "gets into the fishing boat"); var o := Sea.out(b.global_position); b.rotation.y = atan2(o.x, o.z); a = b.global_position
+	await hold({"forward": 1.0}, 12); ok(b.global_position.distance_to(a) > 60, "drives out to sea", "%.0f m, %.0f km/h, %.0f m from the shore" % [b.global_position.distance_to(a), b.speed * 3.6, Sea.shore(b.global_position)])
+	var worst := 0.0; for i in 300: worst = maxf(worst, absf(b.global_position.y - Sea.height(b.global_position))); await get_tree().physics_frame
+	ok(worst < 0.7, "the hull stays on the waves", "%.2f m off at most" % worst); o = Sea.out(b.global_position); b.rotation.y = atan2(-o.x, -o.z); await hold({"forward": 1.0}, 40); ok(World.P.height(b.global_position.x, b.global_position.z) < 0.6 and absf(b.speed) < 1.7, "runs aground at the beach, not over it", "ground %.1f m, %.1f m/s" % [World.P.height(b.global_position.x, b.global_position.z), b.speed])
+	await tap("vehicle"); await secs(1.5); ok(P.vehicle == null, "gets out"); ok(P.global_position.y > World.P.height(P.global_position.x, P.global_position.z) - 0.3, "stands or swims beside it")
+	# --- the launch to the rock
+	var f: Boat = null; for v in main.vehicles: if v is Boat and v.kind == "ferry" and not v.route.is_empty(): f = v
+	var r := Vector3.ZERO; for l in World.P.head.landmarks: if l.type == "vivekananda": r = Vector3(l.p[0], 0, l.p[2])
+	ok(f != null, "a launch with a crew"); if not f: return
+	var end := 1e9; for q in f.route: end = minf(end, Vector2(q.x - r.x, q.z - r.z).length()); ok(end < 260, "the launch serves the Vivekananda rock", "%.0f m from the memorial" % end)
+	await at(f.global_position + Vector3(0, 5, 30)); var q0 := f.global_position; var dry := 0; for i in 40: await secs(0.5); P.global_position = f.global_position + Vector3(0, 4, 40); P.velocity = Vector3.ZERO; dry += int(f.aground)
+	ok(f.global_position.distance_to(q0) > 40 and dry == 0, "and it is under way", "%.0f m in 20 s" % f.global_position.distance_to(q0))
+func _surf() -> void:
+	await _goto("chennai"); main.begin_event("surf"); await secs(0.3); var b := P.vehicle as Boat; ok(b != null and b.kind == "surf", "surfing starts on the board"); if not b: return
+	Sea.big = 1.0; var o: Vector3; var got := 0.0; var best := 0.0; var far := 0.0; var a := b.global_position; var pts := 0.0; var rides := 0; var was := false
+	for i in 60 * 70:
+		o = Sea.out(b.global_position); var want := atan2(-o.x, -o.z) + (0.45 if b.riding else 0.0); var e := angle_difference(b.rotation.y, want); var wave := Sea.slope(b.global_position).dot(o); GameInput.virtual = {"forward": 1.0 if b.riding or wave > 0.03 else 0.25, "left": clampf(e * 3, 0, 1), "right": clampf(-e * 3, 0, 1)}
+		if b.riding: got = maxf(got, b.ride_t); best = maxf(best, b.top_v); far = maxf(far, b.ride_m); pts = maxf(pts, b.points); rides += int(not was)
+		was = b.riding; await get_tree().physics_frame; if P.vehicle != b: break
+		if rides > 0 and not b.riding and Sea.shore(b.global_position) < 35: break
+	GameInput.virtual = {}; ok(got > 6, "catches a wave and stays on it", "%.0f s, %.0f m, %.0f km/h, %.0f points, %d rides, %.0f m from the shore" % [got, far, best * 3.6, pts, rides, Sea.shore(b.global_position)]); ok(GameState.best.get("chennai/surf", 0.0) > 0, "best score kept")
+	if P.vehicle: await tap("vehicle"); await secs(1)
+	ok(P.vehicle == null, "slides off the board"); await secs(1); ok(P.rig.position.length() < 0.1 and P.rig.basis.y.y > 0.95, "stands upright again")
+	main.begin_event("jetski"); await secs(0.3); b = P.vehicle as Boat; ok(b != null and b.kind == "jetski", "water scooter"); o = Sea.out(b.global_position); b.rotation.y = atan2(o.x, o.z); await hold({"forward": 1.0}, 8); ok(b.speed * 3.6 > 45, "is quick", "%.0f km/h" % (b.speed * 3.6))
+func _rain() -> void:
+	var W: Weather = main.weather; Settings.v.weather = 2; await secs(16); ok(Weather.rain > 0.99, "rain sets in"); Settings.v.weather = 1; await secs(16); ok(Weather.rain < 0.01, "and stops")
+func _fleet(k: int) -> void:
+	var ids := Place.index().keys(); for i in range(k * 9, mini(ids.size(), k * 9 + 9)):
+		await _goto(ids[i]); var n := {}; var bad := []
+		for v in main.vehicles:
+			if not v is Boat: continue
+			n[v.kind + ("" if v.route.is_empty() else "*")] = n.get(v.kind + ("" if v.route.is_empty() else "*"), 0) + 1; var d := Sea.depth(v.global_position); if d < 0.1: bad.append("%s dry %.1f" % [v.kind, d])
+			for j in v.route.size() - 1: if not Fleet.clear_line(v.route[j], v.route[j + 1], 4.0): bad.append(v.kind + " route over land")
+			for w in main.vehicles: if w is Boat and w != v and w.global_position.distance_to(v.global_position) < 2.5: bad.append("%s on %s" % [v.kind, w.kind])
+		ok(bad.is_empty() and (n.size() > 0 or Sea.kind == 0), ids[i] + (" boats" if Sea.kind > 0 else " has no water for boats"), [n, bad] if n.size() > 0 else bad)

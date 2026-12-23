@@ -19,11 +19,11 @@
  },
  "kanyakumari": {
   "name": "Kanyakumari",
-  "area": "Cape Comorin",
+  "area": "Cape Comorin, the whole town",
   "state": "Tamil Nadu",
   "lat": 8.0835,
   "lon": 77.5515,
-  "R": 1000,
+  "R": 2000,
   "kind": "town"
  },
  "munnar": {
@@ -87,6 +87,150 @@
   "lat": 17.716,
   "lon": 83.327,
   "R": 1100,
+  "kind": "city"
+ },
+ "rameswaram": {
+  "name": "Rameswaram",
+  "area": "Ramanathaswamy Temple and Agni Theertham",
+  "state": "Tamil Nadu",
+  "lat": 9.288,
+  "lon": 79.315,
+  "R": 1400,
+  "kind": "town"
+ },
+ "thanjavur": {
+  "name": "Thanjavur",
+  "area": "Brihadeeswara Temple and the palace",
+  "state": "Tamil Nadu",
+  "lat": 10.785,
+  "lon": 79.1335,
+  "R": 1400,
+  "kind": "city"
+ },
+ "mahabalipuram": {
+  "name": "Mahabalipuram",
+  "area": "Shore Temple and the Five Rathas",
+  "state": "Tamil Nadu",
+  "lat": 12.615,
+  "lon": 80.1935,
+  "R": 1200,
+  "kind": "town"
+ },
+ "ooty": {
+  "name": "Ooty",
+  "area": "Lake, gardens and the hill railway",
+  "state": "Tamil Nadu",
+  "lat": 11.411,
+  "lon": 76.703,
+  "R": 1400,
+  "kind": "hill"
+ },
+ "coimbatore": {
+  "name": "Coimbatore",
+  "area": "Town Hall to Gandhipuram",
+  "state": "Tamil Nadu",
+  "lat": 11.003,
+  "lon": 76.966,
+  "R": 1400,
+  "kind": "city"
+ },
+ "srirangam": {
+  "name": "Srirangam",
+  "area": "Ranganathaswamy Temple town",
+  "state": "Tamil Nadu",
+  "lat": 10.86,
+  "lon": 78.6905,
+  "R": 1400,
+  "kind": "city"
+ },
+ "puducherry": {
+  "name": "Puducherry",
+  "area": "White Town and the promenade",
+  "state": "Puducherry",
+  "lat": 11.933,
+  "lon": 79.83,
+  "R": 1400,
+  "kind": "city"
+ },
+ "nagercoil": {
+  "name": "Nagercoil",
+  "area": "Vadasery to Kottar",
+  "state": "Tamil Nadu",
+  "lat": 8.18,
+  "lon": 77.433,
+  "R": 1400,
+  "kind": "city"
+ },
+ "kochi": {
+  "name": "Kochi",
+  "area": "Fort Kochi and Mattancherry",
+  "state": "Kerala",
+  "lat": 9.961,
+  "lon": 76.247,
+  "R": 1400,
+  "kind": "town"
+ },
+ "thiruvananthapuram": {
+  "name": "Thiruvananthapuram",
+  "area": "East Fort and the Secretariat",
+  "state": "Kerala",
+  "lat": 8.489,
+  "lon": 76.947,
+  "R": 1400,
+  "kind": "city"
+ },
+ "kozhikode": {
+  "name": "Kozhikode",
+  "area": "Mananchira and the beach",
+  "state": "Kerala",
+  "lat": 11.253,
+  "lon": 75.776,
+  "R": 1400,
+  "kind": "city"
+ },
+ "bengaluru": {
+  "name": "Bengaluru",
+  "area": "Vidhana Soudha, Cubbon Park, MG Road",
+  "state": "Karnataka",
+  "lat": 12.977,
+  "lon": 77.596,
+  "R": 1400,
+  "kind": "city"
+ },
+ "mangaluru": {
+  "name": "Mangaluru",
+  "area": "Hampankatta and Lighthouse Hill",
+  "state": "Karnataka",
+  "lat": 12.869,
+  "lon": 74.844,
+  "R": 1400,
+  "kind": "city"
+ },
+ "warangal": {
+  "name": "Warangal",
+  "area": "Fort of the Kakatiyas",
+  "state": "Telangana",
+  "lat": 17.956,
+  "lon": 79.612,
+  "R": 1400,
+  "kind": "town"
+ },
+ "tirupati": {
+  "name": "Tirupati",
+  "area": "Govindaraja Temple and the hills",
+  "state": "Andhra Pradesh",
+  "lat": 13.63,
+  "lon": 79.419,
+  "R": 1400,
+  "kind": "city"
+ },
+ "vijayawada": {
+  "name": "Vijayawada",
+  "area": "Krishna river and Governorpet",
+  "state": "Andhra Pradesh",
+  "lat": 16.513,
+  "lon": 80.615,
+  "R": 1400,
   "kind": "city"
  }
 }

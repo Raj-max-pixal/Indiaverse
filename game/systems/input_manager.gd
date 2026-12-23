@@ -6,7 +6,7 @@ const MODE_NAMES := ["KEYBOARD", "WEBCAM", "HYBRID"]
 const KEYS := {
 	"forward": [KEY_W, KEY_UP], "back": [KEY_S, KEY_DOWN], "left": [KEY_A, KEY_LEFT], "right": [KEY_D, KEY_RIGHT],
 	"jump": [KEY_SPACE], "sprint": [KEY_SHIFT], "crouch": [KEY_CTRL, KEY_C], "walk": [KEY_ALT], "interact": [KEY_E], "vehicle": [KEY_F],
-	"dodge_left": [KEY_Q], "dodge_right": [KEY_R], "stance": [KEY_X], "horn": [KEY_H], "pause": [KEY_ESCAPE, KEY_P], "mode": [KEY_M], "recenter": [KEY_V], "travel": [KEY_T], "emote": [KEY_B], "events": [KEY_J],
+	"dodge_left": [KEY_Q], "dodge_right": [KEY_R], "stance": [KEY_X], "horn": [KEY_H], "pause": [KEY_ESCAPE, KEY_P], "mode": [KEY_M], "recenter": [KEY_V], "travel": [KEY_T], "emote": [KEY_B], "events": [KEY_J], "fly": [KEY_G], "map": [KEY_N], "opt1": [KEY_1, KEY_KP_1], "opt2": [KEY_2, KEY_KP_2], "opt3": [KEY_3, KEY_KP_3], "opt4": [KEY_4, KEY_KP_4], "opt5": [KEY_5, KEY_KP_5],
 }
 const PADS := {"jump": JOY_BUTTON_A, "crouch": JOY_BUTTON_B, "interact": JOY_BUTTON_X, "vehicle": JOY_BUTTON_Y, "sprint": JOY_BUTTON_LEFT_STICK, "pause": JOY_BUTTON_START, "punch": JOY_BUTTON_RIGHT_SHOULDER, "dodge_left": JOY_BUTTON_DPAD_LEFT, "dodge_right": JOY_BUTTON_DPAD_RIGHT, "horn": JOY_BUTTON_LEFT_SHOULDER}
 signal mode_changed(mode: int)
@@ -80,6 +80,9 @@ func look_delta(dt: float) -> Vector2:
 	if Settings.v.invert_y: d.y = -d.y
 	return d
 
+var _wheel := 0.0
+func wheel() -> float: var w := _wheel; _wheel = 0.0; return (w if enabled else 0.0) + virtual.get("wheel", 0.0)
 func _input(e: InputEvent) -> void:
+	if e is InputEventMouseButton and e.pressed and enabled and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]: _wheel = clampf(_wheel + (3.0 if e.button_index == MOUSE_BUTTON_WHEEL_UP else -3.0), -9, 9)
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED: _look += e.relative
 	elif enabled and e.is_action_pressed("mode"): set_mode((mode() + 1) % 3)

@@ -129,6 +129,31 @@ func corners_near(k: Vector2i, w: Vector2, r: float) -> int:
 	var sp := span("bld", k); var c := 0
 	for q in range(sp.x, sp.x + sp.y): for i in range(bi[q * 6], bi[q * 6] + bi[q * 6 + 1]): if bv[i].distance_squared_to(w) < r * r: c += 1
 	return c
+## The way on foot from a to b along the streets, as points on the road.
+var _star: AStar3D
+func route(a: Vector3, b: Vector3) -> PackedVector3Array:
+	if not _star:
+		_star = AStar3D.new(); _star.reserve_space(nodes.size()); for n in nodes: _star.add_point(n, npos[n])
+		for e in elen.size(): if ecls(e) > 0 and ecls(e) <= 11 and enode(e, 0) != enode(e, 1): _star.connect_points(enode(e, 0), enode(e, 1))
+	var o := PackedVector3Array(); var s := nearest(a, 11, 4); var t := nearest(b, 11, 6); if s[0] < 0 or t[0] < 0: return o
+	if s[0] == t[0]: return PackedVector3Array([along(s[0], s[1])[0], along(t[0], t[1])[0]])
+	var best := PackedInt64Array(); var bl := INF; var s_end := 0; var t_end := 0
+	for i in 2:
+		for j in 2:
+			var ids := _star.get_id_path(enode(s[0], i), enode(t[0], j)); if ids.is_empty(): continue
+			var l: float = (s[1] if i == 0 else elen[s[0]] - s[1]) + (t[1] if j == 0 else elen[t[0]] - t[1]); for k in range(1, ids.size()): l += npos[ids[k]].distance_to(npos[ids[k - 1]])
+			if l < bl: bl = l; best = ids; s_end = i; t_end = j
+	if best.is_empty(): return o
+	_part(o, s[0], s[1], 0.0 if s_end == 0 else elen[s[0]])
+	for k in range(1, best.size()):
+		var pick := -1; for q in nodes[best[k - 1]]: if enode(q / 2, 1 - q % 2) == best[k] and ecls(q / 2) > 0 and ecls(q / 2) <= 11 and (pick < 0 or elen[q / 2] < elen[pick / 2]): pick = q
+		if pick >= 0: _part(o, pick / 2, 0.0 if pick % 2 == 0 else elen[pick / 2], elen[pick / 2] if pick % 2 == 0 else 0.0)
+	_part(o, t[0], 0.0 if t_end == 0 else elen[t[0]], t[1]); return o
+func _part(o: PackedVector3Array, e: int, s0: float, s1: float) -> void:      # the bends of edge e between two distances along it
+	var k := ei[e * 8 + 2]; var n := ei[e * 8 + 3]; var pts := [along(e, s0)[0]]; var s := 0.0; var mid := []
+	for i in range(k + 1, k + n - 1): s += ep[i].distance_to(ep[i - 1]); if s > minf(s0, s1) + 0.5 and s < maxf(s0, s1) - 0.5: mid.append(ep[i])
+	if s1 < s0: mid.reverse()
+	pts.append_array(mid); pts.append(along(e, s1)[0]); for q in pts: if o.is_empty() or o[-1].distance_to(q) > 0.3: o.append(q)
 func street_name(p: Vector3) -> String:
 	var b := nearest(p, 9, 1)
 	if b[0] >= 0 and ename(b[0]) != "" and b[2] < 40: return ename(b[0])

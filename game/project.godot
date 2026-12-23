@@ -3,12 +3,15 @@ config_version=5
 [application]
 config/name="INDIAVERSE"
 config/description="An open-world Indian city game with optional webcam body control."
-config/version="0.3.0"
+config/version="0.4.0"
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 boot_splash/bg_color=Color(0.094, 0.055, 0.082, 1)
 boot_splash/show_image=false
 config/icon="res://assets/icon.png"
+
+[audio]
+general/text_to_speech=true
 
 [autoload]
 Settings="*res://systems/settings.gd"
@@ -47,3 +50,6 @@ environment/defaults/default_clear_color=Color(0.55, 0.68, 0.8, 1)
 
 [shader_globals]
 night={"type": "float", "value": 0.0}
+rain={"type": "float", "value": 0.0}
+sea_t={"type": "float", "value": 0.0}
+sea_big={"type": "float", "value": 0.0}

@@ -7,6 +7,12 @@ const SPECS := {
 	"bike": {"size": Vector3(0.7, 1.2, 2.1), "top": 31.0, "acc": 9.5, "brake": 16.0, "base": 1.44, "steer": 0.55, "seat": Vector3(0, 0.02, -0.38), "cam_dist": 4.4, "cam_height": 1.75, "engine": "engine_auto", "horn": "horn_auto", "name": "motorbike"},
 	"bus": {"size": Vector3(2.5, 2.6, 9.4), "top": 17.0, "acc": 2.6, "brake": 8.0, "base": 5.4, "steer": 0.68, "seat": null, "cam_dist": 11.5, "cam_height": 3.6, "engine": "engine_bus", "horn": "horn_bus", "name": "city bus"},
 	"scooter": {"size": Vector3(0.6, 1.2, 1.8), "top": 17.0, "acc": 5.5, "brake": 11.0, "base": 1.25, "steer": 0.6, "seat": Vector3(0, -0.12, -0.42), "cam_dist": 4.2, "cam_height": 1.7, "engine": "engine_car", "horn": "horn_auto", "name": "scooter"},
+	# things that float: draft = water needed to stay afloat, keel = how high the hull rests on sand
+	"boat": {"water": true, "size": Vector3(2.1, 1.0, 8.4), "top": 12.0, "acc": 3.4, "brake": 4.0, "base": 4.0, "steer": 0.75, "seat": Vector3(0.28, -0.23, -2.62), "draft": 0.42, "keel": 0.30, "lift": 0.07, "bank": 0.16, "cam_dist": 8.8, "cam_height": 2.6, "engine": "engine_auto", "horn": "horn_auto", "name": "fishing boat"},
+	"jetski": {"water": true, "size": Vector3(1.05, 0.9, 3.2), "top": 21.0, "acc": 8.5, "brake": 8.0, "base": 2.0, "steer": 1.35, "seat": Vector3(0, 0.10, -0.42), "draft": 0.35, "keel": 0.24, "lift": 0.10, "bank": 0.42, "cam_dist": 5.4, "cam_height": 1.9, "engine": "engine_car", "horn": "horn_auto", "name": "water scooter"},
+	"surf": {"water": true, "size": Vector3(0.56, 0.2, 2.3), "top": 9.0, "acc": 3.0, "brake": 4.0, "base": 1.5, "steer": 1.8, "seat": Vector3(0, 0.07, 0.0), "draft": 0.25, "keel": 0.08, "bank": 0.45, "cam_dist": 5.2, "cam_height": 1.7, "engine": "", "horn": "horn_auto", "name": "surfboard"},
+	"ferry": {"water": true, "size": Vector3(4.7, 2.6, 16.4), "top": 9.0, "acc": 1.5, "brake": 2.0, "base": 8.0, "steer": 0.38, "seat": Vector3(0, 0.55, 4.05), "stand": true, "draft": 0.9, "keel": 0.75, "lift": 0.015, "bank": 0.05, "cam_dist": 17.0, "cam_height": 5.0, "engine": "engine_bus", "horn": "horn_bus", "name": "passenger launch"},
+	"houseboat": {"water": true, "size": Vector3(4.5, 3.0, 20.0), "top": 5.0, "acc": 0.9, "brake": 1.5, "base": 9.0, "steer": 0.26, "seat": Vector3(0, 0.36, 6.95), "draft": 0.6, "keel": 0.45, "bank": 0.02, "cam_dist": 19.0, "cam_height": 5.5, "engine": "engine_bus", "horn": "horn_bus", "name": "houseboat"},
 }
 var kind := "auto"
 var spec: Dictionary
@@ -24,7 +30,7 @@ var _hit_cd := 0.0
 var _lamp: SpotLight3D
 static var _paint := {}
 
-static func model(k: String, tint := Color.WHITE) -> Node3D:
+static func model(k: String, tint := Color.WHITE, glow := true) -> Node3D:
 	var m: Node3D = load("res://assets/vehicles/%s.glb" % k).instantiate()
 	for mi: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false):
 		for i in mi.mesh.get_surface_count():
@@ -36,7 +42,15 @@ static func model(k: String, tint := Color.WHITE) -> Node3D:
 				var key := n + (tint.to_html() if n == "paint" else "")
 				if not _paint.has(key): var q: StandardMaterial3D = mi.mesh.surface_get_material(i).duplicate(); q.vertex_color_use_as_albedo = true; q.vertex_color_is_srgb = true; q.albedo_color = tint if n == "paint" else Color.WHITE; _paint[key] = q
 				mi.set_surface_override_material(i, _paint[key])
+	if glow and SPECS.has(k) and not SPECS[k].has("water"):       # light thrown on the road by the lamps: soft when dry, long and bright on wet asphalt
+		var z: float = SPECS[k].size.z; var x: float = SPECS[k].size.x
+		for q in [[z / 2 + 3.6, 7.2, maxf(x * 1.5, 1.6), Color(1.0, 0.86, 0.60), 0.0], [-z / 2 - 1.7, 3.4, maxf(x * 1.05, 0.7), Color(1.0, 0.07, 0.03), 1.0]]:
+			var g := MeshInstance3D.new(); var p := PlaneMesh.new(); p.size = Vector2(q[2], q[1]); g.mesh = p; g.position = Vector3(0, 0.10, q[0]); g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; g.material_override = _pool(q[3], q[4], 2.0 if x > 1.0 else 1.0); g.visibility_range_end = 120; g.name = "pool"; m.add_child(g)
 	return m
+static var _pools := {}
+static func _pool(c: Color, back: float, n: float) -> Material:
+	var k := "%s%d" % [back, n]; if not _pools.has(k): _pools[k] = Mats.shader("shader_type spatial; render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled; global uniform float night; global uniform float rain; uniform vec3 col; uniform float back; uniform float lamps; void vertex(){ if(night<0.05) VERTEX=vec3(0.0,-90.0,0.0); } void fragment(){ float near=back>0.5?UV.y:1.0-UV.y; float u=UV.x*2.0-1.0; float s=lamps>1.5?min(abs(u-0.55),abs(u+0.55)):abs(u); float beam=exp(-s*s*mix(7.0,16.0,rain))*smoothstep(0.0,0.10,1.0-near)*pow(near,mix(1.6,0.8,rain)); beam*=smoothstep(1.0,0.75,abs(u)); ALBEDO=col*beam*night*mix(back>0.5?0.10:0.22,back>0.5?0.75:0.60,rain); }", {"col": Vector3(c.r, c.g, c.b), "back": back, "lamps": n})
+	return _pools[k]
 ## Where the driver's figure goes. In cars the seat is given as the hip point, leaning back so the head stays under the roof.
 static func seat_xf(k: String) -> Transform3D:
 	var s: Dictionary = SPECS[k]; if not s.has("recline"): return Transform3D(Basis(), s.seat)
@@ -48,7 +62,8 @@ func _ready() -> void:
 	collision_layer = 8; collision_mask = 8 | 16; motion_mode = CharacterBody3D.MOTION_MODE_FLOATING; add_to_group("drivable")
 	var c := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = size; c.shape = b; c.position.y = size.y / 2 + 0.32; add_child(c)
 	for w in _model.find_children("wheel*", "", true, false): _wheels.append(w)
-	_engine.stream = Sfx.stream(spec.engine); _engine.unit_size = 5; _engine.max_distance = 60; _engine.volume_db = -14; add_child(_engine)
+	if spec.engine != "": _engine.stream = Sfx.stream(spec.engine)
+	_engine.unit_size = 5; _engine.max_distance = 60; _engine.volume_db = -14; add_child(_engine)
 	_lamp = SpotLight3D.new(); _lamp.position = Vector3(0, 0.8, size.z / 2 + 0.1); _lamp.rotation = Vector3(-0.12, PI, 0); _lamp.spot_range = 24; _lamp.spot_angle = 34; _lamp.light_energy = 5; _lamp.light_color = Color(1, 0.93, 0.78); _lamp.visible = false; add_child(_lamp)
 
 func _physics_process(dt: float) -> void:
@@ -68,7 +83,7 @@ func _physics_process(dt: float) -> void:
 	else: speed = move_toward(speed, 0, (1.6 if driver else 6.0) * dt)
 	_steer = lerpf(_steer, -st * spec.steer / (1.0 + absf(speed) * 0.085), 1 - exp(-7 * dt))
 	rotation.y += speed / spec.base * tan(_steer) * dt
-	if World.water_level() - global_position.y > 0.45: speed = move_toward(speed, 0, 22 * dt)      # the sea stops an engine
+	if Sea.depth(global_position) > 0.45: speed = move_toward(speed, 0, 22 * dt)      # the sea stops an engine
 	var f := Vector3(sin(rotation.y), 0, cos(rotation.y)); velocity = f * speed; velocity.y = 0
 	var before := global_position; move_and_slide()
 	for i in get_slide_collision_count():

@@ -82,7 +82,7 @@ static func mesh(n: String) -> Mesh:
 			b.box("flat", Vector3(0, 0.75, 0), Vector3(1.7, 0.6, 0.9), Color(0.85, 0.22, 0.16), "fblrtd"); b.box("metal", Vector3(0, 1.07, 0), Vector3(1.8, 0.05, 1.0), Color(0.7, 0.72, 0.74)); for x in [-0.8, 0.8]: for z in [-0.4, 0.4]: b.box("flat", Vector3(x, 1.5, z), Vector3(0.04, 0.95, 0.04), Color(0.9, 0.9, 0.85)); b.box("flat", Vector3(x, 0.24, z), Vector3(0.08, 0.48, 0.3), Color(0.08, 0.08, 0.08))
 			for i in 6: b.box("flat", Vector3(-0.8 + i * 0.32, 2.0, 0), Vector3(0.32, 0.06, 1.3), Color(0.98, 0.78, 0.14) if i % 2 else Color(0.95, 0.95, 0.92), "fblrtd"); b.box("flat", Vector3(-0.65 + i * 0.26, 1.16, 0.1), Vector3(0.18, 0.15, 0.3), [Color(0.9, 0.5, 0.1), Color(0.35, 0.6, 0.2), Color(0.95, 0.85, 0.3)][i % 3])
 		"scooter", "auto", "car":
-			var src := Vehicle.model(n); var am := ArrayMesh.new(); var by := {}
+			var src := Vehicle.model(n, Color.WHITE, false); var am := ArrayMesh.new(); var by := {}
 			for mi: MeshInstance3D in src.find_children("*", "MeshInstance3D", true, false):
 				for i in mi.mesh.get_surface_count():
 					var nm: String = mi.mesh.surface_get_material(i).resource_name; if not by.has(nm): var st := SurfaceTool.new(); by[nm] = [st, mi.get_surface_override_material(i) if mi.get_surface_override_material(i) else mi.mesh.surface_get_material(i)]
