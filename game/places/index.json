@@ -1,0 +1,92 @@
+{
+ "chennai": {
+  "name": "Chennai",
+  "area": "Mylapore and Marina",
+  "state": "Tamil Nadu",
+  "lat": 13.0362,
+  "lon": 80.2735,
+  "R": 1200,
+  "kind": "city"
+ },
+ "madurai": {
+  "name": "Madurai",
+  "area": "Meenakshi Temple old town",
+  "state": "Tamil Nadu",
+  "lat": 9.9195,
+  "lon": 78.1193,
+  "R": 1000,
+  "kind": "city"
+ },
+ "kanyakumari": {
+  "name": "Kanyakumari",
+  "area": "Cape Comorin",
+  "state": "Tamil Nadu",
+  "lat": 8.0835,
+  "lon": 77.5515,
+  "R": 1000,
+  "kind": "town"
+ },
+ "munnar": {
+  "name": "Munnar",
+  "area": "Tea hills",
+  "state": "Kerala",
+  "lat": 10.088,
+  "lon": 77.059,
+  "R": 1400,
+  "kind": "hill"
+ },
+ "jatayu": {
+  "name": "Chadayamangalam",
+  "area": "Jatayu Earth's Center",
+  "state": "Kerala",
+  "lat": 8.8655,
+  "lon": 76.868,
+  "R": 1000,
+  "kind": "village"
+ },
+ "alappuzha": {
+  "name": "Alappuzha",
+  "area": "Backwaters and KSRTC stand",
+  "state": "Kerala",
+  "lat": 9.5005,
+  "lon": 76.3455,
+  "R": 1200,
+  "kind": "village"
+ },
+ "hampi": {
+  "name": "Hampi",
+  "area": "Vijayanagara ruins",
+  "state": "Karnataka",
+  "lat": 15.3355,
+  "lon": 76.467,
+  "R": 1200,
+  "kind": "ruins"
+ },
+ "mysuru": {
+  "name": "Mysuru",
+  "area": "Palace and Devaraja Market",
+  "state": "Karnataka",
+  "lat": 12.306,
+  "lon": 76.6552,
+  "R": 1000,
+  "kind": "city"
+ },
+ "hyderabad": {
+  "name": "Hyderabad",
+  "area": "Charminar old city",
+  "state": "Telangana",
+  "lat": 17.363,
+  "lon": 78.4745,
+  "R": 900,
+  "kind": "city"
+ },
+ "visakhapatnam": {
+  "name": "Visakhapatnam",
+  "area": "Ramakrishna Beach",
+  "state": "Andhra Pradesh",
+  "lat": 17.716,
+  "lon": 83.327,
+  "R": 1100,
+  "kind": "city"
+ }
+}

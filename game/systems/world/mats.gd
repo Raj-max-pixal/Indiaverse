@@ -1,47 +1,68 @@
 class_name Mats
-## Shared materials, created once. Vertex colour tints every surface.
+## Shared materials, created once per place. Vertex colour tints every surface.
 static var _m := {}
 const T := "res://assets/textures/"
-const LEAF := "shader_type spatial; render_mode cull_disabled, depth_prepass_alpha, diffuse_burley; uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic; uniform float sway = 0.05; varying vec3 tint;
-void vertex(){ vec3 w=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz; float a=sin(TIME*1.3+w.x*0.6+w.z*0.8)+0.5*sin(TIME*3.1+w.y*2.0+w.x); VERTEX.xz+=a*sway*smoothstep(2.0,9.0,VERTEX.y); tint=COLOR.rgb; }
-void fragment(){ vec4 t=texture(tex,UV); ALBEDO=t.rgb*tint; ALPHA=t.a; ALPHA_SCISSOR_THRESHOLD=0.42; ROUGHNESS=0.8; SPECULAR=0.15; if(!FRONT_FACING) NORMAL=-NORMAL; NORMAL=normalize(NORMAL); BACKLIGHT=vec3(0.16,0.2,0.05); }"
+const B := "res://assets/pbr/"
 const GLASS := "shader_type spatial; global uniform float night; varying vec3 c; varying float s;
 void vertex(){ c=COLOR.rgb; s=COLOR.a; }
 void fragment(){ float v=0.5+0.5*UV.y; ALBEDO=c*mix(0.7,1.2,v); ROUGHNESS=0.12; SPECULAR=0.7; METALLIC=0.2; float on=step(0.55,s)*night; EMISSION=mix(vec3(1.0,0.72,0.38),vec3(0.75,0.9,1.0),step(0.85,s))*on*(0.55+0.5*v); }"
+const GRASS := "shader_type spatial; render_mode cull_disabled, diffuse_burley; varying vec3 c; void vertex(){ c=COLOR.rgb; vec3 w=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz; float a=sin(TIME*1.7+w.x*0.9+w.z*0.6)+0.4*sin(TIME*4.3+w.x*3.0); VERTEX.xz+=vec2(0.7,0.5)*a*0.10*VERTEX.y; } void fragment(){ if(!FRONT_FACING) NORMAL=-NORMAL; ALBEDO=c*c*1.25+c*0.10; ROUGHNESS=0.8; SPECULAR=0.2; BACKLIGHT=ALBEDO*0.5; }"
 const GLOW := "shader_type spatial; global uniform float night; uniform vec3 col : source_color = vec3(1.0,0.8,0.5); uniform float day = 0.0; uniform float power = 2.4; varying vec3 c; void vertex(){ c=COLOR.rgb; }
 void fragment(){ ALBEDO=c*0.85; ROUGHNESS=0.4; EMISSION=c*col*mix(day,power,night); }"
-const SIGN := "shader_type spatial; render_mode cull_back; global uniform float night; uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic; void fragment(){ vec3 t=texture(tex,UV).rgb; ALBEDO=t; ROUGHNESS=0.55; EMISSION=t*night*0.55; }"
-const SEA := "shader_type spatial; render_mode specular_schlick_ggx; varying vec3 w; global uniform float night;
-float h(vec2 p){ return sin(p.x*0.35+TIME*1.1)*0.5+sin(p.x*0.21+p.y*0.27+TIME*0.8)*0.4+sin(p.y*0.6-p.x*0.5+TIME*1.7)*0.18; }
-void vertex(){ w=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz; VERTEX.y+=h(w.xz)*0.16; }
-void fragment(){ vec2 p=w.xz; float e=0.35; vec2 q=p*2.3; float d=length(CAMERA_POSITION_WORLD-w); float k=1.0/(1.0+d*0.02);
- vec3 n=normalize(vec3((h(p-vec2(e,0))-h(p+vec2(e,0)))*0.35+(h(q)-h(q+vec2(e,0)))*0.3*k,1.0,(h(p-vec2(0,e))-h(p+vec2(0,e)))*0.35+(h(q.yx)-h(q.yx+vec2(0,e)))*0.3*k)); NORMAL=normalize((VIEW_MATRIX*vec4(n,0.0)).xyz);
- float shore=smoothstep(26.0,0.0,w.x-392.0); float foam=smoothstep(0.72,1.0,sin(w.x*0.45+TIME*0.9+sin(w.z*0.12)*2.0+sin(w.z*0.47)*0.5)*0.5+0.5)*shore; foam*=0.55+0.45*sin(w.x*3.1+w.z*2.7)*sin(w.z*4.3-w.x);
- ALBEDO=mix(mix(vec3(0.015,0.09,0.13),vec3(0.06,0.27,0.27),shore),vec3(0.85,0.9,0.9),clamp(foam,0.0,1.0)); ROUGHNESS=mix(0.12,0.7,clamp(foam,0.0,1.0)); SPECULAR=0.6; }"
+const SIGN := "shader_type spatial; render_mode cull_back; global uniform float night; uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic; void fragment(){ vec3 t=texture(tex,UV).rgb; ALBEDO=t*0.92; ROUGHNESS=0.55; EMISSION=t*night*0.55; }"
+const GROUND_TINT := [Vector3(0.62, 0.57, 0.50), Vector3(0.36, 0.47, 0.22), Vector3(0.55, 0.60, 0.38), Vector3(0.30, 0.54, 0.16), Vector3(0.80, 1.02, 0.58), Vector3(1.05, 1.0, 0.92), Vector3(1.30, 1.15, 1.2), Vector3(1.25, 1.18, 1.08), Vector3(0.52, 0.52, 0.48), Vector3(0.58, 0.76, 0.48)]
+const GROUND_TILE := [0.28, 0.40, 0.34, 0.45, 0.30, 0.30, 0.16, 0.34, 0.25, 0.22]
+const OUTER := {"city": 0, "town": 1, "hill": 2, "village": 2, "ruins": 1}
+static var mask: ImageTexture            # which chunks are loaded near the player
+static var mask_img: Image
 
 static func shader(code: String, p := {}) -> ShaderMaterial:
 	var s := Shader.new(); s.code = code; var m := ShaderMaterial.new(); m.shader = s
 	for k in p: m.set_shader_parameter(k, p[k])
 	return m
+static func with(m: ShaderMaterial, p: Dictionary) -> ShaderMaterial:
+	var q: ShaderMaterial = m.duplicate(); for k in p: q.set_shader_parameter(k, p[k])
+	return q
+static func tex(n: String) -> Texture2D: return load(B + n)
+## Materials that depend on the place: they read its height map, land classes and loaded-chunk mask.
+static func use_place(p: Place) -> void:
+	for n in ["terrain", "far_terrain", "road", "walk", "path", "water", "sea", "wall", "far_wall", "roof", "far_roof", "far_leaf_a", "far_leaf_b", "far_palm", "far_palmbark", "signs"]: _m.erase(n)
+	var hm := ImageTexture.create_from_image(Image.create_from_data(p.N, p.N, false, Image.FORMAT_RF, p.h.to_byte_array())); var lm := ImageTexture.create_from_image(Image.create_from_data(p.N, p.N, false, Image.FORMAT_R8, p.land))
+	mask_img = Image.create(p.nc, p.nc, false, Image.FORMAT_R8); mask = ImageTexture.create_from_image(mask_img); var pl := Vector3(p.R, p.G, p.N); var noise := tex("noise.png"); var ct := {"hmap": hm, "place": pl, "noise": noise}; var far := {"is_far": true, "mask": mask, "half_size": p.R, "chunks": float(p.nc)}
+	var tint := GROUND_TINT.duplicate(); if p.head.state == "Kerala": tint[0] = Vector3(0.72, 0.42, 0.28)      # laterite soil
+	if p.id == "hampi": tint[0] = Vector3(0.80, 0.60, 0.44); tint[6] = Vector3(1.75, 1.42, 1.30)
+	var g := shader(Shaders.GROUND, ct); for q in [["alb", load(B + "ground.jpg")], ["nrm", load(B + "ground_n.jpg")], ["land", lm], ["mask", mask], ["chunks", float(p.nc)], ["outer", OUTER[p.head.kind]], ["sea", p.sea], ["tint", PackedVector3Array(tint)], ["tile", PackedFloat32Array(GROUND_TILE)]]: g.set_shader_parameter(q[0], q[1])
+	_m["terrain"] = g; _m["far_terrain"] = with(g, {"is_far": true})
+	var rd := shader(Shaders.ROAD, ct); _m["road"] = with(rd, {"alb": tex("road.jpg"), "nrm": tex("road_n.jpg"), "tint": Color(0.60, 0.60, 0.62), "scale": 0.22, "lift": 0.045}); _m["walk"] = with(rd, {"alb": tex("walk.jpg"), "nrm": tex("walk_n.jpg"), "tint": Color(1.0, 0.95, 0.90), "scale": 0.35, "lift": 0.15, "patchy": 0.5, "slab": 1.65, "rough": 0.9})
+	_m["path"] = with(rd, {"alb": tex("concrete.jpg") if p.head.kind == "city" else tex("rock.jpg"), "nrm": tex("concrete_n.jpg"), "tint": Color(0.85, 0.80, 0.74) if p.head.kind == "city" else Color(1.35, 1.25, 1.1), "scale": 0.3, "lift": 0.03})
+	var w := shader(Shaders.SEA, ct); _m["sea"] = w; _m["water"] = with(w, {"ocean": false, "deep": Color(0.03, 0.10, 0.08), "shallow": Color(0.13, 0.20, 0.13)})
+	var wl := shader(Shaders.WALL, {"plaster": tex("plaster.jpg"), "pnrm": tex("plaster_n.jpg"), "stone": tex("sandstone.jpg"), "noise": noise, "stripes": p.head.state == "Tamil Nadu"}); _m["wall"] = wl; _m["far_wall"] = with(wl, far); var rf := shader(Shaders.ROOF, {"alb": tex("concrete.jpg"), "nrm": tex("concrete_n.jpg"), "noise": noise}); _m["roof"] = rf; _m["far_roof"] = with(rf, far)
+	for q in [["far_leaf_a", B + "tree_a.png"], ["far_leaf_b", B + "tree_b.png"], ["far_palm", T + "leaf_palm.png"], ["far_palmbark", ""]]: _m[q[0]] = with(shader(Shaders.LEAF, {"cut": 0.33, "sway": 0.02, "tint": Color(0.62, 0.66, 0.50) if q[0] == "far_palm" else Color(0.85, 0.88, 0.76)}), far.merged({"tex": load(q[1])} if q[1] != "" else {"tex": tex("palmbark.jpg")}))
+	_m["signs"] = shader(SIGN, {"tex": load(T + "signs_%s.jpg" % {"Tamil Nadu": "ta", "Kerala": "ml", "Karnataka": "kn", "Telangana": "te", "Andhra Pradesh": "te"}[p.head.state])})
+static func set_loaded(c: Vector2i, on: bool) -> void: mask_img.set_pixel(c.x, c.y, Color(1, 0, 0) if on else Color(0, 0, 0)); mask.update(mask_img)
+
 static func get_mat(n: String) -> Material:
 	if _m.has(n): return _m[n]
 	var r: Material
 	match n:
-		"leaf_neem", "leaf_rain", "leaf_palm", "leaf_bougain": r = shader(LEAF, {"tex": load(T + n + ".png"), "sway": 0.10 if n == "leaf_palm" else 0.045})
+		"leaf_a", "leaf_b": r = shader(Shaders.LEAF, {"tex": tex(n + ".png"), "sway": 0.04, "cut": 0.38, "tint": Color(0.80, 0.84, 0.72)})
+		"leaf_palm", "leaf_bougain": r = shader(Shaders.LEAF, {"tex": load(T + n + ".png"), "sway": 0.10 if n == "leaf_palm" else 0.03, "tint": Color(0.62, 0.66, 0.50) if n == "leaf_palm" else Color(1, 1, 0.92)})
+		"leaf_solid": r = shader(Shaders.LEAF.replace("ALPHA=t.a; ALPHA_SCISSOR_THRESHOLD=cut;", "").replace("depth_prepass_alpha, ", ""), {"tex": tex("leaf_a.png"), "sway": 0.0, "tint": Color(0.75, 0.95, 0.50)})
 		"glass": r = shader(GLASS)
+		"grass": r = shader(GRASS)
 		"lamp": r = shader(GLOW, {"power": 2.6})
 		"tail": r = shader(GLOW, {"col": Color(1, 0.3, 0.2), "power": 1.6})
 		"bulb": r = shader(GLOW, {"power": 4.0})
 		"interior": r = shader(GLOW, {"day": 0.10, "power": 0.75, "col": Color(1, 0.86, 0.66)})
-		"signs": r = shader(SIGN, {"tex": load(T + "signs.png")})
-		"sea": r = shader(SEA)
 		_:
 			var s := StandardMaterial3D.new(); s.vertex_color_use_as_albedo = true; s.vertex_color_is_srgb = true; s.roughness = 0.9; r = s
 			match n:
-				"flat": s.roughness = 0.75
+				"flat", "paint": s.roughness = 0.75
 				"metal": s.roughness = 0.4; s.metallic = 0.6
-				"gold": s.roughness = 0.3; s.metallic = 0.9; s.albedo_color = Color(1, 0.76, 0.3)
-				"kolam", "wire": s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR if n == "kolam" else BaseMaterial3D.TRANSPARENCY_DISABLED; s.cull_mode = BaseMaterial3D.CULL_DISABLED; if n == "kolam": s.albedo_texture = load(T + "kolam.png"); s.alpha_scissor_threshold = 0.3
-				_: s.albedo_texture = load(T + n + ".jpg"); s.normal_enabled = true; s.normal_texture = load(T + n + "_n.jpg"); s.normal_scale = 0.9; s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-				
+				"gold": s.roughness = 0.28; s.metallic = 0.95; s.albedo_color = Color(1, 0.72, 0.28)
+				"wire": s.cull_mode = BaseMaterial3D.CULL_DISABLED
+				"kolam": s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR; s.cull_mode = BaseMaterial3D.CULL_DISABLED; s.albedo_texture = load(T + "kolam.png"); s.alpha_scissor_threshold = 0.3
+				_:
+					var f: String = {"asphalt": B + "road", "paving": B + "paving", "plaster": B + "plaster", "concrete": B + "concrete", "rooftile": B + "rooftile", "tin": B + "tin", "granite": B + "granite", "sandstone": B + "sandstone", "bark": B + "bark", "palmbark": B + "palmbark", "rock": B + "rock"}.get(n, T + n)
+					s.albedo_texture = load(f + ".jpg"); s.normal_enabled = true; s.normal_texture = load(f + "_n.jpg"); s.normal_scale = 0.9; s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC; if n in ["plaster", "concrete"]: s.albedo_color = Color(1.18, 1.18, 1.18) if n == "plaster" else Color(1.35, 1.35, 1.35)
 	_m[n] = r; return r

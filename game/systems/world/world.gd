@@ -1,71 +1,145 @@
 class_name World extends Node3D
-## Streams city chunks around a focus point: worker threads build data, the main thread commits a little per frame.
-const S := 80.0
-const LIMIT := Rect2i(-12, -12, 17, 24)          # playable chunks in x and z
+## Streams one real place around a focus point. Near chunks are fully detailed; the rest of the city stays visible as a light skyline.
+const TILE := 4                      # chunks per skyline tile side
 static var night := 0.0
+static var P: Place
+static var spots: Array = []         # live list of things people can use near the player: [kind, position, yaw]
 var focus: Node3D
 var chunks := {}
+var cover := GroundCover.new()
 var _jobs := {}
 var _ready_q: Array = []
+var _far := {}
+var _far_n := 0
 var _mx := Mutex.new()
+var _root: Node3D
 var _sea: MeshInstance3D
 var _lamps: Array[OmniLight3D] = []
 var _tick := 0.0
 
-static func clamp_pos(p: Vector3) -> Vector3: return Vector3(clampf(p.x, LIMIT.position.x * S + 8, 400.0), p.y, clampf(p.z, LIMIT.position.y * S + 8, LIMIT.end.y * S - 8))
-static func place_name(p: Vector3) -> String:
-	if p.x > 316: return "Beach Road · கடற்கரை சாலை"
-	var c := Vector2i(floori(p.x / S), floori(p.z / S)); var k := ChunkBuilder.kind_of(c.x, c.y)
-	if k == "temple": return "Koil Street · கோயில் தெரு"
-	if k == "park": return "Poonga · பூங்கா"
-	return "Market Road · சந்தை சாலை" if absf(p.z) < 26 else "Kathir Street · கதிர் தெரு"
+static func clamp_pos(p: Vector3) -> Vector3: return P.clamp_pos(p) if P else p
+static func place_name(p: Vector3) -> String: return P.street_name(p) if P else ""
+static func ground(p: Vector3) -> float: return P.height(p.x, p.z) if P else 0.0
+## Depth of sea or river water above the ground at p, 0 when dry.
+static func water_level() -> float: return 0.0 if P and P.sea else -999.0
 
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	var g := StaticBody3D.new(); var c := CollisionShape3D.new(); c.shape = WorldBoundaryShape3D.new(); g.add_child(c); add_child(g)
-	_sea = MeshInstance3D.new(); var p := PlaneMesh.new(); p.size = Vector2(1400, 1600); p.subdivide_width = 110; p.subdivide_depth = 90; _sea.mesh = p; _sea.material_override = Mats.get_mat("sea"); _sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _sea.position = Vector3(386 + 700, -0.22, 0); add_child(_sea)
-	for i in 6: var l := OmniLight3D.new(); l.omni_range = 13; l.light_color = Color(1, 0.74, 0.42); l.light_energy = 0; l.shadow_enabled = false; add_child(l); _lamps.append(l)
-	for n in ["asphalt", "paving", "plaster", "concrete", "rooftile", "ground", "sand", "carving", "bark", "shutter", "signs", "glass", "flat", "metal", "gold", "kolam", "wire", "interior", "bulb"]: Mats.get_mat(n)
-	Settings.changed.connect(_ranges)
-func chunk_of(p: Vector3) -> Vector2i: return Vector2i(floori(p.x / S), floori(p.z / S))
+	for i in 6: var l := OmniLight3D.new(); l.omni_range = 14; l.light_color = Color(1, 0.74, 0.42); l.light_energy = 0; l.shadow_enabled = false; add_child(l); _lamps.append(l)
+	add_child(cover); Settings.changed.connect(_ranges)
+
+## Switches the world to another real place. Everything from the old one is freed.
+func open(id: String) -> void:
+	if P and P.id == id and _root: return
+	_finish_jobs(); P = Place.load_place(id); Place.cur = P; spots.clear(); chunks.clear(); _far.clear(); _far_n = 0
+	if _root: _root.queue_free()
+	_root = Node3D.new(); _root.name = "Place"; add_child(_root); Mats.use_place(P); Props.reset()
+	for n in ["asphalt", "paving", "plaster", "concrete", "rooftile", "carving", "shutter", "signs", "glass", "flat", "paint", "metal", "wire", "interior", "bulb", "sandstone", "granite", "rock", "gold", "tin", "road", "leaf_a", "leaf_b", "leaf_palm"]: Mats.get_mat(n)
+	_root.add_child(Landmarks.build(P)); _outer(); cover.open(P)
+	if P.sea:
+		_sea = MeshInstance3D.new(); var p := PlaneMesh.new(); p.size = Vector2(2000, 2000); p.subdivide_width = 160; p.subdivide_depth = 160; _sea.mesh = p; _root.add_child(_sea); var o := MeshInstance3D.new(); var q := PlaneMesh.new(); q.size = Vector2(30000, 30000); q.subdivide_width = 8; q.subdivide_depth = 8; o.mesh = q; o.position.y = -0.5; _root.add_child(o)
+		for m in [_sea, o]: m.material_override = Mats.get_mat("sea"); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	else: _sea = null
+	var n := int(ceil(float(P.nc) / TILE)); _far_n = n * n
+	for x in n: for z in n: var k := Vector2i(x, z); _far[k] = null; var c := k * TILE; _jobs["f%d_%d" % [x, z]] = WorkerThreadPool.add_task(_build_far.bind(k, c))
+	_tick = 0
+## Hills and coast beyond the playable square.
+func _outer() -> void:
+	var F: float = P.head.far; var n := int(P.head.far_n); var st := PackedVector3Array(); var nr := PackedVector3Array(); var ix := PackedInt32Array(); var g := 2 * F / (n - 1)
+	for j in n:
+		for i in n:
+			var y := P.far[j * n + i]; var x := -F + i * g; var z := -F + j * g; var inside := absf(x) < P.R + g and absf(z) < P.R + g; if inside: y = P.height(clampf(x, -P.R, P.R), clampf(z, -P.R, P.R)) - (0.0 if absf(x) >= P.R - 1 or absf(z) >= P.R - 1 else 12.0)
+			st.append(Vector3(x, y, z)); nr.append(Vector3(P.far[j * n + maxi(i - 1, 0)] - P.far[j * n + mini(i + 1, n - 1)], 2 * g, P.far[maxi(j - 1, 0) * n + i] - P.far[mini(j + 1, n - 1) * n + i]).normalized())
+	for j in n - 1:
+		for i in n - 1:
+			var x := -F + (i + 0.5) * g; var z := -F + (j + 0.5) * g; if absf(x) < P.R - g and absf(z) < P.R - g: continue
+			var k := j * n + i; ix.append_array([k, k + 1, k + n + 1, k, k + n + 1, k + n])
+	_root.add_child(_mesh([[st, nr, ix, "far_terrain"]]))
+func _mesh(parts: Array) -> MeshInstance3D:
+	var m := ArrayMesh.new(); var mi := MeshInstance3D.new()
+	for q in parts: var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = q[0]; a[Mesh.ARRAY_NORMAL] = q[1]; a[Mesh.ARRAY_INDEX] = q[2]; m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); m.surface_set_material(m.get_surface_count() - 1, Mats.get_mat(q[3]))
+	mi.mesh = m; return mi
+static func _surf(m: ArrayMesh, w: ChunkBuilder.Walls, mat: String, far: bool) -> void:
+	if w.i.is_empty(): return
+	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = w.v; a[Mesh.ARRAY_NORMAL] = w.n; a[Mesh.ARRAY_TEX_UV] = w.u; a[Mesh.ARRAY_COLOR] = w.c; a[Mesh.ARRAY_INDEX] = w.i; var f := 0
+	if w.u2.size() > 0: a[Mesh.ARRAY_TEX_UV2] = w.u2
+	if far: a[Mesh.ARRAY_CUSTOM0] = w.q; f = Mesh.ARRAY_CUSTOM_RG_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, f); m.surface_set_material(m.get_surface_count() - 1, Mats.get_mat(mat))
+
+func chunk_of(p: Vector3) -> Vector2i: return P.chunk_of(p)
 func ready_at(p: Vector3) -> bool: return chunks.has(chunk_of(p))
 func pending() -> int: return _jobs.size() + _ready_q.size()
+func loading() -> float:             # 0..1 while entering a place
+	if not P or not focus: return 0.0
+	var c := chunk_of(focus.global_position); var need := 0; var have := 0
+	for x in range(-1, 2): for z in range(-1, 2): var k := c + Vector2i(x, z); if P.has_chunk(k): need += 1; have += int(chunks.has(k))
+	var f := 0; for k in _far: f += int(_far[k] != null)
+	return 0.5 * have / maxf(need, 1) + 0.5 * f / maxf(_far_n, 1)
 
 func _process(dt: float) -> void:
-	if not focus: return
-	_tick -= dt; var f := focus.global_position; var c := chunk_of(f); _sea.position.z = roundf(f.z / 20) * 20
+	if not focus or not P: return
+	_tick -= dt; var f := focus.global_position; var c := chunk_of(f); if _sea: _sea.position = Vector3(roundf(f.x / 25) * 25, 0, roundf(f.z / 25) * 25)
+	cover.update(f)
 	if _tick <= 0:
-		_tick = 0.25; var R: int = Settings.v.view_chunks; var want: Array[Vector2i] = []
-		for x in range(-R, R + 1): for z in range(-R, R + 1): var k := c + Vector2i(x, z); if LIMIT.has_point(k) and not chunks.has(k) and not _jobs.has(k): want.append(k)
-		want.sort_custom(func(a, b): return (Vector2(a) + Vector2(0.5, 0.5) - Vector2(f.x, f.z) / S).length_squared() < (Vector2(b) + Vector2(0.5, 0.5) - Vector2(f.x, f.z) / S).length_squared())
-		for k in want: if _jobs.size() < 4: _jobs[k] = WorkerThreadPool.add_task(_build.bind(k))
-		for k in chunks.keys(): if absi(k.x - c.x) > R + 1 or absi(k.y - c.y) > R + 1: chunks[k].queue_free(); chunks.erase(k)
+		_tick = 0.25; var R: int = Settings.v.view_chunks; var want: Array[Vector2i] = []; var near := 0
+		for x in range(-R, R + 1): for z in range(-R, R + 1): var k := c + Vector2i(x, z); if P.has_chunk(k) and not chunks.has(k) and not _jobs.has(k): want.append(k)
+		var at := Vector2(f.x + P.R, f.z + P.R) / P.CH - Vector2(0.5, 0.5); want.sort_custom(func(a, b): return (Vector2(a) - at).length_squared() < (Vector2(b) - at).length_squared())
+		for k in _jobs: if k is Vector2i: near += 1
+		for k in want: if near < 4: near += 1; _jobs[k] = WorkerThreadPool.add_task(_build.bind(k, P), true)
+		for k in chunks.keys(): if absi(k.x - c.x) > R + 1 or absi(k.y - c.y) > R + 1: _drop(k)
 		_place_lamps(f)
 	_mx.lock(); var job = _ready_q.pop_front() if _ready_q.size() > 0 else null; _mx.unlock()
-	if job: WorkerThreadPool.wait_for_task_completion(_jobs[job[0]]); _jobs.erase(job[0]); _commit(job[0], job[1])
-
-func _build(k: Vector2i) -> void:
-	var b := ChunkBuilder.new().build(k.x, k.y); _mx.lock(); _ready_q.append([k, b]); _mx.unlock()
+	if job:
+		WorkerThreadPool.wait_for_task_completion(_jobs[job[0]]); _jobs.erase(job[0])
+		if job[0] is Vector2i: _commit(job[0], job[1])
+		else: _commit_far(job[2], job[1])
+func _build(k: Vector2i, p: Place) -> void: var b := ChunkBuilder.new().build(p, k); _mx.lock(); _ready_q.push_front([k, b]); _mx.unlock()
+func _build_far(k: Vector2i, c: Vector2i) -> void: var b := ChunkBuilder.new().build_far(P, c, TILE); _mx.lock(); _ready_q.append(["f%d_%d" % [k.x, k.y], b, k]); _mx.unlock()
+func _drop(k: Vector2i) -> void: Mats.set_loaded(k, false); chunks[k].queue_free(); chunks.erase(k); _spots()
+func _spots() -> void: spots.clear(); for k in chunks: spots.append_array(chunks[k].get_meta("spots"))
 
 func _commit(k: Vector2i, b: ChunkBuilder) -> void:
-	var n := Node3D.new(); n.position = Vector3(k.x * S, 0, k.y * S); n.set_meta("lights", b.lights)
+	var n := Node3D.new(); n.position = b.O; n.set_meta("lights", b.lights); n.set_meta("spots", b.spots)
+	var g := _mesh([[b.ter[0], b.ter[1], b.ter[2], "terrain"]]); n.add_child(g); var lay := ArrayMesh.new()
+	for q in b.ground: var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = b.ground[q]; a[Mesh.ARRAY_NORMAL] = _ups(b.ground[q].size()); lay.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); lay.surface_set_material(lay.get_surface_count() - 1, Mats.get_mat(q))
+	if lay.get_surface_count() > 0: var l := MeshInstance3D.new(); l.mesh = lay; l.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.add_child(l)
+	var wm := ArrayMesh.new(); _surf(wm, b.walls, "wall", false); _surf(wm, b.roofs, "roof", false)
+	if wm.get_surface_count() > 0: var w := MeshInstance3D.new(); w.mesh = wm; n.add_child(w)
 	for q in [["base", b.base], ["detail", b.detail]]:
 		if q[1].surfs.is_empty(): continue
-		var m := MeshInstance3D.new(); m.name = q[0]; m.mesh = q[1].commit(); m.set_meta("k", 1.0 if q[0] == "detail" else 0.0); n.add_child(m)
-		if q[0] == "detail": m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var m := MeshInstance3D.new(); m.name = q[0]; m.mesh = q[1].commit(); m.set_meta("k", 1.0 if q[0] == "detail" else 3.2); n.add_child(m); if q[0] == "detail": m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_props(n, b)
+	var ground_ := StaticBody3D.new(); var c := CollisionShape3D.new(); var cs := ConcavePolygonShape3D.new(); cs.set_faces(b.floor_); c.shape = cs; ground_.add_child(c); n.add_child(ground_)
+	var body := StaticBody3D.new(); body.collision_layer = 16; body.collision_mask = 0
+	if b.hull.size() > 0: var hc := CollisionShape3D.new(); var hs := ConcavePolygonShape3D.new(); hs.backface_collision = true; hs.set_faces(b.hull); hc.shape = hs; body.add_child(hc)
+	for s in b.solids: var sc := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = s[1]; sc.shape = x; sc.transform = s[0]; body.add_child(sc)
+	n.add_child(body); _root.add_child(n); chunks[k] = n; Mats.set_loaded(k, true); _range(n); spots.append_array(b.spots)
+static func _ups(n: int) -> PackedVector3Array: var a := PackedVector3Array(); a.resize(n); a.fill(Vector3.UP); return a
+func _props(n: Node3D, b: ChunkBuilder) -> void:
 	for p in b.inst:
 		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.mesh = Props.mesh(p); mm.instance_count = b.inst[p].size()
 		for i in mm.instance_count: mm.set_instance_transform(i, b.inst[p][i]); mm.set_instance_color(i, b.tint[p][i])
-		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.set_meta("k", Props.RANGE.get(p, 0.9)); n.add_child(mi)
-	var body := StaticBody3D.new()
-	for s in b.solids: var c := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = s[1]; c.shape = x; c.transform = s[0]; body.add_child(c)
-	n.add_child(body); add_child(n); chunks[k] = n; _range(n)
+		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.set_meta("k", Props.RANGE.get(p, 0.9)); mi.set_meta("tree", p); n.add_child(mi)
+func _commit_far(k: Vector2i, b: ChunkBuilder) -> void:
+	var n := Node3D.new(); n.position = b.O; n.add_child(_mesh([[b.ter[0], b.ter[1], b.ter[2], "far_terrain"]])); n.get_child(0).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var wm := ArrayMesh.new(); _surf(wm, b.walls, "far_wall", true); _surf(wm, b.roofs, "far_roof", true)
+	if wm.get_surface_count() > 0: var w := MeshInstance3D.new(); w.mesh = wm; w.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.add_child(w)
+	_props(n, b); for m in n.get_children(): if m is MultiMeshInstance3D: m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.set_meta("k", 0.0); m.visibility_range_end = 900.0 + 300.0 * Settings.v.shadows
+	n.set_meta("far", true); _root.add_child(n); _far[k] = n
 func _range(n: Node3D) -> void:
-	for m in n.get_children(): if m is GeometryInstance3D and m.get_meta("k", 0.0) > 0: m.visibility_range_end = Settings.v.detail_range * m.get_meta("k") + 40; m.visibility_range_end_margin = 8
+	var d: float = Settings.v.detail_range
+	for m in n.get_children():
+		if not m is GeometryInstance3D or not m.has_meta("k"): continue
+		var k: float = m.get_meta("k")
+		if m.has_meta("tree") and k == 0.0: m.visibility_range_end = d * 0.75 + 45; m.visibility_range_end_margin = 0
+		elif k < 0: m.visibility_range_begin = d * 0.75 + 45; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		elif k > 0: m.visibility_range_end = d * k + 60; m.visibility_range_end_margin = 8
 func _ranges() -> void: for k in chunks: _range(chunks[k])
 func _place_lamps(f: Vector3) -> void:
 	var all: Array[Vector3] = []
-	if night > 0.05: for k in chunks: if (chunks[k].position + Vector3(40, 0, 40) - f).length() < 130: for p in chunks[k].get_meta("lights"): all.append(chunks[k].position + p)
+	if night > 0.05: for k in chunks: if (chunks[k].position - f).length() < 160 + absf(chunks[k].position.y - f.y): for p in chunks[k].get_meta("lights"): all.append(p)
 	all.sort_custom(func(a, b): return a.distance_squared_to(f) < b.distance_squared_to(f)); var cnt := 6 if Settings.v.shadows > 1 else 4
-	for i in _lamps.size(): _lamps[i].visible = i < all.size() and i < cnt; _lamps[i].light_energy = 2.2 * night; if i < all.size(): _lamps[i].position = all[i]
-func _exit_tree() -> void: for k in _jobs: WorkerThreadPool.wait_for_task_completion(_jobs[k])
+	for i in _lamps.size(): _lamps[i].visible = i < all.size() and i < cnt; _lamps[i].light_energy = 2.4 * night; if i < all.size(): _lamps[i].position = all[i]
+func _finish_jobs() -> void:
+	for k in _jobs: WorkerThreadPool.wait_for_task_completion(_jobs[k])
+	_jobs.clear(); _ready_q.clear(); cover.stop()
+func _exit_tree() -> void: _finish_jobs()
