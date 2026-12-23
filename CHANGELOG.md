@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.0
+New: the map (M). All India with its towns and villages, and every street of Kanniyakumari district. Click anywhere, mark it and go.
+New: World Maker, an optional add-on that builds any spot in India on your PC from open map data.
+New: nine more places, 35 in all: Marthandam, Thuckalay, Colachel, Suchindram, the airports of Thiruvananthapuram and Chennai, Delhi, Mumbai and Agra, with India Gate, the Gateway of India and the Taj Mahal. Nagercoil now covers the whole town.
+New: airports with runways. Fly a small plane or an airliner: take-off speed, stall, flaps, landing help. Trains and metro on the real lines, with stations and tickets.
+New: hospitals, schools, colleges, banks, police and fire stations, offices, shops and restaurants where the map has them, with doors that open.
+New: 13 jobs with pay and promotion, a bank account, a home to rent or buy, sleep, food, clothes.
+New: when you are knocked out you wake up in the nearest hospital.
+New: people have a home and a workplace and go there.
+Better looks: soft shade where walls meet the ground, dusty road edges, weathered paint, marble.
+Changed: M opens the map; F2 switches keyboard and webcam. T still opens the list of places.
+
 ## 0.4.0
 New: 16 more places, 26 in all: Rameswaram, Thanjavur, Mahabalipuram, Ooty, Coimbatore, Srirangam, Puducherry, Nagercoil, Kochi, Thiruvananthapuram, Kozhikode, Bengaluru, Mangaluru, Warangal, Tirupati and Vijayawada. Kanyakumari now covers the whole town, 4 km across.
 New: Sky view (G). Rise above the real streets like a globe, read the names, and step out anywhere. Street map (N) with a route to any place.

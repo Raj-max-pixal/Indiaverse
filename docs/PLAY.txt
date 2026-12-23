@@ -1,4 +1,4 @@
-INDIAVERSE v0.4.0: South India
+INDIAVERSE v0.5.0
 
 START
 1. Extract the whole zip.
@@ -13,9 +13,26 @@ Do not use it on a laptop with only integrated graphics.
 KEYS
 WASD move, mouse look, Shift sprint, Space jump, C crouch, E talk, buy or sit,
 F get in or out (it brakes for you), or take a vehicle from traffic, left click punch, Q/R dodge,
-B dance, wave, greet, T travel to another place, N street map,
-G sky view, M control mode, Esc pause.
+B dance, wave, greet, M map, T list of places, G sky view, J races and sea,
+F2 keyboard or webcam, Esc pause.
 Full list: Controls in the menu.
+
+THE MAP
+Press M. Turn the wheel to zoom, from all India down to the streets. Click a spot to mark it,
+then travel there. Kanniyakumari district is there street by street.
+A spot that is not built yet needs the World Maker: extract INDIAVERSE-WorldMaker.zip into the same place,
+so that world_maker ends up next to INDIAVERSE.exe. It needs the internet and one to three minutes.
+
+WORK, HOME, HOSPITAL
+Press E at the door of a hospital, school, college, bank, shop, station or office to go in.
+At the counter you can buy, get tickets, or work. Four good shifts bring a promotion.
+Rent a home near the start, sleep there (this saves), eat when FOOD is low.
+If you are knocked out you wake up in the nearest hospital and pay a small bill.
+
+FLYING
+At an airport: hire a small plane at the ticket counter, or work as a pilot. Also J > plane or airliner.
+SHIFT more power, C less, S nose up, W nose down, A and D turn, SPACE brakes, F gets out on the ground.
+Full power, wait for "Pull up now", hold S gently. To land: less power, follow the hints, touch down on the runway.
 
 RACES AND SKYDIVING
 Press J (or Pause > Races, skydiving and the sea). Pick a race or the skydive.

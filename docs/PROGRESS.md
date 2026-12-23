@@ -1,5 +1,12 @@
 # Progress
 
+Done in v0.5
+- [x] Map of India (M) with marks and travel; Kanniyakumari district street by street
+- [x] World Maker for any spot in India
+- [x] 35 places, airports, stations, metro, trains, two aircraft
+- [x] Rooms, 13 jobs, bank, home, food, clothes, hospital
+- [x] Region manifests and validation
+
 Done in v0.2
 - [x] Ten real places in five states from open map data, with their landmarks and a travel page
 - [x] People with personality, needs, jobs, memory, about 40 actions and 11 kinds of reaction
@@ -32,7 +39,8 @@ Next
 - [ ] More missions in each place
 
 Not started
-- [ ] Building interiors
+- [ ] Business, farming, loans, courts, families, multiplayer (see LIFE_SIMULATION.md)
+- [ ] Regional house styles for the north, west and east
 - [ ] Zombie mode
 - [ ] AI Mission Creator (offline, from safe templates)
 - [ ] Android. Plan after Windows is stable: touch controls, a smaller streaming radius, LOW textures, no webcam add-on (it would need MediaPipe's Android library)

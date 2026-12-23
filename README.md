@@ -1,8 +1,8 @@
 # INDIAVERSE
 
-An original third-person open-world game set in South India. Version 0.4 has 26 real places, each two to four kilometres wide, built from open map data. Tamil Nadu: Chennai (Mylapore and Marina), Madurai, Kanyakumari, Nagercoil, Rameswaram, Thanjavur, Srirangam, Mahabalipuram, Coimbatore and Ooty. Kerala: Thiruvananthapuram, Chadayamangalam (Jatayu), Alappuzha, Kochi, Munnar and Kozhikode. Karnataka: Bengaluru, Mysuru, Mangaluru and Hampi. Telangana: Hyderabad and Warangal. Andhra Pradesh: Visakhapatnam, Vijayawada and Tirupati. Puducherry. It covers one part of each city, not all of South India. You can walk, drive, race, skydive, swim, surf and take boats.
+An original third-person open-world game set in India. Version 0.5 has 35 real places, each two to five kilometres wide, built from open map data: most are in South India, plus Delhi, Mumbai and Agra. An optional add-on builds any other spot in India. You can walk, drive, fly, race, skydive, swim, surf, take boats, trains and buses, work, rent a home and use a bank.
 
-Streets, building outlines, water, land use and hills come from map data. House designs, shop names and people are invented, and most building heights are estimates.
+Streets, building outlines, water, land use, railways, runways and hills come from map data. House designs, shop names, rooms and people are invented, and most building heights are estimates. See docs/REGIONAL_ACCURACY.md.
 
 - **Play:** see docs/PLAY.txt
 - **Edit:** open `game/project.godot` in Godot 4.7.2

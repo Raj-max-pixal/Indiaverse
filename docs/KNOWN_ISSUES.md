@@ -1,14 +1,20 @@
 # Known issues and limits
 
+- The World Maker was run on Linux and under Wine, not on a real Windows PC. It needs the internet, and villages with little map data come out nearly empty.
+- Houses look South Indian everywhere, also in the north. Landmarks other than the listed ones are plain buildings.
+- Under the city centre of Delhi, Chennai and Hyderabad the metro is underground: you can buy a ticket and ride, but there is no platform to walk on.
+- Flight is simplified: no wind, no failures, no other aircraft in the air.
+- A few jobs need a building that some towns do not have in the map.
+- Hindi and Marathi signs and lines were not checked by native speakers.
 - Frame rate has not been measured on real hardware. The build machine has no GPU. The detailed places are heavier than the v0.1 neighbourhood.
 - The Windows build was tested under Wine, not on a real Windows PC.
 - Racing rivals follow the course and avoid each other and you, but they do not crash or get damaged. Streets are closed to traffic during a race.
 - From the parachute, distant buildings are plain blocks until you get lower.
 - Vehicles in Andhra Pradesh show Telangana number plates.
-- Each place is 2 to 4 km wide with an invisible edge. Places are joined by the Travel page, not by road.
+- Each place is 2 to 5 km wide with an invisible edge. Places are joined by the map, tickets and flights, not by one continuous road.
 - Most building heights are estimates, because the map rarely has them. Landmarks are simplified models, and shop names are invented.
 - Map data has gaps: some open ground is really built up, and some walls or gates are missing.
-- People do not go inside buildings. Shop interiors are shallow displays.
+- Rooms are shared designs: every bank has the same kind of room. People do not walk into rooms on their own.
 - People remember you until you travel or close the game; their opinions are not saved.
 - The launch to the Vivekananda rock runs between fixed points off the shore; swim or take a boat to reach it.
 - Some towns with little open water have only small boats, and Munnar and Chadayamangalam have none.

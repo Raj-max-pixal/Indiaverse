@@ -11,6 +11,7 @@
 - **Npc** (`scripts/npc.gd`) is the body: walks the street graph, uses real spots (shops, tea stalls, benches, temples, monuments), talks, fights, helps, films, calls the police.
 - **Traffic** keeps 90 residents per place. The same people come back and remember the player while the game runs. It also owns vehicles, junction claims, pickpockets and carjacking.
 - **Talk**, **Local** and **Voice** (`systems/ai`, `systems/voice.gd`) build conversations from who is speaking, the hour, the place and the news, in English or the state's language, and read them with Windows voices.
+- **Life** (`systems/life.gd`) runs rooms, jobs, bank, home, tickets and the hospital. **Hubs** builds tracks, stations, runways and sign boards. **Aeroplane** and **Train** are vehicles. **Maker** starts the World Maker and watches it. See LIFE_SIMULATION.md and GEOGRAPHIC_ARCHITECTURE.md.
 - **Signals** runs the traffic lights and the red-light fine.
 - **Sea** (`systems/world/sea.gd`) works out wave height for swimmers and boats with the same formula as the water shader. **Fleet** places boats and their crews; **Boat** is a Vehicle that floats, planes and surfs. **Weather** runs the rain.
 - **FlyView** is the sky view.

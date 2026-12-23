@@ -38,7 +38,7 @@ func _ready() -> void:
 	if part == "cost": await _cost()
 	if part in ["all", "people"]: await _people()
 	if part in ["all", "police"]: await _police()
-	if part in ["talk", "roads", "rides", "sky", "sea", "surf", "rain", "challan", "flight", "airliner", "life", "hospital", "trains", "bigmap", "jobs", "lives", "maker"]: await call("_" + part)
+	if part in ["talk", "roads", "rides", "sky", "sea", "surf", "rain", "challan", "flight", "airliner", "life", "hospital", "trains", "bigmap", "jobs", "lives", "maker", "pilot"]: await call("_" + part)
 	if part.begins_with("places"): await _places(int(part.trim_prefix("places")))
 	if part.begins_with("fleet"): await _fleet(int(part.trim_prefix("fleet")))
 	if part == "live": await _live()
@@ -520,3 +520,17 @@ func _maker() -> void:
 	while out[1] == "?" and Time.get_ticks_msec() - t0 < 80000: await get_tree().process_frame
 	ok(out[1] == "", "built from the live map", "%s %s in %.0f s" % [out[0], out[1], (Time.get_ticks_msec() - t0) / 1000.0]); ok(Place.at_latlon(ll) == out[0], "it is on the map"); main.travel_pin(ll); await secs(0.3); while main.state != 2: await get_tree().process_frame
 	await secs(1); ok(World.P.id == out[0] and P.is_on_floor(), "standing in the new place", "%s, %d streets, %d homes" % [World.P.head.name, World.P.elen.size(), main.life.homes().size()])
+func _pilot() -> void:       # both jobs of an airport
+	await _open("trivandrum_airport"); var L: Life = main.life; Settings.v.traffic = 0; var f := L.nearest("airport", P.global_position); ok(not f.is_empty(), "the airport has a terminal")
+	L.go_in(f); await secs(0.3); GameState.energy = 1.0; GameState.hour = 10; var b0: int = GameState.bank.balance; L.start_job("checkin", f); var guard := 0
+	while L.shift.size() > 0 and guard < 300:
+		guard += 1; if L.asking() and L.shift.has("ans"): await _answer(L.shift.ans)
+		await secs(0.1)
+	ok(GameState.bank.balance > b0, "job: check-in is paid", "₹%d" % (GameState.bank.balance - b0)); L.close(); if L.room: L.go_out()
+	await secs(0.3); GameState.energy = 1.0; GameState.shifts = 0; GameState.hour = 10; b0 = GameState.bank.balance; L.start_job("pilot", f); await secs(0.6); var v := P.vehicle as Aeroplane; ok(v != null and L.shift.size() > 0, "job: pilot begins")
+	if v == null: return
+	for i in 2:
+		var q: Vector3 = L.shift.beam; v.launch_at(Vector3(q.x, World.ground(q) + 160, q.z), 0.0, v.d.vs * 1.6); await secs(0.6)
+	ok(L.shift.get("i", 0) == 2, "both markers count"); var st := Aeroplane.strip(World.P); var a: Vector3 = st[0]; var d: Vector3 = st[2]; v.launch_at(a - d * 250 + Vector3.UP * 9, st[1], v.d.vs * 1.2, 0.03); var t := 0.0
+	while L.shift.size() > 0 and t < 60: await get_tree().physics_frame; t += 1 / 60.0
+	ok(GameState.bank.balance > b0, "job: pilot is paid after landing", "₹%d" % (GameState.bank.balance - b0))
