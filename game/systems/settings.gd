@@ -1,6 +1,8 @@
 extends Node
 ## Persistent options + graphics presets. Everything here takes effect immediately.
 signal changed
+## Premium is the same game drawn by the big renderer: bounced light, mirror reflections, soft shadows. It needs a real graphics card, so the game starts itself again in that mode.
+const PREMIUM := {"target_height": 1440, "shadows": 4, "view_chunks": 4, "detail_range": 260.0, "npcs": 60, "traffic": 24, "texture": 2, "msaa": 1, "glow": true}
 const PATH := "user://settings.cfg"
 const PRESETS := {
 	"LOW": {"target_height": 900, "shadows": 1, "view_chunks": 1, "detail_range": 65.0, "npcs": 14, "traffic": 7, "texture": 1, "msaa": 1, "glow": true},
@@ -16,6 +18,7 @@ var v := {
 	"rides": true, "hours": true, "events": true, "attacks": true, "local_ai": true,
 }
 var persist := true
+var premium_note := ""          # why Premium did not start last time
 var _adapt := 1.0
 var _drops := 0
 var _slow := 0.0
@@ -33,8 +36,32 @@ func _ready() -> void:
 		v.fullscreen = false; v.preset = "CUSTOM"; var phone := OS.has_feature("web_android") or OS.has_feature("web_ios")
 		v.merge({"target_height": 540 if phone else 720, "shadows": 0 if phone else 1, "view_chunks": 1, "detail_range": 40.0 if phone else 55.0, "npcs": 7 if phone else 10, "traffic": 4 if phone else 5, "texture": 0 if phone else 1, "msaa": 0, "glow": false}, true)
 	var args := OS.get_cmdline_user_args(); if "--ultra" in args and not v.preset in ["HIGH", "ULTRA", "CUSTOM"]: v.preset = "ULTRA"; v.merge(PRESETS.ULTRA, true)
-	if args.size() > 0 and args != PackedStringArray(["--ultra"]): persist = false   # tests never touch the player's options
+	if args.size() > 0 and not args[0] in ["--ultra", "--premium", "--normal"]: persist = false   # tests never touch the player's options
+	_premium_check(c, args)
 	apply.call_deferred()
+
+func premium() -> bool: return DayNight.rich()
+## Words for the menu about the card this computer draws with. Built-in graphics can run Premium, but slowly.
+static func card(n: String) -> String:
+	var t := n.to_lower(); for w in ["geforce", "nvidia", "rtx", "gtx", "quadro", "radeon rx", "radeon pro", "arc a", "arc b", "arc(tm) a", "arc(tm) b"]: if t.contains(w): return "good"
+	for w in ["llvmpipe", "swiftshader", "basic render", "lavapipe"]: if t.contains(w): return "none"
+	return "weak"
+static func premium_args(yes: bool) -> PackedStringArray: return PackedStringArray(["--rendering-method", "forward_plus", "--", "--premium"]) if yes else PackedStringArray(["--rendering-method", "gl_compatibility", "--", "--normal"])
+## Starts the game again in the other mode. A mark in a file tells the next start whether Premium ever reached the menu.
+func switch_premium(yes: bool) -> bool:
+	if Web.on() or yes == premium(): return false
+	_mark("trying" if yes else "off"); var a := premium_args(yes); if OS.has_feature("editor"): a = PackedStringArray(["--path", ProjectSettings.globalize_path("res://")]) + a
+	if OS.create_process(OS.get_executable_path(), a) <= 0: _mark("off"); return false
+	get_tree().quit(); return true
+func _mark(t: String) -> void: if persist: var f := FileAccess.open("user://premium.txt", FileAccess.WRITE); if f: f.store_string(t)
+func _premium_check(c: ConfigFile, args: PackedStringArray) -> void:
+	var was := FileAccess.get_file_as_string("user://premium.txt") if FileAccess.file_exists("user://premium.txt") else ""
+	if "--premium" in args or "--ultra" in args:
+		if premium(): v.preset = "CUSTOM"; v.auto = false; v.merge(PREMIUM, true); if c.has_section("premium"): for k in PREMIUM: v[k] = c.get_value("premium", k, PREMIUM[k])
+		else: premium_note = "Premium could not start on this graphics chip, so this is Normal."; _mark("off")
+	elif was == "trying" and persist: premium_note = "Premium closed before it was ready. This is Normal."; _mark("off")
+## The menu is on the screen: Premium works here.
+func premium_ready() -> void: if premium() and persist: _mark("works")
 
 func put(key: String, value) -> void:
 	v[key] = value
@@ -60,8 +87,11 @@ func apply() -> void:
 	if DayNight.rich(): _rich(v.shadows)
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(v.volume, 0.0001)))
 	if persist:
-		var c := ConfigFile.new()
-		for k in v: c.set_value("settings", k, v[k])
+		var c := ConfigFile.new(); c.load(PATH)
+		for k in v:
+			var own: bool = premium() and (PREMIUM.has(k) or k in ["preset", "auto", "auto_top"])      # Premium keeps its own picture settings
+			if not own: c.set_value("settings", k, v[k])
+			elif PREMIUM.has(k): c.set_value("premium", k, v[k])
 		if Web.on(): c.set_value("web", "set", 2)
 		c.save(PATH)
 	changed.emit()

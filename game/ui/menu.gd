@@ -46,13 +46,30 @@ func open(p: String) -> void:
 		"controls": _controls(v)
 		"webcam": _webcam(v)
 		"credits": _credits(v)
+		"premium": _premium_page(v)
 	for c in v.get_children(): if c is Button and not c.disabled: c.grab_focus(); break
 func _btn(v: Control, t: String, f: Callable, size := 23) -> Button: var b := Style.button(t, size, f); b.custom_minimum_size.x = 320; b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; v.add_child(b); return b
 func _head(v: Control, t: String, sub := "") -> void: v.add_child(Style.label(t, 50, Style.MARI, true, 800)); if sub != "": v.add_child(Style.label(sub, 17, Style.DIM)); _gap(v, 12)
 func _gap(v: Control, h: float) -> void: var c := Control.new(); c.custom_minimum_size.y = h; v.add_child(c)
 func _save() -> void: main.hud.toast("Saved", "Your progress is safe.") if main.save() else main.hud.toast("Could not save", "Check that your disk is not full.")
+## Normal runs on every laptop. Premium is the same game with film light, for a PC with a graphics card.
+func _quality(v: VBoxContainer) -> void:
+	var on: bool = Settings.premium(); var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 10); v.add_child(h); h.add_child(Style.label("Picture", 19, Style.CREAM, false, 600))
+	for i in 2:
+		var b := Style.button(["Normal", "PREMIUM"][i], 19, _premium.bind(i == 1)); h.add_child(b)
+		if on == (i == 1): b.add_theme_stylebox_override("normal", Style.box(Style.VERM, 5, 16)); b.add_theme_stylebox_override("hover", Style.box(Style.VERM, 5, 16)); b.add_theme_color_override("font_hover_color", Style.CREAM)
+	h.add_child(Style.label(Settings.premium_note if Settings.premium_note != "" else ("Film light, reflections and soft shadows are on" if on else "Premium: film light, for a PC with a graphics card"), 15, Style.DIM)); _gap(v, 6); Settings.premium_ready()
+func _premium(yes: bool) -> void:
+	if yes == Settings.premium(): return
+	if yes and Settings.card(RenderingServer.get_video_adapter_name()) != "good" and page != "premium": open("premium"); return
+	if not Settings.switch_premium(yes): main.hud.toast("Could not switch", "The game stays in this mode.")
+func _premium_page(v: VBoxContainer) -> void:
+	_head(v, "Premium picture", "This computer draws with: " + RenderingServer.get_video_adapter_name())
+	for t in ["Premium is made for a PC with its own graphics card (GeForce, Radeon RX or Arc).", "This one looks like built-in graphics. Premium may be very slow here, or may not start.", "If it does not start, open the game again: it comes back in Normal. Your saved game is the same in both."]: v.add_child(Style.label(t, 19, Style.CREAM))
+	_gap(v, 14); _btn(v, "Back to the menu", _back); _btn(v, "Try Premium anyway", _premium.bind(true), 20)
 func _main(v: VBoxContainer) -> void:
 	var t := Style.label("INDIAVERSE", 92, Style.MARI, true, 800); t.add_theme_color_override("font_shadow_color", Style.VERM); t.add_theme_constant_override("shadow_offset_x", 4); t.add_theme_constant_override("shadow_offset_y", 4); v.add_child(t); v.add_child(Style.label("வணக்கம்  ·  നമസ്കാരം  ·  ನಮಸ್ಕಾರ  ·  నమస్కారం  ·  South India", 21, Style.CREAM, false, 600)); _gap(v, 14)
+	if not Web.on(): _quality(v)
 	var has := GameState.has_save(); if has: _btn(v, "Continue", main.continue_game)
 	_btn(v, "Start game" if not has else "New game", main.new_game); _btn(v, "Travel to a place", open.bind("travel")); _btn(v, "Map of India", open.bind("map")); _btn(v, "Player: " + (str(Profiles.current().name) if Profiles.current().size() > 0 else "guest"), open.bind("players")); _btn(v, "Settings", open.bind("settings")); if not Web.on(): _btn(v, "Webcam setup", open.bind("webcam"))
 	var h := HBoxContainer.new(); v.add_child(h); var two: Array[Button] = [_btn(h, "Controls", open.bind("controls")), _btn(h, "Credits", open.bind("credits"))]; if not Web.on(): two.append(_btn(h, "Exit", func(): get_tree().quit()))
