@@ -1,4 +1,4 @@
-INDIAVERSE v0.9.1
+INDIAVERSE v0.10.0
 
 START
 1. Put INDIAVERSE-FIX.bat, part 1 and part 2 into one folder and double-click INDIAVERSE-FIX.bat.
@@ -66,6 +66,8 @@ Main menu > Player: several people can play on one PC, each with their own saved
 This is on your PC only. There is no Google sign-in.
 
 THE MAP
+M opens India. Click a state, then a city, then a place in the list on the left. The right side shows that
+spot in 3D: drag to turn, wheel to come closer. "Go there" takes you. "All India" goes back to the start.
 Press M. Turn the wheel to zoom, from all India down to the streets. Click a spot to mark it,
 then press Go there. 63 places are ready, 28 of them villages and small towns around Nagercoil.
 Any other spot in India with roads on the map: Go there fetches the real streets and houses, builds them on

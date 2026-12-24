@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.10.0
+New: one map of India. Click a state, then a city, then a place. The list is on the left, and a 3D view of that spot is on the right; drag to turn it.
+New: six stars. Police start at the station or on far roads and drive to you. They no longer appear out of nowhere. They lose you when they cannot see you.
+New: crashes by weight and speed. Lamps bend and fall, trees shake and drop leaves and coconuts, walls crack, vehicles tip over, rain makes braking longer. Damage stays for two days.
+Fixed: people walked through walls and stood inside houses. They now go around buildings and use doors.
+Fixed: cars were thrown back after a hit, and stuck to walls they touched.
+Faster: the city is not drawn while the map covers it.
+The list of everything asked for, with ticks, is in docs/CHECKLIST.md.
+
 ## 0.9.1
 Fixed: O and Tab did not take out the phone: the same key press put it away again at once, on Windows and in the browser, and in the browser the pause menu came up.
 Fixed: Esc could not close the pause menu, and closing the bag with Esc paused the game, for the same reason.
