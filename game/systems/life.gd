@@ -59,6 +59,8 @@ func _new_day() -> void:
 		else: GameState.home = {}; GameState.toast.emit("You lost the house", "The rent was due and there was no money left.")
 
 # --- talking to a counter --------------------------------------------------------
+## Easy, normal, real life.
+static func hard() -> float: return [0.45, 1.0, 1.9][clampi(int(Settings.v.life), 0, 2)]
 func asking() -> bool: return not _dlg.is_empty()
 func ask(who: String, text: String, opts: Array) -> void: _dlg = opts.slice(0, 5); main.hud.set_dialogue(who, text); main.hud.set_choices(_dlg.map(func(q): return q[0]))
 func close() -> void: if asking(): _dlg = []; main.hud.set_dialogue("", ""); main.hud.set_choices([])
@@ -105,7 +107,7 @@ func tick() -> bool:
 func _process(dt: float) -> void:
 	if main.state != main.PLAY or get_tree().paused: return
 	if _last_h >= 0 and GameState.hour < _last_h - 12: _new_day()
-	main.body.hours(dt / 60.0); _last_h = GameState.hour; GameState.hunger = minf(1, GameState.hunger + dt / 60.0 * float(main.living.rules.hunger_awake)); GameState.energy = clampf(GameState.energy - dt / 60.0 * float(main.living.rules.tired_awake), 0, 1)
+	main.body.hours(dt / 60.0); _last_h = GameState.hour; GameState.hunger = minf(1, GameState.hunger + dt / 60.0 * hard() * float(main.living.rules.hunger_awake)); GameState.energy = clampf(GameState.energy - dt / 60.0 * hard() * float(main.living.rules.tired_awake), 0, 1)
 	var w := 2 if GameState.hunger > 0.95 else (1 if GameState.hunger > 0.75 else 0); if w > _warn: GameState.toast.emit("You are hungry" if w == 1 else "You are starving", "Eat at a tea stall, a restaurant or at home." if w == 1 else "Health no longer recovers until you eat.")
 	_warn = w; if GameState.energy < 0.12: player.stamina = minf(player.stamina, 0.35)
 	if _wake > 0:

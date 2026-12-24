@@ -39,6 +39,7 @@ func add(kind: String, watched: bool) -> void:
 	if kills > 0 and stars() == 0 and GameState.day != _day: kills = 0
 	_day = GameState.day; if kind in ["kill", "kill_police"]: kills += 1
 	if kind in ["assault_police", "kill_police"]: cops_hurt = true
+	if watched and kind != "cyber": Deeds.add({"kill": -9, "kill_police": -10, "robbery": -8, "rob": -5, "assault": -2, "knockout": -3}.get(kind, -1))
 	if stars() > 0 or not kind in SMALL and (watched or kind in ["assault_police", "kill_police", "robbery"]):
 		heat = maxf(heat, minf(LIMIT.get(kind, TOP), heat + WEIGHT[kind] * known())); _seen = 14; _spot(); _describe()
 	elif not kind in SMALL: pending = maxf(pending, minf(3.0, pending + WEIGHT[kind]))

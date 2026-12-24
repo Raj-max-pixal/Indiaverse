@@ -27,7 +27,8 @@ const PAINT := [["White", Color(0.86, 0.86, 0.84)], ["Black", Color(0.05, 0.05, 
 
 func _ready() -> void:
 	_sign.text = "!"; _sign.font_size = 170; _sign.outline_size = 34; _sign.pixel_size = 0.004; _sign.modulate = Style.MARI; _sign.outline_modulate = Color(0.1, 0.05, 0.08); _sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED; _sign.no_depth_test = true; add_child(_sign); _sign.hide(); add_child(_beam); _beam.hide(); GameState.counted.connect(_counted)
-func setup(m: Node) -> void: main = m; player = m.player; _beam.mesh = m.missions._beam.mesh; _beam.material_override = m.missions._beam.material_override; _beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+var deeds := Deeds.new()
+func setup(m: Node) -> void: main = m; player = m.player; deeds.setup(self); add_child(deeds); _beam.mesh = m.missions._beam.mesh; _beam.material_override = m.missions._beam.material_override; _beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 func busy() -> bool: return not job.is_empty()
 func leave() -> void:            # another place, a hospital bed, a race: whatever was in hand is over
 	if busy(): _end(false, "")
@@ -58,6 +59,7 @@ func _physics_process(dt: float) -> void:
 	_meter(dt); _t -= dt; if _t <= 0: _t = 0.5; _feathers(); _look()
 	for k in _feath: _feath[k].rotation.y += dt * 1.4
 	if busy(): _work(dt); return
+	deeds.greet(dt)
 	if is_instance_valid(asker): _sign.global_position = asker.global_position + Vector3.UP * (2.25 + 0.06 * sin(Time.get_ticks_msec() * 0.005))
 	if duty: _hail(dt)
 	elif _calm(): _next -= dt; if _next <= 0: _next = 6.0; _find_asker()
@@ -76,7 +78,9 @@ func _gap(p: Vector3) -> float: return Vector2(player.global_position.x - p.x, p
 func _say(t: String) -> void: main.missions.objective.emit(t, job.get("title", "Street work"))
 func _point(p: Vector3) -> void: job["to"] = p; main.missions.marker = p; _beam.global_position = p + Vector3.UP * 13; _beam.show()
 func _end(ok: bool, why: String) -> void:
-	var j := job; job = {}; _beam.hide(); main.way = PackedVector3Array(); main.missions.time_left = -1; main.missions._clear(); player.carrying = false; if _rider: _rider.queue_free(); _rider = null
+	var j := job; job = {}; deeds.stop(); if j.k == "deed" and is_instance_valid(j.get("n")): j.n.rig.show(); j.n._t = 0
+	if ok and j.k != "deed" and j.k != "fare": Deeds.add(2)
+	_beam.hide(); main.way = PackedVector3Array(); main.missions.time_left = -1; main.missions._clear(); player.carrying = false; if _rider: _rider.queue_free(); _rider = null
 	_next = randf_range(70, 130); asker = null; _sign.hide()
 	if ok: GameState.coins += int(j.pay); GameState.count("fare" if j.k == "fare" else "favour"); Sfx.play("coin" if j.k == "fare" else "complete", -5); GameState.toast.emit(j.title, "%s   +₹%d" % [why, j.pay])
 	elif why != "": GameState.toast.emit(j.title, why); Sfx.play("fail", -8)
@@ -88,7 +92,7 @@ const KINDS := ["parcel", "wallet", "way", "bully", "photo", "run", "lift"]
 func _find_asker(want := "") -> bool:
 	var o: Array = main.traffic.people.filter(func(n): return is_instance_valid(n) and n.named == "" and n.state in ["act", "task", "commute", "go"] and n.brain.opinion > -0.2 and not n.brain.job in ["police", "traffic police", "fisher"] and n.post.is_empty() and _gap(n.global_position) > 6 and _gap(n.global_position) < 45)
 	if o.is_empty(): return false
-	asker = o[randi() % o.size()]; asker.set_meta("favour", want if want != "" else KINDS[randi() % KINDS.size()]); _sign.show(); asker.say("hail_auto") if asker.get_meta("favour") == "lift" else asker.bark("Excuse me! One minute!"); return true
+	asker = o[randi() % o.size()]; asker.set_meta("favour", want if want != "" else (KINDS[randi() % KINDS.size()] if randf() < 0.35 else Deeds.next_kind())); _sign.show(); asker.say("hail_auto") if asker.get_meta("favour") == "lift" else asker.bark("Excuse me! One minute!"); return true
 func asks(n: Npc) -> bool: return n == asker and is_instance_valid(asker) and not busy()
 func _shop(r0: float, r1: float, kinds := []) -> Dictionary:
 	var o: Array = World.P.head.get("facilities", []).filter(func(f): return _gap(Life.at(f)) > r0 and _gap(Life.at(f)) < r1 and (kinds.is_empty() or f.t in kinds) and World.P.nearest(Life.at(f), 11, 2)[0] >= 0)
@@ -99,6 +103,10 @@ func hear(n: Npc) -> void:
 	if k == "lift": f = _shop(260, 900)
 	if k == "way": f = _shop(80, 500)
 	if k in ["parcel", "lift", "way"] and f.is_empty(): k = "photo"
+	if Deeds.ALL.has(k):
+		var w := deeds.words(k)
+		if w.is_empty(): k = "photo"
+		else: L.ask(b.name, w[0], [["Yes, I will help", func(): L.close(); if is_instance_valid(n): deeds.begin(k, n, w[1])], ["Sorry, not now", func(): L.close(); asker = null; _sign.hide(); _next = 60.0; n._t = 0]]); return
 	var name_: String = Life.title(f) if f.size() > 0 else ""
 	if k == "way": _question(n, f); return
 	var words: Dictionary = {"parcel": "Could you take this packet to %s? My bus is coming and they close soon." % name_, "wallet": "I dropped my wallet somewhere here! Black leather. Please, help me look.", "bully": "Those boys took money from me again, and they are coming back. Will you stand with me?", "photo": "Would you take a photo of me? With your phone. I will send it to my mother.", "run": "You look fast. A race on foot to the next corner? If you win, the juice is on me.", "lift": "No auto stops today. Could you drive me to %s? I will pay." % name_}
@@ -148,6 +156,7 @@ func _work(dt: float) -> void:
 			elif player.vehicle: _end(false, "On foot, I said!")
 			elif not n or n.global_position.distance_to(job.to) < 4 or n.state in ["down", "flee"]: _end(false, "They were there before you.")
 		"lift", "fare": _lift(n)
+		"deed": deeds.tick(dt)
 ## Passengers: stop beside them, wait until they sit, drive with care, stop at the door.
 func _lift(n: Npc) -> void:
 	var v := player.vehicle

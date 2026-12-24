@@ -72,7 +72,7 @@ func _physics_process(dt: float) -> void:
 	if GameInput.just("emote"): var em := ["dance", "wave", "greet", "clap", "selfie", ""]; _emote = em[(em.find(_emote) + 1) % 6]; rig.hold("phone" if _emote == "selfie" else "")
 	if GameInput.move_vector().length() > 0.2 and _emote != "": _emote = ""; rig.hold("")
 	var g := GameInput; var mv := g.move_vector(); var dir := Vector3(mv.x, 0, mv.y).rotated(Vector3.UP, cam.yaw)
-	_set_crouch(g.held("crouch") and _swim < 0.5); var sprinting := g.held("sprint") and mv.length() > 0.3 and not _crouch and not carrying
+	_set_crouch(g.held("crouch") and _swim < 0.5); var sprinting := g.running() and mv.length() > 0.3 and not _crouch and not carrying
 	stamina = clampf(stamina + (-0.02 if sprinting else 0.10) * dt, 0, 1)
 	var top := lerpf(RUN + 0.7, SPRINT, smoothstep(0.0, 0.45, stamina)) if sprinting else (WALK if g.held("walk") or _crouch else RUN)
 	if body: top *= body.slow()
@@ -168,6 +168,7 @@ func damage(n: float) -> void:
 	if DayNight.indoors: return
 	if _hurt > 4.4 or n <= 0: return
 	if arms: arms.from_front = not _falling and vehicle == null; n = arms.absorb(n)
+	n *= [0.55, 1.0, 1.35][Settings.v.life]
 	if body: body.hurt(n)
 	_hurt = 5.0; GameState.health -= n; rig.flinch(); Sfx.play("hit", -4, 0.8)
 	if GameState.health <= 0:

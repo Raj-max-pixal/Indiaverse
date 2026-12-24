@@ -62,3 +62,52 @@ func v9_film() -> void:      # the opening film, the camera from the sky, the vi
 	World.P.head.state = st; var seen := {}; for k in cols: seen[str(cols[k]) + k.left(3)] = 1
 	ok(seen.size() >= 9, "autos and buses differ from state to state", cols)
 func w_(n: int) -> void: for i in n: await get_tree().process_frame
+func v9_deeds() -> void: await _deeds(0, 7)
+func v9_deeds2() -> void: await _deeds(7, 14)
+func _deeds(a: int, z: int) -> void:      # every helping story, played to its end by the first answer that counts
+	Settings.v.npcs = 16; Settings.v.traffic = 0; GameState.hour = 11.0; await street(); await secs(3.0); var K: Tasks = main.tasks; var D: Deeds = K.deeds; var L: Life = main.life; GameState.more.erase("respect")
+	for k in Deeds.FIRST.slice(a, z):
+		await street()
+		for i in 30:
+			if K._find_asker(k): break
+			await secs(0.5)
+		if not is_instance_valid(K.asker): ok(false, "somebody asks: " + k); continue
+		var n := K.asker; P.teleport(n.global_position + Vector3(0.9, 0.1, 0)); K._look(); await secs(0.1); n.interact(P); await secs(0.1); if not L.asking(): ok(false, k + ": asked"); continue
+		var c := GameState.coins; var r := Deeds.respect(); var seen := []; var fn: Callable = L._dlg[0][1]; fn.call(); await secs(0.1); if not K.busy() or K.job.k != "deed": ok(false, k + ": begins", K.job.get("k")); K.leave(); continue
+		for i in 160:
+			if not K.busy(): break
+			var q := D.now(); if q.is_empty(): break
+			if seen.is_empty() or seen[-1] != q[0]: seen.append(q[0])
+			match q[0]:
+				"go", "go2", "lead": P.teleport(K.job.to + Vector3.UP * 0.2); if is_instance_valid(D.mate): D.mate.put(P.global_position + Vector3(1.2, 0, 0))
+				"back": P.teleport((K._body().global_position if K._body() else K.job.home) + Vector3(1.0, 0.2, 0)); if is_instance_valid(D.mate): D.mate.put(P.global_position + Vector3(1.2, 0, 0))
+				"find": P.teleport(D.mate.global_position + Vector3(0.8, 0.2, 0))
+				"pick": if main.missions.items.size() > 0: P.teleport(main.missions.items[0].global_position)
+			if q[0] == "ask" and L.asking():
+				for j in q[2].size():
+					if q[2][j].size() < 5: var f2: Callable = L._dlg[j][1]; f2.call(); break
+			await secs(0.35)
+		ok(not K.busy() and GameState.coins > c and Deeds.respect() > r, "%s: played to its end" % Deeds.title(k), [seen, GameState.coins - c, Deeds.respect()]); if K.busy(): print("stuck at ", D.now(), " ", D.step); K.leave()
+		ok(not is_instance_valid(D.mate) and P._emote != "kneel", "nobody left behind", [P._emote, D.mate]); await secs(0.2)
+	if a > 0: return
+	# somebody who follows, by walking
+	await street(); var m := Deeds.Mate.make(P, "kid", {}, 0.62); D.add_child(m); m.put(P.global_position - road.d * 2.0); GameInput.virtual = {"forward": 1.0}; main.cam.yaw = road.yaw + PI; await secs(5.0); GameInput.virtual = {}; await secs(1.5); ok(m.global_position.distance_to(P.global_position) < 3.5, "the child keeps up", m.global_position.distance_to(P.global_position)); m.queue_free()
+	GameState.more["respect"] = {}; Deeds.add(60); var said := false; D._hello = 0.0
+	for i in 40:
+		var near_: Array = main.traffic.people.filter(func(q): return is_instance_valid(q) and q.named == "" and q.state in ["act", "go", "commute"]); K.asker = null; K._next = 99.0; if near_.size() > 0: P.teleport(near_[i % near_.size()].global_position + Vector3(2.0, 0.1, 0))
+		D._hello = minf(D._hello, 0.0); await secs(0.5); said = int(GameState.more.get("flower_day", -1)) == GameState.day
+		if said: break
+	ok(said, "people greet the helper and give flowers", Deeds.word(Deeds.respect())); var r0 := Deeds.respect(); main.traffic.law.add("kill", true); ok(Deeds.respect() < r0, "a killing costs respect", [r0, Deeds.respect()]); main.traffic.law.clear()
+func v9_options() -> void:      # keys, photo mode, easier to play
+	await street(); var old := GameInput.key_of("horn"); var o := GameInput.rebind("horn", KEY_Y); ok(o == "radio" and GameInput.key_of("horn") == KEY_Y and GameInput.key_of("radio") == old, "two keys change places", [o, GameInput.key_of("radio")])
+	var e := InputEventKey.new(); e.physical_keycode = KEY_Y; e.pressed = true; ok(e.is_action("horn") and not e.is_action("radio"), "the new key does it"); GameInput.rebind("interact", KEY_G); ok(GameInput.words("[E]  Talk") == "[G]  Talk", "the words on the screen say the new key", GameInput.words("[E]  Talk"))
+	main.pause(); main.menu.open("settings"); main.menu.open("keys"); main.menu._wait = "kick"; e.physical_keycode = KEY_F8; ok(main.menu._new_key(e) and GameInput.key_of("kick") == KEY_F8, "set in the menu", GameInput.key_of("kick")); for a in main.menu.ACTS: if not GameInput.KEYS.has(a[0]): ok(false, "unknown action", a)
+	GameInput.keys_back(); ok(Settings.v.keys.is_empty() and GameInput.key_of("horn") == old and GameInput.words("[E]") == "[E]", "all as before"); var bad := []; for a in GameInput.KEYS: for k in GameInput.KEYS[a]: e.physical_keycode = k; if not e.is_action(a): bad.append(a)
+	ok(bad.is_empty(), "every key works again", bad); for t in ["Graphics", "World", "Life", "Input & audio", "Easier to play"]: main.menu.tab = t; main.menu.open("settings"); await w_(2)
+	ok(true, "all pages of the settings open"); main.menu.open("pause"); await w_(2); main.photo.open(main); await w_(3); var H: PhotoMode = main.photo; ok(H.on and H._cam.current and get_tree().paused and not main.hud.visible, "photo mode: the world stands still"); H.move(Vector3(0, 0, 500)); ok(H._cam.global_position.distance_to(P.global_position) < 61, "not further than 60 m", H._cam.global_position.distance_to(P.global_position)); H.move(Vector3(0, -300, 0)); ok(H._cam.global_position.y > World.ground(H._cam.global_position + Vector3.UP) , "not under the ground")
+	var c := float(GameState.tally.get("photo", 0)); await H.take(); ok(float(GameState.tally.get("photo", 0)) == c + 1, "a photo is taken"); if H.saved != "" and FileAccess.file_exists(H.saved): DirAccess.remove_absolute(H.saved)
+	H.close(); await w_(2); ok(main.menu.page == "pause" and main.cam.cam.current and main.hud.visible, "back to the pause menu"); main.resume(); await secs(0.2); ok(not get_tree().paused, "and on")
+	var hu := []; for d in 3: Settings.v.life = d; GameState.hunger = 0.0; await secs(10.0); hu.append(GameState.hunger)
+	ok(hu[0] < hu[1] * 0.6 and hu[2] > hu[1] * 1.6, "easy, normal, real life: hunger", hu); var hp := []; for d in 3: Settings.v.life = d; GameState.health = 100.0; P._hurt = 0.0; P.damage(20.0); hp.append(GameState.health)
+	ok(hp[0] > hp[1] and hp[1] > hp[2], "and hits", hp); Settings.v.life = 1; for i in 4: Settings.v.text = i; main.hud.set_dialogue("Anbu", "Test")
+	ok(main.hud._line.get_theme_font_size("font_size") == 35, "very large spoken lines"); Settings.v.text = 1; main.hud.set_dialogue("", ""); Settings.v.run_lock = true; ok(not GameInput.running(), "run without holding: off at rest"); Settings.v.run_lock = false
