@@ -251,6 +251,39 @@ static func onion(b: ChunkBuilder, c: Vector3, rad: float, h: float, col: Color,
 	var pr := []; for q in [[0.93, 0.0], [1.02, 0.10], [1.06, 0.22], [1.04, 0.36], [0.95, 0.50], [0.80, 0.64], [0.58, 0.77], [0.34, 0.88], [0.16, 0.95], [0.07, 1.0]]: pr.append(Vector2(q[0] * rad, q[1] * h))
 	b.base.lathe("marble", c, pr, seg, col); var k := h * 0.012; b.base.lathe("gold", c + Vector3.UP * h * 0.985, [Vector2(6 * k, 0), Vector2(4 * k, 2 * k), Vector2(2 * k, 4 * k), Vector2(6 * k, 8 * k), Vector2(2 * k, 12 * k), Vector2(4 * k, 15 * k), Vector2(1.5 * k, 18 * k), Vector2(0, 26 * k)], 10, Color.WHITE)
 ## The Taj Mahal: 95 m terrace, 40 m minarets, the tomb with its deep pointed gates, 73 m to the finial. +z looks down the garden.
+## A tall honeycomb front of small bay windows that narrows towards the top, in the manner of the palace of winds.
+static func _hawa(b: ChunkBuilder, _l: Dictionary) -> void:
+	var pink := Color(0.86, 0.44, 0.33); var pale := Color(0.96, 0.82, 0.70); var y := 0.0; var wide := [34.0, 34.0, 28.0, 19.0, 11.0]; var high := [4.6, 3.9, 3.6, 3.3, 3.0]
+	b.base.box("plaster", Vector3(0, 6.0, -5.0), Vector3(33, 12.0, 6.0), pink.darkened(0.12), "blr"); b.solid(Vector3(0, 8, -3.4), Vector3(34, 16, 9))
+	for f in 5:
+		var w: float = wide[f]; var h: float = high[f]; b.base.box("plaster", Vector3(0, y + h / 2, -0.8), Vector3(w, h, 1.6 - f * 0.12), pink, "fblrt", true); b.base.box("plaster", Vector3(0, y + h - 0.10, -0.75), Vector3(w + 0.5, 0.22, 2.1), pale, "fblrtd")
+		var n := int(w / 2.55); for i in n:
+			var x := (i + 0.5) * w / n - w / 2
+			if f == 0:
+				arch(b, x, 0.2, 0.06, 1.35, 2.9, pale, Color(0.16, 0.08, 0.06)); continue
+			var bw := w / n * 0.78; b.base.lathe("plaster", Vector3(x, y + 0.30, 0.0), [Vector2(0.05, 0), Vector2(bw * 0.5, 0.45), Vector2(bw * 0.5, h - 1.15), Vector2(bw * 0.62, h - 1.10), Vector2(bw * 0.60, h - 1.0)], 6, pink.lightened(0.06))      # six-sided bay
+			dome(b, "plaster", Vector3(x, y + h - 0.72, 0.0), bw * 0.46, 0.62, pale, 8)
+			for a in 3: var g := (a - 1) * PI / 3; var o := Vector3(x + sin(g) * bw * 0.445, y + h * 0.46, cos(g) * bw * 0.445); b.detail.xf = Transform3D(Basis(Vector3.UP, g), o); b.detail.box("flat", Vector3.ZERO, Vector3(bw * 0.24, h * 0.30, 0.03), Color(0.20, 0.09, 0.07), "f"); b.detail.box("plaster", Vector3(0, h * 0.18, 0.01), Vector3(bw * 0.34, 0.07, 0.05), pale, "ftd"); b.detail.box("plaster", Vector3(0, -h * 0.17, 0.01), Vector3(bw * 0.34, 0.07, 0.05), pale, "ftd")
+			b.detail.xf = Transform3D()
+		y += h
+	for i in 5: var x := (i - 2) * 2.1; dome(b, "plaster", Vector3(x, y, -0.6), 0.75, 1.1, pale, 10, 0.12); b.base.lathe("gold", Vector3(x, y + 1.05, -0.6), [Vector2(0.09, 0), Vector2(0.12, 0.12), Vector2(0.0, 0.75)], 6, Color(1, 0.78, 0.30))
+	for sd in [-1, 1]: for q in [[15.5, 8.5], [11.6, 12.1], [7.4, 15.4]]: dome(b, "plaster", Vector3(sd * q[0], q[1], -0.6), 0.8, 1.2, pale, 10, 0.12)
+	b.base.box("concrete", Vector3(0, 0.12, 1.4), Vector3(36, 0.24, 2.6), Color(0.72, 0.58, 0.48), "fblrt")
+## A north Indian temple: a curved spire with smaller ones leaning on it, a pillared hall, flags.
+static func _shikhara(b: ChunkBuilder, l: Dictionary) -> void:
+	var h: float = l.get("h", 20.0); var gold: bool = l.has("gold"); var stone := Color(0.80, 0.62, 0.42) if gold else Color(0.78, 0.36, 0.22); var r := h * 0.20; b.base.box("concrete", Vector3(0, 0.45, 1.0), Vector3(r * 3.6, 0.9, r * 5.0), Color(0.62, 0.54, 0.46), "fblrt"); b.solid(Vector3(0, h * 0.3, -r * 0.4), Vector3(r * 2.2, h * 0.6, r * 2.2))
+	var spire := func(c: Vector3, rad: float, tall: float, m: String, col: Color) -> void:
+		var pr := [Vector2(rad, 0), Vector2(rad, tall * 0.18)]
+		for i in range(1, 10): var t := i / 9.0; pr.append(Vector2(rad * (1.0 - pow(t, 1.9) * 0.82), tall * (0.18 + 0.68 * t)))
+		pr.append_array([Vector2(rad * 0.34, tall * 0.875), Vector2(rad * 0.34, tall * 0.91), Vector2(rad * 0.08, tall * 0.92), Vector2(0, tall)]); b.base.lathe(m, c, pr, 12, col)
+		for k in 8: var a := k * TAU / 8; for i in 7: var t := i / 7.0; var rr := rad * (1.0 - pow(t, 1.9) * 0.82) + 0.03; b.detail.xf = Transform3D(Basis(Vector3.UP, a), c + Vector3(0, tall * (0.20 + 0.68 * t), 0)); b.detail.box("carving", Vector3(0, 0, rr), Vector3(rad * 0.26 * (1.0 - t * 0.7), tall * 0.07, 0.16), col.lightened(0.14), "ftlr")
+		b.detail.xf = Transform3D()
+	spire.call(Vector3(0, 0.9, -r * 0.4), r, h, "gold" if gold else "carving", Color(1.0, 0.76, 0.28) if gold else stone)
+	for q in [[-1, -1], [1, -1], [-1, 1], [1, 1]]: spire.call(Vector3(q[0] * r * 0.82, 0.9, -r * 0.4 + q[1] * r * 0.82), r * 0.42, h * 0.52, "carving", stone)
+	for x in 4: for z in 3: b.base.lathe("carving", Vector3((x - 1.5) * r * 0.8, 0.9, r * 1.1 + z * r * 0.9), [Vector2(0.30, 0), Vector2(0.20, 0.35), Vector2(0.18, 2.6), Vector2(0.34, 3.0)], 8, stone.lightened(0.08))
+	b.base.box("carving", Vector3(0, 4.15, r * 2.0), Vector3(r * 3.1, 0.5, r * 2.6), stone, "fblrtd"); dome(b, "carving", Vector3(0, 4.4, r * 2.0), r * 1.15, r * 1.1, stone.lightened(0.05), 14)
+	for q in [[0.0, h + 0.9, -r * 0.4, 1.5], [0.0, 4.4 + r * 1.1, r * 2.0, 0.9]]: b.base.box("rail", Vector3(q[0], q[1] + q[3] * 0.8, q[2]), Vector3(0.05, q[3] * 1.8, 0.05), Color(0.8, 0.7, 0.3), "fblr"); b.detail.quad("wire", Vector3(q[0], q[1] + q[3], q[2]), Vector3(q[0] + q[3], q[1] + q[3] * 1.35, q[2]), Vector3(q[0], q[1] + q[3] * 1.7, q[2]), Vector3(q[0], q[1] + q[3] * 1.7, q[2]), Color(0.95, 0.42, 0.05))
+	for i in 10: b.base.lathe("gold", Vector3((i - 4.5) * 0.6, 3.75, r * 3.32), [Vector2(0.0, -0.22), Vector2(0.09, -0.18), Vector2(0.05, 0.0), Vector2(0.0, 0.05)], 7, Color(0.9, 0.66, 0.25))
 static func _taj(b: ChunkBuilder, _l: Dictionary) -> void:
 	var W := Color(0.97, 0.955, 0.93); var K := Color(0.16, 0.15, 0.15); var P := 6.6
 	b.base.box("sandstone", Vector3(0, 0.0, 0), Vector3(118, 2.4, 118), Color(0.72, 0.42, 0.32), "fblrt", true); b.solid(Vector3(0, 0.0, 0), Vector3(118, 2.4, 118)); b.base.box("marble", Vector3(0, P / 2 + 0.6, 0), Vector3(95, P - 1.2, 95), W, "fblrt", true); b.solid(Vector3(0, P / 2, 0), Vector3(95, P, 95))

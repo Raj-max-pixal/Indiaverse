@@ -632,6 +632,8 @@ class Bake:
         if k == "mysuru": add("palace", 12.30522, 76.65440, math.pi / 2, 88, name="Mysore Palace")
         if k == "hyderabad": add("charminar", 17.3616, 78.47464, 0, 22, h=48.7, name="Charminar"); add("mosque", 17.36039, 78.47319, 0, 40, name="Mecca Masjid")
         if k == "visakhapatnam": add("submarine", 17.71725, 83.33010, -.75, 45, name="INS Kursura Submarine Museum")
+        if k == "jaipur": add("hawa", 26.92392, 75.82672, math.pi / 2, 20, name="Hawa Mahal")
+        if k == "varanasi": add("shikhara", 25.31085, 83.01065, math.pi, 15, h=26, gold=1, name="Kashi Vishwanath Temple"); add("shikhara", 25.30705, 83.01020, math.pi / 2, 8, h=15, name="")
         g = math.pi / 2      # gate towers face a temple's street: yaw 0 looks north-south, a quarter turn east-west
         if k == "kanyakumari": add("lighthouse", 8.08135, 77.54697, 0, 9, h=30.5, name="Kanyakumari Lighthouse"); add("gopuram", 8.08075, 77.55099, 0, 9, w=11, d=8, h=14, tiers=3, name="Bhagavathy Amman Temple")
         if k == "rameswaram": add("gopuram", 9.28807, 79.31885, g, 17, w=32, d=20, h=38.4, tiers=9, name="Ramanathaswamy Temple"); add("gopuram", 9.28807, 79.31600, g, 14, w=22, d=14, h=24, tiers=5, name="")

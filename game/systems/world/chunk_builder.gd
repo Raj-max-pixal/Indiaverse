@@ -2,6 +2,7 @@ class_name ChunkBuilder
 ## Turns one 100 m square of real map data into meshes, props and collision. Pure data: runs on worker threads.
 const FH := 3.2                      # storey height, also used by the wall shader
 const PAL := {
+	"Rajasthan": [Color(0.93, 0.56, 0.44), Color(0.90, 0.52, 0.40), Color(0.96, 0.64, 0.50), Color(0.86, 0.48, 0.38), Color(0.95, 0.70, 0.55), Color(0.92, 0.58, 0.48), Color(0.90, 0.76, 0.58)],
 	"Tamil Nadu": [Color(0.93, 0.84, 0.64), Color(0.86, 0.62, 0.45), Color(0.62, 0.77, 0.72), Color(0.90, 0.88, 0.80), Color(0.92, 0.72, 0.38), Color(0.58, 0.72, 0.82), Color(0.82, 0.55, 0.52), Color(0.70, 0.77, 0.52), Color(0.72, 0.64, 0.76), Color(0.88, 0.86, 0.82), Color(0.80, 0.76, 0.68)],
 	"Kerala": [Color(0.93, 0.92, 0.87), Color(0.88, 0.84, 0.70), Color(0.68, 0.78, 0.66), Color(0.84, 0.70, 0.55), Color(0.72, 0.80, 0.84), Color(0.92, 0.80, 0.58), Color(0.80, 0.78, 0.74)],
 	"Karnataka": [Color(0.92, 0.84, 0.62), Color(0.86, 0.80, 0.70), Color(0.78, 0.52, 0.40), Color(0.90, 0.89, 0.84), Color(0.70, 0.74, 0.62), Color(0.84, 0.72, 0.58), Color(0.66, 0.74, 0.80)],
