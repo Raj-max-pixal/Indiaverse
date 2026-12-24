@@ -19,8 +19,12 @@ One shared framework runs everybody. There is no program per person and no onlin
 
 **Buses.** Up to four lines a place, between a stand and a far stop, there and back along the shortest streets wide enough for a bus. Line names are invented.
 
-**Not built.** Residents are not visible as themselves inside buildings: the staff figure carries the name of whoever is on duty. Shops do not close at night. Nobody marries, grows old or changes job. Bus drivers and car drivers are not residents. Patrols answer what you do and pickpockets, not other people's quarrels.
+**Not built.** Residents are not visible as themselves inside buildings: the staff figure carries the name of whoever is on duty. Nobody marries, grows old or changes job. Bus drivers and car drivers are not residents. Patrols answer what you do and pickpockets, not other people's quarrels.
 
 **Trades.** `game/systems/ai/work.gd` holds a work routine for each of 24 street trades: the sweeper sweeps from stretch to stretch, the postman goes from door to door, the electrician looks at the poles, traffic police stand at a junction and wave, the water supplier, milk seller and newspaper boy make their rounds early, fishers stand in the surf. A routine only says where to go next, what to do there, for how long and what to say. Brain, day plan and body are the same for everybody.
 
 **Favours.** Now and then somebody on the street asks you for help (`game/systems/tasks.gd`). They remember it and tell others.
+
+**Typed talk.** `game/systems/ai/reply.gd` answers from who the person is, what they remember and how they like you. If Ollama runs on the same PC, a local model may word the answer. Nothing goes to the internet.
+
+**Friends.** Somebody who likes you can become a friend and give a number. They call and write now and then (`game/ui/phone.gd`). Contacts and memories are saved.

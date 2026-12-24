@@ -1,7 +1,12 @@
 # Known issues and limits
 
 - The story plays in Chennai, Nagercoil and Kanyakumari. The other places have favours, taxi work and feathers, but no missions of their own.
-- Bullies fight with fists only. There are no weapons, heists or gangs, and no play with friends.
+- There is no online play and no Google sign-in. Players are kept on this PC only; the PIN keeps honest people out, it is not real protection.
+- Offices with the names of real companies stand on a street of the right city. The exact spot, the building and the rooms are guesses, not copies, and no logos are used.
+- Not every shop, animal and place of India is there. Kayaks, sunroofs, mirrors, marriages, birthdays, moving faces and cutscenes are not built.
+- The answers to typed sentences come from rules and memory. They fit common topics; for odd sentences they stay general. Ollama was not tried with a real model.
+- On the way in a bus, train or plane the view outside is made for the ride; it is not the real line street by street.
+- The body, police and robbery rules were tested by script, not by people playing for hours, so prices and difficulty may need tuning.
 - Automatic quality was tested with invented frame rates, not on a real laptop.
 - In some streets the wall lamps' light also reaches the back of a house, because the lamp light is a flat map.
 

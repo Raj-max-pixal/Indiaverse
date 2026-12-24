@@ -1,4 +1,4 @@
-INDIAVERSE v0.8.0
+INDIAVERSE v0.9.0
 
 START
 1. Put INDIAVERSE-FIX.bat, part 1 and part 2 into one folder and double-click INDIAVERSE-FIX.bat.
@@ -30,7 +30,40 @@ Phone > Business: buy a shop; it pays every morning while its shelves are full. 
 
 FIGHTING
 Left click punches, K kicks: people really fall, and things on the street fly. Hold X to take a hit on the arms.
-There are no guns.
+
+GUNS, POLICE, GANGS
+Buy a licence and a gun at the arms shop. Shift+Ctrl opens the bag, the first pocket holds weapons.
+Hold right click to aim, left click fires. Search a person on the ground with E: you find their money.
+One to five dead is one star; more brings more stars, police on motorbikes and in jeeps, then a helicopter. Officers
+shoot only if there were shots or deaths. Stand still with empty hands and they arrest you instead: you wake up in the
+police station, where you can pay, wait or sit it out. Other clothes and another vehicle make you harder to recognise.
+Somebody hit you? Phone > Police 100: they come and arrest that person.
+The den of the gang has work for you and one big job in four steps.
+
+YOUR BAG
+Shift+Ctrl opens it. Six pockets: weapons, food, protection, dress, snacks, other things. The wheel changes the pocket.
+
+VEHICLES
+U opens the vehicle menu: every door, windows, bonnet, boot with luggage and clothes, key, lock, washing, repairs,
+tyre, service, insurance. I lights, comma and full stop indicators, / hazard lights. Rain and mud make roads slippery.
+
+ON THE WAY
+Take a bus, train or plane and you sit inside: choose a seat or stand, pay the conductor, show the ticket to the TTR,
+sleep in a sleeper berth, buy tea and coffee from the seller. Settings > Life switches this off: then you arrive at once.
+
+TALKING
+E starts a talk, the keys 1 to 9 choose. What you say is written on the screen. 6 makes friends; friends may give you
+their number, then they are in the phone, call and write. 7 lets you type anything you like. People answer by
+themselves without internet; if you run Ollama on this PC, a local model words the answers.
+Two people chatting: walk up and put in a word.
+
+BODY
+You get hungry, tired, wet, dirty and hot. Hair and beard grow: the salon cuts, the bathroom has a razor. Training at
+the gym makes you fit. A bad fall makes you limp. F3 looks at the watch.
+
+PLAYERS
+Main menu > Player: several people can play on one PC, each with their own saved game and, if wanted, a PIN.
+This is on your PC only. There is no Google sign-in.
 
 THE MAP
 Press M. Turn the wheel to zoom, from all India down to the streets. Click a spot to mark it,

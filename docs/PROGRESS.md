@@ -1,5 +1,20 @@
 # Progress
 
+Done in v0.9 (each has its own part in game/tests/new.gd)
+- [x] Guns, loot, gangs and a robbery; police with vehicles, helicopter, station, cases and complaints
+- [x] Bag, vehicle parts and damage, body and looks, separate players
+- [x] Rides inside buses, trains and planes; restaurants; gym, club, games, radio studio
+- [x] Typed talk, friends, numbers, calls and messages
+- [x] Interviews and office careers; open-air places, festivals, processions, road works, power cuts
+- [x] Seventeen kinds of animals; twenty kinds of land vehicles and aircraft
+- [x] A chaos test that does 45 random things in a row (parts soak1 to soak9)
+
+Not built, though asked for
+- [ ] Play with others online, sign-in with Google
+- [ ] Kayak, sunroof, working vehicle mirrors
+- [ ] Marriage and birthdays of people, moving faces, cutscenes, recorded voices
+- [ ] Rubbish collection you can see, footprints in mud from other people, uploading photos
+
 Done in v0.8
 - [x] 12 more story missions ("The Blue Ledger") with fights, a chase, following, collecting, photos and an escape
 - [x] Street favours, taxi work, three challenges a day, 24 medals, 12 feathers in every place

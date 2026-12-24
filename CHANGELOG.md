@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.9.0
+New: guns with a licence, fights where people hit back or run, searching a body, gangs with jobs, a rival corner and a robbery in four steps.
+New: police on motorbikes, in jeeps and in a helicopter, a police station with cells, cases, witnesses and cameras that remember clothes and vehicles. Call 100 and they arrest somebody who hit you. Ambulances and fire engines.
+New: a bag with six pockets (Shift+Ctrl), and an arms shop, gym, club, games hall, radio studio and workshop to walk into.
+New: ride inside buses, trains and planes, with conductor, TTR, crew, berths and tea sellers.
+New: restaurants with a menu card and a waiter, eaten at the table.
+New: people talk freely. Type anything; they remember it, become friends, give their number, call and write.
+New: careers with an interview at offices, among them offices with the names of real companies.
+New: farm, fish market, cricket ground, zoo, concert stage and wedding; eight festivals, processions, road works, power cuts and water in low streets.
+New: twelve more kinds of animals. Some attack.
+New: police jeep and motorbike, moped, ambulance, lorry, fire engine, digger, tractor and pickup. Doors, boot, key, tyres, dirt, damage, service and insurance.
+New: a body that gets wet, dirty, tired and fit; hair and beard grow. Shops have opening hours. Separate players on one PC.
+Better: talk choices in two columns, and the camera steps aside so that you see who you talk to.
+Fixed: the game could crash when you took over a boat with people in it. After a race a motorbike threw its rider off. Two boats could lie in one another.
+
 ## 0.8.0
 New: the story of the Blue Ledger, 12 missions in Chennai, Nagercoil and Kanyakumari, with fights, a chase, following somebody, collecting pages, evidence photos and an escape from the police.
 New: people on the street ask for help: parcels, a lost wallet, the way, a photo, a race, bullies, a lift. Taxi work with any vehicle (Z).
