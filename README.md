@@ -1,27 +1,188 @@
-# INDIAVERSE
+<div align="center">
 
-An original third-person open-world game set in India. Version 0.9 has 63 real places, each two to five kilometres wide, built from open map data: most are in South India, plus Delhi, Mumbai and Agra. An optional add-on builds any other spot in India. You can walk, drive, fly, race, skydive, swim, surf, take boats, trains and buses, work, rent a home and use a bank.
+<a href="https://rajasaranya.me/Indiaverse/"><img src="assets%202/banner.svg" alt="INDIAVERSE, an open-world game set in India" width="100%"></a>
 
-Streets, building outlines, water, land use, railways, runways and hills come from map data. House designs, shop names, rooms and people are invented, and most building heights are estimates. See docs/REGIONAL_ACCURACY.md.
+### An original open-world game set in India
 
-- **Play in the browser:** https://rajasaranya.me/Indiaverse/ (the `gh-pages` branch)
-- **Play on Windows:** see docs/PLAY.txt
-- **Edit:** open `game/project.godot` in Godot 4.7.2
-- **Test:** `tests/run_game_tests.sh` and `python tests/test_bodysync.py`
-- **Build for Windows (on Linux):** `tools/package_windows.sh`
-- **Build for the browser:** `tools/package_web.sh`, then serve `build/web`
-- **Test robot:** Esc > Test robot in the game, or `godot --headless --path game -- --script=robot --places=chennai`
-- **Find and repair faults:** `python tools/agents/run.py`, see docs/AGENTS.md
-- **Add a place:** world-data/README.md
+[![Play in the browser](https://img.shields.io/badge/PLAY_IN_THE_BROWSER-D8402F?style=for-the-badge&logo=googlechrome&logoColor=white)](https://rajasaranya.me/Indiaverse/)
+[![What is new](https://img.shields.io/badge/WHAT_IS_NEW-F5B51F?style=for-the-badge)](CHANGELOG.md)
+[![How to play](https://img.shields.io/badge/HOW_TO_PLAY-17705F?style=for-the-badge)](docs/PLAY.txt)
+
+![Version](https://img.shields.io/badge/version-0.11.0-F5B51F) ![Godot](https://img.shields.io/badge/Godot-4.7.2-478CBF?logo=godotengine&logoColor=white) ![Platforms](https://img.shields.io/badge/Windows_%7C_browser-2B2530) ![Places](https://img.shields.io/badge/places-63-D8402F)
+
+**[Play now](https://rajasaranya.me/Indiaverse/)** · [See it move](#see-it-move) · [What you can do](#what-you-can-do) · [Keys](#keys) · [Pictures](#pictures) · [Build it](#build-it-yourself) · [What is missing](#what-is-missing)
+
+</div>
+
+Walk through a street in Chennai, race a motorbike in the tea hills of Munnar, jump out of a plane over Kanyakumari and go home for dinner. INDIAVERSE has 63 places, each two to five kilometres wide, with streets and building outlines from open map data. Most are in South India; Delhi, Mumbai and Agra are there too.
+
+<img src="assets%202/road.svg" width="100%" alt="">
+
+## See it move
+
+These are recordings of the running game, not trailers.
+
+<table>
+<tr>
+<td width="50%"><img src="assets%202/gifs/race_munnar_bike.gif" width="100%" alt="Six motorbikes racing on a hill road"><br><b>Motorbike race, Munnar</b></td>
+<td width="50%"><img src="assets%202/gifs/race_visakhapatnam_sport_17.gif" width="100%" alt="Supercars racing beside the beach"><br><b>Supercars on the beach road, Visakhapatnam</b></td>
+</tr>
+<tr>
+<td><img src="assets%202/gifs/dive_kanyakumari.gif" width="100%" alt="Free fall over the sea and the town"><br><b>Free fall over Kanyakumari</b></td>
+<td><img src="assets%202/gifs/sea_kanyakumari_surf.gif" width="100%" alt="On a surfboard in the sea"><br><b>Paddling out to surf, Kanyakumari</b></td>
+</tr>
+<tr>
+<td><img src="assets%202/gifs/walk_chennai_10.gif" width="100%" alt="Walking through a street"><br><b>A morning walk in Chennai</b></td>
+<td><img src="assets%202/gifs/walk_chennai_19_15.gif" width="100%" alt="The same street in the evening"><br><b>Diwali evening on the same street</b></td>
+</tr>
+<tr>
+<td><img src="assets%202/gifs/map_chennai.gif" width="100%" alt="The map zooming from all India to streets"><br><b>One map, from all India down to a street</b></td>
+<td><img src="assets%202/gifs/day_agra.gif" width="100%" alt="A day passing in Agra"><br><b>From dawn to night, Agra</b></td>
+</tr>
+</table>
+
+<img src="assets%202/road.svg" width="100%" alt="">
+
+## What you can do
+
+| | |
+|---|---|
+| 🛺 **Drive** | 29 original vehicles in the showroom, from cycles to supercars. Buy, paint, tune, repair, exchange. Crashes dent, tyres wear, rain makes roads slippery |
+| 🏁 **Race** | Autos, scooters, motorbikes, street cars and supercars against five rivals |
+| 🪂 **Fly and dive** | Fly a small plane or an airliner, skydive, open the parachute |
+| 🌊 **Go to sea** | Surf, swim, ride a water scooter, take out fishing boats and houseboats |
+| 🏠 **Live** | Rent or buy a home, cook, wash, sleep, decorate. Hotels too |
+| 👨‍👩‍👧 **Have a family** | Dates, a wedding, children, birthdays, pets that follow you |
+| 🎓 **Study and work** | College with exams, laptop courses, IT careers, farming, taxi, parcels, your own shop |
+| 🛍️ **Shop** | A mall, a cinema and shops that each sell their own goods. Prices move with what people buy |
+| 🚨 **Get into trouble** | Six stars, police who drive to you from the station, witnesses, a cell, a fine |
+| 🪔 **Celebrate** | Ten festivals with decorated streets, four seasons, monsoon rain and winter fog |
+| 💬 **Meet people** | 120 people in every place, each with a home, a job, a plan for the day and a memory of you |
+| 📖 **Follow the story** | 16 missions in Chennai, Nagercoil and Kanyakumari |
+| 📷 **Move your body** | Optional webcam control on Windows. The picture never leaves your PC |
+
+## Play
+
+**In the browser:** open **[rajasaranya.me/Indiaverse](https://rajasaranya.me/Indiaverse/)** on a computer, or on a phone turned sideways. The first visit downloads about 85 MB.
+
+**On Windows:** build the package as shown [below](#build-it-yourself), then follow [docs/PLAY.txt](docs/PLAY.txt). This version adds webcam control and the World Maker, which builds other spots in India from the open map.
+
+## Keys
+
+| Key | Does | Key | Does |
+|---|---|---|---|
+| `W` `A` `S` `D` | walk, drive | `M` | map of India |
+| `Shift` | sprint, boost | `Tab` or `O` | phone |
+| `Space` | jump, brake | `J` | races, skydive, sea |
+| `E` | talk, buy, sit, go in | `Shift`+`Ctrl` | bag |
+| `F` | get in or out | `G` | view from the sky |
+| `U` | vehicle menu | `Esc` | pause |
+
+<img src="assets%202/road.svg" width="100%" alt="">
+
+## Pictures
+
+<table>
+<tr><td><img src="assets%202/new/taj-mahal-agra.jpg" alt="Taj Mahal, Agra"></td><td><img src="assets%202/new/gateway-mumbai.jpg" alt="Gateway of India, Mumbai"></td><td><img src="assets%202/new/fishing-boat.jpg" alt="Fishing boat"></td></tr>
+<tr><td align="center">Agra</td><td align="center">Mumbai</td><td align="center">Fishing boat, Kanyakumari</td></tr>
+<tr><td><img src="assets%202/chat/v0.2-2-hampi.jpg" alt="Hampi"></td><td><img src="assets%202/chat/v0.2-4-hyderabad-night.jpg" alt="Charminar at night"></td><td><img src="assets%202/chat/v0.2-5-jatayu.jpg" alt="Jatayu"></td></tr>
+<tr><td align="center">Hampi</td><td align="center">Hyderabad at night</td><td align="center">Jatayu, Chadayamangalam</td></tr>
+<tr><td><img src="assets%202/new/vehicle-showroom.jpg" alt="Showroom"></td><td><img src="assets%202/new/supermarket.jpg" alt="Supermarket"></td><td><img src="assets%202/new/hotel-lobby.jpg" alt="Hotel lobby"></td></tr>
+<tr><td align="center">Showroom</td><td align="center">Supermarket</td><td align="center">Hotel</td></tr>
+<tr><td><img src="assets%202/new/wedding.jpg" alt="Wedding"></td><td><img src="assets%202/new/fish-market.jpg" alt="Fish market"></td><td><img src="assets%202/new/republic-day-street.jpg" alt="Street with flags"></td></tr>
+<tr><td align="center">A wedding</td><td align="center">Fish market</td><td align="center">Republic Day</td></tr>
+</table>
+
+<details>
+<summary><b>More rooms, shops and maps</b></summary>
+<br>
+<table>
+<tr><td><img src="assets%202/new/bank.jpg" alt="Bank"></td><td><img src="assets%202/new/classroom.jpg" alt="Classroom"></td><td><img src="assets%202/new/home-kitchen.jpg" alt="Kitchen at home"></td></tr>
+<tr><td><img src="assets%202/new/vegetable-shop.jpg" alt="Vegetable shop"></td><td><img src="assets%202/new/mall.jpg" alt="Mall"></td><td><img src="assets%202/new/night-club.jpg" alt="Club"></td></tr>
+<tr><td><img src="assets%202/new/shop-front.jpg" alt="Jewellery shop front"></td><td><img src="assets%202/new/phone.jpg" alt="Phone"></td><td><img src="assets%202/new/motorbike.jpg" alt="Police motorbike"></td></tr>
+<tr><td><img src="assets%202/new/building-site.jpg" alt="Building site"></td><td><img src="assets%202/new/farm.jpg" alt="Farm"></td><td><img src="assets%202/new/map-of-india.jpg" alt="Map of India"></td></tr>
+<tr><td colspan="3"><img src="assets%202/new/map-chennai-3d.jpg" alt="Chennai on the map with a 3D view"></td></tr>
+</table>
+</details>
+
+<details>
+<summary><b>How the game grew, from 0.1 to 0.8</b></summary>
+<br>
+
+**0.1, the first street**
+
+<img src="assets%202/chat/v0.1-first-pictures.jpg" width="100%" alt="Version 0.1">
+
+**0.2, real places**
+
+<table>
+<tr><td><img src="assets%202/chat/v0.2-1-chennai.jpg" alt="Chennai"></td><td><img src="assets%202/chat/v0.2-3-visakhapatnam.jpg" alt="Visakhapatnam"></td></tr>
+<tr><td><img src="assets%202/chat/v0.2-6-munnar.jpg" alt="Munnar"></td><td><img src="assets%202/chat/v0.2-7-alappuzha-ksrtc.jpg" alt="Alappuzha bus stand"></td></tr>
+</table>
+
+**0.3, races and skydiving**
+
+<table>
+<tr><td><img src="assets%202/chat/v0.3-1-munnar-bike-race.jpg" alt="Bike race"></td><td><img src="assets%202/chat/v0.3-2-beach-supercar-race.jpg" alt="Supercar race"></td></tr>
+<tr><td><img src="assets%202/chat/v0.3-3-chennai-car-race.jpg" alt="Car race"></td><td><img src="assets%202/chat/v0.3-4-free-fall.jpg" alt="Free fall"></td></tr>
+<tr><td><img src="assets%202/chat/v0.3-5-parachute.jpg" alt="Parachute"></td><td><img src="assets%202/chat/v0.3-6-people.jpg" alt="People"></td></tr>
+</table>
+
+**0.4, the sea**
+
+<img src="assets%202/chat/v0.4-pictures.jpg" width="100%" alt="Version 0.4">
+
+**0.5, the map, flights and rooms**
+
+<img src="assets%202/chat/v0.5-pictures.jpg" width="100%" alt="Version 0.5">
+
+**0.6, better races, pets and the browser**
+
+<img src="assets%202/chat/v0.6-pictures.jpg" width="100%" alt="Version 0.6">
+
+**0.8, streets by day and night**
+
+<img src="assets%202/chat/v0.8-pictures.jpg" width="100%" alt="Version 0.8">
+
+</details>
+
+<img src="assets%202/road.svg" width="100%" alt="">
+
+## Build it yourself
+
+You need Godot 4.7.2. Open `game/project.godot` to edit and play.
+
+```bash
+tests/run_game_tests.sh            # game tests
+python tests/test_bodysync.py      # webcam tests
+tools/package_windows.sh           # Windows package, made on Linux
+tools/package_web.sh               # browser version, then serve build/web
+python tools/agents/run.py         # find and repair faults, see docs/AGENTS.md
+```
 
 | Folder | Contents |
 |---|---|
-| game | Godot project; `game/places` holds the baked places |
-| vision-ai | webcam add-on (Python, MediaPipe) |
-| tools | scripts that bake places and generate characters, vehicles, signs and sounds |
-| world-data | how the map data is fetched and baked |
-| tests, docs | tests and documentation |
+| `game` | Godot project; `game/places` holds the finished places |
+| `vision-ai` | webcam add-on (Python, MediaPipe) |
+| `tools` | scripts for places, characters, vehicles, signs, sounds and these GIFs |
+| `world-data` | how the map data is fetched, and how to [add a place](world-data/README.md) |
+| `tests`, `docs` | tests and documentation |
+| `assets 2` | the pictures, GIFs and animations on this page |
 
-Map data © OpenStreetMap contributors and Overture Maps Foundation (ODbL).
+## What is real, what is invented
 
-Status: docs/PROGRESS.md. Problems: docs/KNOWN_ISSUES.md.
+Streets, building outlines, water, land use, railways, runways and hills come from map data. House designs, rooms, people and most shop names are invented, and most building heights are estimates. Vehicles are original designs. More in [docs/REGIONAL_ACCURACY.md](docs/REGIONAL_ACCURACY.md).
+
+## What is missing
+
+There is no online play. Cutscenes, moving faces and branching missions are not made yet. Speed has not been measured on a real graphics card. The [checklist](docs/CHECKLIST.md) and the [known issues](docs/KNOWN_ISSUES.md) list the rest.
+
+## Credits
+
+Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors and [Overture Maps Foundation](https://overturemaps.org/) (ODbL). Other sources: [THIRD_PARTY.md](THIRD_PARTY.md). Licence: [LICENSE](LICENSE).
+
+<div align="center">
+
+### [▶ Play INDIAVERSE](https://rajasaranya.me/Indiaverse/)
+
+</div>
