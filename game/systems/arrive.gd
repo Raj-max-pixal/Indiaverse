@@ -47,13 +47,17 @@ func _physics_process(dt: float) -> void:
 	if not _on_foot(): _in = 0.0; return
 	var p: Player = main.player
 	if _soon > 0:
-		_soon -= dt; if _soon <= 0 and (inside(World.P, p.global_position) and _low(p) or not room_at(p.global_position)): let_out(false)
+		_soon -= dt; if _soon <= 0 and not _at_door(p.global_position) and (inside(World.P, p.global_position) and _low(p) or not room_at(p.global_position)): let_out(false)
 		return
 	_tick -= dt; if _tick > 0: return
 	_tick = 0.5; var g := p.global_position; if _last.distance_to(g) > 0.9 and not _in > 0: _last = g
-	if _low(p) and inside(World.P, g): _in += 0.5
+	if _low(p) and inside(World.P, g) and not _at_door(g): _in += 0.5
 	else: _in = 0.0; _last = g
 	if _in >= 2.0: let_out(true)
+## Before a door you are where you should be, even where the map draws the next house over the door step.
+func _at_door(g: Vector3) -> bool:
+	for f in main.life.facilities() + main.life.homes(): if Vector2(f.p[0] - g.x, f.p[2] - g.z).length() < 2.6: return true
+	return false
 func _low(p: Player) -> bool: return p.global_position.y < World.ground(p.global_position) + 1.0
 ## Moves the player out to the closest street spot with room.
 func let_out(tell: bool) -> void:
