@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.1
+Fixed: O and Tab did not take out the phone: the same key press put it away again at once, on Windows and in the browser, and in the browser the pause menu came up.
+Fixed: Esc could not close the pause menu, and closing the bag with Esc paused the game, for the same reason.
+Fixed: going to a place on the map could put you inside a building. You now stand on the street in front of its door, looking at it. If you ever end up inside a wall, the game puts you back on the street after two seconds.
+New: a phone at the top right of the screen, with its key. It shakes when somebody calls.
+New: MY HOME on a big board at your house, a signpost on the street, a floating name with the distance, and a green house on the small map. Houses to rent have boards too. The mark you set on the map also floats over its spot.
+Faster: vehicles, animals, trees and people are loaded and drawn once behind the loading screen, so they no longer stop the game when they first come into view. Far cars and people are one light piece each: a third fewer draws in a street.
+Faster: the automatic resolution changes seldom, because every change stopped the picture for a moment.
+Clearer: smooth edges on LOW too, sharper textures and lettering, fine grain close by, less haze, stronger colours, brighter shade.
+
 ## 0.9.0
 New: guns with a licence, fights where people hit back or run, searching a body, gangs with jobs, a rival corner and a robbery in four steps.
 New: police on motorbikes, in jeeps and in a helicopter, a police station with cells, cases, witnesses and cameras that remember clothes and vehicles. Call 100 and they arrest somebody who hit you. Ambulances and fire engines.

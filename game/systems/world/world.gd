@@ -134,6 +134,7 @@ const MARKS := {"pole": "pole", "trash": "bin", "neem": "tree", "rain": "tree", 
 func _props(n: Node3D, b: ChunkBuilder) -> void:
 	var marks := {}; n.set_meta("marks", marks)      # poles, bins and trees, for the people who look after them
 	for p in b.inst:
+		if p in Props.LITE: _parked(n, b, p); continue
 		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.mesh = Props.mesh(p); mm.instance_count = b.inst[p].size()
 		for i in mm.instance_count: mm.set_instance_transform(i, b.inst[p][i]); mm.set_instance_color(i, b.tint[p][i])
 		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.set_meta("k", Props.RANGE.get(p, 0.9)); mi.set_meta("tree", p); n.add_child(mi)
@@ -142,6 +143,25 @@ func _props(n: Node3D, b: ChunkBuilder) -> void:
 			var at := PackedVector3Array()
 			for t in b.inst[p]: at.append(t.origin)
 			mi.set_meta("at", at); mi.set_meta("xf", b.inst[p]); mi.set_meta("tints", b.tint[p])
+## Parked vehicles stand in small groups, so that only the ones close to you are drawn in full.
+func _parked(n: Node3D, b: ChunkBuilder, p: String) -> void:
+	var g := {}
+	for i in b.inst[p].size():
+		var o: Vector3 = b.inst[p][i].origin; var c := Vector2i(floori(o.x / 14.0), floori(o.z / 14.0))
+		if not g.has(c): g[c] = []
+		g[c].append(i)
+	for c in g:
+		var L: Array = g[c]; var pair := []; var mid := Vector3.ZERO; for i in L: mid += b.inst[p][i].origin / L.size()
+		for far in 2:
+			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.mesh = Props.lite(p) if far else Props.mesh(p); mm.instance_count = L.size()
+			for j in L.size(): var t: Transform3D = b.inst[p][L[j]]; mm.set_instance_transform(j, Transform3D(t.basis, t.origin - mid)); mm.set_instance_color(j, b.tint[p][L[j]])
+			var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.position = mid; n.add_child(mi); pair.append(mi)
+			if far: mi.visibility_range_begin = Props.NEAR; mi.set_meta("k", 0.45); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if Settings.v.shadows > 1 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			else: mi.visibility_range_end = Props.NEAR
+		pair[0].set_meta("tree", p); pair[0].set_meta("lite", pair[1])
+		if Loose.MASS.has(p):
+			var at := PackedVector3Array(); var xf := []; var ti := []; for i in L: at.append(b.inst[p][i].origin); xf.append(b.inst[p][i]); ti.append(b.tint[p][i])
+			pair[0].set_meta("at", at); pair[0].set_meta("xf", xf); pair[0].set_meta("tints", ti)
 func _commit_far(k: Vector2i, b: ChunkBuilder) -> void:
 	var n := Node3D.new(); n.position = b.O; n.add_child(_mesh([[b.ter[0], b.ter[1], b.ter[2], "far_terrain"]])); n.get_child(0).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var wm := ArrayMesh.new(); _surf(wm, b.walls, "far_wall", true); _surf(wm, b.roofs, "far_roof", true)
 	if wm.get_surface_count() > 0: var w := MeshInstance3D.new(); w.mesh = wm; w.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.add_child(w)

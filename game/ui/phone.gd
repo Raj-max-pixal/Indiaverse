@@ -48,10 +48,11 @@ func _friends(dt: float) -> void:
 func hail(c: Dictionary, call_: bool) -> void:
 	if call_: ringing = c; _ring_t = 15.0; GameState.toast.emit("%s is calling" % c.name, "O answers the phone")
 	else: var t: String = NOTES.pick_random(); msg(c.name, t); Sfx.play("coin", -14, 1.6); GameState.toast.emit("Message from " + c.name, t)
+var _since := 0
 func open(a := "") -> void:
 	if on: return
 	var P: Player = main.player; if P.vehicle and absf(P.vehicle.speed) > 3: GameState.toast.emit("Not while driving", "Stop first, then take out the phone."); return
-	on = true; main.busy(true); _root.show(); _slide = 0; Sfx.play("click", -10, 1.3); _hand(true); show_app(a)
+	on = true; _since = Engine.get_process_frames(); main.busy(true); _root.show(); _slide = 0; Sfx.play("click", -10, 1.3); _hand(true); show_app(a)
 	if ringing.size() > 0 and a == "": var c := ringing; ringing = {}; _hear(c, [CALLS.pick_random()])
 func close() -> void:
 	if shooting: _finder(false)
@@ -64,6 +65,7 @@ func _process(dt: float) -> void:
 	_flash.color.a = move_toward(_flash.color.a, 0, dt * 3); if not on: _friends(dt); return
 	_bar.text = "%02d:%02d          %s          5G   %d%%" % [int(GameState.hour), int(fmod(GameState.hour, 1) * 60), World.P.head.name.left(12), clampi(int(100 - fposmod(GameState.hour - 7, 24) * 3.6), 8, 100)]
 	if shooting: _shoot_keys(); return
+	if Engine.get_process_frames() - _since < 2: return      # the key that took it out must not put it away again
 	if Input.is_action_just_pressed("pause"): _back()
 	elif Input.is_action_just_pressed("phone"): close()
 	elif app == "snake": _snake(dt)

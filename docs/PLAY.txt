@@ -1,4 +1,4 @@
-INDIAVERSE v0.9.0
+INDIAVERSE v0.9.1
 
 START
 1. Put INDIAVERSE-FIX.bat, part 1 and part 2 into one folder and double-click INDIAVERSE-FIX.bat.

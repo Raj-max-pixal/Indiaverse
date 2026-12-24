@@ -161,7 +161,7 @@ func _low_decks() -> void:
 					for j in range(s, s + ei[x * 8 + 3] - 1):
 						var A := Vector2(ep[j].x, ep[j].z); var B := Vector2(ep[j + 1].x, ep[j + 1].z); var c := Geometry2D.get_closest_point_to_segment(q, A, B); if c.distance_to(q) > reach: continue
 						var gap := p.y - lerpf(ep[j].y, ep[j + 1].y, A.distance_to(c) / maxf(A.distance_to(B), 0.01)); if gap > 0.6 and gap < 3.2: low[x] = true; break
-func span(k: String, c: Vector2i) -> Vector2i: var q: PackedInt32Array = ix[k]; var i := (c.y * nc + c.x) * 2; return Vector2i(q[i], q[i + 1])
+func span(k: String, c: Vector2i) -> Vector2i: var q: PackedInt32Array = ix[k]; var i := (c.y * nc + c.x) * 2; return Vector2i(q[i], q[i + 1]) if has_chunk(c) else Vector2i.ZERO
 func chunk_of(p: Vector3) -> Vector2i: return Vector2i(floori((p.x + R) / CH), floori((p.z + R) / CH))
 func has_chunk(c: Vector2i) -> bool: return c.x >= 0 and c.y >= 0 and c.x < nc and c.y < nc
 func clamp_pos(p: Vector3) -> Vector3: var m := R - 6; return Vector3(clampf(p.x, -m, m), p.y, clampf(p.z, -m, m))

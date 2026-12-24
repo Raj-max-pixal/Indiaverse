@@ -47,6 +47,7 @@ var _foot := Vector3.ZERO
 var _ankle := 0.0
 
 var tints := {}
+var lite: MeshInstance3D      # drawn instead of the full body from a distance
 static func make(kind: String, tints_ := {}) -> CharacterRig:
 	var r := CharacterRig.new(); r.tints = tints_; var m: Node3D = load(DIR % kind).instantiate(); r.add_child(m)
 	r.skel = m.find_children("*", "Skeleton3D", true, false)[0]; r.mesh = m.find_children("*", "MeshInstance3D", true, false)[0]
@@ -57,7 +58,7 @@ static func make(kind: String, tints_ := {}) -> CharacterRig:
 			var c: Color = tints_.get(n, Color.WHITE); var k := "%s/%s/%s" % [kind, n, c.to_html()]
 			if not _cache.has(k): var q: StandardMaterial3D = r.mesh.mesh.surface_get_material(i).duplicate(); q.albedo_color = c; q.vertex_color_use_as_albedo = true; q.vertex_color_is_srgb = true; _cache[k] = q
 			r.mesh.set_surface_override_material(i, _cache[k])
-	return r
+	Lite.person(r, kind); return r
 static var _cache := {}
 
 func _setup() -> void:

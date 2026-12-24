@@ -57,6 +57,7 @@ func _ready() -> void:
 	arms.main = self; arms.player = player; force.main = self; force.player = player; garage.main = self; garage.player = player; body.main = self; body.player = player
 	for n in [play, journey, work, heist, fair]: n.main = self
 	for n in [arms, force, garage, body, play, journey, work, heist, fair]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
+	arrive.main = self; guide.main = self; warm.main = self; arrive.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(arrive); add_child(guide); add_child(warm)
 	add_child(reply); bag.main = self; typing.main = self; add_child(bag); add_child(typing); Profiles.use()
 	add_child(Picture.new()); add_child(maker); player.sky = sky_dive; var ls := Loose.new(self); ls.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(ls); player.loose = ls; weather.sky = sky; add_child(weather)
 	hud.main = self; menu.main = self; add_child(hud); add_child(menu); store.main = self; phone.main = self; add_child(store); add_child(phone); touch.main = self; add_child(touch)
@@ -87,12 +88,14 @@ func _load_then(f: Callable) -> void:
 var touch := Touch.new()
 var store := Store.new()                # a shop counter
 var phone := Phone.new()
+var arrive := Arrive.new()              # sets you down on the street and gets you out of walls
+var guide := Guide.new()                # name boards and floating names
+var warm := Warm.new()
 var go_to := Vector2.INF                 # lat, lon to arrive at
 var fly_in: Dictionary = {}              # arriving in the air: {k, speed}
 func _at_pin() -> void:
-	var p := World.clamp_pos(World.P.from_latlon(go_to)); go_to = Vector2.INF; p.y = World.P.height(p.x, p.z); var q := World.P.roadside(p, 1.0, 0.9)
-	if World.P.sea and p.y < 0.2 or Vector2(q.x - p.x, q.z - p.z).length() < 160: p = q
-	GameState.position = p + Vector3.UP * 0.25; GameState.yaw = 0.0
+	var p := World.clamp_pos(World.P.from_latlon(go_to)); go_to = Vector2.INF; p.y = World.P.height(p.x, p.z)
+	var s := Arrive.street(World.P, p, Arrive.door(life, p)); GameState.position = s[0]; GameState.yaw = s[1]
 func spawn_point() -> Vector3: var q: Array = World.P.head.spawn; return Vector3(q[0], World.P.height(q[0], q[2]) + 0.25, q[2])
 ## Leaves an auto, a scooter, a car and a bus of yours beside real streets near the start.
 func _park() -> void:
@@ -126,7 +129,7 @@ func travel(id: String) -> void:
 	GameState.place = id; GameState.position = Vector3.ZERO; GameState.health = 100; menu.close(); _enter()
 func _enter() -> void: _load_then(_play)
 func _play() -> void:
-	state = PLAY; player.rig.visible = true; player.set_physics_process(true); world.focus = player; sky.running = true; cam.active = true; cam.cam.current = true; menu.close(); hud.show(); missions.begin(); player.teleport(GameState.position, GameState.yaw); life.wear(GameState.outfit); _resume_input(); var h: Dictionary = World.P.head; if not World.P.id in GameState.visited: GameState.visited.append(World.P.id); GameState.count("place")
+	state = PLAY; player.rig.visible = true; player.set_physics_process(true); world.focus = player; sky.running = true; cam.active = true; cam.cam.current = true; menu.close(); hud.show(); missions.begin(); player.teleport(GameState.position, GameState.yaw); arrive.soon(); life.wear(GameState.outfit); _resume_input(); var h: Dictionary = World.P.head; if not World.P.id in GameState.visited: GameState.visited.append(World.P.id); GameState.count("place")
 	if fly_in.size() > 0: _arrive_flying()
 	hud.arrive(h.name, "%s, %s" % [h.area, h.state])
 	pets.arrive(); if GameInput.mode() != GameInput.Mode.KEYBOARD: BodySync.start()
@@ -147,21 +150,24 @@ func _resume_input() -> void:
 	get_tree().paused = false; state = PLAY; GameInput.enabled = true; if not Touch.on: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	_held = false
 var _held := false
+var _handed := -9          # the picture in which a menu, the bag or the phone was opened or closed: its key is used up
 ## A browser gives the mouse only after a click, and takes it back with Esc without telling the game.
 func _web_mouse() -> void:
 	if Touch.on: return
+	if store.on or phone.on or bag.on or typing.on: _held = false; return      # these free the mouse themselves: that is not Esc
 	var c := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	if c: _held = true
 	elif _held: _held = false; pause()
-	elif Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT): Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	elif Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not hud.on_phone_icon(): Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+func can_phone() -> bool: return state == PLAY and not (store.on or phone.on or bag.on or typing.on or race.active() or fly.on or player.air or life.busy.size() > 0 or missions.talking() or partner or life.asking())
 func pause() -> void: state = PAUSED; get_tree().paused = true; GameInput.enabled = false; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; menu.open("pause")
 ## A shop or the phone takes the keys and shows the mouse; the street goes on.
-func busy(yes: bool) -> void: GameInput.enabled = not yes; if not Touch.on: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if yes else Input.MOUSE_MODE_CAPTURED
-func resume() -> void: menu.close(); _resume_input()
+func busy(yes: bool) -> void: _handed = Engine.get_process_frames(); GameInput.enabled = not yes; if not Touch.on: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if yes else Input.MOUSE_MODE_CAPTURED
+func resume() -> void: _handed = Engine.get_process_frames(); menu.close(); _resume_input()
 func save() -> bool: return missions.save()
 func _notification(w: int) -> void:
 	if w == NOTIFICATION_WM_CLOSE_REQUEST and state in [PLAY, PAUSED]: save()
-	if w == NOTIFICATION_APPLICATION_FOCUS_OUT and state == PLAY and Settings.persist: pause()
+	if w == NOTIFICATION_APPLICATION_FOCUS_OUT and state == PLAY and Settings.persist and not (store.on or phone.on or bag.on or typing.on): pause()
 
 func _process(dt: float) -> void:
 	_t += dt; var pl := state == PLAY; world.sea.want_big = pl and player.vehicle != null and player.vehicle.kind == "surf"
@@ -169,15 +175,20 @@ func _process(dt: float) -> void:
 	Sfx.bed("wind", clampf((player.velocity.length() - 4) / 45.0, 0.06, 1.0) if pl and player.air else 0.0)
 	match state:
 		LOADING:
-			var f := world.loading() if world.focus else 0.0; menu.set_loading(f); if f >= 1 and _t > 0.4 and _after_load.is_valid(): var g := _after_load; _after_load = Callable(); menu.show_loading(false); g.call()
+			var f := world.loading() if world.focus else 0.0; menu.set_loading(f * 0.6 + warm.share() * 0.4)
+			if f >= 1 and _t > 0.4 and warm.left() == 0 and _after_load.is_valid():
+				var g := _after_load; _after_load = Callable(); await warm.show_all(get_viewport().get_camera_3d().global_transform if get_viewport().get_camera_3d() else Transform3D()); menu.show_loading(false); g.call()
 		MENU: menu_cam.global_transform = Transform3D(Basis.from_euler(Vector3(0.05, _look + 0.22 * sin(_t * 0.05), 0)), _eye + Vector3(0, 0.3 * sin(_t * 0.07), 0))
 		PLAY:
 			if Web.on(): _web_mouse(); if state != PLAY: return
 			GameState.playtime += dt; _autosave += dt; if _autosave > 60 and player.is_on_floor() and not race.active() and not player.air and not fly.on: _autosave = 0; save()
 			var vv := player.vehicle; hud.rush(0.0 if not vv or vv is Aeroplane else clampf((absf(vv.speed) - 20) / 22.0, 0, 1) * 0.8 + vv.boost * 0.6, race.boost if race.state in [Race.RUN, Race.COUNT] else -1.0)
 			if store.on or phone.on or bag.on or typing.on: hud.set_prompt(""); return
+			if Engine.get_process_frames() - _handed < 2: return
 			if Input.is_action_just_pressed("pause"): pause(); return
-			if GameInput.just("phone") and not (race.active() or fly.on or player.air or life.busy.size() > 0 or missions.talking() or partner or life.asking()): phone.open(); return
+			if GameInput.just("phone"):
+				if can_phone(): phone.open(); return
+				hud.toast("Phone stays in your pocket", "Finish what you are doing first.")
 			if Input.is_action_just_pressed("travel"): pause(); menu.open("travel"); return
 			if Input.is_action_just_pressed("events") and not fly.on: pause(); menu.open("events"); return
 			if GameInput.just("map"): pause(); menu.open("map"); return

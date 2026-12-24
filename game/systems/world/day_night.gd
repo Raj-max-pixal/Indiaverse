@@ -13,7 +13,7 @@ static func rich() -> bool: return RenderingServer.get_current_rendering_method(
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; var B := "res://assets/pbr/"; sky = Mats.shader(Shaders.SKY, {"day_tex": load(B + "sky_day.jpg"), "eve_tex": load(B + "sky_eve.jpg")})
 	var s := Sky.new(); s.sky_material = sky; s.radiance_size = Sky.RADIANCE_SIZE_128 if not rich() else Sky.RADIANCE_SIZE_256; s.process_mode = Sky.PROCESS_MODE_INCREMENTAL if not rich() else Sky.PROCESS_MODE_QUALITY; env.sky = s; env.background_mode = Environment.BG_SKY; env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	env.tonemap_mode = Environment.TONE_MAPPER_AGX; env.tonemap_exposure = 1.12; env.fog_enabled = true; env.fog_mode = Environment.FOG_MODE_EXPONENTIAL; env.fog_sky_affect = 0.0; env.fog_aerial_perspective = 0.55; env.adjustment_enabled = false; env.glow_intensity = 0.45; env.glow_bloom = 0.02; env.glow_hdr_threshold = 1.2
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX; env.tonemap_exposure = 1.26; env.fog_enabled = true; env.fog_mode = Environment.FOG_MODE_EXPONENTIAL; env.fog_sky_affect = 0.0; env.fog_aerial_perspective = 0.30; env.adjustment_enabled = false; env.glow_intensity = 0.45; env.glow_bloom = 0.02; env.glow_hdr_threshold = 1.2
 	var w := WorldEnvironment.new(); _we = w; w.environment = env; add_child(w); add_child(sun); sun.directional_shadow_blend_splits = true; sun.shadow_bias = 0.04; sun.shadow_normal_bias = 1.4; sun.light_angular_distance = 0.5; Settings.changed.connect(_opts); _opts(); update()
 func _opts() -> void:
 	var q: int = Settings.v.shadows; sun.shadow_enabled = q > 0; sun.directional_shadow_mode = [0, 1, 1, 2, 2][q]; sun.directional_shadow_max_distance = [30, 70, 110, 190, 320][q]; sun.directional_shadow_split_1 = 0.22; env.glow_enabled = Settings.v.glow
@@ -38,9 +38,9 @@ func update() -> void:
 		var az := atan2(dir.x, -dir.z) / TAU; sky.set_shader_parameter("ru", 0.604 - az); sky.set_shader_parameter("eu", 0.582 - az)
 	if rich() and up: sun.light_energy *= 1.45      # bounced light is computed here, so the direct sun can be stronger
 	var eye := get_viewport().get_camera_3d(); var thin := 1.0 if not eye or not World.P else lerpf(1.0, 0.42, smoothstep(60.0, 450.0, eye.global_position.y - World.P.height(eye.global_position.x, eye.global_position.z)))      # clearer air from high up
-	env.fog_light_color = hor; env.fog_light_energy = 1.0; env.glow_intensity = lerpf(0.55, 0.45, day); env.fog_sun_scatter = 0.10 * day; env.fog_density = (0.00075 if not World.P or World.P.head.kind != "hill" else 0.00055) * thin; env.ambient_light_energy = lerpf(1.9, 3.3 if not rich() else 1.3, day); env.ambient_light_sky_contribution = lerpf(0.35, 0.80, day); env.ambient_light_color = Color(0.27, 0.31, 0.46).lerp(Color(0.62, 0.62, 0.64), day)
+	env.fog_light_color = hor; env.fog_light_energy = 1.0; env.glow_intensity = lerpf(0.55, 0.45, day); env.fog_sun_scatter = 0.10 * day; env.fog_density = (0.00042 if not World.P or World.P.head.kind != "hill" else 0.00036) * thin; env.ambient_light_energy = lerpf(1.9, 4.3 if not rich() else 1.3, day); env.ambient_light_sky_contribution = lerpf(0.35, 0.80, day); env.ambient_light_color = Color(0.27, 0.31, 0.46).lerp(Color(0.62, 0.62, 0.64), day)
 	env.fog_density *= 1.0 + 3.2 * R; env.fog_sky_affect = 0.0; env.ambient_light_energy *= lerpf(1.0 + 0.9 * R, 1.0 - 0.18 * R, day)
 	if under: env.fog_light_color = Color(0.03, 0.30, 0.36) * lerpf(0.12, 1.0, day); env.fog_density = 0.085; env.fog_sky_affect = 1.0; env.fog_sun_scatter = 0.0; env.fog_aerial_perspective = 0.0
-	else: env.fog_aerial_perspective = 0.55
+	else: env.fog_aerial_perspective = 0.30
 	sun.visible = not indoors
 	if indoors: env.fog_density = 0.0; env.ambient_light_energy = 1.0; env.ambient_light_sky_contribution = 0.0; env.ambient_light_color = Color(0.62, 0.60, 0.57)

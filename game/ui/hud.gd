@@ -22,17 +22,18 @@ var _hp := 100.0
 var _cam := TextureRect.new()
 
 func _ready() -> void:
-	layer = 2; process_mode = Node.PROCESS_MODE_ALWAYS; add_child(root); root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_phone_icon.draw.connect(_draw_phone); layer = 2; process_mode = Node.PROCESS_MODE_ALWAYS; add_child(root); root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for l in [_obj, _title, _timer, _fps, _mode, _coins, _place, _speed]: l.add_theme_color_override("font_outline_color", Color(Style.INK, 0.75)); l.add_theme_constant_override("outline_size", 6)
 	map.main = main; _put(map, 0, 0, 24, 24, 172, 172); _put(_place, 0, 0, 24, 204, 400, 24)
 	var ob := VBoxContainer.new(); ob.add_theme_constant_override("separation", -2); _put(ob, 0, 0, 216, 26, 520, 90); ob.add_child(_title); _obj.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _obj.custom_minimum_size.x = 420; ob.add_child(_obj); ob.add_child(_timer)
-	_right(_coins, 24, 22); _right(_mode, 24, 58); _right(_fps, 24, 80); _put(_bars, 0, 1, 24, -62, 300, 44); _bars.draw.connect(_draw_bars); _put(_stars, 1, 0, -340, 104, 316, 30); _stars.draw.connect(_draw_stars)
+	_right(_coins, 24, 22); _right(_mode, 24, 58); _right(_fps, 24, 80); _put(_bars, 0, 1, 24, -62, 300, 44); _bars.draw.connect(_draw_bars); _put(_stars, 1, 0, -416, 104, 316, 30); _stars.draw.connect(_draw_stars)
 	_speed.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; _put(_speed, 1, 1, -264, -84, 240, 60)
 	for l in [_big, _pos, _rt]: l.add_theme_color_override("font_outline_color", Style.INK); l.add_theme_constant_override("outline_size", 14 if l == _big else 8); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_put(_big, 0.5, 0.5, -400, -190, 800, 180); _put(_pos, 0.5, 0, -300, 16, 600, 54); _put(_rt, 0.5, 0, -300, 70, 600, 30); _big.hide()
 	_prompt.add_theme_stylebox_override("panel", Style.box(Color(Style.INK, 0.82), 6, 16)); _prompt.add_child(_pl); root.add_child(_prompt); _prompt.anchor_left = 0.5; _prompt.anchor_right = 0.5; _prompt.anchor_top = 1; _prompt.anchor_bottom = 1; _prompt.offset_top = -128; _prompt.offset_bottom = -92; _prompt.grow_horizontal = Control.GROW_DIRECTION_BOTH; _prompt.hide()
 	_dlg.add_theme_stylebox_override("panel", Style.box(Color(Style.INK, 0.80), 8, 16)); var dv := VBoxContainer.new(); dv.add_child(_you); _you.hide(); _you.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _you.custom_minimum_size.x = 640; dv.add_child(_who); dv.add_child(_line); var oh := HBoxContainer.new(); dv.add_child(oh); oh.add_child(_opts); oh.add_child(_opts2); _opts.hide(); _opts2.hide(); _line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _line.custom_minimum_size = Vector2(640, 30); _dlg.add_child(dv); root.add_child(_dlg); _dlg.anchor_left = 0.5; _dlg.anchor_right = 0.5; _dlg.anchor_top = 1; _dlg.anchor_bottom = 1; _dlg.offset_bottom = -70; _dlg.offset_top = -170; _dlg.grow_horizontal = Control.GROW_DIRECTION_BOTH; _dlg.grow_vertical = Control.GROW_DIRECTION_BEGIN; _dlg.hide()
-	root.add_child(_toasts); _toasts.anchor_left = 1; _toasts.anchor_right = 1; _toasts.offset_left = -384; _toasts.offset_right = -24; _toasts.offset_top = 142; _toasts.add_theme_constant_override("separation", 8)
+	root.add_child(_toasts); _toasts.anchor_left = 1; _toasts.anchor_right = 1; _toasts.offset_left = -384; _toasts.offset_right = -24; _toasts.offset_top = 222; _toasts.add_theme_constant_override("separation", 8)
+	root.add_child(_phone_icon); _phone_icon.anchor_left = 1; _phone_icon.anchor_right = 1; _phone_icon.offset_left = -76; _phone_icon.offset_right = -24; _phone_icon.offset_top = 100; _phone_icon.offset_bottom = 208; _phone_icon.mouse_filter = Control.MOUSE_FILTER_STOP; _phone_icon.gui_input.connect(_tap_phone)
 	root.add_child(_banner); _banner.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE); _banner.offset_top = 150; _banner.alignment = BoxContainer.ALIGNMENT_CENTER; _banner.add_theme_constant_override("separation", -8)
 	_put(_cam, 1, 1, -204, -236, 180, 135); _cam.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; _cam.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; BodySync.preview.connect(func(t): _cam.texture = t); hide()
 func _put(c: Control, ax: float, ay: float, x: float, y: float, w: float, h: float) -> void: root.add_child(c); c.anchor_left = ax; c.anchor_right = ax; c.anchor_top = ay; c.anchor_bottom = ay; c.offset_left = x; c.offset_top = y; c.offset_right = x + w; c.offset_bottom = y + h; c.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -51,6 +52,17 @@ func set_prompt(a: String, b := "") -> void: var low := 70.0 if _dlg.visible els
 var _stars := Control.new()
 var _star_n := 0
 func set_stars(n: int) -> void: _star_n = n; _stars.queue_redraw(); if n > 0: Sfx.play("objective", -8, 0.7)
+## The mobile phone, always in sight at the top right: O or Tab takes it out, and so does a click while the mouse is free.
+var _phone_icon := Control.new()
+func on_phone_icon() -> bool: return _phone_icon.is_visible_in_tree() and _phone_icon.get_global_rect().has_point(_phone_icon.get_global_mouse_position())
+func _tap_phone(e: InputEvent) -> void:
+	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and main.can_phone(): main.phone.open()
+func _draw_phone() -> void:
+	var c := _phone_icon; var ring: bool = main.phone.ringing.size() > 0; var x := 4.0 + (sin(Time.get_ticks_msec() * 0.05) * 2.5 if ring else 0.0); var f := Style.font(false, 800)
+	c.draw_style_box(Style.box(Style.INK, 9, 0, Style.CREAM, 2), Rect2(x, 0, 44, 76)); c.draw_rect(Rect2(x + 5, 8, 34, 58), Color("1d6fd0") if not ring else Style.TEAL); c.draw_rect(Rect2(x + 16, 3, 12, 2.5), Style.DIM)
+	for i in 6: c.draw_rect(Rect2(x + 8 + i % 3 * 10, 28 + i / 3 * 13, 8, 8), [Style.MARI, Style.TEAL, Style.VERM, Color("7bd06a"), Style.CREAM, Color("b58cff")][i])
+	c.draw_string(f, Vector2(x + 7, 22), "%02d:%02d" % [int(GameState.hour), int(fmod(GameState.hour, 1) * 60)], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Style.CREAM)
+	c.draw_style_box(Style.box(Style.MARI if not ring else Style.TEAL, 5, 0), Rect2(x + 9, 82, 26, 24)); c.draw_string(f, Vector2(x + 16, 100), "O", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Style.INK)
 func _draw_stars() -> void:
 	if _star_n == 0: return
 	for i in 3:
@@ -101,7 +113,7 @@ func _draw_bars() -> void:
 	_bars.draw_string_outline(Style.font(false, 700), Vector2(0, 11), "HEALTH", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 5, Color(Style.INK, 0.75)); _bars.draw_string(Style.font(false, 700), Vector2(0, 11), "HEALTH", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Style.CREAM)
 func _process(_dt: float) -> void:
 	if not visible: return
-	_hp = lerpf(_hp, GameState.health, 0.15); _bars.queue_redraw(); if Engine.get_process_frames() % 3 == 0: map.queue_redraw()
+	_hp = lerpf(_hp, GameState.health, 0.15); _phone_icon.visible = not main.phone.on and not Touch.on; _phone_icon.queue_redraw(); _bars.queue_redraw(); if Engine.get_process_frames() % 3 == 0: map.queue_redraw()
 	var h := int(GameState.hour); _coins.text = "₹%d%s    Day %d  %02d:%02d" % [GameState.coins, "  ·  bank ₹%d" % GameState.bank.balance if GameState.bank.open else "", GameState.day + 1, h, int(fmod(GameState.hour, 1.0) * 60)]
 	_fps.visible = Settings.v.show_fps; _fps.text = "%d FPS   %d MB graphics" % [Engine.get_frames_per_second(), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576]; var live := "" if GameInput.mode() == 0 else ("  camera tracking" if BodySync.tracking() else "  " + BodySync.status.left(70)); _mode.text = GameInput.MODE_NAMES[GameInput.mode()] + live; _mode.add_theme_color_override("font_color", Style.CREAM if GameInput.mode() == 0 else (Style.TEAL.lightened(0.4) if BodySync.tracking() else Style.MARI))
 	var busy: bool = main.player.air != null or main.race.active() or main.player.vehicle is Aeroplane; _obj.visible = not busy; _title.visible = not busy
@@ -139,6 +151,9 @@ class MiniMap extends Control:
 				var a: Vector2 = to.call(rc.c.pts[0].x, rc.c.pts[0].z); for i in range(2, rc.n() + (2 if rc.c.loop else 0), 2): var q: Vector3 = rc.c.pts[i % rc.n()]; var b: Vector2 = to.call(q.x, q.z); seg.call(a, b, Style.MARI, 3.5); a = b
 				for r in rc.racers: var q: Vector2 = to.call(r.global_position.x, r.global_position.z); if q.length() < R - 5: draw_circle(c + q, 4.5, Style.INK); draw_circle(c + q, 3.2, Color(0.4, 0.75, 1.0))
 			var gp: PackedVector3Array = main.way; for i in range(1, gp.size()): seg.call(to.call(gp[i - 1].x, gp[i - 1].z), to.call(gp[i].x, gp[i].z), Color("3fa7ff"), 4.0)
+			for f in main.life.homes():
+				var mine: bool = main.life.is_mine(f); var q: Vector2 = to.call(f.p[0], f.p[2]); if q.length() > R - 12: if mine: q = q.limit_length(R - 12)
+				if q.length() <= R - 11.9: var hc: Color = Color("3fd07a") if mine else Color("ffb45a"); var hp := c + q; draw_colored_polygon(PackedVector2Array([hp + Vector2(-10, 0), hp + Vector2(0, -10), hp + Vector2(10, 0), hp + Vector2(7, 0), hp + Vector2(7, 8), hp + Vector2(-7, 8), hp + Vector2(-7, 0)]), Style.INK); draw_colored_polygon(PackedVector2Array([hp + Vector2(-7, -1), hp + Vector2(0, -7.5), hp + Vector2(7, -1), hp + Vector2(5, -1), hp + Vector2(5, 6), hp + Vector2(-5, 6), hp + Vector2(-5, -1)]), hc)
 			for l in P.head.landmarks: if l.name != "": var q: Vector2 = to.call(l.p[0], l.p[2]); if q.length() < R - 8: draw_circle(c + q, 5, Style.INK); draw_circle(c + q, 3.5, Style.TEAL.lightened(0.3))
 		for o in main.traffic.people: if o.brain.job == "police" and main.traffic.law.stars() > 0 or o.stolen: var q: Vector2 = to.call(o.global_position.x, o.global_position.z); if q.length() < R - 5: draw_circle(c + q, 4, Color(0.35, 0.6, 1.0) if not o.stolen else Style.VERM)
 		for v in main.vehicles: if is_instance_valid(v): var q: Vector2 = to.call(v.global_position.x, v.global_position.z); if q.length() < R - 6 and v != main.player.vehicle: draw_rect(Rect2(c + q - Vector2(3, 3), Vector2(6, 6)), Style.CREAM)

@@ -3,20 +3,21 @@ extends Node
 signal changed
 const PATH := "user://settings.cfg"
 const PRESETS := {
-	"LOW": {"target_height": 900, "shadows": 1, "view_chunks": 1, "detail_range": 65.0, "npcs": 14, "traffic": 7, "texture": 1, "msaa": 0, "glow": true},
+	"LOW": {"target_height": 900, "shadows": 1, "view_chunks": 1, "detail_range": 65.0, "npcs": 14, "traffic": 7, "texture": 1, "msaa": 1, "glow": true},
 	"MEDIUM": {"target_height": 1080, "shadows": 2, "view_chunks": 2, "detail_range": 100.0, "npcs": 24, "traffic": 12, "texture": 1, "msaa": 1, "glow": true},
 	"HIGH": {"target_height": 1440, "shadows": 3, "view_chunks": 3, "detail_range": 150.0, "npcs": 38, "traffic": 16, "texture": 2, "msaa": 2, "glow": true},
 	"ULTRA": {"target_height": 2160, "shadows": 4, "view_chunks": 5, "detail_range": 340.0, "npcs": 80, "traffic": 28, "texture": 2, "msaa": 2, "glow": true},
 }
 var v := {
 	"film": true,
-	"preset": "LOW", "target_height": 900, "shadows": 1, "view_chunks": 1, "detail_range": 65.0, "npcs": 14, "traffic": 7, "texture": 1, "msaa": 0, "glow": true, "auto": true, "auto_top": 2,
+	"preset": "LOW", "target_height": 900, "shadows": 1, "view_chunks": 1, "detail_range": 65.0, "npcs": 14, "traffic": 7, "texture": 1, "msaa": 1, "glow": true, "auto": true, "auto_top": 2,
 	"adaptive": true, "vsync": true, "show_fps": true, "fullscreen": true, "fov": 68.0, "mouse_sens": 1.0, "invert_y": false, "volume": 0.8, "music": 0.6,
 	"control_mode": 0, "cam_index": 0, "cam_enabled": false, "cam_preview": true, "cam_sensitivity": 1.0, "cam_confidence": 0.6, "cam_hands": true, "cam_face": false, "stealth_turn": false, "voices": true, "local_talk": true, "weather": 0,
 	"rides": true, "hours": true, "events": true, "attacks": true, "local_ai": true,
 }
 var persist := true
 var _adapt := 1.0
+var _drops := 0
 var _slow := 0.0
 var _fast := 0.0
 
@@ -42,7 +43,7 @@ func put(key: String, value) -> void:
 	apply()
 
 func use_preset(n: String) -> void:
-	v.preset = n; v.auto = false; v.merge(PRESETS[n], true); _adapt = 1.0; apply()
+	v.preset = n; v.auto = false; v.merge(PRESETS[n], true); _adapt = 1.0; _drops = 0; apply()
 
 func apply() -> void:
 	var w := get_window()
@@ -54,8 +55,8 @@ func apply() -> void:
 	_scale()
 	w.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][v.msaa]
 	w.mesh_lod_threshold = [6.0, 3.0, 1.5, 1.0, 0.5][v.shadows]
-	w.texture_mipmap_bias = [1.0, 0.0, -0.4][v.texture]
-	RenderingServer.directional_shadow_atlas_set_size([256, 1024, 2048, 4096, 8192][v.shadows], v.shadows < 4)
+	w.texture_mipmap_bias = [0.5, -0.35, -0.6][v.texture]
+	RenderingServer.directional_shadow_atlas_set_size([256, 2048, 2048, 4096, 8192][v.shadows], v.shadows < 4)
 	if DayNight.rich(): _rich(v.shadows)
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(v.volume, 0.0001)))
 	if persist:
@@ -98,5 +99,6 @@ func _process(dt: float) -> void:
 	var fps := Engine.get_frames_per_second()
 	_slow = _slow + dt if fps < 30 and fps > 1 else 0.0
 	_fast = _fast + dt if fps > 50 else 0.0
-	if _slow > 2.0 and _adapt > 0.6: _adapt = maxf(_adapt - 0.1, 0.6); _slow = 0.0; _scale()
-	elif _fast > 6.0 and _adapt < 1.0: _adapt = minf(_adapt + 0.1, 1.0); _fast = 0.0; _scale()
+	# Every change of size stops the picture for a moment, so it goes down in two big steps and comes back only while that has been working.
+	if _slow > 2.5 and _adapt > 0.65: _adapt = 0.8 if _adapt > 0.85 else 0.65; _slow = 0.0; _drops += 1; _scale()
+	elif _fast > 20.0 and _adapt < 1.0 and _drops < 3: _adapt = 0.8 if _adapt < 0.75 else 1.0; _fast = 0.0; _scale()

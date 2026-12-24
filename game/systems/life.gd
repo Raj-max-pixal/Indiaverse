@@ -129,7 +129,7 @@ func go_out(to := Vector3.INF) -> void:
 	if not room: return
 	_stop_busy(); main.store.close(); player.cam.follow_player()
 	if _wake > 0: _wake = 0; player.rig.down = 0; player.rig.rotation = Vector3.ZERO; player.set_physics_process(true)
-	close(); _blink(); var y: float = room.f.yaw; room.queue_free(); room = null; DayNight.indoors = false; main.sky.update(); player.teleport(out_at if to == Vector3.INF else to, y); main.traffic.fresh = 2.5
+	close(); _blink(); var y: float = room.f.yaw; room.queue_free(); room = null; DayNight.indoors = false; main.sky.update(); player.teleport(out_at if to == Vector3.INF else to, y); main.arrive.soon(); main.traffic.fresh = 2.5
 func _blink() -> void: _fade.color.a = 1.0; var t := create_tween(); t.tween_interval(0.12); t.tween_property(_fade, "color:a", 0.0, 0.45)
 func _inside() -> bool:
 	var best: Array = []; var bd := 1.5; var p := player.global_position - room.position
@@ -468,7 +468,7 @@ func _ride_to(f: Dictionary, fare: int, h: float, k := "") -> void:
 	_ride_done(f, h)
 func _ride_done(f: Dictionary, h: float) -> void:
 	GameState.count("ride"); var w := front(f); if room: go_out()
-	_blink(); skip(h); player.teleport(f.halt + Vector3.UP * 0.15 if f.has("halt") else w, f.yaw); main.traffic.fresh = 2.5; GameState.toast.emit(title(f), "You have arrived.")
+	_blink(); skip(h); player.teleport(f.halt + Vector3.UP * 0.15 if f.has("halt") else w, f.yaw); main.arrive.soon(); main.traffic.fresh = 2.5; GameState.toast.emit(title(f), "You have arrived.")
 func _go(id: String, t: String, fare: int, h: float) -> void:
 	if main.journey.wants() and t in ["rail", "bus", "airport"]: main.journey.far(id, t, fare, h); return
 	_go_seen(id, t, fare, h)
@@ -495,7 +495,7 @@ func leave_place() -> void: busy = {}; main.store.close(); main.phone.close(); m
 # --- what the phone asks for -------------------------------------------------------------
 func cab(to: Vector3, hours: float, name_: String) -> void:
 	if room: go_out()
-	player.leave_vehicle(); _blink(); skip(hours); main.traffic.fresh = 2.5; player.teleport(to, player.heading); main.world._tick = 0; GameState.toast.emit("You are here", name_)
+	player.leave_vehicle(); _blink(); skip(hours); main.traffic.fresh = 2.5; player.teleport(to, player.heading); main.arrive.soon(); main.world._tick = 0; GameState.toast.emit("You are here", name_)
 ## A hired vehicle at the side of the nearest road.
 func bring(k: String) -> Vehicle:
 	var P := World.P; var b := P.nearest(player.global_position, 4 if k == "bus" else 8, 4); if b[0] < 0: return null

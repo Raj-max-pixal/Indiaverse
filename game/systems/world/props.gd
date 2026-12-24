@@ -2,7 +2,7 @@ class_name Props
 ## Meshes that repeat across the city, drawn with MultiMesh instancing.
 static var _c := {}
 const RANGE := {"neem": 0.0, "rain": 0.0, "palm": 0.0, "oak": 0.0, "jack": 0.0, "far_neem": -1.0, "far_rain": -1.0, "far_palm": -1.0, "far_oak": -1.0, "lamp": 1.5, "pole": 1.6, "tank": 1.4, "boulder_a": 4.0, "boulder_b": 4.0, "stall": 1.2, "shrub_a": 0.7, "fern": 0.45, "rock": 0.6, "chair": 0.55, "crate": 0.55, "box_a": 0.9, "box_b": 0.9, "tyre": 0.55, "cement": 0.5, "wood_crate": 0.6, "trash": 0.55}   # 0: trees up close, -1: their distant photograph
-static func reset() -> void: for n in _c.keys(): if n.begins_with("far_") or n in ["scooter", "auto", "car", "pole"]: _c.erase(n)
+static func reset() -> void: for n in _c.keys(): if n.begins_with("far_") or n.begins_with("lite_") or n in ["scooter", "auto", "car", "pole"]: _c.erase(n)
 ## The lighter versions of a surface that the importer made: {size of the error in metres: triangles}.
 static func simpler(m: Mesh, i: int) -> Dictionary:
 	var q := RenderingServer.mesh_get_surface(m.get_rid(), i); var out := {}
@@ -24,6 +24,21 @@ static func nature(n: String) -> Mesh:
 			else: m = m.duplicate(); m.vertex_color_use_as_albedo = true; m.vertex_color_is_srgb = true; m.albedo_color = Color(1.25, 1.18, 1.12)
 			out.surface_set_material(out.get_surface_count() - 1, m)
 	src.free(); return out
+## A parked vehicle as one piece with painted-on colours and few triangles, for everything farther away than NEAR metres.
+const LITE := ["scooter", "auto", "car"]
+const NEAR := 26.0
+const FLAT := {"paint": Color(1, 1, 1), "glass": Color(0.10, 0.12, 0.14), "signs": Color(0.75, 0.7, 0.6)}
+static func lite(n: String) -> Mesh:
+	var k := "lite_" + n; if _c.has(k): return _c[k]
+	var m := mesh(n); var V := PackedVector3Array(); var N := PackedVector3Array(); var C := PackedColorArray(); var X := PackedInt32Array(); var names: Array = m.get_meta("names", [])
+	for i in m.get_surface_count():
+		var a := m.surface_get_arrays(i); var lods := simpler(m, i); var ks := lods.keys(); ks.sort(); var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+		for e in ks: if ix.size() > 540 and e < 0.12: ix = lods[e]
+		var mt := m.surface_get_material(i); var c: Color = FLAT.get(names[i] if i < names.size() else "", mt.albedo_color if mt is StandardMaterial3D else Color(0.5, 0.5, 0.5)); var o := V.size(); var vc: Variant = a[Mesh.ARRAY_COLOR]
+		V.append_array(a[Mesh.ARRAY_VERTEX]); N.append_array(a[Mesh.ARRAY_NORMAL]); for j in a[Mesh.ARRAY_VERTEX].size(): C.append((c * vc[j] if vc else c))
+		for j in ix: X.append(o + j)
+	var arr := []; arr.resize(Mesh.ARRAY_MAX); arr[Mesh.ARRAY_VERTEX] = V; arr[Mesh.ARRAY_NORMAL] = N; arr[Mesh.ARRAY_COLOR] = C; arr[Mesh.ARRAY_INDEX] = X
+	var out := ArrayMesh.new(); out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr); var s := StandardMaterial3D.new(); s.vertex_color_use_as_albedo = true; s.roughness = 0.42; s.metallic_specular = 0.6; out.surface_set_material(0, s); _c[k] = out; return out
 static func mesh(n: String) -> Mesh:
 	if _c.has(n): return _c[n]
 	var b := MeshBuilder.new(); var r := RandomNumberGenerator.new(); r.seed = hash(n)
@@ -104,5 +119,5 @@ static func mesh(n: String) -> Mesh:
 				am.surface_set_material(am.get_surface_count() - 1, mt)
 			var im := ImporterMesh.new()      # with lighter versions for the far end of the street
 			for i in am.get_surface_count(): im.add_surface(Mesh.PRIMITIVE_TRIANGLES, am.surface_get_arrays(i), [], {}, am.surface_get_material(i))
-			im.generate_lods(25.0, 60.0, []); src.free(); _c[n] = im.get_mesh(); return _c[n]
+			im.generate_lods(25.0, 60.0, []); src.free(); _c[n] = im.get_mesh(); _c[n].set_meta("names", by.keys()); return _c[n]
 	_c[n] = b.commit(); return _c[n]
