@@ -54,4 +54,4 @@ func _dry_spaces(c: Vector3) -> void:
 	for u in Umbrella.all:
 		if a.size() >= 8: break
 		if u.is_visible_in_tree() and u.global_position.distance_squared_to(c) < 200.0: a.append(Vector4(u.global_position.x, u.global_position.y, u.global_position.z, Umbrella.R * 0.92 * u.open)); b.append(Vector4(0, 1, Umbrella.R * 0.92 * u.open, 0.70))
-	var n := a.size(); a.resize(8); b.resize(8); for k in ["rain", "land"]: var m := WaterFx.mat(k); m.set_shader_parameter("dries", n); m.set_shader_parameter("dry", a); m.set_shader_parameter("dry_axis", b)
+	var n := a.size(); a.resize(8); b.resize(8); for k in ["rain", "land"]: var m := WaterFx.mat(k); m.set_shader_parameter("dries", n); m.set_shader_parameter("drybox", a); m.set_shader_parameter("dry_axis", b)
