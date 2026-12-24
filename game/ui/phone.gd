@@ -64,7 +64,7 @@ func _back() -> void: show_app("") if app != "" else close()
 func _process(dt: float) -> void:
 	_slide = move_toward(_slide, 1.0 if on and not shooting else 0.0, dt * 5.0); var k := 1 - pow(1 - _slide, 3); _body.offset_top = -(H + 18) * k; _body.offset_bottom = _body.offset_top + H; _body.visible = _slide > 0; if not on and _slide <= 0 and _flash.color.a <= 0: _root.hide()
 	_flash.color.a = move_toward(_flash.color.a, 0, dt * 3); if not on: _friends(dt); return
-	_bar.text = "%02d:%02d          %s          5G   %d%%" % [int(GameState.hour), int(fmod(GameState.hour, 1) * 60), World.P.head.name.left(12), clampi(int(100 - fposmod(GameState.hour - 7, 24) * 3.6), 8, 100)]
+	_bar.text = "%02d:%02d          %s          5G   %d%%" % [int(GameState.hour), int(fmod(GameState.hour, 1) * 60), World.P.head.name.left(12), 100]
 	if shooting: _shoot_keys(); return
 	if Engine.get_process_frames() - _since < 2: return      # the key that took it out must not put it away again
 	if Input.is_action_just_pressed("pause"): _back()
@@ -221,6 +221,7 @@ func _app_news() -> void:
 	var v := _title("News", World.P.head.name + " today"); var L := []; var F: Fair = main.fair; if F.today() != "": L.append([F.today(), "%s The procession starts after half past four." % Fair.WISH[F.today()]])
 	else: for i in range(1, 4): if Fair.festival(GameState.day + i) != "": L.append(["%s in %d day%s" % [Fair.festival(GameState.day + i), i, "" if i == 1 else "s"], "Sweet shops are taking orders already."]); break
 	if Weather.rain > 0.3: L.append(["Heavy rain", "Low streets are under water. Ride slowly." if F.flood > 0.3 else "Carry an umbrella."])
+	for q in Town.book().news: if q[3] == World.P.id and GameState.day - int(q[2]) < 5: L.append([q[0], q[1]])
 	if F.cut: L.append(["Power cut", "The board says one hour. The board always says one hour."])
 	if F.works: L.append(["Road works", "One lane near %s is closed." % World.place_name(F.works.global_position)])
 	var K: Dictionary = main.force.case_; if K.size() > 0: L.append(["Police looking for witnesses", "%s. Anybody who saw something may call 100." % String(Law.WORDS.get(K.what, "An incident")).capitalize()])
@@ -229,7 +230,11 @@ func _app_news() -> void:
 	var r := RandomNumberGenerator.new(); r.seed = hash(World.P.id) + GameState.day; var S := [["Mango prices fall", "\"Finally,\" says everybody."], ["School wins district quiz", "The last question was about the school itself."], ["Cat rescued from water tank", "The cat has declined to comment."], ["Bus 7 on time", "Passengers were not ready."], ["New tea shop opens", "The old tea shop says it is not worried."], ["Startup raises money for an app", "Nobody at the launch could say what it does."]]
 	for i in 3: L.append(S[(r.randi() + i) % S.size()])
 	for q in L: var p := _card_(v); p.add_child(Style.label(q[0], 17, Style.MARI)); _text(p, q[1], 15)
-func _app_kin() -> void: close(); main.kin.page()
+func _app_kin() -> void:
+	var v := _title("Family", "Birthday today: " + ", ".join(Kin.today()) if Kin.today().size() > 0 else "Everybody is well"); for q in Kin.PALS: _btn(v, q[0], func(): close(); main.kin.call_(q[0]), "Your " + q[1])
+	if Kin.mate().size() > 0: _btn(v, Kin.mate().n, func(): close(); main.kin.together(), "Married to you" if Kin.wed() else "You are seeing each other")
+	for k in Kin.book().kids: _btn(v, k.n, func(): close(); main.kin.child_page(k.n), "Your child")
+	_btn(v, "Everything", func(): close(); main.kin.page(), "Meet, invite, marry, birthdays")
 func _app_me() -> void:
 	var P := Profiles.current(); var B := Body.book(); var v := _title(str(P.name) if P.size() > 0 else (Reply.my_name() if Reply.my_name() != "" else "Me"), "Day %d. You are %s." % [GameState.day + 1, main.body.state()])
 	for q in [["Strength", B.fit], ["Weight", B.fat], ["Beard", B.beard], ["Hair", B.hair], ["Clean", 1.0 - B.dirt], ["Teeth", B.teeth], ["Hunger", GameState.hunger], ["Thirst", Living.thirst()], ["Energy", GameState.energy]]: _text(v, "%s   %s%s" % [q[0], "■".repeat(roundi(q[1] * 10)), "□".repeat(10 - roundi(q[1] * 10))], 15)

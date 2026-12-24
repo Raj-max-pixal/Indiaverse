@@ -70,7 +70,7 @@ static func shop(k: String) -> Dictionary:
 ## What a shop earns in a day: how many come depends on its name, its price beside the rivals, staff, goods and the day.
 static func earns(k: String, o: Dictionary) -> int:
 	var s := shop(k); var rivals := 0; if World.P and o.place == World.P.id: for f in World.P.head.get("facilities", []): if f.t == o.t: rivals += 1
-	var crowd := (0.55 + 0.9 * float(s.name)) * (1.0 - 0.02 * mini(10, rivals)) * clampf(2.0 - float(s.price), 0.4, 1.3) * (1.25 if GameState.day % 7 >= 5 else 1.0) * (1.4 if Fair.festival(GameState.day) != "" else 1.0) * (0.85 if Weather.rain > 0.5 else 1.0); crowd = minf(crowd, 0.65 + 0.45 * int(s.staff))
+	var crowd := (0.55 + 0.9 * float(s.name)) * (1.0 - 0.02 * mini(10, rivals)) * clampf(1.0 + Town.rival(o.t) - float(s.price), 0.4, 1.3) * (1.25 if GameState.day % 7 >= 5 else 1.0) * (1.4 if Fair.festival(GameState.day) != "" else 1.0) * (0.85 if Weather.rain > 0.5 else 1.0); crowd = minf(crowd, 0.65 + 0.45 * int(s.staff))
 	return int(Tasks.TRADE[o.t][1] * (0.15 + 0.85 * float(o.stock)) * crowd * float(s.price)) - (int(s.staff) - 1) * 90
 func morning() -> void:
 	var S: Dictionary = book().sold; for id in S.keys(): S[id] = float(S[id]) * 0.6 - 0.2; if S[id] <= 0: S.erase(id)

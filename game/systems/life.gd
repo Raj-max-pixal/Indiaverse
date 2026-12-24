@@ -27,9 +27,9 @@ func _ready() -> void:
 	current = self; add_to_group("life"); jobs = JSON.parse_string(FileAccess.get_file_as_string("res://data/jobs.json")); var L := CanvasLayer.new(); L.layer = 4; add_child(L); _fade.color = Color(Style.INK, 0); _fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); _fade.mouse_filter = Control.MOUSE_FILTER_IGNORE; L.add_child(_fade)
 	var c := CylinderMesh.new(); c.top_radius = 1.6; c.bottom_radius = 1.6; c.height = 26; c.cap_top = false; c.cap_bottom = false; _beam.mesh = c; _beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _beam.material_override = Mats.shader("shader_type spatial; render_mode unshaded, cull_disabled, blend_add, shadows_disabled, depth_draw_never, fog_disabled; void fragment(){ float y=clamp(UV.y*2.0,0.0,1.0); ALBEDO=vec3(0.10,0.75,0.95); ALPHA=pow(y,3.0)*0.30; }"); add_child(_beam); _beam.hide()
 static func shop_name(f: Dictionary) -> String: var a: Array = SHOP.get(f.t, []); return a[absi(hash(Vector2i(int(f.p[0]), int(f.p[2])))) % a.size()] if a.size() > 0 else TITLE.get(f.t, "")
-static func title(f: Dictionary) -> String: return f.n if f.get("n", "") != "" else shop_name(f)
+static func title(f: Dictionary) -> String: return Town.state(f).n if Town.state(f).has("n") else f.n if f.get("n", "") != "" else shop_name(f)
 const HOURS := {"motors": [9, 21], "coffee": [7, 23], "pizza": [11, 23], "burger": [11, 23], "cakes": [9, 22], "laptops": [10, 21], "vegetables": [6, 21], "fishshop": [6, 20], "meat": [7, 21], "tea": [5, 23], "momo": [15, 23], "tailor": [9, 21], "clothes": [9, 22], "shoes": [9, 22], "jewel": [10, 21], "mobile": [9, 22], "electric": [9, 22], "books": [9, 21], "access": [10, 22], "gift": [9, 22], "sports": [9, 21], "salon": [8, 22], "bank": [9, 18], "govt": [9, 18], "library": [8, 20], "arms": [10, 19], "bakery": [6, 23], "flower": [5, 22], "mall": [9, 23], "gym": [5, 23]}
-static func open_now(f: Dictionary) -> bool: var h: Array = HOURS.get(f.t, []); return h.is_empty() or not Settings.v.get("hours", true) or GameState.hour >= h[0] and GameState.hour < h[1]
+static func open_now(f: Dictionary) -> bool: var h: Array = HOURS.get(f.t, []); return not Town.shut(f) and (h.is_empty() or not Settings.v.get("hours", true) or GameState.hour >= h[0] and GameState.hour < h[1])
 static func at(f: Dictionary) -> Vector3: return Vector3(f.p[0], World.P.height(f.p[0], f.p[2]) + 0.15, f.p[2])
 static func front(f: Dictionary, d := 1.3) -> Vector3: var p := at(f) + Vector3(sin(f.yaw), 0, cos(f.yaw)) * d; p.y = World.P.height(p.x, p.z) + 0.25; return p
 func facilities(t := "") -> Array: return (World.P.head.get("facilities", []) as Array).filter(func(f): return t == "" or f.t == t)
@@ -120,7 +120,7 @@ func _process(dt: float) -> void:
 # --- rooms -----------------------------------------------------------------------
 func go_in(f: Dictionary) -> void:
 	if main.missions.talking() or main.race.active(): return
-	if not Life.open_now(f): GameState.toast.emit("Closed", "%s opens at %d." % [title(f), HOURS[f.t][0]]); return
+	if not Life.open_now(f): GameState.toast.emit("Closed", "%s opens at %d." % [title(f), HOURS[f.t][0]] if not Town.shut(f) else "A new owner is painting. Come back in some days."); return
 	_stop_busy(); close(); _blink(); if room: room.queue_free()
 	var g := f.duplicate(); var st: Array = main.traffic.staff_of(f); if st.size() > 0: g["staff"] = st[0].name
 	room = Interior.make(g); add_child(room); for q in room.staff: q.player = player
@@ -161,7 +161,7 @@ func _inside() -> bool:
 		"study":
 			if main.learn.at_desk(): return true
 			_do("read", 3.0, func(): player.rig.hold(""); skip(1.0); GameState.skill += 1; GameState.toast.emit("One hour of study", "Study level %d. Each level adds 2%% to every salary, up to 20%%." % GameState.skill), best[0], PI); player.rig.hold("paper")
-		_: main.living.at_spot(best) or main.dwell.at_spot(best) or main.trade.at_spot(best) or main.shows.at_spot(best) or main.motors.at_spot(best) or main.learn.at_spot(best) or main.kin.at_spot(best)
+		_: main.living.at_spot(best) or main.dwell.at_spot(best) or main.trade.at_spot(best) or main.shows.at_spot(best) or main.motors.at_spot(best) or main.learn.at_spot(best) or main.kin.at_spot(best) or main.vault.use(best)
 	return true
 func _barber() -> void:
 	ask(title(room.f), "Sit, sit. Your %s. What shall we do?" % ("beard has its own opinions" if Body.book().beard > 0.4 else "hair is winning"), [["Shave · ₹40", _cut.bind(40, "Shave", main.body.shave)], ["Haircut · ₹90", _cut.bind(90, "Haircut", main.body.trim)], ["Shave, cut and head massage · ₹180", _cut.bind(180, "The full service", func(): main.body.shave(); main.body.trim(); player.stamina = 1; GameState.energy = minf(1, GameState.energy + 0.1))], ["Show me the styles", _shop.bind(room.spots.filter(func(q): return q[1] == "shop")[0])], ["Not today", close]])
@@ -170,7 +170,7 @@ func _counter(f: Dictionary) -> void:
 	var n := title(f)
 	if f.t in TRANSIT: tickets(f.t); return
 	match f.t:
-		"bank": _bank(n)
+		"bank": main.vault.desk(n)
 		"food", "hotel", "mall", "club", "games":
 			main.play.menu_card(f); return
 		"office": main.work.reception(f); return

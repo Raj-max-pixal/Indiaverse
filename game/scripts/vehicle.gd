@@ -199,6 +199,7 @@ func _strike(o: Object, p: Vector3, n: Vector3, come: Vector3, f: Vector3) -> bo
 	var closing := -(come - ov).dot(n); if closing <= 0.02: return false
 	var racing: bool = frozen or get_parent().get("race") != null and get_parent().race.active(); var bounce := clampf(0.22 - closing * 0.010, 0.04, 0.2); var J := (1.0 + bounce) * closing / (1.0 / m + (0.0 if om == INF else 1.0 / om)); var share := 1.0
 	if om == INF and closing > 1.5 and get_parent().get("wreck"): share = get_parent().wreck.strike(p, -n, closing, m)
+	if om == INF and share == 1.0 and closing > 12.0 and driver and o is StaticBody3D and get_parent().get("town"): get_parent().town.hit(p, n, closing)
 	if share < 1.0: J = m * closing * (1.0 - sqrt(1.0 - share))      # it gave way: only that much energy is gone
 	var V := come + n * J / m; var along := V.slide(n); V -= along * clampf(0.35 * closing / maxf(come.length(), 0.1), 0, 0.3)      # rubbing along it
 	var r := (p - global_position) * Vector3(1, 0, 1); var turn := r.cross(n * J).y / (m * (size.x * size.x + size.z * size.z) / 12.0); if closing > 1.5: spin_ = clampf(spin_ + turn * 0.35, -2.6, 2.6)

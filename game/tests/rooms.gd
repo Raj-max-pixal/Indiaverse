@@ -29,9 +29,10 @@ func arg(n: String, d: String) -> String:
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS; Settings.use_preset(arg("preset", "MEDIUM")); Settings.v.adaptive = false; Settings.v.vsync = false; Settings.apply(); get_viewport().disable_3d = true
 	while main.state != 0: await get_tree().process_frame
-	GameState.reset(); GameState.mission = 99; GameState.place = "chennai"; GameState.hour = 10; main._enter(); while main.state != 2: await get_tree().process_frame
+	GameState.reset(); GameState.mission = 99; GameState.place = arg("place", "chennai"); GameState.hour = 10; main._enter(); while main.state != 2: await get_tree().process_frame
 	var was := ""; var cam := Camera3D.new(); cam.fov = 66; cam.far = 80; add_child(cam); main.hud.hide()
 	if arg("only", "") in N: await _new(arg("only", "")); get_tree().quit(); return
+	if arg("only", "").begins_with("out_"): await call("_" + arg("only", "")); get_tree().quit(); return
 	if arg("only", "") == "fleet": await _fleet(); get_tree().quit(); return
 	if arg("only", "") == "ui": await _ui(); get_tree().quit(); return
 	if arg("only", "").begins_with("stand_"): await _stand(arg("only", "").trim_prefix("stand_")); get_tree().quit(); return
@@ -86,3 +87,26 @@ func _folk() -> void:
 	main.cam.cam.current = true; await _shot("folk0"); main.phone.open("folk"); for i in 14: await get_tree().process_frame
 	await _shot("folk1"); main.phone._who = f.id if f else C.all[25].id; main.phone.show_app("folk"); for i in 5: await get_tree().process_frame
 	await _shot("folk2")
+
+func _see(p: Vector3, off: Vector3, n: String, up := 1.0) -> void:
+	print("draws see ", Time.get_ticks_msec())
+	var cam: Camera3D = get_child(0); cam.far = 600; cam.global_transform = Transform3D(Basis(), p + off).looking_at(p + Vector3.UP * up); cam.current = true; await _shot(n, 2); print(n, " draws=", Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+func _go(p: Vector3) -> void:
+	print("draws go ", Time.get_ticks_msec())
+	main.player.teleport(p + Vector3.UP * 0.3); await get_tree().create_timer(0.3).timeout
+	var t0 := Time.get_ticks_msec(); while main.world.pending() > 0 and Time.get_ticks_msec() - t0 < 25000: await get_tree().process_frame
+	print("draws loaded ", Time.get_ticks_msec() - t0, " left ", main.world.pending())
+	main.player.teleport(Vector3(p.x, World.ground(p + Vector3.UP * 2) + 0.2, p.z)); main.player.rig.visible = false; for i in 6: await get_tree().physics_frame
+func _out_kids() -> void:
+	GameState.day = 1; GameState.hour = 8.0; for k in ["school", "play"]:
+		var n: int = main.kids.groups.size(); for i in 60: if main.kids.add(k): break
+		if main.kids.groups.size() == n: print("none ", k); continue
+		var g: Kids.Group = main.kids.groups[-1]; g.life = 999; await _go(g.position + Vector3(6, 0, 6))
+		var f := Vector3(sin(g.rotation.y), 0, cos(g.rotation.y)); await _see(g.position, f * 4.2 + f.cross(Vector3.UP) * 1.4 + Vector3.UP * 1.7, "kids_" + k, 0.7)
+func _out_site() -> void:
+	GameState.hour = 11.0; for d in [6]:
+		GameState.day += d; main.town.grow(); await _go(main.town._site.position + Vector3(9, 0, 9)); await _see(main.town._site.position, Vector3(14, 6, 16), "site%d" % d, 5.0)
+func _out_family() -> void:
+	var k := Kin.book(); k["mate"] = {"n": "Kavin", "look": "man_formal", "job": "teacher", "trait": "x", "wed": true, "last": 0}; k["kids"] = [{"n": "Kayal", "day": 0, "look": "woman_tee", "marks": 5}]; GameState.hour = 19.0; var h: Dictionary = main.life.homes()[0]; GameState.home = {"place": World.P.id, "x": h.p[0], "z": h.p[2], "rent": 100, "owned": true, "due": 9}
+	main.life.go_in(h); main.player.rig.visible = false; for i in 30: await get_tree().physics_frame
+	print(main.kin._here.map(func(q): return q[1])); var c: Node3D = main.kin._here[-1][0]; await _see(c.global_position, Vector3(-2.6, 1.7, 2.6), "family", 0.7)

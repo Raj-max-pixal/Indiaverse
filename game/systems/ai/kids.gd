@@ -62,7 +62,7 @@ func _place(g: Group, _s: float, dt: float) -> void:
 			var f := clampf((g.s - L) / maxf(l, 0.01), 0, 1); var p := g.way[i].lerp(g.way[i + 1], f); var d := g.way[i + 1] - g.way[i]; g.position = p; g.rotation.y = lerp_angle(g.rotation.y, atan2(d.x, d.z), 1 - exp(-5 * dt)) if dt < 0.1 and g.s > 1 else atan2(d.x, d.z); if f >= 1.0: g.gone = true
 			break
 		L += l
-	for w: Walker in g.folk: w.position = w.off; w.rig.speed = g.pace * (1.35 if w.kid else 1.0); w.rig.animate(dt)
+	for w: Walker in g.folk: var at := g.position + Basis(Vector3.UP, g.rotation.y) * w.off; w.position = Vector3(w.off.x, World.ground(at + Vector3.UP * 0.7) - g.position.y, w.off.z); w.rig.speed = g.pace * (1.35 if w.kid else 1.0); w.rig.animate(dt)
 func _process(dt: float) -> void:
 	if main.state != main.PLAY or World.P == null: return
 	visible = main.life.room == null; if not visible: return
