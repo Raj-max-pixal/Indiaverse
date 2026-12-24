@@ -16,9 +16,9 @@ static func say(t: String, seed_: int, woman: bool, loud := 1.0, first := false)
 	if not Settings.v.voices or Settings.v.volume <= 0.01 or loud < 0.06 or voices().is_empty() and _own.is_empty(): return
 	if DisplayServer.tts_is_speaking() and not first: return
 	if t.contains("|"):             # the real voice of that language if Windows has one, else the sounds read aloud
-		var g := Local.lang(); if _own.has(g): DisplayServer.tts_speak(t.get_slice("|", 0), _own[g], int(100 * loud * Settings.v.volume), 1.15 if woman else 0.85, 1.0, 0, first); return
+		var g := Local.lang(); if _own.has(g): DisplayServer.tts_speak(t.get_slice("|", 0), _own[g], int(100 * loud * Settings.v.volume * Settings.v.vol_talk), 1.15 if woman else 0.85, 1.0, 0, first); return
 		t = t.get_slice("|", 1)
 	if _all.is_empty(): return
 	var o := _all.filter(func(q): return _woman(q[1]) == woman); var hit := not o.is_empty(); if not hit: o = _all
-	var h := absi(hash(seed_)); DisplayServer.tts_speak(t.replace("₹", "rupees "), o[h % o.size()][0], int(100 * loud * Settings.v.volume), (1.0 if hit else (1.35 if woman else 0.72)) * (0.88 + 0.24 * ((h / 7) % 100) / 100.0), 0.95 + 0.25 * ((h / 700) % 100) / 100.0, 0, first)
+	var h := absi(hash(seed_)); DisplayServer.tts_speak(t.replace("₹", "rupees "), o[h % o.size()][0], int(100 * loud * Settings.v.volume * Settings.v.vol_talk), (1.0 if hit else (1.35 if woman else 0.72)) * (0.88 + 0.24 * ((h / 7) % 100) / 100.0), 0.95 + 0.25 * ((h / 700) % 100) / 100.0, 0, first)
 static func hush() -> void: if _asked and not _all.is_empty(): DisplayServer.tts_stop()

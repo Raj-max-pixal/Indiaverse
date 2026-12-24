@@ -17,7 +17,7 @@ var _put: Array = []         # what this layer has set in GameInput.virtual
 
 ## The same hint, naming buttons instead of keys while fingers play.
 static func say(t: String) -> String:
-	if not on: return t
+	if not on: return GameInput.words(t)
 	for q in [["[E]", "TALK:"], ["[F]", "GET IN / OUT:"], ["Press T ", "Tap GO TO "], ["[TAB]", "PHONE:"], ["Press E", "Tap TALK"], ["Press F", "Tap GET IN"]]: t = t.replace(q[0], q[1])
 	return t
 func _ready() -> void:

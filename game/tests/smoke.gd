@@ -229,7 +229,7 @@ func _nearest() -> Npc:
 
 func _police() -> void:
 	var T: Traffic = main.traffic; Settings.v.npcs = 16; await at(near(road.p + road.d * 20)); await secs(8); var L := T.law
-	L.add("assault", false); await secs(0.3); ok(L.stars() == 0, "an unseen crime is not a wanted star"); T.reported(); ok(L.stars() >= 1, "a call to the police is", L.stars()); L.add("assault_police", true); ok(L.stars() >= 2, "more crime, more stars", L.stars())
+	L.add("assault", false); await secs(0.3); ok(L.stars() == 0, "an unseen crime is not a wanted star"); T.reported(); ok(L.stars() == 0, "one hit brings no police", L.stars()); L.add("assault_police", true); ok(L.stars() >= 1, "hurting an officer does", L.stars())
 	var cop: Npc = null; for i in 60:
 		await secs(0.5); if i % 6 == 0: print(i, " people ", T.people.map(func(o): return "%s/%s" % [o.brain.job, o.state]), " stars ", L.stars(), " heat ", L.heat, " seen ", L._seen)
 		for o in T.people: if o.state == "arrest": cop = o
@@ -241,7 +241,7 @@ func _police() -> void:
 		if L.stars() == 0: break
 		await secs(0.5)
 	ok(GameState.coins < 500 and L.stars() == 0, "standing still gets you arrested and fined", "₹%d left" % GameState.coins); ok(main.life.room and main.life.room.kind == "station", "at the police station"); main.life.close(); main.life.go_out(); await secs(0.5); await at(road.p, road.yaw)
-	L.add("theft", true); var s := L.stars(); for o in T.people.duplicate(): if o.brain.job == "police": o._leave(); T.people.erase(o); o.queue_free()
+	L.add("assault_police", true); var s := L.stars(); for o in T.people.duplicate(): if o.brain.job == "police": o._leave(); T.people.erase(o); o.queue_free()
 	Settings.v.npcs = 0; L._seen = 0; await secs(9); ok(s > 0 and L.stars() == 0, "hiding makes the police give up"); GameState.health = 10; P._hurt = 0; P.damage(50); await secs(0.4); ok(GameState.health > 40 and main.life.room != null, "a blackout ends in hospital")
 
 ## Opens three or four of the ten places and checks that a person can stand, that streets and vehicles exist and that people live there.

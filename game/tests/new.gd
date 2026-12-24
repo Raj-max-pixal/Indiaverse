@@ -18,15 +18,15 @@ func v9_arms() -> void:
 		if n.dead or n.state == "down": break
 		else: P.teleport(n.global_position - road.d * 5.0 + Vector3.UP * 0.1, road.yaw); main.cam.pitch = -0.08; await secs(0.2); await tap("punch"); await secs(0.35)
 	GameInput.virtual = {}; ok(main.arms.mag() < m0, "rounds are used", "%d of %d" % [main.arms.mag(), m0]); ok(n.dead or n.state == "down" or n.brain.health < 100, "the shots hit", n.brain.health); if not n.dead: n.die(P, road.d)
-	main.traffic.law.report(); await secs(1.0); ok(n.dead and main.traffic.law.stars() == 1, "one dead: one star", main.traffic.law.stars())
+	main.traffic.law.report(); await secs(1.0); ok(n.dead and main.traffic.law.stars() == 0, "one dead: people run, no police yet", main.traffic.law.stars())
 	var c := GameState.coins; P.teleport(n.global_position + road.d * -0.9, road.yaw); await secs(0.3); ok(n.prompt().begins_with("Search"), "a body can be searched", n.prompt()); n.interact(P); await secs(0.2); ok(GameState.coins > c, "loot", GameState.coins - c); var c2 := GameState.coins; n.interact(P); await secs(0.2); ok(GameState.coins == c2, "only once")
 	for i in 5: var q := npc(road.p + road.d * (4.0 + i)); q.die(P, road.d); await secs(0.1)
-	ok(main.traffic.law.stars() >= 2, "more than five dead: more stars", main.traffic.law.stars()); for i in 5: var q := npc(road.p + road.d * (4.0 + i)); q.die(P, road.d); await secs(0.1)
-	ok(main.traffic.law.stars() == 3, "ten dead: three stars", main.traffic.law.stars()); GameState.health = 100; Goods.give("vest"); Goods.use("vest", P); P._hurt = 0; P.damage(20); ok(GameState.health > 88, "the vest takes most of it", GameState.health)
+	ok(main.traffic.law.stars() == 0, "six dead: still none", main.traffic.law.stars()); for i in 5: var q := npc(road.p + road.d * (4.0 + i)); q.die(P, road.d); await secs(0.1)
+	ok(main.traffic.law.stars() == 1, "ten dead: the police come", main.traffic.law.stars()); GameState.health = 100; Goods.give("vest"); Goods.use("vest", P); P._hurt = 0; P.damage(20); ok(GameState.health > 88, "the vest takes most of it", GameState.health)
 func v9_force() -> void:
-	Settings.v.traffic = 0; await street(); var L: Law = main.traffic.law; for i in 11: L.add("kill", true)
+	Settings.v.traffic = 0; await street(); var L: Law = main.traffic.law; for i in 21: L.add("kill", true)
 	L.report(); ok(L.stars() == 3, "three stars", L.stars()); GameState.health = 100; var kinds := {}; var air := false; var shot := false
-	ok(main.force.heli == null, "no helicopter for three stars"); for i in 5: L.add("kill", true)
+	ok(main.force.heli == null, "no helicopter for three stars"); for i in 10: L.add("kill", true)
 	ok(L.stars() == 4, "four stars", L.stars())
 	for i in 45:
 		await secs(1.0); for u in main.force.units: kinds[u.kind] = 1

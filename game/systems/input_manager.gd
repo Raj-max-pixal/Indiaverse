@@ -22,6 +22,7 @@ func _ready() -> void:
 		InputMap.add_action(a, 0.25)
 		for k in KEYS[a]:
 			var e := InputEventKey.new(); e.physical_keycode = k; InputMap.action_add_event(a, e)
+	for a in Settings.v.keys: if KEYS.has(a): _bind(a, int(Settings.v.keys[a]))
 	InputMap.add_action("punch")
 	var m := InputEventMouseButton.new(); m.button_index = MOUSE_BUTTON_LEFT; InputMap.action_add_event("punch", m); var m2 := InputEventMouseButton.new(); m2.button_index = MOUSE_BUTTON_RIGHT; InputMap.action_add_event("kick", m2); InputMap.add_action("aim"); InputMap.action_add_event("aim", m2)
 	for a in PADS:
@@ -30,6 +31,33 @@ func _ready() -> void:
 		var j := InputEventJoypadMotion.new(); j.axis = q[1]; j.axis_value = q[2]; InputMap.action_add_event(q[0], j)
 	BodySync.gesture.connect(func(n): _cam_edges[n] = Engine.get_physics_frames())
 
+## Any key of the keyboard can do any thing. If the new key was in use, the two change places.
+func _bind(a: String, code: int) -> void:
+	for e in InputMap.action_get_events(a): if e is InputEventKey: InputMap.action_erase_event(a, e)
+	var e := InputEventKey.new(); e.physical_keycode = code as Key; InputMap.action_add_event(a, e)
+func key_of(a: String) -> int: return int(Settings.v.keys.get(a, KEYS[a][0]))
+func rebind(a: String, code: int) -> String:
+	var old := key_of(a); var other := ""; var d: Dictionary = Settings.v.keys.duplicate()
+	for b in KEYS: if b != a and (key_of(b) == code or not d.has(b) and code in KEYS[b]): other = b; break
+	if other != "" and key_of(other) == code: d[other] = old; _bind(other, old)
+	d[a] = code; _bind(a, code); Settings.put("keys", d); return other
+func keys_back() -> void:
+	Settings.put("keys", {}); for a in KEYS:
+		for e in InputMap.action_get_events(a): if e is InputEventKey: InputMap.action_erase_event(a, e)
+		for k in KEYS[a]: var e := InputEventKey.new(); e.physical_keycode = k; InputMap.action_add_event(a, e)
+static func key_name(code: int) -> String: return OS.get_keycode_string(code)
+## The words on the screen name the keys as they are set now.
+func words(t: String) -> String:
+	if Settings.v.keys.is_empty() or not t.contains("["): return t
+	var o := t; for a in Settings.v.keys:
+		if KEYS.has(a): o = o.replace("[%s]" % key_name(KEYS[a][0]).to_upper(), "[%s ]" % key_name(key_of(a)).to_upper())
+	return o.replace(" ]", "]")
+var _run := false
+func running() -> bool:      # for players who cannot hold a key down: press once to run, once more to stop
+	if not Settings.v.run_lock: return held("sprint")
+	if Input.is_action_just_pressed("sprint"): _run = not _run
+	if move_vector().length() < 0.1: _run = false
+	return _run or virtual.get("sprint", 0.0) > 0.0
 func mode() -> int: return Settings.v.control_mode
 func set_mode(m: int) -> void:
 	Settings.put("control_mode", m); mode_changed.emit(m)
@@ -80,7 +108,7 @@ func look_delta(dt: float) -> Vector2:
 	var d: Vector2 = _look * 0.0024 * Settings.v.mouse_sens; _look = Vector2.ZERO
 	if not enabled: return Vector2.ZERO
 	var s := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y))
-	if s.length() > 0.18: d += s * 2.6 * dt
+	if s.length() > 0.18: d += s * 2.6 * dt * Settings.v.pad_sens
 	d += Vector2(virtual.get("look_x", 0.0), virtual.get("look_y", 0.0)) * dt
 	if body_live() and mode() == Mode.WEBCAM and absf(BodySync.head.x) > 0.3: d.x -= (BodySync.head.x - 0.3 * signf(BodySync.head.x)) * 2.4 * dt
 	if Settings.v.invert_y: d.y = -d.y

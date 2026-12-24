@@ -51,7 +51,7 @@ var _film: Array = []
 func film(on: bool) -> void:
 	if _film.is_empty(): for k in 2: var c := ColorRect.new(); c.color = Color.BLACK; c.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(c); move_child(c, 0); c.set_anchors_preset(Control.PRESET_TOP_WIDE if k == 0 else Control.PRESET_BOTTOM_WIDE); _film.append(c)
 	for k in 2: var c: ColorRect = _film[k]; var t := create_tween(); t.tween_property(c, "offset_bottom" if k == 0 else "offset_top", (58.0 if k == 0 else -58.0) if on else 0.0, 0.35)
-func set_dialogue(w: String, l: String) -> void: _dlg.visible = l != ""; _who.text = w; _line.text = l
+func set_dialogue(w: String, l: String) -> void: _dlg.visible = l != ""; _who.text = w; _line.text = l; _line.add_theme_font_size_override("font_size", [17, 21, 28, 35][Settings.v.text]); _opts.add_theme_font_size_override("font_size", [16, 18, 22, 26][Settings.v.text]); _opts2.add_theme_font_size_override("font_size", [16, 18, 22, 26][Settings.v.text])
 func set_prompt(a: String, b := "") -> void: var low := 70.0 if _dlg.visible else 0.0; _prompt.offset_top = -128 + low; _prompt.offset_bottom = -92 + low; var t := ("[E]  " + a if a != "" else "") + ("      " if a != "" and b != "" else "") + ("[F]  " + b if b != "" else ""); _prompt.visible = t != ""; _pl.text = Touch.say(t)
 var _stars := Control.new()
 var _star_n := 0
@@ -69,8 +69,8 @@ func _draw_phone() -> void:
 	c.draw_style_box(Style.box(Style.MARI if not ring else Style.TEAL, 5, 0), Rect2(x + 9, 82, 26, 24)); c.draw_string(f, Vector2(x + 16, 100), "O", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Style.INK)
 func _draw_stars() -> void:
 	if _star_n == 0: return
-	for i in 6:
-		var c := Vector2(300 - (5 - i) * 28.0, 14); var p := PackedVector2Array(); for k in 10: var a := -PI / 2 + k * PI / 5; p.append(c + Vector2(cos(a), sin(a)) * (12.0 if k % 2 == 0 else 5.0))
+	for i in 7:
+		var c := Vector2(300 - (6 - i) * 28.0, 14); var p := PackedVector2Array(); for k in 10: var a := -PI / 2 + k * PI / 5; p.append(c + Vector2(cos(a), sin(a)) * (12.0 if k % 2 == 0 else 5.0))
 		draw_star(p, i < _star_n)
 func draw_star(p: PackedVector2Array, on: bool) -> void: _stars.draw_colored_polygon(p, Style.MARI if on else Color(Style.INK, 0.6)); p.append(p[0]); _stars.draw_polyline(p, Style.INK, 2.0, true)
 var _big := Style.label("", 150, Style.MARI, true, 800)

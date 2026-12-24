@@ -49,7 +49,7 @@ static func _mat(person: bool) -> Material:
 	if not _c.has(person): var s := StandardMaterial3D.new(); s.vertex_color_use_as_albedo = true; s.vertex_color_is_srgb = true; s.roughness = 0.8 if person else 0.38; s.metallic_specular = 0.4 if person else 0.6; s.cull_mode = BaseMaterial3D.CULL_DISABLED if person else BaseMaterial3D.CULL_BACK; _c[person] = s
 	return _c[person]
 static func vehicle(m: Node3D, k: String, tint: Color) -> void:
-	var key := k + tint.to_html(); var L := m.find_children("*", "MeshInstance3D", true, false)
+	k += Livery.key(k); var key := k + tint.to_html(); var L := m.find_children("*", "MeshInstance3D", true, false)
 	if not _c.has(key):
 		var parts := []
 		for mi: MeshInstance3D in L:

@@ -24,7 +24,7 @@ func morning() -> void:
 		if q.has("shut") and GameState.day >= int(q.shut): q.erase("shut"); q["n"] = NEW[r.randi() % NEW.size()] % WHO[r.randi() % WHO.size()]; if k.begins_with(World.P.id + "|"): _news("%s has opened" % q.n, "Where the %s was. Sweets for the first hundred customers." % str(Life.TITLE.get(k.get_slice("|", 1), "shop")).to_lower())
 		if q.has("cheap") and GameState.day >= int(q.cheap): q.erase("cheap")
 		if q.is_empty(): S.erase(k)
-	var L: Array = World.P.head.get("facilities", []).filter(func(f): return not f.t in SKIP and not Tasks.key(f) in GameState.owned and main.life.HOURS.has(f.t)); if L.size() < 6: return
+	var L: Array = World.P.head.get("facilities", []).filter(func(f): return not f.t in SKIP and not Tasks.key(f) in GameState.owned and f.t in Life.NIGHT_SHUT); if L.size() < 6: return
 	var f: Dictionary = L[r.randi() % L.size()]; var k := key(f); var many := L.filter(func(q): return q.t == f.t).size()
 	if GameState.day % 4 == 2 and many > 2 and not S.has(k): S[k] = {"shut": GameState.day + 3}; _news("%s has closed" % Life.title(f), "Too many shops, too few customers. A new owner is painting the walls.")
 	elif GameState.day % 2 == 1: S[k] = S.get(k, {}); S[k]["cheap"] = GameState.day + 3; _news("Price war", "%s sells cheaper this week. The others in the street are watching." % Life.title(f))

@@ -1,8 +1,8 @@
 class_name Force extends Node3D
 ## Police, ambulance and fire brigade. How many come, in what, and what they may do depends on how serious it is.
-const MAX := {1: ["police_bike"], 2: ["police", "police_bike"], 3: ["police", "police_bike", "police", "police_bike"], 4: ["police", "police_bike", "police", "police_bike", "police"], 5: ["police", "special", "police", "police_bike", "special", "police"], 6: ["special", "police", "special", "police_bike", "police", "special", "police"]}
-const WAIT := [0, 14.0, 9.0, 6.0, 5.0, 4.0, 3.0]      # seconds between two units being sent
-const WORD := ["", "Officers come to look", "Patrols are on their way", "Cars and bikes are after you", "Helicopter called in", "Special unit called in", "The whole city is looking for you"]
+const MAX := {1: ["police"], 2: ["police", "police_bike"], 3: ["police", "police_bike", "police", "police_bike"], 4: ["police", "police_bike", "police", "police_bike", "police"], 5: ["police", "special", "police", "police_bike", "special", "police"], 6: ["special", "police", "special", "police_bike", "police", "special", "police"], 7: ["special", "police", "special", "special", "police_bike", "police", "special", "police"]}
+const WAIT := [0, 14.0, 9.0, 6.0, 5.0, 4.0, 3.0, 2.5]      # seconds between two units being sent
+const WORD := ["", "Officers come to look", "Patrols are on their way", "Cars and bikes are after you", "Helicopter called in", "Special unit called in", "The whole city is looking for you", "Every unit of the state is coming"]
 static func is_police(k: String) -> bool: return k.begins_with("police") or k == "special"
 const CAMERAS := ["bank", "atm", "mall", "jewel", "airport", "rail", "metro", "govt", "police"]
 var main: Node
@@ -112,7 +112,7 @@ func burn(at: Vector3, big := 1.0) -> Fire:
 var _wrote := -999.0
 ## Two vehicles met too hard: after some minutes a patrol drives up, looks at the marks and writes it down.
 func accident(at: Vector3, hard: float) -> void:
-	if hard < 4.0 or _t - _wrote < 100.0 or law().stars() > 0 or units.size() > 2: return
+	if hard < 6.0 or _t - _wrote < 300.0 or law().stars() > 0 or units.size() > 2: return
 	_wrote = _t; stats["accidents"] = int(stats.get("accidents", 0)) + 1
 	get_tree().create_timer(5.0, false).timeout.connect(func():
 		if law().stars() == 0 and World.P: var u := send("police_bike", at); if u: u.job["report"] = true)

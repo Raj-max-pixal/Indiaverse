@@ -9,6 +9,14 @@ static var indoors := false
 var _acc := 9.0
 var _sky_h := -9.0
 var _gloom := 0.0
+## The day of the game: dark from 2 to 6, sunrise until 7, full daylight until 1 at night, sunset until 2. One hour is one real minute.
+const DUSK := 2.0
+const DAWN := 6.0
+static func dark(h := GameState.hour) -> bool: return h >= DUSK and h < DAWN
+## How far the sun has gone, as an angle: 0 at sunrise, PI at sunset.
+static func sun_angle(h: float) -> float:
+	var x := fposmod(h - DAWN, 24.0); if x > 20.0: return remap(x, 20.0, 24.0, PI + 0.13, TAU - 0.13)
+	return remap(x, 0.0, 1.0, -0.13, 0.17) if x < 1.0 else (remap(x, 1.0, 19.0, 0.17, PI - 0.17) if x < 19.0 else remap(x, 19.0, 20.0, PI - 0.17, PI + 0.13))
 static func rich() -> bool: return RenderingServer.get_current_rendering_method() == "forward_plus"
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; var B := "res://assets/pbr/"; sky = Mats.shader(Shaders.SKY, {"day_tex": load(B + "sky_day.jpg"), "eve_tex": load(B + "sky_eve.jpg")})
@@ -29,7 +37,7 @@ func _process(dt: float) -> void:
 	if running and not get_tree().paused: GameState.hour = fmod(GameState.hour + dt / 60.0, 24.0)
 	_acc += dt; if _acc > 0.2: _acc = 0; update()
 func update() -> void:
-	var h := GameState.hour; var a := (h - 6.0) / 12.0 * PI; var el := sin(a); var day := smoothstep(-0.12, 0.16, el); var warm := (1 - smoothstep(0.06, 0.46, absf(el))) * smoothstep(-0.22, 0.0, el); World.night = 1 - day; RenderingServer.global_shader_parameter_set("night", World.night)
+	var h := GameState.hour; var a := sun_angle(h); var el := sin(a); var day := smoothstep(-0.12, 0.16, el); var warm := (1 - smoothstep(0.06, 0.46, absf(el))) * smoothstep(-0.22, 0.0, el); World.night = 1 - day; RenderingServer.global_shader_parameter_set("night", World.night)
 	var up := el > -0.03; var dir := Vector3(cos(a), maxf(el, 0.09), 0.42) if up else Vector3(-0.4, 0.62, 0.55); dir = dir.normalized(); sun.look_at_from_position(dir * 50, Vector3.ZERO); sun.light_energy = 2.05 * smoothstep(-0.03, 0.22, el) * (1.0 if rich() else 1.12) if up else 0.34; sun.light_color = Color(1, 0.945, 0.86).lerp(Color(1, 0.56, 0.27), warm) if up else Color(0.55, 0.66, 1.0)
 	var hor := Color(0.085, 0.092, 0.150).lerp(Color(0.66, 0.74, 0.82), day).lerp(Color(0.92, 0.62, 0.42), warm * 0.75)
 	var R := Weather.rain; hor = hor.lerp(Color(0.46, 0.50, 0.54) * lerpf(0.16, 1.0, day), R * 0.85); sun.light_energy *= 1.0 - 0.72 * R * day; hor += Color(0.10, 0.075, 0.055) * R * (1.0 - day)

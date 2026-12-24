@@ -108,7 +108,7 @@ func _work() -> bool:
 	_leave(); _task = w; state = "task"; action = brain.job; goal = Nav.free_(World.P, w[0]); goal.y = global_position.y; rig.act = ""; rig.hold(w[2]); _t = 14.0 + global_position.distance_to(goal) * 1.6; mgr.stats["work"] = mgr.stats.get("work", 0) + 1; return true
 ## Fishers work at the edge of the water: mend the net, carry the basket, call out the catch.
 func _shore() -> bool:
-	if GameState.hour < 4 or GameState.hour > 19: return false
+	if DayNight.dark(): return false
 	var o := World.spots.filter(func(q): return q[0] == "wade" and q[1].distance_to(global_position) < 45); if o.is_empty(): return false
 	var k := int(job.get("n", 0)) + 1; job["n"] = k; var q: Array = o[_rng.randi() % o.size()]; var up: Vector3 = Vector3(sin(q[2]), 0, cos(q[2])) * -_rng.randf_range(4, 7); var at: Vector3 = q[1] + up if k % 3 == 1 else global_position; e = -1
 	_leave(); _task = [at, ["shout", "kneel", "kneel"][k % 3], "load", "", [3.0, 9.0, 12.0][k % 3], "Meen! Fresh fish, just now from the sea!" if k % 3 == 0 and _rng.randf() < 0.6 else "", q[2] + (PI if k % 3 == 0 else 0.0)]; state = "task"; action = "fisher"; goal = at; rig.act = ""; rig.hold("load" if k % 3 == 1 else ""); _t = 40.0; mgr.stats["work"] = mgr.stats.get("work", 0) + 1; return true
@@ -162,6 +162,7 @@ func perceive(ev: String, at: Vector3, who: Node3D, victim: Npc = null) -> void:
 	if victim: brain.opinion = maxf(-1, brain.opinion - 0.25) if who is Player else brain.opinion
 	_start(brain.react(ev, d, false), who, at, victim)
 func _start(k: String, who: Node3D, at: Vector3, victim: Npc = null) -> void:
+	if k == "arrest" and who is Player and mgr.law.stars() == 0: k = "shout"      # officers near only tell you to stop
 	if k == "ignore": return
 	if k == "flinch": rig.flinch(); return
 	_leave(); target = who; _far = at; rig.hold(""); state = k; rig.act = {"shout": "shout", "cower": "cower", "call_police": "call", "film": "film", "watch": "look"}.get(k, ""); _t = {"flee": 8.0, "cower": 6.0, "shout": 3.5, "call_police": 5.0, "film": 10.0, "watch": 9.0, "help": 14.0, "fight": 16.0, "chase": 14.0, "arrest": 60.0}.get(k, 4.0) * _rng.randf_range(0.8, 1.2); acted.emit(k)
