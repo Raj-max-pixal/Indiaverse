@@ -274,3 +274,9 @@ func _campus(S: Vector3) -> void:
 	_who(Vector3(3.0, 0, 0.6), 0.4, "man_shirt", "talk", 0, U); _who(Vector3(3.7, 0, 0.1), -2.2, "woman_tee", "laugh", 0, U); _who(Vector3(-x + 0.8, 0, 0.2), PI / 2, "man_shirt", "", 0, {"top": Color(0.20, 0.24, 0.40), "bottom": Color(0.10, 0.10, 0.14)}); _b.box("paint", Vector3(1.4, 1.7, -1.10), Vector3(1.8, 0.9, 0.04), Color(0.45, 0.30, 0.16), "f"); _text("SPORTS  FEST  GRADUATION", Vector3(1.4, 1.9, -1.06), 0, 1.6, 0.12, Color.WHITE)
 func _lib(c: Vector3, z: float) -> void:
 	_at = Transform3D(Basis(Vector3.UP, PI), Vector3(c.x, 0, 0)); _b.xf = _at; _books(Vector3(0, 0, -z + 0.22), 0, 7.0, 2.3); _at = Transform3D(); _b.xf = _at
+
+## In a school the pupils are children: small figures on the benches.
+func _class(S: Vector3) -> void:
+	super._class(S); if f.t != "school": return
+	var z := S.z / 2; for w in staff: if w.sit > 0.0: w.visible = false
+	for r in 3: for q in 3: if not (r == 2 and q == 1): for k in 2: var w := _who(Vector3(-3.35 + q * 2.6 + k * 0.7, 0, -0.05 + r * 1.45), PI, ["man_tee", "woman_tee", "man_shirt"][(r + q + k) % 3], ["type", "", "read"][(r * 2 + q + k) % 3], 1.0, {"top": Kids.SHIRT, "bottom": Kids.SKIRT[absi(hash(World.P.id)) % 3]}); w.drop = 0.16; Kin.small(w.rig, 0.72)

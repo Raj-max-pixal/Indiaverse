@@ -36,6 +36,8 @@ var dwell := Dwell.new()                # homes and hotels
 var shows := Shows.new()                # cinema
 var motors := Motors.new()              # showroom, papers, exchange
 var mirror := Mirror.new()
+var kin := Kin.new()                    # family
+var kids := Kids.new()                  # children in the street
 var learn := Learn.new()                # courses, college, IT work
 var trade := Trade.new()                # prices, trolley, tailor, own shops
 var board := Board.new()                # pages of cards
@@ -63,8 +65,8 @@ func _ready() -> void:
 	life.main = self; life.player = player; stands.main = self; for n in [life, hubs, stands]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
 	pets.main = self; pets.player = player; pets.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(pets); robot.main = self; add_child(robot); robot.said.connect(func(t): hud.robot(t)); robot.done.connect(func(): hud.toast("Test robot", robot.line))
 	arms.main = self; arms.player = player; force.main = self; force.player = player; garage.main = self; garage.player = player; body.main = self; body.player = player
-	for n in [play, journey, work, heist, fair, dwell, shows, trade, motors, mirror, learn, board]: n.main = self
-	for n in [dwell, shows, trade, motors, mirror, learn]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
+	for n in [play, journey, work, heist, fair, dwell, shows, trade, motors, mirror, learn, kin, kids, board]: n.main = self
+	for n in [dwell, shows, trade, motors, mirror, learn, kin, kids]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
 	add_child(board)
 	living.main = self; living.process_mode = Node.PROCESS_MODE_PAUSABLE; player.living = living; add_child(living)
 	for n in [arms, force, garage, body, play, journey, work, heist, fair]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
@@ -82,7 +84,7 @@ func _ready() -> void:
 
 ## Opens the saved place if it is not the current one, then runs f when the streets around the player are ready.
 func _load_then(f: Callable) -> void:
-	state = LOADING; _after_load = Callable(); menu.show_loading(true, Place.index()[GameState.place]); get_tree().paused = false; GameInput.enabled = false; hud.hide(); race.stop(); sky_dive.stop(); fly.stop(); end_talk(); way = PackedVector3Array(); life.leave_place(); pets.clear(); player.leave_vehicle(); player.set_physics_process(false)
+	state = LOADING; _after_load = Callable(); menu.show_loading(true, Place.index()[GameState.place]); get_tree().paused = false; GameInput.enabled = false; hud.hide(); kids.clear(); race.stop(); sky_dive.stop(); fly.stop(); end_talk(); way = PackedVector3Array(); life.leave_place(); pets.clear(); player.leave_vehicle(); player.set_physics_process(false)
 	if Web.on(): menu.add_note("Building the streets. The first time can take a minute: please wait.")
 	await get_tree().process_frame; await get_tree().process_frame
 	if Web.on() and (not World.P or World.P.id != GameState.place):
@@ -287,7 +289,7 @@ func converse(n: Npc) -> void:
 	player.cam.side = 1.15; player.cam._want = 2.7; partner = n; _ask = []; Sfx.play("talk", -6, 1.0); var b := n.brain; var hi: String = Brain.HELLO.get(World.P.head.state, "Namaste")
 	_said(b.line() if absf(b.opinion) > 0.5 else "%s! I'm %s." % [hi, b.name]); _choices()
 ## Midnight has passed.
-func new_day() -> void: force.morning(); fair.new_day(); dwell.morning(); trade.morning()
+func new_day() -> void: force.morning(); fair.new_day(); dwell.morning(); trade.morning(); kin.morning()
 func _said(t: String) -> void: hud.set_dialogue("%s, %s" % [partner.brain.full if partner.brain.full != "" else partner.brain.name, partner.brain.job], t); Voice.say(t, partner.brain.id, partner.brain.look.begins_with("woman"), 1.0, true)
 func _choices() -> void:
 	var o: Array[String] = []; for q in (_ask if not _ask.is_empty() else _asks(partner)): o.append(q[0] if not _ask.is_empty() else q[1])
@@ -316,7 +318,10 @@ func _talk() -> void:
 			if n.brain.opinion < -0.3: _said("Find it yourself.")
 			else: _ask = Talk.places_near(player.global_position); _said("Where do you want to go?" if not _ask.is_empty() else "I only know this street."); n.rig.act = "talk"
 		elif L[i][0] == "pair": _comment(n); return
-		elif L[i][0] in ["friend", "number", "flirt"]: _reply(n, {"friend": Reply.befriend, "number": Reply.number, "flirt": Reply.flirt}[L[i][0]].call(n.brain)); return
+		elif L[i][0] in ["friend", "number", "flirt"]:
+			_reply(n, {"friend": Reply.befriend, "number": Reply.number, "flirt": Reply.flirt}[L[i][0]].call(n.brain))
+			if int(Reply.memory(n.brain).get("fond", 0)) > 0: kin.fond(n.brain)
+			return
 		else: _said(Talk.reply(n.brain, L[i][0])); n.rig.act = {"rude": "argue", "kind": "greet"}.get(L[i][0], "talk")
 		if L[i][0] == "rude" and _angry(n): return
 		_choices(); return
