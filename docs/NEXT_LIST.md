@@ -1,4 +1,4 @@
-# Next list: from the five videos
+# Next list: from the nine videos
 
 Nothing here is started until "start" is said. The scenes are remade in our own style: no GTA logo, music, film stars or real brands.
 
@@ -24,7 +24,7 @@ Nothing here is started until "start" is said. The scenes are remade in our own 
 - [ ] Cloudy skies; night with neon and lit bus windows
 - [ ] Better faces, hair, printed clothes and checked shirts
 
-## Video 4: Morning in an apartment society (THE FAVOURITE: first priority, the look for the whole game)
+## Video 4: Morning in an apartment society (FAVOURITE: the first street to build)
 **Inside the building**
 - [ ] Dark stairs: iron railing, landing above with a neighbour, cream walls with a brown-red lower half, damp stains
 - [ ] Marble floor with a black border line, door mat, tube light on the wall, pipes, electricity meter box, round wall plate
@@ -121,6 +121,75 @@ Nothing here is started until "start" is said. The scenes are remade in our own 
 - [ ] Black tar road with cracks and stains, sandy sides, open drains with cement bars, dirty water and rubbish
 - [ ] White two-floor houses with stains, lilac, pink and green houses with red tiled roofs, tin sheds, grey plank houses, roof with moss and tyres
 - [ ] Coconut palms with nuts and moving leaves, banana trees, grass and bushes, poles with loose wires, blue sky with white clouds
+
+## Video 6: Red-haired girl at the river steps (FAVOURITE, looks AI-made)
+**Start: walking in the crowd**
+- [ ] Second playable hero: adult woman, long red hair that moves, freckles, red short top, dark blue jeans, barefoot
+- [ ] Natural walk: slow, looks around, arms and hair swing; steps into a rubbish heap, lifts the foot, says "Ugh, disgusting"
+- [ ] Street children run up, stand around her and ask "Give money": give, or say no and they go. Dressed in shirts and shorts, never hurt
+- [ ] Man with a phone comes near, bends to her: "Mam, mam, can I take a selfie?" Film close-up with subtitles; answers: yes, no, "Get lost"
+- [ ] People react to the player: turn the head, come near, follow, step back, talk about it
+**Fight and police**
+- [ ] A man grabs her arm: fists up, dodge, punches, name and health bar of the opponent; he falls into the fruit cart and fruit rolls away
+- [ ] Policeman in khaki with a stick notices ("?" over the head), blows and runs; three stars; red screen edge when hit; she slips past
+- [ ] Jump on a parked classic motorbike and escape
+**Chase**
+- [ ] River walk, narrow lanes, under hanging clothes that brush over the camera, hens fly up, hay on the ground, dogs, people jump aside
+- [ ] Second part on a scooter: pink, blue and yellow old houses, carved balconies, shutters, cloth roofs, cow in the lane, fruit carts break
+- [ ] Short film moment: she looks back at a smiling fruit seller in an orange sari, then at the police behind her
+- [ ] Out to the river steps: police bikes with two riders crash, scooter rides up the stone steps, four stars
+- [ ] Jump from the steps: scooter and rider part in the air, splash, under water, swim, climb out wet
+- [ ] Dirty water warning in the game: "Wash at once", go to a tap. Simple health message, no insult to the river or people
+**Look**
+- [ ] Old river front with tall houses, stairs, painted Hindi writing on walls, peeling plaster, boats, wires, low sun with haze
+
+## Video 7: Delhi story (made by Aillusory, AI video)
+**Our own hero and friend: new names, new faces, not the GTA characters**
+- [ ] Walk to a green-yellow auto, pull the driver out, he sits on the road shouting; view from inside the auto, over the hero's shoulder, 40 km/h
+- [ ] Police bikes on both sides, market with blue covers and vegetables, leave the auto and run through the cloth and spice market
+- [ ] Street food stall: eats, stomach pain, falls; wakes at the hospital in the rain
+- [ ] The friend comes in a small white car: "get in"; rain drive past round white pillared buildings, wet road, wipers
+- [ ] Dinner in a costly restaurant: stone walls, copper cups, open kitchen with fire oven, waiter in cream coat, talk with subtitles
+- [ ] Night: small supermarket, chips and drinks, trouble at the counter, run; police jeep with blue lights
+- [ ] Chase over the lit cable bridge, escape along the river, "Mission passed: Scammed"
+- [ ] Small rented room: fan, flower bed sheet, steel cupboard, lie down and sleep; morning kitchen with tea and flat bread
+- [ ] River bath place at dawn: swim out, holy men in orange, flowers, boats. A holy man with a staff wins the fight if attacked
+- [ ] Dream hall in the clouds with a giant judge and golden light, then waking among the holy men. Invented figure, treated with respect
+- [ ] Stroke a cow (hand seen close), poor lanes with brick houses, air coolers, water cans, clothes lines
+- [ ] Run and climb on a blue train, crowded coach inside, people on the roof, large white marble monument across the river
+- [ ] Water scooter on the river, "Out of bounds" with police boats or jeeps, evening on the dirty river, then lamps and fireworks at night
+- [ ] Electronics market at night, take a scooter, handlebar view with working speed dial and mirrors
+- [ ] Festival of lights: fireworks, light chains, marigold, lamps, floor patterns, people dancing in the street, "Mission passed: Surviving Delhi"
+- [ ] Take a black car, owner shouts "Car thief!", driver's-seat view with hands on the wheel, dashboard, mirrors
+
+## Video 8: Delivery rider in Tamil Nadu (AI look, a political advert)
+**We take the street and the actions only: no party names, flags, leaders or faces**
+- [ ] Rider: yellow helmet, mustard shirt, dark sleeves, big square bag with a silver strip, black jeans, gloves, watch, black motorbike
+- [ ] Camera right behind the bag; moves to the side when he slows; the helmet stays on when he walks and runs
+- [ ] Street fight beside parked bikes: men pull, push and swing sticks, shop shutter falls, dust; ride around it. "Side quest: Get home safe"
+- [ ] Mother in a green sari with a "Missing" paper stops him, crying; black van drives away. "Find the missing child": follow, call the police, child comes home safe
+- [ ] Two men on a bike snatch a gold chain and race off. "Protect the gold": chase and bring it back
+- [ ] Men run and fight in the market, he turns round, knocks a fruit cart, bananas and apples roll. "Survive the street", then black-white picture and "Mission succeeded"
+- [ ] Tamil Nadu street: Tamil shop boards, yellow cloth banner across the road, brown-yellow autos, red-cream and green buses, tea stall with gas cylinder and stool, parked bikes, wire coils on poles, torn paper on the ground, warm dust
+
+## Video 9: Peacock-jacket girl (FAVOURITE, looks AI-made)
+- [ ] Third playable hero: adult woman, high ponytail with gold band, gold earrings and bangles, black jacket with an embroidered peacock, short black skirt with shorts
+- [ ] River steps at sunrise: mist, sun path, boats, umbrellas, small fires, lamps, woman washing clothes, priests
+- [ ] A man asks for a photo; then many men come around her; she pushes two away with both arms and runs, they run behind (camera in front)
+- [ ] Runs along the platform beside a green train, catches the door, climbs to the roof, walks between people, sits down
+- [ ] On the roof: phone in close-up, a scam caller ("your account is stolen, buy gift cards"): cut the call or play along; hair in the wind; everybody ducks under the bridge
+- [ ] Dance battle in a ring of people with a strong wrestler in blue shorts: press the right button in time; win or lose, crowd claps or laughs
+- [ ] Old red motorbike through the market; stretch a leg to push a cycle rider away
+- [ ] Passengers get on one by one: man, woman in orange sari, grandmother in purple, a dog; counter 1 to 5; bike becomes slower and wobbles. Children only sit, no crash with them
+- [ ] Cloth market: rolls of cloth, sacks, cloth hanging over the road, spilled bananas, hand carts, bullock
+- [ ] Village men with sticks block the arch, five stars; she raises an arm, they make way; two police riders come on both sides in the dust
+
+## State by state (look up each one first)
+- [ ] Autos in the right colours for each state: Delhi green-yellow, Tamil Nadu yellow, Kerala black with yellow, and the others
+- [ ] Buses of each state and city in their own colours, with route boards in the local language, no copied logos
+- [ ] Clothes, food, shop boards, house shapes, temples, police uniform and way of speaking for each state
+- [ ] Spoken lines and subtitles in the local language and English; faces and lips move while talking
+- [ ] First-person view for walking, bikes, autos and cars
 
 ## For the whole game
 - [ ] All of this in every place, not only one city
