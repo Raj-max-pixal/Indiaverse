@@ -4,7 +4,7 @@
 // Incrementing CACHE_VERSION will kick off the install event and force
 // previously cached resources to be updated from the network.
 /** @type {string} */
-const CACHE_VERSION = '1798069737|8328902';
+const CACHE_VERSION = '1798100901|17304490';
 /** @type {string} */
 const CACHE_PREFIX = 'INDIAVERSE-sw-cache-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
