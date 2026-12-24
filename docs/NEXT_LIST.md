@@ -415,3 +415,209 @@ Written from the long message and its two documents. Same wishes are joined into
 - [ ] Album: every city, food, festival and animal the player has seen
 - [ ] Easy, normal and real life mode: choose how much food, sleep and bills matter
 
+# Second wish list: 179 points
+
+Every point has its own line. The mark `[~]` comes from reading the code, not from a new test.
+
+## 1. Player realism
+- [ ] Character voice selection and different voice styles
+- [ ] Character grows older over long play
+- [ ] Different walking styles by personality and fitness
+- [~] Reactions to heat, cold and heavy rain
+- [~] Sitting in different positions: cross-legged, on steps, on the floor
+- [~] Shopping bags, suitcases, boxes and other things are carried visibly
+- [~] A real wardrobe to change outfits
+- [ ] Different movements for carrying heavy things
+- [~] Selfies with friends and family
+- [ ] Personal photo album to look at memories
+
+## 2. Indian street life
+- [ ] Newspaper stands with different newspapers
+- [~] Street-side cobblers repairing shoes
+- [~] Tailors stitching and repairing clothes
+- [ ] Ironing shops with steam irons
+- [ ] Street photographers taking instant photos
+- [ ] Roadside barbers cutting hair
+- [ ] Small repair shops for electronics
+- [~] Water-can delivery vehicles
+- [ ] LPG cylinder delivery workers
+- [ ] Street musicians and traditional performers
+- [ ] People waiting outside medical shops
+- [ ] People buying flowers before going to the temple
+- [ ] Street vendors packing the goods sold
+- [~] People bargaining with shopkeepers
+- [ ] Local announcements through loudspeakers
+
+## 3. Home
+- [~] Doorbell, visitors wait outside
+- [~] Answer the door or ignore the visitor
+- [~] Visitors sit in the living room
+- [ ] House keys and locked doors
+- [ ] Curtains that open and close
+- [ ] Windows that open for fresh air
+- [ ] Working fans and air conditioners
+- [ ] Light switches for every room
+- [~] TV channels with invented programmes
+- [ ] Home cameras and door locks
+- [~] Wash clothes and hang them to dry
+- [ ] Iron clothes before work
+- [ ] Change bedsheets and clean rooms
+- [ ] Visitors bring gifts at festivals
+- [ ] Maintenance workers and plumbers come home
+
+## 4. Vehicles
+- [ ] Key and ignition movements
+- [ ] Engine start and stop sounds
+- [ ] Working dashboard displays
+- [~] Rear-view camera in vehicles that have one
+- [ ] Inside of the vehicle with seats that can be moved
+- [ ] Seatbelts
+- [ ] Different horns
+- [ ] Doors locked from inside
+- [ ] Windows open and close
+- [ ] Wipers with several speeds
+- [ ] Low and high beam
+- [~] Parking brake
+- [ ] Battery and starting problems
+- [ ] Towing and roadside help
+- [~] Registration and ownership papers
+- [~] Insurance renewal
+- [ ] Vehicle inspection and pollution test
+- [ ] Theft report and getting the vehicle back
+- [~] Garage where all own vehicles can be seen
+- [~] Different driving on gravel, mud, sand and wet road
+
+## 5. Clever people
+- [~] Recognise familiar faces
+- [ ] Remember promises the player made
+- [~] Invite the player home
+- [ ] Refuse to talk when busy
+- [ ] Become angry when disturbed again and again
+- [ ] Say sorry after a quarrel
+- [~] Help strangers in an emergency
+- [ ] Form groups and circles of friends
+- [~] Change the day plan during festivals
+- [ ] React to a sudden power cut
+- [~] Look for shelter in heavy rain
+- [~] Carry umbrellas and raincoats
+- [ ] Go to hospital when sick
+- [ ] Celebrate promotions and personal success
+- [ ] Move house and change jobs over time
+
+## 6. City
+- [ ] Public toilets and washrooms
+- [ ] Public drinking water
+- [ ] Foot overbridges
+- [ ] Underground passages for walkers
+- [ ] Parking buildings
+- [ ] Toll plazas on highways
+- [ ] Highway restaurants and rest stops
+- [ ] Charging stations for electric vehicles
+- [ ] Fire hydrants and emergency equipment
+- [ ] Fountains and water features
+- [~] Bus shelters with seats and route information
+- [~] Street lights that go on and off with day and night
+- [ ] Drains and stormwater channels
+- [ ] Public notice boards
+- [~] Building sites that slowly become finished buildings
+
+## 7. Business
+- [ ] Open a hotel and manage bookings
+- [ ] Own and run a restaurant
+- [ ] Vehicle rental business
+- [~] Open a supermarket
+- [~] Run a clothing store
+- [ ] Repair and service centre
+- [ ] Taxi company
+- [ ] Delivery company
+- [ ] Working times of the staff
+- [ ] Customer complaints
+- [~] Accounts and taxes
+- [~] A small shop grows into a large business
+- [~] Name of the business through customer reviews
+- [~] Competition with other businesses in the city
+- [ ] Business messages on the phone
+
+## 8. Games and activities
+- [ ] Badminton
+- [~] Football
+- [ ] Volleyball
+- [ ] Table tennis
+- [ ] Chess
+- [~] Carrom
+- [ ] Bowling
+- [ ] Pool and snooker
+- [ ] Horse riding
+- [ ] Archery
+- [ ] Rock climbing
+- [ ] Mountain trekking
+- [ ] Camping
+- [ ] Photo competitions
+- [ ] Cooking competitions
+- [ ] College sports tournaments
+- [ ] Fishing competitions
+- [ ] Street dance competitions
+- [ ] Local gaming tournaments
+- [ ] Treasure-hunt competitions
+
+## 9. Story and missions
+- [ ] Help an elderly person reach a hospital
+- [ ] Find a lost wallet and give it back
+- [ ] Help a stranded family repair their vehicle
+- [ ] Bring medicine to somebody who needs it
+- [ ] Rescue animals in a flood
+- [ ] Help a shopkeeper after a break-in
+- [ ] Look into a mysterious empty building
+- [ ] Hidden places found by talking to people
+- [ ] Help a family move into a new house
+- [ ] Treasure hunt across the whole city
+- [ ] Help to organise a local festival
+- [ ] Take part in a regional sports competition
+- [ ] Solve an invented mystery from history
+- [ ] Help a lost tourist
+- [ ] Missions that make a neighbourhood better
+
+## 10. Settings and quality
+- [ ] Change every key of the keyboard
+- [ ] Own sensitivity settings for the controller
+- [~] Camera sensitivity
+- [~] Field of view
+- [ ] Subtitles with a choice of text size
+- [~] Separate volume for music, talk, traffic and surroundings
+- [ ] Help for players with different needs
+- [~] Autosave and several save places
+- [~] Backup and rescue of a broken save
+- [ ] Difficulty settings
+- [ ] Tutorial that teaches step by step
+- [~] Detailed guide to the controls
+- [ ] Photo mode with free camera
+- [ ] Replay of chosen missions
+- [~] Statistics: distance, places, jobs, vehicles
+
+## 11. Film feeling
+- [ ] Smooth change between play and film camera
+- [ ] Different camera angles at important story moments
+- [~] Camera shake from driving and crashes
+- [~] Depth of field like a real lens
+- [ ] Film-like changes of weather
+- [ ] Faces show feelings during talk
+- [ ] Lips move with the spoken words
+- [ ] Different cameras indoors and outdoors
+- [ ] Film-like getting in and out of vehicles
+- [ ] Opening film can be played again
+- [ ] Music changes with place and situation
+- [ ] Own sounds for each city
+
+## 12. A world that grows
+- [~] Buildings are renovated over time
+- [~] Businesses open, close and change owners
+- [ ] Roads and public works improve
+- [ ] People move to other neighbourhoods
+- [ ] Children grow older over a long time
+- [ ] Businesses of the player grow
+- [ ] Property prices change
+- [ ] Number of people and traffic in the city changes
+- [~] Festival and season decorations come and go
+- [ ] Finished missions change what happens later
+- [ ] More characters with new faces that do not repeat; modern, traditional, new Indian and American clothes. Two people with the same face are never next to each other
+- [ ] More clothes and accessories for the player: modern, traditional, Indian and American
