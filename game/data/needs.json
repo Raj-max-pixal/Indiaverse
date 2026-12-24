@@ -1,0 +1,8 @@
+{
+  "_": "Levels after a stay, 0 to 1 (health 0 to 100). Per hour of game time for the rates. Change them as you like.",
+  "hospital": {"health": 85, "hunger": 0.25, "thirst": 0.10, "energy": 0.85},
+  "jail": {"health": 80, "hunger": 0.35, "thirst": 0.20, "energy": 0.70},
+  "thirst_awake": 0.055,
+  "thirst_asleep": 0.030,
+  "fresh_saves_energy": 0.30
+}

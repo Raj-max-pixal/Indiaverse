@@ -50,6 +50,7 @@ func hail(c: Dictionary, call_: bool) -> void:
 	else: var t: String = NOTES.pick_random(); msg(c.name, t); Sfx.play("coin", -14, 1.6); GameState.toast.emit("Message from " + c.name, t)
 var _since := 0
 func open(a := "") -> void:
+	main.living.did("phone")
 	if on: return
 	var P: Player = main.player; if P.vehicle and absf(P.vehicle.speed) > 3: GameState.toast.emit("Not while driving", "Stop first, then take out the phone."); return
 	on = true; _since = Engine.get_process_frames(); main.busy(true); _root.show(); _slide = 0; Sfx.play("click", -10, 1.3); _hand(true); show_app(a)
@@ -230,7 +231,8 @@ func _app_news() -> void:
 	for q in L: var p := _card_(v); p.add_child(Style.label(q[0], 17, Style.MARI)); _text(p, q[1], 15)
 func _app_me() -> void:
 	var P := Profiles.current(); var B := Body.book(); var v := _title(str(P.name) if P.size() > 0 else (Reply.my_name() if Reply.my_name() != "" else "Me"), "Day %d. You are %s." % [GameState.day + 1, main.body.state()])
-	for q in [["Strength", B.fit], ["Weight", B.fat], ["Beard", B.beard], ["Hair", B.hair], ["Clean", 1.0 - B.dirt], ["Teeth", B.teeth], ["Hunger", GameState.hunger], ["Energy", GameState.energy]]: _text(v, "%s   %s%s" % [q[0], "■".repeat(roundi(q[1] * 10)), "□".repeat(10 - roundi(q[1] * 10))], 15)
+	for q in [["Strength", B.fit], ["Weight", B.fat], ["Beard", B.beard], ["Hair", B.hair], ["Clean", 1.0 - B.dirt], ["Teeth", B.teeth], ["Hunger", GameState.hunger], ["Thirst", Living.thirst()], ["Energy", GameState.energy]]: _text(v, "%s   %s%s" % [q[0], "■".repeat(roundi(q[1] * 10)), "□".repeat(10 - roundi(q[1] * 10))], 15)
+	_text(v, "Today", 20, Style.MARI); _text(v, main.living.morning_text(), 15); if not Living.book().wounds.is_empty(): _text(v, "Hurt: " + ", ".join(Living.book().wounds.map(func(k): return Living.WOUND[k][0])), 15, Style.VERM)
 	var J: Dictionary = main.work.post(); _text(v, "Job: %s at %s, day %d" % [Career.POSTS[J.k][0], J.firm, int(J.days)] if J.size() > 0 else "No office job. Go into any office and ask.", 15); _text(v, "Friends in contacts: %d    Police record: %d" % [Reply.contacts().size(), int(GameState.more.get("record", 0))], 15)
 func _friend() -> void: var m: Dictionary = main.missions.mission(); msg("Ravi", (main.hud._obj.text if not m.is_empty() and main.missions.here(main.missions.step()) else "Earn first: open Jobs. Then get a house, buy a good shirt at a real shop and see a film.")); show_app("mail")
 func _bring(k: String, fee: int) -> void:

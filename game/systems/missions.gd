@@ -104,6 +104,7 @@ func finish_step() -> void:
 	begin(); save()
 func save() -> bool:
 	var L: Life = get_parent().life; get_parent().traffic.remember()
+	get_parent().living.remember()
 	if L.room: GameState.position = L.out_at; GameState.yaw = L.room.f.yaw; GameState.place = World.P.id; return GameState.save_game()
 	if player.vehicle is Aeroplane: GameState.position = Vector3.ZERO; GameState.place = World.P.id; return GameState.save_game()
 	GameState.position = Vector3(player.global_position.x, World.ground(player.global_position) + 0.3, player.global_position.z) if player.air else player.global_position + (Vector3(0, 0.2, 0) if not player.vehicle else Vector3(1.8, 0.4, 0)); GameState.yaw = player.heading; GameState.place = World.P.id; return GameState.save_game()

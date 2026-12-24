@@ -485,7 +485,7 @@ func _life() -> void:
 	GameState.hour = 21.0; var day: int = GameState.day; L._sleep(); await secs(5.0); ok(GameState.day == day + 1 and absf(GameState.hour - 6.5) < 0.2, "sleep until morning", "day %d, %.1f h" % [GameState.day, GameState.hour])
 	GameState.hunger = 0.8; L.eat(0.5); ok(GameState.hunger < 0.35, "eating helps"); GameState.bank.open = true; var tot := L.have(); L._move(-200, "Bank") if GameState.bank.balance >= 200 else L._move(200, "Bank"); ok(L.have() == tot, "moving money keeps the sum", [GameState.coins, GameState.bank.balance])
 	var c: int = GameState.coins; main.save(); var home: Dictionary = GameState.home.duplicate(); GameState.reset(); main.continue_game(); await secs(0.3); while main.state != 2: await get_tree().process_frame
-	await secs(0.5); ok(GameState.coins == c and absf(GameState.home.get("x", 0) - home.x) < 0.1 and GameState.day == day + 1 and P.global_position.y < 500, "saved and loaded", [GameState.coins, GameState.day])
+	await secs(0.5); ok(GameState.coins == c and absf(GameState.home.get("x", 0) - home.x) < 0.1 and GameState.day == day + 1 and L.room != null and L.room.f.t == "home", "saved and loaded, back inside the own house", [GameState.coins, GameState.day])
 func _press(root: Node, t: String) -> bool:      # touches the button that says t
 	for b in root.find_children("*", "Button", true, false): if b.is_visible_in_tree() and (b.text.begins_with(t) or b.find_children("*", "Label", true, false).any(func(l): return l.text.begins_with(t))): b.pressed.emit(); await secs(0.15); return true
 	return false
@@ -538,7 +538,7 @@ func _living() -> void:
 	await _use("tv"); ok(L.busy.has("tv") and L.room.tvs[0].channel == 0 and P.rig.sit == 1.0, "sits and watches television"); for i in 3: await tap("interact"); await secs(0.3)
 	ok(L.room.tvs[0].channel == 3, "channels change", L.room.tvs[0].channel); await tap("vehicle"); await secs(0.3); ok(L.busy.is_empty() and P.rig.sit == 0.0 and P.is_on_floor(), "stands up")
 	var en: float = GameState.energy; await _use("bath"); ok(L.room._spray.emitting, "the shower runs"); await secs(6.2); ok(GameState.energy > en and L.busy.is_empty() and not L.room._spray.emitting, "bathed", GameState.energy)
-	await _use("cook"); await secs(8); ok(GameState.hunger < 0.25 and L.busy.is_empty(), "cooked and ate", GameState.hunger); await _use("wash"); await secs(2.6); await _use("fridge"); await secs(3.4); var sk: int = GameState.skill; await _use("study"); await secs(3.4); ok(GameState.skill == sk + 1, "studied")
+	await _use("stove"); await _answer("Rice and"); await secs(8); ok(GameState.hunger < 0.25 and L.busy.is_empty(), "cooked and ate", GameState.hunger); await _use("wash"); await _answer("Wash your face"); await secs(2.6); await _use("fridge"); await _answer("Drink cold"); await secs(3.4); var sk: int = GameState.skill; await _use("study"); await secs(3.4); ok(GameState.skill == sk + 1, "studied")
 	GameState.hour = 21.5; var day: int = GameState.day; await _use("sleep"); await secs(0.8); ok(P.rig.down == 1.0, "lies in bed"); await secs(4.5); ok(GameState.day == day + 1 and P.rig.down == 0.0 and P.is_on_floor() and absf(P.global_position.y - y) < 0.3, "slept till morning", GameState.hour)
 	await _use("exit"); ok(L.room == null and P.global_position.y < 500, "back in the street"); await _fake("cinema"); GameState.coins = 500; await _use("seat"); ok(L.busy.get("film", false) and GameState.coins == 380 and L.room.tvs[0].channel == 3, "watches a film"); await secs(12); await tap("vehicle"); await secs(0.3); L.go_out()
 func _phone() -> void:

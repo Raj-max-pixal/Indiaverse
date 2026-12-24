@@ -148,7 +148,7 @@ class Fire extends Node3D:
 		_t += dt; heat -= dt * 0.004; _l.light_energy = (2.5 + sin(_t * 17) * 0.6) * heat * big
 		for i in _q.size(): var u := fposmod(_t * (0.9 if i < 8 else 0.35) + i * 0.137, 1.0); var a := i * 2.4; var m := _q[i]; m.position = Vector3(cos(a) * 0.5 * (1 - u), 0.3 + u * (1.6 if i < 8 else 5.0), sin(a) * 0.5 * (1 - u)) * big; m.scale = Vector3.ONE * (1.0 - u * 0.7 if i < 8 else 0.8 + u * 2.6) * big * clampf(heat, 0.1, 1.0); (m.material_override as StandardMaterial3D).albedo_color = Color(1.0, 0.55 - 0.4 * u, 0.1, 0.8 * (1 - u)) if i < 8 else Color(0.10, 0.10, 0.10, 0.45 * (1 - u) * clampf(heat, 0, 1))
 		if heat <= 0: force.fires.erase(self); queue_free()
-		elif force.player.global_position.distance_to(global_position) < 1.3 * big and not force.player.vehicle: force.player.damage(8)
+		elif force.player.global_position.distance_to(global_position) < 1.3 * big and not force.player.vehicle: force.player.damage(8); force.main.living.add_wound("burn")
 
 ## Circles overhead, lights you up at night, and an officer in the door shoots now and then.
 class Heli extends Node3D:

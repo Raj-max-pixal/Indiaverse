@@ -33,9 +33,9 @@ func _process(dt: float) -> void:
 	_spin += dt * 0.5; var P: Player = main.player; if P.vehicle == null: P.rig.rotation.y = P.heading + sin(_spin) * 0.75
 func fill() -> void:
 	for c in _list.get_children(): _list.remove_child(c); c.queue_free()
-	_sub.text = Goods.HELLO.get(_t, ""); _cash.text = "₹%s in hand,  ₹%s in the bank" % [money(GameState.coins), money(GameState.bank.balance)]
+	_sub.text = Goods.HELLO.get(_t, GoodsNew.HELLO.get(_t, "")); _cash.text = "₹%s in hand,  ₹%s in the bank" % [money(GameState.coins), money(GameState.bank.balance)]
 	if _types.size() > 1:
-		var h := HFlowContainer.new(); _list.add_child(h); for t in _types: var b := Style.button(Goods.LABEL.get(t, t), 17, func(): _t = t; _untry(); fill()); h.add_child(b); if t == _t: b.add_theme_stylebox_override("normal", Style.box(Style.VERM, 5, 14))
+		var h := HFlowContainer.new(); _list.add_child(h); for t in _types: var b := Style.button(Goods.LABEL.get(t, GoodsNew.LABEL.get(t, t)), 17, func(): _t = t; _untry(); fill()); h.add_child(b); if t == _t: b.add_theme_stylebox_override("normal", Style.box(Style.VERM, 5, 14))
 	rows(_list, Goods.ids(_t), _pick); for c in _list.find_children("*", "Button", true, false): c.grab_focus(); break
 static func money(n: int) -> String:      # 1,25,000: the Indian way of writing thousands and lakhs
 	var s := str(absi(n)); if s.length() <= 3: return s

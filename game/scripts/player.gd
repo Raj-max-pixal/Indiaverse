@@ -62,13 +62,13 @@ func _set_crouch(on: bool) -> void:
 
 func _physics_process(dt: float) -> void:
 	_hurt = maxf(0, _hurt - dt); _dodge_cd = maxf(0, _dodge_cd - dt)
-	if _hurt <= 0 and GameState.health < 100 and GameState.hunger < 0.95: GameState.health = minf(100, GameState.health + 4 * dt)
+	if _hurt <= 0 and GameState.hunger < 0.95 and (living == null or GameState.health < living.cap()): GameState.health = minf(100, GameState.health + 4 * dt)
 	if vehicle: resting = []; _ride(); return
 	if air: resting = []; air.tick(dt); return
 	if rig.rag: _tumbling(dt); return
 	if resting.size() > 0:
 		var at: Vector3 = resting[1]; if GameInput.move_vector().length() > 0.3 or GameInput.just("jump"): resting = []; rig.position = Vector3.ZERO; velocity = Vector3.ZERO; global_position = at + Vector3(sin(resting_yaw), 0.1, cos(resting_yaw)) * 0.6
-		else: resting_yaw = resting[2]; global_position = at; heading = resting_yaw; rig.rotation.y = heading; rig.sit = 1; rig.position.y = -0.36; rig.speed = 0; rig.act = ""; GameState.health = minf(100, GameState.health + 6 * dt); rig.animate(dt); return
+		else: resting_yaw = resting[2]; global_position = at; heading = resting_yaw; rig.rotation.y = heading; rig.sit = 1; rig.position.y = -0.36; rig.speed = 0; rig.act = ""; GameState.health = maxf(GameState.health, minf(living.cap() if living else 100.0, GameState.health + 6 * dt)); rig.animate(dt); return
 	if GameInput.just("emote"): var em := ["dance", "wave", "greet", "clap", "selfie", ""]; _emote = em[(em.find(_emote) + 1) % 6]; rig.hold("phone" if _emote == "selfie" else "")
 	if GameInput.move_vector().length() > 0.2 and _emote != "": _emote = ""; rig.hold("")
 	var g := GameInput; var mv := g.move_vector(); var dir := Vector3(mv.x, 0, mv.y).rotated(Vector3.UP, cam.yaw)
@@ -97,7 +97,7 @@ func _physics_process(dt: float) -> void:
 	elif _jump_buf > 0 and _coyote > 0: velocity.y = 6.4; _coyote = 0; _jump_buf = 0; Sfx.play("jump", -8)
 	elif not is_on_floor(): velocity.y -= GRAVITY * dt; _fall_v = velocity.y
 	else:
-		if _fall_v < -11: var fv := _fall_v; _fall_v = 0; damage((-fv - 11) * 7); if GameState.health > 0: tumble(Vector3(velocity.x, -2.0, velocity.z)); return
+		if _fall_v < -11: var fv := _fall_v; _fall_v = 0; _falling = true; damage((-fv - 11) * 7); _falling = false; if GameState.health > 0: tumble(Vector3(velocity.x, -2.0, velocity.z)); return
 		_fall_v = 0
 	move_and_slide()
 	if rig.punching() and rig._punch > 0.35 and not _punch_hit: _strike()
@@ -162,6 +162,8 @@ func damage_quick(n: float, from := Vector3.INF) -> void:     # punches in a fig
 	if vehicle or rig.rag: return
 	if rig.guard > 0.6: Sfx.play("hit", -10, 1.3); stamina = maxf(0, stamina - 0.12); n *= 0.2      # taken on the raised arms
 	_hurt = minf(_hurt, 4.0); damage(n); if n > 9 and from != Vector3.INF and randf() < 0.22: tumble(Vector3.ZERO, (global_position - from).normalized() * 3.2)
+var living: Living
+var _falling := false              # set by whatever hurts by falling or crashing
 func damage(n: float) -> void:
 	if DayNight.indoors: return
 	if _hurt > 4.4 or n <= 0: return
@@ -170,6 +172,7 @@ func damage(n: float) -> void:
 	_hurt = 5.0; GameState.health -= n; rig.flinch(); Sfx.play("hit", -4, 0.8)
 	if GameState.health <= 0:
 		get_tree().call_group("life", "hospital", "You were badly hurt.")
+	elif living: living.hurt(n, _falling or vehicle != null)
 
 var want_out := false      # asked to get out: the vehicle brakes first. Set in main.gd, where getting in is read too, so one press does one thing
 func enter_vehicle(v: Vehicle) -> void:

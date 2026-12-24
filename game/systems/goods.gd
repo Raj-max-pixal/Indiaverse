@@ -22,7 +22,7 @@ const BASE := {
 	"groceries": {"n": "Rice, dal and vegetables", "p": 180, "slot": "cook", "d": "Cook it at home: two full meals", "uses": 2}, "fish": {"n": "Fresh fish, one kilo", "p": 320, "slot": "cook", "d": "Cook it at home", "uses": 2}, "fruit": {"n": "Fruit basket", "p": 160, "eat": 0.4, "heal": 30, "slot": "food"}, "banana": {"n": "Bananas and biscuits", "p": 40, "eat": 0.35, "slot": "food"}, "bread": {"n": "Bread, eggs and milk", "p": 70, "eat": 0.5, "slot": "food"}, "water": {"n": "Water bottle", "p": 20, "eat": 0.08, "heal": 15, "slot": "food"}, "cola": {"n": "Cold drink", "p": 40, "eat": 0.1, "heal": 20, "slot": "food"},
 	"dosa": {"n": "Ghee roast dosa", "p": 90, "eat": 0.55, "slot": "food"}, "meals": {"n": "Full meals", "p": 130, "eat": 0.9, "heal": 40, "slot": "food"}, "biryani": {"n": "Chicken biryani", "p": 190, "eat": 1.0, "heal": 40, "slot": "food"}, "parotta": {"n": "Parotta and salna", "p": 110, "eat": 0.7, "heal": 30, "slot": "food"},
 	"puff": {"n": "Egg puff", "p": 25, "eat": 0.25, "slot": "food"}, "cake": {"n": "Black forest cake", "p": 90, "eat": 0.4, "slot": "food"}, "laddu": {"n": "Laddu, half a kilo", "p": 220, "slot": "gift", "love": 0.35}, "halwa": {"n": "Tirunelveli halwa", "p": 180, "eat": 0.4, "slot": "food"}, "ice": {"n": "Ice cream cone", "p": 60, "eat": 0.2, "heal": 15, "slot": "food"}, "popcorn": {"n": "Popcorn", "p": 120, "eat": 0.25, "slot": "food"}, "bun": {"n": "Tea and a bun", "p": 25, "eat": 0.25, "slot": "food"},
-	"firstaid": {"n": "First-aid kit", "p": 90, "heal": 100, "slot": "food", "d": "Use it from My things"}, "glucose": {"n": "Glucose drink", "p": 30, "eat": 0.12, "heal": 25, "slot": "food"},
+	"firstaid": {"n": "First-aid kit", "p": 90, "heal": 100, "slot": "med", "d": "Use it from My things"}, "glucose": {"n": "Glucose drink", "p": 30, "eat": 0.12, "heal": 25, "slot": "food"},
 	"hair_black": {"n": "Haircut and natural black", "p": 150, "slot": "hair", "c": Color.WHITE}, "hair_brown": {"n": "Brown colour", "p": 700, "slot": "hair", "c": Color(3.4, 2.1, 1.3)}, "hair_red": {"n": "Henna red", "p": 500, "slot": "hair", "c": Color(4.2, 1.3, 0.7)}, "hair_blond": {"n": "Golden highlights", "p": 1500, "slot": "hair", "c": Color(6.5, 4.8, 2.6)}, "hair_grey": {"n": "Salt and pepper", "p": 900, "slot": "hair", "c": Color(4.0, 4.2, 4.6)}}
 const SELLS := {"clothes": ["outfits"], "shoes": ["sandal", "sneaker", "sneaker_red", "sneaker_blue", "brown", "tan", "black"], "access": ["cap_red", "cap_blue", "cap_black", "glasses", "aviator", "watch", "watch_gold", "bag", "bag_red"], "jewel": ["silver", "kada", "kada_gold", "chain", "watch_gold"], "mobile": ["phone_a", "phone_b", "phone_c", "phone_d", "headset", "headset_w"], "electric": ["tv", "speaker", "headset", "phone_b"],
 	"flower": ["jasmine", "marigold", "lotus", "roses", "mixed"], "gift": ["teddy", "toycar", "frame", "ball"], "books": ["novel", "guide", "comics"], "sports": ["bat", "ball", "cap_blue", "cap_red", "sneaker_blue", "sneaker_red"], "bakery": ["puff", "cake", "ice", "halwa", "laddu"], "grocery": ["groceries", "banana", "bread", "fruit", "water", "cola"], "market": ["groceries", "fish", "fruit", "jasmine", "marigold"], "pharmacy": ["firstaid", "glucose", "water"], "fuel": ["bun", "water", "cola"], "snacks": ["popcorn", "ice", "cola", "puff", "water"], "salon": ["hair_black", "hair_brown", "hair_red", "hair_blond", "hair_grey"]}
@@ -33,7 +33,7 @@ static func ids(t: String) -> Array: return range(OUTFITS.size()).map(func(i): r
 static func info(id: String) -> Dictionary:
 	if id.begins_with("o") and id.substr(1).is_valid_int(): var o: Array = OUTFITS[clampi(int(id.substr(1)), 0, OUTFITS.size() - 1)]; return {"n": o[0], "p": o[3], "slot": "outfit", "c": o[1], "c2": o[2], "m": o[4]}
 	return ITEMS.get(id, {})
-static func one_time(id: String) -> bool: return info(id).get("slot", "") in ["weapon", "hands", "swim", "paper", "outfit", "shoes", "cap", "eyes", "wrist", "back", "neck", "ears", "phone", "home"]
+static func one_time(id: String) -> bool: return info(id).get("slot", "") in ["weapon", "hands", "swim", "paper", "outfit", "shoes", "cap", "eyes", "wrist", "back", "neck", "ears", "phone", "home", "computer"]
 static func owned(id: String) -> bool:
 	var q := info(id); if q.get("slot", "") == "outfit": return int(id.substr(1)) in GameState.wardrobe
 	return q.get("p", 1) == 0 or int(GameState.bag.get(id, 0)) > 0
@@ -70,7 +70,8 @@ static func use(id: String, player: Player) -> String:
 		"tool", "farm", "paper": return Life.current.main.play.use_tool(id)
 		"food":
 			if count(id) <= 0: return ""
-			take(id); Life.current.eat(q.get("eat", 0.0), q.get("heal", 15)); return "That helps."
+			take(id); Life.current.eat(q.get("eat", 0.0), q.get("heal", 15)); Life.current.main.living.drink(GoodsNew.wets(id)); return "That helps."
+		"care", "med", "gear", "ingr", "house", "computer", "party": return Life.current.main.living.use_item(id)
 		"read": if count(id) <= 0: return ""
 		_: return "Cook it in your kitchen." if q.get("slot", "") == "cook" else ("Talk to somebody and give it." if q.get("slot", "") == "gift" else "It stands in your hall.")
 	take(id); GameState.skill += int(q.skill); Life.current.skip(1.0); return "An hour well spent. Study level %d." % GameState.skill

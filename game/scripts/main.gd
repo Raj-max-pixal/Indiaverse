@@ -32,6 +32,7 @@ var fair := Fair.new()
 var reply := Reply.new()
 var bag := BagUi.new()
 var typing := Typing.new()
+var living := Living.new()              # needs, wounds, bathroom, kitchen
 var way := PackedVector3Array()          # directions somebody gave you, drawn on the map
 var partner: Npc = null                  # who you are talking with
 var _ask: Array = []                     # the places on offer after "Which way to..."
@@ -56,6 +57,7 @@ func _ready() -> void:
 	pets.main = self; pets.player = player; pets.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(pets); robot.main = self; add_child(robot); robot.said.connect(func(t): hud.robot(t)); robot.done.connect(func(): hud.toast("Test robot", robot.line))
 	arms.main = self; arms.player = player; force.main = self; force.player = player; garage.main = self; garage.player = player; body.main = self; body.player = player
 	for n in [play, journey, work, heist, fair]: n.main = self
+	living.main = self; living.process_mode = Node.PROCESS_MODE_PAUSABLE; player.living = living; add_child(living)
 	for n in [arms, force, garage, body, play, journey, work, heist, fair]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
 	arrive.main = self; guide.main = self; warm.main = self; arrive.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(arrive); add_child(guide); add_child(warm)
 	add_child(reply); bag.main = self; typing.main = self; add_child(bag); add_child(typing); Profiles.use()
@@ -127,13 +129,13 @@ func travel_pin(ll: Vector2) -> bool:
 func travel(id: String) -> void:
 	if state == MENU: if not GameState.load_game(): GameState.reset()
 	if player.vehicle: player.leave_vehicle()
-	GameState.place = id; GameState.position = Vector3.ZERO; GameState.health = 100; menu.close(); _enter()
+	GameState.place = id; GameState.position = Vector3.ZERO; GameState.health = maxf(GameState.health, minf(100.0, living.cap())); GameState.more.erase("where"); menu.close(); _enter()
 func _enter() -> void: _load_then(_play)
 func _play() -> void:
 	state = PLAY; player.rig.visible = true; player.set_physics_process(true); world.focus = player; sky.running = true; cam.active = true; cam.cam.current = true; menu.close(); hud.show(); missions.begin(); player.teleport(GameState.position, GameState.yaw); arrive.soon(); life.wear(GameState.outfit); _resume_input(); var h: Dictionary = World.P.head; if not World.P.id in GameState.visited: GameState.visited.append(World.P.id); GameState.count("place")
 	if fly_in.size() > 0: _arrive_flying()
 	hud.arrive(h.name, "%s, %s" % [h.area, h.state])
-	pets.arrive(); if GameInput.mode() != GameInput.Mode.KEYBOARD: BodySync.start()
+	living.back_in(); pets.arrive(); if GameInput.mode() != GameInput.Mode.KEYBOARD: BodySync.start()
 ## The end of a flight: on the approach to the runway, or 380 m above the mark where there is none.
 func _arrive_flying() -> void:
 	var k: String = fly_in.k; var s := Aeroplane.strip(World.P); fly_in = {}; var p := Aeroplane.make_plane(k, Transform3D()); life._add(p); var v: float = p.d.vr * 1.25

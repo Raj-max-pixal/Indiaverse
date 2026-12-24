@@ -24,9 +24,10 @@ func hours(h: float) -> void:        # time passed: one hour of life
 	var B := book(); B.beard = minf(1.0, B.beard + DAY_BEARD * h / 24.0); B.hair = minf(1.0, B.hair + 0.035 * h / 24.0); B.teeth = maxf(0, B.teeth - h / 20.0); B.wash = maxf(0, B.wash - h / 30.0); B.fat = clampf(B.fat + (0.004 if GameState.hunger < 0.1 else -0.002) * h, 0, 1); B.fit = maxf(0, B.fit - 0.0012 * h); limp = maxf(0, limp - h * 30)
 func train(n: float) -> void: var B := book(); B.fit = minf(1, B.fit + n); B.fat = maxf(0, B.fat - n * 0.6); GameState.count("train"); _seen = ""
 func wash() -> void: var B := book(); B.dirt = 0.0; B.mud = 0.0; B.wash = 1.0; wet = 0.6; _seen = ""
+func wash_clothes() -> void: var B := book(); B.dirt = 0.0; B.mud = 0.0; _seen = ""
 func shave() -> void: book().beard = 0.0; _seen = ""
 func trim() -> void: book().hair = 0.12; _seen = ""
-func slow() -> float: return 0.62 if limp > 0 else (0.9 if GameState.energy < 0.08 else 1.0)
+func slow() -> float: return 0.62 if limp > 0 or main.living.lame() else (0.9 if GameState.energy < 0.08 else 1.0)
 func smell() -> bool: var B := book(); return B.wash < 0.15 or B.dirt > 0.8
 func state() -> String:
 	var B := book(); var o := []; if limp > 0: o.append("limping"); if B.dirt > 0.5: o.append("dirty clothes"); if B.mud > 0.4: o.append("muddy shoes"); if wet > 0.4: o.append("soaked"); if B.beard > 0.5: o.append("full beard"); if B.teeth < 0.2: o.append("teeth not brushed"); if B.wash < 0.2: o.append("needs a bath")

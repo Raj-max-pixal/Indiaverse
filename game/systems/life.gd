@@ -45,8 +45,9 @@ func pay(n: int, why: String) -> bool:
 	if have() < n: GameState.toast.emit("Not enough money", "%s costs ₹%d. You have ₹%d." % [why, n, have()]); Sfx.play("fail", -10); return false
 	var c := mini(n, GameState.coins); GameState.coins -= c; if n > c: GameState.bank.balance -= n - c; note(why, c - n)
 	Sfx.play("coin", -6); return true
-func eat(food: float, heal := 25.0) -> void: GameState.count("eat"); GameState.hunger = maxf(0, GameState.hunger - food); GameState.health = minf(100, GameState.health + heal)
-func skip(hours: float) -> void:
+func eat(food: float, heal := 25.0) -> void: GameState.count("eat"); GameState.hunger = maxf(0, GameState.hunger - food); main.living.heal(heal); main.living.ate()
+func skip(hours: float, asleep := false) -> void:
+	main.living.hours(hours, asleep)
 	GameState.hour += hours; while GameState.hour >= 24.0: GameState.hour -= 24.0; _new_day()
 	main.body.hours(hours); _last_h = GameState.hour; GameState.hunger = minf(1, GameState.hunger + hours * 0.045); main.sky.update()
 func _new_day() -> void:
@@ -127,6 +128,7 @@ func go_in(f: Dictionary) -> void:
 	player.cam._want = _reach(); player.cam.snap()
 func go_out(to := Vector3.INF) -> void:
 	if not room: return
+	if room.f.t == "home": main.living.did("out")
 	_stop_busy(); main.store.close(); player.cam.follow_player()
 	if _wake > 0: _wake = 0; player.rig.down = 0; player.rig.rotation = Vector3.ZERO; player.set_physics_process(true)
 	close(); _blink(); var y: float = room.f.yaw; room.queue_free(); room = null; DayNight.indoors = false; main.sky.update(); player.teleport(out_at if to == Vector3.INF else to, y); main.arrive.soon(); main.traffic.fresh = 2.5
@@ -137,7 +139,6 @@ func _inside() -> bool:
 	for q in room.spots: var d := Vector2(q[0].x - p.x, q[0].z - p.z).length(); if d < bd: bd = d; best = q
 	if best.is_empty(): main.hud.set_prompt(""); return true
 	var jb := job_here(room.f.t); if best[1] == "work" and jb.is_empty(): main.hud.set_prompt(""); return true
-	if best[1] == "cook": best[2] = "Cook a meal" if Goods.count("groceries") + Goods.count("fish") > 0 else "Cook a meal · vegetables ₹30"
 	main.hud.set_prompt(best[2] if best[1] != "work" else "Work here: " + jobs.jobs[jb[0]].title); if not GameInput.just("interact"): return true
 	if main.journey.on: main.journey.use(best); return true
 	match best[1]:
@@ -149,7 +150,6 @@ func _inside() -> bool:
 		"apron": _to_apron()
 		"sleep": _sleep()
 		"wardrobe": _wardrobe()
-		"cook": _cook()
 		"shop":
 			if room.f.t == "salon": _barber()
 			else: _shop(best)
@@ -158,9 +158,8 @@ func _inside() -> bool:
 		"complaint": _complaint()
 		"gym_run", "gym_lift", "gym_push", "pool", "golf", "carrom", "dance", "sing", "air": main.play.begin(best[1], best)
 		"boss": main.heist.boss()
-		"wash": _do("splash", 2.2, func(): GameState.toast.emit("Fresh", "Cold water wakes you up."); GameState.energy = minf(1, GameState.energy + 0.03), best[0], -PI / 2)
-		"fridge": _do("drink", 3.0, func(): player.rig.hold(""); eat(0.10, 20); GameState.toast.emit("Cold water", "That helps."), best[0], PI); player.rig.hold("glass")
 		"study": _do("read", 3.0, func(): player.rig.hold(""); skip(1.0); GameState.skill += 1; GameState.toast.emit("One hour of study", "Study level %d. Each level adds 2%% to every salary, up to 20%%." % GameState.skill), best[0], PI); player.rig.hold("paper")
+		_: main.living.at_spot(best)
 	return true
 func _barber() -> void:
 	ask(title(room.f), "Sit, sit. Your %s. What shall we do?" % ("beard has its own opinions" if Body.book().beard > 0.4 else "hair is winning"), [["Shave · ₹40", _cut.bind(40, "Shave", main.body.shave)], ["Haircut · ₹90", _cut.bind(90, "Haircut", main.body.trim)], ["Shave, cut and head massage · ₹180", _cut.bind(180, "The full service", func(): main.body.shave(); main.body.trim(); player.stamina = 1; GameState.energy = minf(1, GameState.energy + 0.1))], ["Show me the styles", _shop.bind(room.spots.filter(func(q): return q[1] == "shop")[0])], ["Not today", close]])
@@ -180,10 +179,12 @@ func _counter(f: Dictionary) -> void:
 			return
 		"gym": ask(n, "First day? Slowly, slowly. Do ten good ones, not fifty bad ones.", [["Day pass and a protein drink · ₹80", func(): if pay(80, "Gym"): eat(0.15, 15)], ["I know what I am doing", close]]); return
 		"radio": ask(n, "We need voices. Sit at the desk when the red light is on.", [["Go to the desk", close], ["Ask for a job", _job_menu.bind(f)]]); return
-		"hospital": ask(n, "How are you feeling? Consultation is ₹50.", [["Check-up and treatment · ₹50", func(): if pay(50, "Hospital"): GameState.health = 100; skip(0.5); GameState.toast.emit("All better", "Rest well and drink water.")], ["Just visiting", close]])
+		"hospital": ask(n, "How are you feeling? Consultation is ₹50.", [["I want to see the doctor", main.living.doctor], ["Medicines, please", func(): for q in room.spots: if q[1] == "pharm": main.living.at_spot(q); return], ["Check-up and treatment · ₹50", func(): if pay(50, "Hospital"): heal_all(); skip(0.5); GameState.toast.emit("All better", "Rest well and drink water.")], ["Just visiting", close]])
 		"school", "college", "library": ask(n, "Welcome! Sit in on a class? One hour, no fee.", [["Join the class", func(): skip(1.0); GameState.skill += 1; GameState.toast.emit("You learned something", "Study level %d. Each level adds 2%% to every salary, up to 20%%." % GameState.skill)], ["Another day", close]])
 		"police": _station_desk(n)
 		_: ask(n, "The officer will see you. Any certificate, any form?", [["Just looking around", close]])
+
+func heal_all() -> void: GameState.health = maxf(GameState.health, main.living.cap())
 
 # --- bank -------------------------------------------------------------------------
 func _bank(n: String) -> void:
@@ -244,7 +245,7 @@ func is_mine(f: Dictionary) -> bool: var h: Dictionary = GameState.home; return 
 func _offer_home(f: Dictionary) -> void:
 	var price: int = f.rent * 45; ask("House owner", "Hall with TV, kitchen, bathroom, bedroom and a study. ₹%d a week, first week in advance. Or buy it for ₹%d." % [f.rent, price], [["Rent it · ₹%d" % f.rent, _take_home.bind(f, false, f.rent)], ["Buy it · ₹%d" % price, _take_home.bind(f, true, price)], ["Not today", close]])
 func _take_home(f: Dictionary, own: bool, cost: int) -> void: if pay(cost, "House"): GameState.home = {"place": World.P.id, "x": f.p[0], "z": f.p[2], "rent": f.rent, "owned": own, "due": GameState.day + 7}; GameState.toast.emit("Your house" if own else "Rented", "Press M to find it on the map."); go_in(f)
-func _sleep() -> void: _lie(room.bed, func(): _rest(); main.save(); GameState.toast.emit("Good morning", "Day %d. Game saved." % (GameState.day + 1)))
+func _sleep() -> void: _lie(room.bed, func(): _rest(); main.living.new_morning(); main.save(); GameState.toast.emit("Good morning", "Day %d. Game saved." % (GameState.day + 1)))
 ## Lying down, eyes closed, and up again beside the bed.
 func _lie(b: Vector3, f: Callable) -> void:
 	var back := player.global_position; var yaw := player.heading; busy = {"lie": true, "act": "", "left": 4.2, "at": room.position + b + Vector3(0, 0, 0.90), "yaw": 0.0, "back": back, "back_yaw": yaw, "line": "Good night"}; _hold_player(); player.cam.yaw = 0.75; player.cam.pitch = -0.42; player.cam._want = 2.6; player.cam.snap()
@@ -276,22 +277,22 @@ func _watch(film: bool) -> void:
 	else: busy["done"] = func(): GameState.energy = minf(1, GameState.energy + 0.04)
 	_hold_player(); player.cam.yaw = busy.yaw + PI; player.cam.pitch = -0.02 if film else -0.05; player.cam._want = 1.5; player.cam._height = 1.25 if film else 1.15; player.cam.snap()
 func _bath() -> void:
-	var q: Rooms = room; q.spray(true); Sfx.play("splash", -14, 1.3); var back := player.global_position; _do("splash", 6.0, func(): q.spray(false); GameState.energy = minf(1, GameState.energy + 0.12); GameState.health = minf(100, GameState.health + 15); skip(0.3); GameState.toast.emit("Fresh and clean", "A bath gives some energy back."), q.shower, 0.6, "Taking a bath"); busy["back"] = back; busy["back_yaw"] = 0.0; player.cam.yaw = 0.15; player.cam.pitch = -0.10; player.cam._want = 2.5; player.cam.snap()
+	var q: Rooms = room; q.spray(true); Sfx.play("splash", -14, 1.3); var back := player.global_position; _do("splash", 6.0, func(): q.spray(false); GameState.energy = minf(1, GameState.energy + 0.12); main.living.heal(15); main.living.after_bath(); skip(0.3); GameState.toast.emit("Fresh and clean", "A bath gives some energy back."), q.shower, 0.6, "Taking a bath"); busy["back"] = back; busy["back_yaw"] = 0.0; player.cam.yaw = 0.15; player.cam.pitch = -0.10; player.cam._want = 2.5; player.cam.snap()
 func _cook() -> void:
 	var own := "fish" if Goods.count("fish") > 0 else ("groceries" if Goods.count("groceries") > 0 else ""); if own == "" and not pay(30, "Vegetables"): return
 	if own != "": Goods.take(own)
 	_do("sweep", 4.0, func(): _do("eat", 3.0, func(): player.rig.hold(""); eat(1.0 if own != "" else 0.8, 45); skip(0.6); GameState.toast.emit("Meen kuzhambu and rice" if own == "fish" else "Rice, sambar and poriyal", "Nothing beats home food.")); player.rig.hold("plate"), Vector3.INF, PI / 2, "Cooking"); Sfx.play("rain", -26, 1.6)
 func _shop(q: Array) -> void:
 	player.teleport(room.position + q[0] + Vector3.UP * 0.03, q[4]); main.store.open(q[3], q[2].trim_prefix("Shop at ") if q[2].begins_with("Shop at ") else (title(room.f) if q[3][0] != "snacks" else "Snack counter"))
-func _hotel(f: Dictionary) -> void: if pay(600, "Hotel room"): close(); _rest(); main.body.wash(); GameState.toast.emit(title(f), "A soft bed, hot water, and it is morning.")
-func _rest() -> void: skip(fposmod(6.5 - GameState.hour, 24.0)); GameState.energy = 1.0; GameState.health = 100; _blink(); player.stamina = 1
+func _hotel(f: Dictionary) -> void: if pay(600, "Hotel room"): close(); _rest(); main.living.after_bath(); GameState.toast.emit(title(f), "A soft bed, hot water, and it is morning.")
+func _rest() -> void: skip(fposmod(6.5 - GameState.hour, 24.0), true); GameState.energy = 1.0; main.living.heal(100); _blink(); player.stamina = 1
 func wear(i: int) -> void: GameState.outfit = i; Goods.dress(player)
 func _wardrobe() -> void: _list("Wardrobe", "What will you wear?", GameState.wardrobe.map(func(i): return [Goods.OUTFITS[int(i)][0], wear.bind(int(i))]))
 
 # --- hospital --------------------------------------------------------------------------
 func hospital(why: String) -> void:
 	main.race.stop(); main.sky_dive.stop(); main.fly.stop(); main.end_talk(); main.tasks.leave(); main.missions._clear(); close(); flight = null; if shift.size() > 0: _end_shift(false, "")
-	player.air = null; player.leave_vehicle(); GameState.health = 55; main.traffic.law.clear(); main.force.clear(); main.traffic.closed = false
+	player.air = null; player.leave_vehicle(); GameState.health = 55; main.living.restore("hospital"); main.living.book().wounds = []; main.traffic.law.clear(); main.force.clear(); main.traffic.closed = false
 	var h := nearest("hospital", player.global_position); if h.is_empty(): var s: Vector3 = main.spawn_point(); h = {"t": "hospital", "n": "First-aid post", "p": [s.x, s.y, s.z], "yaw": PI - deg_to_rad(World.P.head.look), "guess": 1}
 	var fee := mini(have(), 120); var c := mini(fee, GameState.coins); GameState.coins -= c; if fee > c: GameState.bank.balance -= fee - c; note("Hospital bill", c - fee)
 	skip(3.0); go_in(h); player.set_physics_process(false); player.global_position = room.position + room.bed + Vector3(0, 0, 0.92); player.velocity = Vector3.ZERO; player.heading = 0.0; player.reset_physics_interpolation(); player.cam.yaw = 0.55; player.cam.pitch = -0.35; player.cam.snap(); _wake = 3.6; Sfx.play("fail", -8)
@@ -334,7 +335,7 @@ func _plead() -> void:
 	_released()
 var jail := 0.0
 func _released() -> void:
-	_blink(); skip(jail); jail = 0.0; player.teleport(room.position + Vector3(-0.6, 0.05, 1.4), 0.0); player.cam.snap(); main.missions.begin(); GameState.toast.emit("Released", "The door is behind you. Behave."); main.save()
+	_blink(); skip(jail); jail = 0.0; main.living.restore("jail"); player.teleport(room.position + Vector3(-0.6, 0.05, 1.4), 0.0); player.cam.snap(); main.missions.begin(); GameState.toast.emit("Released", "The door is behind you. Behave."); main.save()
 
 # --- work ------------------------------------------------------------------------------
 func job_here(t: String) -> Array: return jobs.jobs.keys().filter(func(k): return t in jobs.jobs[k].at)

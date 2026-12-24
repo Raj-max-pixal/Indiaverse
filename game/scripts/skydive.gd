@@ -105,7 +105,7 @@ func _pose(dt: float) -> void:
 	if _chute: _chute.basis = Basis(Vector3.UP, player.heading) * Basis(Vector3.FORWARD, -_bank * 0.8) * Basis(Vector3.RIGHT, 0.10 * _brake - 0.06); _chute.scale = Vector3(lerpf(0.07, 1, smoothstep(0.25, 1.0, open)) * (1 + 0.02 * sin(_t * 7)), lerpf(0.55, 1, smoothstep(0.0, 0.4, open)), lerpf(0.10, 1, smoothstep(0.1, 0.8, open))); _chute.position = r.position + r.basis.y * 1.35
 func _land(v: float, side: float) -> void:
 	var tg := target; var p := player.global_position; var wet := World.water_level() - World.ground(p) > 1.0; var flown := state == CHUTE; stop(); player.velocity = Vector3(player.velocity.x * 0.3, 0, player.velocity.z * 0.3); player.rig.airborne = 0
-	if not wet and v > 7.5 and p == player.global_position: Sfx.play("hit", -2); player._hurt = 0; player.damage((v - 6.5) * (9 if v > 14 else 6))
+	if not wet and v > 7.5 and p == player.global_position: Sfx.play("hit", -2); player._hurt = 0; player._falling = true; player.damage((v - 6.5) * (9 if v > 14 else 6)); player._falling = false
 	if v > 25: return
 	Sfx.play("step1", 0, 0.7); if tg == Vector3.INF or not flown: return
 	var d := Vector2(p.x - tg.x, p.z - tg.z).length(); var pay := 0; var word := "Safe landing"
