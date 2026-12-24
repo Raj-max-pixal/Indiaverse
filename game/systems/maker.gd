@@ -10,7 +10,7 @@ var _pid := -1
 var _t := 0.0
 var _seen := 0.0
 static func _tool() -> Array:            # [python, script] or empty when the add-on is not there
-	var e := OS.get_environment("INDIAVERSE_MAKER"); if e.contains("|"): return Array(e.split("|"))
+	var e := OS.get_environment("MAZINDI_MAKER"); if e.contains("|"): return Array(e.split("|"))
 	var d := OS.get_executable_path().get_base_dir(); for py in ["world_maker/python/python.exe", "world_maker/python/bin/python3"]: if FileAccess.file_exists(d.path_join(py)): return [d.path_join(py), d.path_join("world_maker/maker.py")]
 	return []
 static func available() -> bool: return not _tool().is_empty()

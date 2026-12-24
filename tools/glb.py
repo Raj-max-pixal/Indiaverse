@@ -44,7 +44,7 @@ class Glb:
 
     def save(self, path, scene_nodes):
         while len(self.bin) % 4: self.bin.append(0)
-        j = {"asset": {"version": "2.0", "generator": "indiaverse-tools"}, "scene": 0, "scenes": [{"nodes": scene_nodes}],
+        j = {"asset": {"version": "2.0", "generator": "mazindi-tools"}, "scene": 0, "scenes": [{"nodes": scene_nodes}],
              "nodes": self.nodes, "meshes": self.meshes, "accessors": self.acc, "bufferViews": self.views,
              "buffers": [{"byteLength": len(self.bin)}]}
         for k in ("materials", "skins", "textures", "images"):

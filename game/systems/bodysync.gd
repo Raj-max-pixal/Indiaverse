@@ -43,7 +43,7 @@ func start() -> void:
 	if Web.on(): Settings.v.cam_enabled = false; _status("The webcam controls need the Windows version."); return
 	_want = true; Settings.v.cam_enabled = true
 	if not _udp.is_bound() and _udp.bind(PORT_IN, "127.0.0.1", 1 << 20) != OK:
-		_status("Port %d is busy. Close other copies of INDIAVERSE." % PORT_IN); return
+		_status("Port %d is busy. Close other copies of MAZINDI." % PORT_IN); return
 	if not linked() and not OS.is_process_running(_pid): _launch()
 	push_config()
 
@@ -52,8 +52,8 @@ func stop() -> void:
 
 ## Where the webcam add-on may be: beside the game, or where "Extract all" puts it when it was a separate download.
 static func places(base: String) -> Array[String]:
-	var r: Array[String] = [base.path_join("vision-ai"), base.path_join("INDIAVERSE/vision-ai")]
-	for up in [base, base.get_base_dir(), base.get_base_dir().get_base_dir()]: for n in ["INDIAVERSE-Webcam-Addon", "INDIAVERSE-Webcam"]: r.append(up.path_join(n + "/INDIAVERSE/vision-ai")); r.append(up.path_join(n + "/vision-ai"))
+	var r: Array[String] = [base.path_join("vision-ai"), base.path_join("MAZINDI/vision-ai")]
+	for up in [base, base.get_base_dir(), base.get_base_dir().get_base_dir()]: for n in ["MAZINDI-Webcam-Addon", "MAZINDI-Webcam", "INDIAVERSE-Webcam-Addon", "INDIAVERSE-Webcam"]: r.append(up.path_join(n + "/" + n.get_slice("-", 0) + "/vision-ai")); r.append(up.path_join(n + "/vision-ai"))
 	return r
 func _launch() -> void:
 	var base := OS.get_executable_path().get_base_dir() if OS.has_feature("template") else ProjectSettings.globalize_path("res://").path_join("..").simplify_path()
@@ -61,7 +61,7 @@ func _launch() -> void:
 	for d in places(base):
 		for c in (["runtime/python.exe", ".venv/Scripts/python.exe"] if win else [".venv/bin/python"]):
 			if py == "" and FileAccess.file_exists(d.path_join(c)) and FileAccess.file_exists(d.path_join("main.py")): py = d.path_join(c); dir = d
-	if py == "": _status("The webcam folder \"vision-ai\" is missing beside INDIAVERSE.exe. Keyboard controls still work."); return
+	if py == "": _status("The webcam folder \"vision-ai\" is missing beside MAZINDI.exe. Keyboard controls still work."); return
 	_pid = OS.create_process(py, ["-I", dir.path_join("main.py"), "--camera", str(Settings.v.cam_index), "--supervised"])
 	_status("Starting camera…" if _pid > 0 else "Could not start the webcam add-on.")
 

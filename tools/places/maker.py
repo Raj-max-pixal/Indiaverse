@@ -92,7 +92,7 @@ def main():
     def say(f, t, **k):
       with lock:
         p = out / f"{key}.progress"; q = out / f"{key}.progress.tmp"; q.write_text(json.dumps({"f": round(f, 3), "text": t, "t": round(time.time() - t0, 1), **k})); swap(q, p); print(round(time.time() - t0, 1), t, flush=True)
-    raw = Path(tempfile.mkdtemp(prefix="indiaverse_"))
+    raw = Path(tempfile.mkdtemp(prefix="mazindi_"))
     try:
         say(.02, "Reading the map index"); cache = out / "map_index.json"
         if not cache.exists() and (HERE / "map_index.json").exists(): shutil.copy(HERE / "map_index.json", cache)

@@ -155,7 +155,7 @@ func _runway() -> void:
 
 # --- the report ----------------------------------------------------------------------
 func text() -> String:
-	var o := PackedStringArray(["INDIAVERSE test robot, version %s, %s" % [ProjectSettings.get_setting("application/config/version"), Time.get_datetime_string_from_system(false, true)], "Renderer: %s, %s" % [RenderingServer.get_current_rendering_method(), RenderingServer.get_video_adapter_name()], "Tried: " + ", ".join(facts.keys().map(func(k): return "%s %s" % [k, facts[k]])), "Problems: %d" % bugs.size(), ""])
+	var o := PackedStringArray(["MAZINDI test robot, version %s, %s" % [ProjectSettings.get_setting("application/config/version"), Time.get_datetime_string_from_system(false, true)], "Renderer: %s, %s" % [RenderingServer.get_current_rendering_method(), RenderingServer.get_video_adapter_name()], "Tried: " + ", ".join(facts.keys().map(func(k): return "%s %s" % [k, facts[k]])), "Problems: %d" % bugs.size(), ""])
 	for b in bugs: o.append("%-18s %-20s %s  at %.1f %.1f %.1f  (%.5f, %.5f, %s)%s" % [b.place, b.kind, b.what, b.x, b.y, b.z, b.lat, b.lon, b.near, "  seen %d times" % b.n if b.n > 1 else ""])
 	return "\n".join(o)
 func _write() -> void:

@@ -1,4 +1,4 @@
-"""Sculpts INDIAVERSE animals from code: smooth volumes round a skeleton, turned into skinned meshes.
+"""Sculpts MAZINDI animals from code: smooth volumes round a skeleton, turned into skinned meshes.
 usage: python build_animals.py <out dir>        needs numpy, pillow, scikit-image
 Every bone keeps an identity rest rotation, as with the people. COLOR_0: rgb = colour, a = how much the coat colour tints it."""
 import io, sys

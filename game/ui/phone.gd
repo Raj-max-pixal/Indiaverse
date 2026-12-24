@@ -4,7 +4,7 @@ const W := 330.0
 const H := 660.0
 const APPS := [["map", "Maps", Color(0.16, 0.55, 0.30)], ["shop", "Shop", Color(0.89, 0.26, 0.18)], ["food", "Food", Color(0.92, 0.45, 0.10)], ["cab", "Cab", Color(0.95, 0.72, 0.12)], ["bank", "Bank", Color(0.10, 0.35, 0.62)], ["mail", "Messages", Color(0.20, 0.62, 0.85)], ["call", "Phone", Color(0.18, 0.66, 0.32)], ["cam", "Camera", Color(0.28, 0.28, 0.32)], ["pics", "Photos", Color(0.72, 0.30, 0.62)],
 	["music", "Music", Color(0.85, 0.18, 0.42)], ["sky", "Weather", Color(0.28, 0.52, 0.86)], ["things", "My things", Color(0.55, 0.36, 0.20)], ["jobs", "Jobs", Color(0.36, 0.30, 0.68)], ["tasks", "Tasks", Color(0.85, 0.55, 0.08)], ["biz", "Business", Color(0.10, 0.42, 0.30)], ["garage", "Garage", Color(0.32, 0.34, 0.40)], ["home", "Homes", Color(0.12, 0.56, 0.54)], ["trip", "Travel", Color(0.20, 0.42, 0.72)], ["race", "Events", Color(0.14, 0.14, 0.17)], ["snake", "Snake", Color(0.40, 0.62, 0.14)], ["set", "Settings", Color(0.45, 0.46, 0.50)], ["folk", "People", Color(0.70, 0.28, 0.46)], ["kin", "Family", Color(0.78, 0.22, 0.36)], ["wall", "Wall", Color(0.90, 0.36, 0.30)], ["news", "News", Color(0.62, 0.10, 0.12)], ["me", "Me", Color(0.16, 0.50, 0.60)]]
-const SONGS := [["Kumari Beat", "song_beat"], ["Monsoon Flute", "song_flute"], ["Highway Night", "song_night"], ["Indiaverse theme", "theme"], ["Sea waves", "waves"], ["Rain on the roof", "rain"]]
+const SONGS := [["Kumari Beat", "song_beat"], ["Monsoon Flute", "song_flute"], ["Highway Night", "song_night"], ["Mazindi theme", "theme"], ["Sea waves", "waves"], ["Rain on the roof", "rain"]]
 const PHOTOS := "user://photos/"
 var main: Node
 var on := false

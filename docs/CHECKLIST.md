@@ -1,4 +1,4 @@
-# INDIAVERSE checklist: everything you asked for
+# MAZINDI checklist: everything you asked for
 
 Version 0.11.0
 

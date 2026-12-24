@@ -34,7 +34,7 @@ h = h.replace("setStatusMode('progress');\n\t\tengine", "sessionStorage.removeIt
 # an older visit's worker keeps old files: ask for the new one before starting. Then: how far the download is, phones held upright, full screen on phones
 h = (o / "index.html").read_text(); i = h.index("\t\tengine.startGame({"); h = h[:i] + "\t\tfresh().then(() => " + h[i:].lstrip("\t"); j = h.index("}, displayFailureNotice);", i); h = h[:j] + "}, displayFailureNotice));" + h[j + len("}, displayFailureNotice);"):]
 h = h.replace("const engine = new Engine(GODOT_CONFIG);", """const engine = new Engine(GODOT_CONFIG);
-const note = document.createElement('div'); note.id = 'note'; note.textContent = 'INDIAVERSE is starting…'; document.getElementById('status').appendChild(note);
+const note = document.createElement('div'); note.id = 'note'; note.textContent = 'MAZINDI is starting…'; document.getElementById('status').appendChild(note);
 const phone = /Android|iPhone|iPad|Mobile/.test(navigator.userAgent);
 async function fresh() {
 	try {
@@ -49,6 +49,6 @@ h = h.replace("if (current > 0 && total > 0) {", "if (current > 0 && total > 0) 
 h = h.replace("</style>", """#note { font: 600 18px 'Segoe UI', Roboto, sans-serif; color: #ffb81f; text-align: center; padding: 0 1.5rem; }
 #turn { display: none; }
 @media (orientation: portrait) and (pointer: coarse) { #turn { display: flex; position: fixed; inset: 0; z-index: 9; background: #180e15; color: #ffb81f; font: 700 22px 'Segoe UI', Roboto, sans-serif; align-items: center; justify-content: center; text-align: center; padding: 2rem; } }
-		</style>""", 1).replace("<noscript>", '<div id="turn">Turn your phone sideways to play INDIAVERSE</div>\n\t\t<noscript>', 1)
+		</style>""", 1).replace("<noscript>", '<div id="turn">Turn your phone sideways to play MAZINDI</div>\n\t\t<noscript>', 1)
 (o / "index.html").write_text(h)
 w = o / "index.service.worker.js"; t = w.read_text().replace("self.addEventListener('install', (event) => {", "self.addEventListener('install', (event) => {\n\tself.skipWaiting();", 1).replace("cache.addAll(CACHED_FILES)", "cache.addAll(CACHED_FILES.map((f) => new Request(f, {cache: 'reload'})))", 1); assert "cache: 'reload'" in t and "skipWaiting();\n" in t; t = t.replace('"index.pck"', '"index.pck.bin","index.pck.bin2"').replace('"index.wasm"', '"index.wasm.bin"'); w.write_text(t)

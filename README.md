@@ -1,20 +1,20 @@
 <div align="center">
 
-<a href="https://rajasaranya.me/Indiaverse/"><img src="assets%202/banner.svg" alt="INDIAVERSE, an open-world game set in India" width="100%"></a>
+<a href="https://rajasaranya.me/Mazindi/"><img src="assets%202/banner.svg" alt="MAZINDI, an open-world game set in India" width="100%"></a>
 
 ### An original open-world game set in India
 
-<a href="https://rajasaranya.me/Indiaverse/"><img src="assets%202/button-play.svg" height="52" alt="Play in the browser"></a>
+<a href="https://rajasaranya.me/Mazindi/"><img src="assets%202/button-play.svg" height="52" alt="Play in the browser"></a>
 <a href="CHANGELOG.md"><img src="assets%202/button-new.svg" height="52" alt="What is new"></a>
 <a href="docs/PLAY.txt"><img src="assets%202/button-keys.svg" height="52" alt="How to play"></a>
 
 Version 0.11.0 · Windows and browser · made with Godot 4.7.2
 
-**[Play now](https://rajasaranya.me/Indiaverse/)** · [See it move](#see-it-move) · [What you can do](#what-you-can-do) · [Keys](#keys) · [Pictures](#pictures) · [Build it](#build-it-yourself) · [What is missing](#what-is-missing)
+**[Play now](https://rajasaranya.me/Mazindi/)** · [See it move](#see-it-move) · [What you can do](#what-you-can-do) · [Keys](#keys) · [Pictures](#pictures) · [Build it](#build-it-yourself) · [What is missing](#what-is-missing)
 
 </div>
 
-Walk through a street in Chennai, race a motorbike in the tea hills of Munnar, jump out of a plane over Kanyakumari and go home for dinner. INDIAVERSE has 63 places, each two to five kilometres wide, with streets and building outlines from open map data. Most are in South India; Delhi, Mumbai and Agra are there too.
+Walk through a street in Chennai, race a motorbike in the tea hills of Munnar, jump out of a plane over Kanyakumari and go home for dinner. MAZINDI has 63 places, each two to five kilometres wide, with streets and building outlines from open map data. Most are in South India; Delhi, Mumbai and Agra are there too.
 
 <img src="assets%202/road.svg" width="100%" alt="">
 
@@ -63,7 +63,7 @@ These are recordings of the running game, not trailers.
 
 ## Play
 
-**In the browser:** open **[rajasaranya.me/Indiaverse](https://rajasaranya.me/Indiaverse/)** on a computer, or on a phone turned sideways. The first visit downloads about 85 MB.
+**In the browser:** open **[rajasaranya.me/Mazindi](https://rajasaranya.me/Mazindi/)** on a computer, or on a phone turned sideways. The first visit downloads about 85 MB.
 
 **On Windows:** build the package as shown [below](#build-it-yourself), then follow [docs/PLAY.txt](docs/PLAY.txt). This version adds webcam control and the World Maker, which builds other spots in India from the open map.
 
@@ -190,6 +190,6 @@ Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributor
 
 <div align="center">
 
-### [▶ Play INDIAVERSE](https://rajasaranya.me/Indiaverse/)
+### [▶ Play MAZINDI](https://rajasaranya.me/Mazindi/)
 
 </div>

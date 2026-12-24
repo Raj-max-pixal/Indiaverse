@@ -597,7 +597,7 @@ func _lives() -> void:
 	Settings.v.npcs = 20; await _open("nagercoil"); await secs(3); var T: Traffic = main.traffic; var w := 0; var h := 0
 	for b in T.residents: w += int(b.work.size() > 0); h += int(b.home != Vector3.INF)
 	ok(w > 5, "people with a workplace", w); ok(h > 5, "people with a home", h)
-## Needs the internet and INDIAVERSE_MAKER="python|maker.py"
+## Needs the internet and MAZINDI_MAKER="python|maker.py"
 func _maker() -> void:
 	ok(Maker.available(), "the World Maker is there"); main.pause(); main.menu.open("map"); await secs(0.3); var ll := Vector2(9.9690, 77.7890); main.menu._big.set_pin(Geo.km(ll.x, ll.y), "Test village"); await secs(0.2)
 	var out := ["", "?"]; main.maker.finished.connect(func(id, e): out[0] = id; out[1] = e); main.menu._size = 0; await _press(main.menu._side, "Go there"); ok(main.maker.busy, "building starts"); var t0 := Time.get_ticks_msec()

@@ -1,4 +1,4 @@
-"""Builds INDIAVERSE people from the CC0 MakeHuman base mesh.
+"""Builds MAZINDI people from the CC0 MakeHuman base mesh.
 needs Blender's Python module (pip install bpy pillow scipy opencv-python-headless).
 usage: python build_characters.py <makehuman>/makehuman/data <asset data> <out dir> [name ...]
 <asset data> is the data folder of the MakeHuman 1.1.1 release: skins, hair, eyebrows, clothes and shoes,

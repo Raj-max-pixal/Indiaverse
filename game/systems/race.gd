@@ -158,7 +158,7 @@ func _dress() -> void:
 	_set = Node3D.new(); add_child(_set); show = RaceShow.make(self); _set.add_child(show)
 	for q in ([[c.start, "START"]] if c.loop else [[c.start, "START"], [c.finish, "FINISH"]]):
 		var x := idx(q[0]); var a := Vehicle.model("arch"); _set.add_child(a); var d: Vector3 = c.dir[x]; var sc := clampf((c.w[x] + 2.6) / 10.0, 0.75, 1.7); a.transform = Transform3D(Basis(Vector3.UP, atan2(d.x, d.z)).scaled(Vector3.ONE * sc), at(x) - Vector3.UP * 0.05)
-		for f in [-1, 1]: var l := Label3D.new(); l.text = "INDIAVERSE  %s" % ("GRAND PRIX" if c.loop else q[1]); l.font = Style.font(true, 800); l.font_size = 96; l.pixel_size = 0.0062; l.outline_size = 0; l.modulate = Style.MARI; l.position = Vector3(0, 4.35, 0.07 * f); l.rotation.y = 0.0 if f > 0 else PI; l.double_sided = false; a.add_child(l)
+		for f in [-1, 1]: var l := Label3D.new(); l.text = "MAZINDI  %s" % ("GRAND PRIX" if c.loop else q[1]); l.font = Style.font(true, 800); l.font_size = 96; l.pixel_size = 0.0062; l.outline_size = 0; l.modulate = Style.MARI; l.position = Vector3(0, 4.35, 0.07 * f); l.rotation.y = 0.0 if f > 0 else PI; l.double_sided = false; a.add_child(l)
 	var b := MeshBuilder.new()
 	var last := -20
 	for x in range(6, n() - 6):

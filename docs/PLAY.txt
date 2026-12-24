@@ -1,9 +1,9 @@
-INDIAVERSE v0.11.0
+MAZINDI v0.11.0
 
 START
-1. Put INDIAVERSE-FIX.bat, part 1 and part 2 into one folder and double-click INDIAVERSE-FIX.bat.
-   By hand: extract both zips into the same place; vision-ai, world_maker and places must be next to INDIAVERSE.exe.
-2. Double-click INDIAVERSE.exe. Windows may warn about an unknown publisher because
+1. Put MAZINDI-FIX.bat, part 1 and part 2 into one folder and double-click MAZINDI-FIX.bat.
+   By hand: extract both zips into the same place; vision-ai, world_maker and places must be next to MAZINDI.exe.
+2. Double-click MAZINDI.exe. Windows may warn about an unknown publisher because
    the file is not signed: "More info", then "Run anyway".
 3. The game looks for the best picture your PC can hold by itself. It starts on LOW and goes up when it runs smoothly
    for half a minute. Settings > Automatic quality switches that off. Still slow: 3D resolution 720p.
@@ -156,6 +156,6 @@ If nothing happens, read the line at the top right: it says what the webcam is w
 The picture stays on your PC. The keyboard always works too.
 
 IN THE BROWSER
-https://rajasaranya.me/Indiaverse/  on a computer or, turned sideways, on a phone. No webcam there.
+https://rajasaranya.me/Mazindi/  on a computer or, turned sideways, on a phone. No webcam there.
 
 Map data (c) OpenStreetMap contributors and Overture Maps Foundation.

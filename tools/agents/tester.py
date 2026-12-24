@@ -23,7 +23,7 @@ def godot():
 
 def run(args, seconds):
     """Starts the game with its own empty user folder. Returns (output, exit code or None when time ran out, seconds)."""
-    t = time.time(); box = tempfile.mkdtemp(prefix="indiaverse_test_")
+    t = time.time(); box = tempfile.mkdtemp(prefix="mazindi_test_")
     env = dict(os.environ, XDG_DATA_HOME=box, APPDATA=box, LOCALAPPDATA=box)
     p = subprocess.Popen([godot(), "--headless", "--fixed-fps", "60", "--path", GAME] + args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace", env=env)
     lines = []; broken = []                       # code that does not compile leaves the game waiting for ever: no need to wait with it
@@ -108,7 +108,7 @@ def go(checks, places, workers):
     order = ["code does not compile", "crash", "script error", "stuck", "wrong behaviour"]; bugs = sorted(seen.values(), key=lambda b: (order.index(b["kind"]), -b["times"]))
     os.makedirs(OUT, exist_ok=True); json.dump({"when": time.strftime("%Y-%m-%d %H:%M"), "checks": done, "bugs": bugs}, open(os.path.join(OUT, "bugs.json"), "w", encoding="utf8"), indent=1, ensure_ascii=False)
     with open(os.path.join(OUT, "bugs.txt"), "w", encoding="utf8") as f:
-        f.write("INDIAVERSE test round, %s\nTried: %s\n%s\n\n" % (time.strftime("%Y-%m-%d %H:%M"), ", ".join(done), "No faults found." if not bugs else "%d faults" % len(bugs)))
+        f.write("MAZINDI test round, %s\nTried: %s\n%s\n\n" % (time.strftime("%Y-%m-%d %H:%M"), ", ".join(done), "No faults found." if not bugs else "%d faults" % len(bugs)))
         for i, b in enumerate(bugs): f.write("%d. [%s] %s\n   %s%s\n" % (i + 1, b["kind"], b["what"], "game/%s line %d, " % (b["file"], b["line"]) if b["file"] else "", "found by " + b["check"]))
     return bugs
 

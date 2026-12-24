@@ -1,4 +1,4 @@
-"""BodySync: webcam -> gestures -> game. Runs beside INDIAVERSE and talks to it on 127.0.0.1 only."""
+"""BodySync: webcam -> gestures -> game. Runs beside MAZINDI and talks to it on 127.0.0.1 only."""
 import argparse
 import os
 import sys
