@@ -2,13 +2,14 @@
 
 The scenes are remade in our own style: no GTA logo, music, film stars or real brands.
 
+    [x] made and tested in the game (0.12, not on the weak laptop yet)
     [ ] to make   [~] a simple version is in the game already, to be made better
 
 ## Our goal
 Many people in India and all over the world cannot buy a PS5 or a strong computer. MAZINDI is for them: a beautiful open world that runs on a cheap laptop.
 - [ ] Every new thing must pass the weak-laptop test: Ryzen 5, no graphics card, goal 30 frames a second. What is too slow is made lighter or left out in Normal
-- [ ] Small download, works without internet, nothing to pay to start playing
-- [ ] Desktop first. Browser version: only the new name and address (rajasaranya.me/Mazindi), no other update. Phone version later
+- [~] Small download, works without internet, nothing to pay to start playing
+- [ ] Desktop first. Browser version: only the new name and address (rajasaranya.me/MazIndi), no other update. Phone version later
 
 ## AI helper in the game
 - [ ] A helper to ask at any time, by typing: "how do I open the phone?", "where is the petrol bunk?", "what do I do now?". Answers in simple words, in Tamil and English first, shows the key and marks the place on the map
@@ -20,31 +21,31 @@ Many people in India and all over the world cannot buy a PS5 or a strong compute
 - [~] Picture and speed watcher: lowers or raises the quality by itself, so that the game stays smooth
 
 ## New name: MAZINDI, a game by MULTIMAX (decided; wait for "start")
-- [ ] In the game: start menu, loading, pause, phone, credits, window title, program file, icon and own logo
-- [ ] Opening film: "MULTIMAX presents", then "MAZINDI", own design and own music
+- [~] In the game: start menu, loading, pause, phone, credits, window title, program file, icon and own logo **Name done everywhere in the game. Own logo picture still to do.**
+- [x] Opening film: "MULTIMAX presents", then "MAZINDI", own design and own music
 - [ ] Zip names, PLAY.txt, README, pictures, animations and all documents
-- [ ] GitHub: name and About text of the project. The name itself is changed by the owner in Settings
-- [ ] Website: page title and pictures; its address changes with the GitHub name, so old links and the new address are tested. Only when the owner allows a website update
-- [ ] Old saved games must still open after the change of name
+- [~] GitHub: name and About text of the project. The name itself is changed by the owner in Settings **Name changed by the owner to MazIndi. About text is still open.**
+- [x] Website: page title and pictures; its address changes with the GitHub name, so old links and the new address are tested. Only when the owner allows a website update **Now at rajasaranya.me/MazIndi (capital I). The old address does not open any more.**
+- [x] Old saved games must still open after the change of name
 - [ ] Check before release that no other game or company already uses MAZINDI or MULTIMAX
 
 ## Bugs to fix first (reported by the player, cause found by reading the code)
-- [ ] Rain falls inside homes and hospitals: the rain follows the camera and never checks for a room. Stop it in every room, under roofs, in cars, buses and trains; only the sound stays, softer
-- [ ] Umbrella cannot be seen when opened: it has no 3D shape at all. Make it for the player and for people: opens, closes, held over the head, local colours
-- [ ] Rain still falls through the umbrella: keep a dry space under it, drops run off the edge; test that clothes stay dry
+- [x] Rain falls inside homes and hospitals: the rain follows the camera and never checks for a room. Stop it in every room, under roofs, in cars, buses and trains; only the sound stays, softer
+- [x] Umbrella cannot be seen when opened: it has no 3D shape at all. Make it for the player and for people: opens, closes, held over the head, local colours
+- [x] Rain still falls through the umbrella: keep a dry space under it, drops run off the edge; test that clothes stay dry
 - [ ] The player says there are more bugs: test every room and every bag item in the running game, with pictures, and write each fault here
 
 **Rules of the game the player finds wrong (numbers read in the code)**
-- [ ] Night is too long: now dark for about 11 of 24 game hours. New: night is 4 hours on the game clock, from 2 to 6; sunrise 1 hour, 6 to 7; full daylight 7 to 1 at night; sunset 1 hour, 1 to 2. One game hour is one real minute
-- [ ] Shops open too late and close too early: most start at 9 or 10. New: every shop is open all the time and closed only in the 4 night hours. Workers and people get new day plans to match
-- [ ] Rest falls too fast: a full rest is gone in about 22 minutes now. New: at least three times slower; no missions stopped by tiredness
-- [ ] Food falls a little slower. Water stays as it is
-- [ ] After hospital, police station, jail or a day of work: rest and food full again
-- [ ] Running: faster, and longer. Now the breath is empty after about 11 seconds and the speed drops. New: much longer breath, slow change instead of a sudden drop
-- [ ] Health: comes back a little faster by itself
-- [ ] Police come far too early: now one hit and one phone call bring a star and an arrest. New: no star and no arrest for hitting or a few killings; the police jeep comes only after about 10 killings, more units at 15, 20 and 30. They still drive from the station, never appear beside the player
-- [ ] Seven stars instead of six
-- [ ] Hitting people still has results: they shout, run, hit back, remember it, neighbours like the player less
+- [x] Night is too long: now dark for about 11 of 24 game hours. New: night is 4 hours on the game clock, from 2 to 6; sunrise 1 hour, 6 to 7; full daylight 7 to 1 at night; sunset 1 hour, 1 to 2. One game hour is one real minute
+- [x] Shops open too late and close too early: most start at 9 or 10. New: every shop is open all the time and closed only in the 4 night hours. Workers and people get new day plans to match
+- [x] Rest falls too fast: a full rest is gone in about 22 minutes now. New: at least three times slower; no missions stopped by tiredness
+- [x] Food falls a little slower. Water stays as it is
+- [x] After hospital, police station, jail or a day of work: rest and food full again
+- [x] Running: faster, and longer. Now the breath is empty after about 11 seconds and the speed drops. New: much longer breath, slow change instead of a sudden drop
+- [x] Health: comes back a little faster by itself
+- [x] Police come far too early: now one hit and one phone call bring a star and an arrest. New: no star and no arrest for hitting or a few killings; the police jeep comes only after about 10 killings, more units at 15, 20 and 30. They still drive from the station, never appear beside the player
+- [x] Seven stars instead of six
+- [x] Hitting people still has results: they shout, run, hit back, remember it, neighbours like the player less
 - [~] Hairstyles: fit the head, no gaps, no floating, no bending; every style checked in a picture from four sides
 - [~] Player shakes while choosing goods in a shop; game hangs or gets stuck: worked on before, test all again on the player's laptop
 - [ ] Roads too narrow: two vehicles must pass each other; main roads wider. The line of the real road stays
@@ -235,7 +236,7 @@ The post says Opus 5.6 made them. How strong the computers were is not told.
 - [~] Surfing on big waves: a wave that curls over, blue-green light through the water, thick foam, spray, mist in the low sun
 - [ ] Rider leans, cuts, jumps off the top of the wave, falls and comes up; camera far, then close; green hills and big clouds behind
 **City by bike (post: over 100 helpers coded Manhattan)**
-- [ ] Start of the game, after dying, and after travel: camera begins high in the clouds, sees the whole city, dives down between the houses and stops behind the player
+- [~] Start of the game, after dying, and after travel: camera begins high in the clouds, sees the whole city, dives down between the houses and stops behind the player **Done for start and travel. After dying: still to do.**
 - [ ] Take a cycle from a hire stand: hold the handle, pull it out, swing a leg over, ride, front wheel up
 - [ ] Rider's view: hands, handlebar, speed number; own shadow on the road; wind and speed blur
 - [ ] Close things in every street: doors, flower pots, steps, railings, window boxes, lamps, name boards, roof tanks, street trees, crossing lights
@@ -256,10 +257,10 @@ The post says Opus 5.6 made them. How strong the computers were is not told.
 **Mouse on a cheese wheel**
 - [ ] Small arcade game in the games hall: balance on a rolling wheel over planks in the sky. Funny faces of the player's hero while playing
 **Kyoto opening (post: 5 line prompt and real map data)**
-- [ ] Opening film each time the game starts, 30 to 60 seconds, can be skipped: a hand fan or palm leaf opens, the map of the place grows out of it like a wood model, buildings rise, seasons change
-- [ ] The film is about where the player is; another day, another place of that state. Tamil Nadu: Kanyakumari rock and statue, Chepauk ground, Marina beach, Meenakshi and Thanjavur temples, Pamban bridge
-- [ ] Other states: Taj Mahal, Gateway of India, India Gate, Hawa Mahal, Charminar, Kerala boats, Varanasi steps and so on; at the end the camera goes down to the player
-- [ ] Own music for the film, made in the style of the state, in time with the pictures. Not the Game of Thrones tune or design
+- [x] Opening film each time the game starts, 30 to 60 seconds, can be skipped: a hand fan or palm leaf opens, the map of the place grows out of it like a wood model, buildings rise, seasons change **34 seconds, any key skips it.**
+- [~] The film is about where the player is; another day, another place of that state. Tamil Nadu: Kanyakumari rock and statue, Chepauk ground, Marina beach, Meenakshi and Thanjavur temples, Pamban bridge **It shows the town where the player is, with its sights. Another place each day: not made.**
+- [~] Other states: Taj Mahal, Gateway of India, India Gate, Hawa Mahal, Charminar, Kerala boats, Varanasi steps and so on; at the end the camera goes down to the player **The sights that a place has in the game are shown.**
+- [~] Own music for the film, made in the style of the state, in time with the pictures. Not the Game of Thrones tune or design **One own piece for all states.**
 
 ## Real city: "a player finds their own home"
 - [~] Real roads, building shapes and shop names from open maps. Now about 80 to 260 named places in each of four cities checked
@@ -280,11 +281,11 @@ The post says Opus 5.6 made them. How strong the computers were is not told.
 - [ ] Goal: 30 frames a second on Ryzen 5 without graphics card. Not promised until measured
 
 ## State by state (look up each one first)
-- [ ] Autos in the right colours for each state: Delhi green-yellow, Tamil Nadu yellow, Kerala black with yellow, and the others
-- [ ] Buses of each state and city in their own colours, with route boards in the local language, no copied logos
+- [x] Autos in the right colours for each state: Delhi green-yellow, Tamil Nadu yellow, Kerala black with yellow, and the others **Sources differ for Karnataka, Uttar Pradesh and Rajasthan; the most common one is taken.**
+- [~] Buses of each state and city in their own colours, with route boards in the local language, no copied logos **Own colours for nine states. Route boards in the local language still to do.**
 - [ ] Clothes, food, shop boards, house shapes, temples, police uniform and way of speaking for each state
 - [ ] Spoken lines and subtitles in the local language and English; faces and lips move while talking
-- [ ] First-person view for walking, bikes, autos and cars
+- [x] First-person view for walking, bikes, autos and cars **Key V: near, far, through the eyes.**
 
 ## For the whole game
 - [ ] All of this in every place, not only one city
@@ -619,7 +620,7 @@ Every point has its own line. The mark `[~]` comes from reading the code, not fr
 - [ ] Lips move with the spoken words
 - [ ] Different cameras indoors and outdoors
 - [ ] Film-like getting in and out of vehicles
-- [ ] Opening film can be played again
+- [x] Opening film can be played again **In the credits.**
 - [ ] Music changes with place and situation
 - [ ] Own sounds for each city
 

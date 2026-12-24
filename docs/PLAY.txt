@@ -156,6 +156,6 @@ If nothing happens, read the line at the top right: it says what the webcam is w
 The picture stays on your PC. The keyboard always works too.
 
 IN THE BROWSER
-https://rajasaranya.me/Mazindi/  on a computer or, turned sideways, on a phone. No webcam there.
+https://rajasaranya.me/MazIndi/  on a computer or, turned sideways, on a phone. No webcam there.
 
 Map data (c) OpenStreetMap contributors and Overture Maps Foundation.
