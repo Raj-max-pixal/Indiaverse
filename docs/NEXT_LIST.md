@@ -1,8 +1,17 @@
-# Next list: from the ten videos
+# MAZINDI by MULTIMAX: next list, from the ten videos and the long message
 
 Nothing here is started until "start" is said. The scenes are remade in our own style: no GTA logo, music, film stars or real brands.
 
     [ ] to make   [~] a simple version is in the game already, to be made better
+
+## New name: MAZINDI, a game by MULTIMAX (decided; wait for "start")
+- [ ] In the game: start menu, loading, pause, phone, credits, window title, program file, icon and own logo
+- [ ] Opening film: "MULTIMAX presents", then "MAZINDI", own design and own music
+- [ ] Zip names, PLAY.txt, README, pictures, animations and all documents
+- [ ] GitHub: name and About text of the project. The name itself is changed by the owner in Settings
+- [ ] Website: page title and pictures; its address changes with the GitHub name, so old links and the new address are tested. Only when the owner allows a website update
+- [ ] Old saved games must still open after the change of name
+- [ ] Check before release that no other game or company already uses MAZINDI or MULTIMAX
 
 ## Bugs to fix first (reported by the player, cause found by reading the code)
 - [ ] Rain falls inside homes and hospitals: the rain follows the camera and never checks for a room. Stop it in every room, under roofs, in cars, buses and trains; only the sound stays, softer
@@ -11,8 +20,8 @@ Nothing here is started until "start" is said. The scenes are remade in our own 
 - [ ] The player says there are more bugs: test every room and every bag item in the running game, with pictures, and write each fault here
 
 **Rules of the game the player finds wrong (numbers read in the code)**
-- [ ] Night is too long: now dark for about 11 of 24 game hours. New: in one game day of 24 minutes, night 4, sunrise 1, sunset 1, full daylight 18. The clock runs faster at night, so shops, work and people keep their natural times
-- [ ] Shops open too late: most start at 9 or 10. New: most from 6 till late, medicine shop, tea stall, petrol bunk and one grocery all night; closed shops say when they open
+- [ ] Night is too long: now dark for about 11 of 24 game hours. New: night is 4 hours on the game clock, from 2 to 6; sunrise 1 hour, 6 to 7; full daylight 7 to 1 at night; sunset 1 hour, 1 to 2. One game hour is one real minute
+- [ ] Shops open too late and close too early: most start at 9 or 10. New: every shop is open all the time and closed only in the 4 night hours. Workers and people get new day plans to match
 - [ ] Rest falls too fast: a full rest is gone in about 22 minutes now. New: at least three times slower; no missions stopped by tiredness
 - [ ] Food falls a little slower. Water stays as it is
 - [ ] After hospital, police station, jail or a day of work: rest and food full again
@@ -382,7 +391,7 @@ Written from the long message and its two documents. Same wishes are joined into
 - [x] Save, load, player profiles, settings from Low to Ultra, controller
 - [ ] Test the Windows game by hand on the weak laptop; one bug and speed report for each version
 - [ ] Playing together: first friends in the same Wi-Fi. Over the internet needs a server, which costs money each month; accounts, cloud saves and cheat protection come only with it
-- [ ] Name in menus: INDIAVERSE or MAZINDI, to be decided
+- [ ] New name everywhere: the game is MAZINDI, the company is MULTIMAX (see the section at the top)
 
 ## Added by Claude
 - [ ] Wedding hall: guest list, food on banana leaf, band, gifts
