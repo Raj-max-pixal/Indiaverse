@@ -31,7 +31,7 @@ func _init(h: Helper) -> void: help = h
 func _ready() -> void:
 	layer = 8; process_mode = Node.PROCESS_MODE_ALWAYS; add_child(_root); _root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); _root.hide()
 	var dim := ColorRect.new(); dim.color = Color(Style.INK, 0.55); _root.add_child(dim); dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); dim.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed: close())
-	_box.add_theme_stylebox_override("panel", Style.box(Color(Style.INK, 0.97), 12, 26, Color(Style.MARI, 0.55), 2)); _root.add_child(_box); _box.anchor_left = 0.5; _box.anchor_right = 0.5; _box.anchor_top = 0.5; _box.anchor_bottom = 0.5; _box.offset_left = -400; _box.offset_right = 400; _box.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_box.add_theme_stylebox_override("panel", Style.box(Color(Style.INK, 0.97), 12, 26, Color(Style.MARI, 0.55), 2)); var mid := CenterContainer.new(); mid.mouse_filter = Control.MOUSE_FILTER_IGNORE; _root.add_child(mid); mid.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); mid.add_child(_box); _box.custom_minimum_size.x = 820
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 10); _box.add_child(v)
 	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 8); v.add_child(h); _title.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(_title)
 	_lang = _button("", 17, func(): Settings.put("helper_lang", (int(Settings.v.helper_lang) + 1) % 4); _words(); show_answer(again(), false)); h.add_child(_lang); var x := _button("X", 17, close); h.add_child(x)
@@ -84,11 +84,10 @@ func _put(t: String, L: Array) -> void:
 	_say.text = t; for c in _do.get_children(): _do.remove_child(c); c.queue_free()
 	for q in L: _do.add_child(_button(q[0], 18, _press.bind(q[1])))
 	_do.visible = L.size() > 0; _fit()
-	if help.main.life.room == null and help.last.get("marked", false) and help.playing(): pass
 func _press(d: String) -> void: var r := help.act(d, _lg); if not r.is_empty(): help.last = {}; show_answer(r, false)
 ## As high as the words need, at most 40 percent of the screen, then it scrolls.
 func _fit() -> void:
-	var f: Font = _say.get_theme_font("font"); var w := 740.0; var h := f.get_multiline_string_size(_say.text, HORIZONTAL_ALIGNMENT_LEFT, w, 21).y + 14 + 4 * _say.text.count("\n"); _scroll.custom_minimum_size.y = minf(h, _root.size.y * 0.4 if _root.size.y > 0 else 290.0); _scroll.scroll_vertical = 0; _box.offset_top = 0; _box.offset_bottom = 0; _box.reset_size.call_deferred()
+	var f: Font = _say.get_theme_font("font"); var one := f.get_height(21); var n := ceili(f.get_multiline_string_size(_say.text, HORIZONTAL_ALIGNMENT_LEFT, 746, 21).y / one - 0.1); var h := n * (one + 4) + 4; _scroll.custom_minimum_size.y = minf(h, _root.size.y * 0.4 if _root.size.y > 0 else 290.0); _scroll.scroll_vertical = 0
 
 func _input(e: InputEvent) -> void:
 	if help.main == null: return

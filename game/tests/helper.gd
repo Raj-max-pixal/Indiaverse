@@ -34,7 +34,7 @@ func v9_mark() -> void:
 		if q.get("none", false) and (GameState.pin != Vector2.INF or not "no " in q.text): ok(false, "nothing is made up", k)
 	var none: Array = []; for k in H().book.kinds: if H().place(k, 0).get("none", false): none.append(k)
 	ok(none.size() < 40, "kinds that this map does not have are said honestly", none); var c := H().ask("where is Selvam"); ok(c.id.begins_with("named:Selvam") or c.id == "dontknow", "people of the story", c.text)
-	var n := H().ask("kapaleeshwarar temple enga"); ok(n.id.begins_with("named:Kapal"), "a place by its name", n.text); n = H().ask("apollo pharmacy"); ok("Apollo" in n.id, "a shop by its name", n.text)
+	var n := H().ask("kapaleeshwarar temple enga"); ok(n.id.begins_with("named:Kapal"), "a place by its name", n.text); var f: Dictionary = main.life.facilities("salon")[-1]; n = H().ask("where is " + f.n); ok(n.id == "named:" + f.n, "a shop by its name", n.text)
 ## Typing never moves the player and never presses a game key.
 func v9_typing() -> void:
 	await at(road.p, road.yaw); var U: HelperUi = main.helper.ui; var p0 := P.global_position; await _key(KEY_F1); ok(U.on, "F1 opens it"); await secs(0.2); ok(U.edit.has_focus(), "ready to type")
@@ -65,3 +65,5 @@ func v9_stuck() -> void:
 	Settings.v.helper = false; N._quiet = 0; N._wait.clear(); for i in 4: GameState.toast.emit("Out of time", "Test"); await secs(0.1)
 	ok(not U.card.visible, "switched off in the settings: no card"); U.open(); ok(U.on, "the key still works"); U.close(); Settings.v.helper = true
 	GameState.more.erase("helper"); N._quiet = 0; N._bad.clear(); await secs(0.6); ok(U.card.visible and "petrol" in U._c1.text, "the first hint", U._c1.text); U.card.hide(); await secs(1.0); ok(not U.card.visible and GameState.more.has("helper"), "only once")
+func v9_ask3() -> void: _batch("helper_questions3")
+func v9_ask4() -> void: _batch("helper_questions4")

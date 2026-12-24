@@ -82,6 +82,7 @@ func _rank(R: Dictionary, lost: float) -> Array:
 		elif seek and al != "" and has.has(al): c = _cover(bits, [al], lost, SOFT); if c.size() > 0: c.score -= 0.12
 		elif seek and k == "mobile" and has.has("phone") and (has.has("buy") or has.has("shopword")): c = _cover(bits, ["phone"], lost, SOFT)
 		if c.size() > 0: c.score += 0.05 if seek else 0.0; c.id = "@" + k; out.append(c)
+	if out.any(func(q): return q.id != "whatnow" and q.score > 0.55): for q in out: if q.id == "whatnow" and not has.has("mission"): q.score -= 0.35      # "to run, what do I do": it is about running
 	out.sort_custom(func(a, b): return a.score > b.score); return out
 const SOFT := ["where", "go", "near", "find", "buy", "get", "shopword", "see", "far", "cost", "take", "water", "hungry", "thirsty", "tired", "sleep", "health", "lostway", "big", "mark", "map", "getin", "lights"]
 func _cover(bits: Array, need: Array, lost: float, soft := []) -> Dictionary:
@@ -141,7 +142,9 @@ static func _hit(x: String, w: Array) -> float:
 	return 0.0
 func _town(raw_: Array) -> Dictionary:
 	if raw_.is_empty(): return {}
-	var odd := raw_.map(func(x): return AskMatch.sound(x)); var T: Dictionary = book.towns; var I := Place.index()
+	var odd := raw_.map(func(x): return AskMatch.sound(x))
+	for x in odd.duplicate(): for e in ["iku", "uku", "ku", "la", "il", "le"]: if x.ends_with(e) and x.length() - e.length() > 3: odd.append(x.left(-e.length())); break
+	var T: Dictionary = book.towns; var I := Place.index()
 	for x in raw_:
 		for y in T: if (x == y or x.length() > 5 and x.begins_with(y)) and I.has(T[y]): return {"town": T[y], "n": I[T[y]].name}
 	for id in I:
