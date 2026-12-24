@@ -1,6 +1,6 @@
 # MAZINDI by MULTIMAX: next list, from the ten videos and the long message
 
-Nothing here is started until "start" is said. The scenes are remade in our own style: no GTA logo, music, film stars or real brands.
+The scenes are remade in our own style: no GTA logo, music, film stars or real brands.
 
     [ ] to make   [~] a simple version is in the game already, to be made better
 
@@ -393,7 +393,7 @@ Written from the long message and its two documents. Same wishes are joined into
 - [ ] Playing together: first friends in the same Wi-Fi. Over the internet needs a server, which costs money each month; accounts, cloud saves and cheat protection come only with it
 - [ ] New name everywhere: the game is MAZINDI, the company is MULTIMAX (see the section at the top)
 
-## Added by Claude
+## Added by Intern 
 - [ ] Wedding hall: guest list, food on banana leaf, band, gifts
 - [ ] Tea stall talk: hear news, rumours and secret missions
 - [ ] Ration shop, post office and government office with queue and tokens
