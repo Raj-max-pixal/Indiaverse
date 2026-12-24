@@ -5,6 +5,22 @@ const V := {"home": [["hall", "home", Vector3(1.6, 1.7, 4.6), Vector3(-5.5, 0.8,
 	"shops": [["clothes", "clothes", Vector3(1.6, 1.8, 3.6), Vector3(-1.6, 0.9, -2.5)], ["shoes", "shoes", Vector3(1.6, 1.7, 2.6), Vector3(-1.6, 0.7, -3.0)], ["access", "access", Vector3(1.2, 1.7, 2.0), Vector3(-1.4, 0.9, -3.0)], ["jewel", "jewel", Vector3(1.0, 1.7, 2.2), Vector3(-1.6, 0.8, -3.0)], ["mobile", "mobile", Vector3(1.0, 1.7, 2.6), Vector3(-1.6, 0.8, -3.0)], ["electric", "electric", Vector3(1.2, 1.7, 3.2), Vector3(-1.0, 0.9, -3.0)], ["flower", "flower", Vector3(1.4, 1.7, 2.4), Vector3(-1.4, 0.6, -3.0)]],
 	"more": [["gift", "gift", Vector3(1.2, 1.6, 2.6), Vector3(-1.4, 0.7, -3.0)], ["books", "books", Vector3(1.6, 1.7, 2.8), Vector3(-1.8, 0.8, -3.0)], ["sports", "sports", Vector3(1.2, 1.6, 2.6), Vector3(-1.4, 0.7, -3.0)], ["bakery", "bakery", Vector3(1.0, 1.7, 2.6), Vector3(-1.0, 0.8, -3.0)], ["salon", "salon", Vector3(1.8, 1.7, 2.6), Vector3(-1.6, 0.8, -3.5)], ["grocery", "grocery", Vector3(1.6, 1.7, 3.0), Vector3(-1.8, 0.5, -2.0)], ["pharmacy", "pharmacy", Vector3(1.6, 1.7, 3.0), Vector3(-0.5, 0.9, -3.0)]],
 	"mall": [["mall1", "mall", Vector3(-16.0, 2.0, 1.4), Vector3(4.0, 1.2, -1.5)], ["mall2", "mall", Vector3(1.0, 1.7, 8.0), Vector3(-1.5, 1.6, -4.0)], ["mall3", "mall", Vector3(12.0, 1.7, -1.6), Vector3(14.5, 0.9, 7.0)], ["film", "cinema", Vector3(2.0, 2.6, 7.5), Vector3(0, 2.4, -8.0)], ["film2", "cinema", Vector3(0.2, 1.7, -4.0), Vector3(2.0, 0.8, 8.0)]]}
+const N := {"n1": [["showroom", "motors", "", Vector3(1.5, 2.2, 6.0), Vector3(-3.0, 0.8, -2.0)], ["showroom2", "motors", "", Vector3(-8.0, 2.4, 6.0), Vector3(4.0, 0.7, -1.0)], ["flat", "home", "flat", Vector3(2.8, 1.8, 3.4), Vector3(-2.0, 0.8, -1.5)], ["villa", "home", "villa", Vector3(6.5, 2.2, 6.0), Vector3(-4.0, 1.4, -2.0)]],
+	"n2": [["pent", "home", "pent", Vector3(6.5, 1.9, 5.0), Vector3(-3.0, 0.8, -2.0)], ["lobby", "hotel", "", Vector3(5.6, 1.9, 5.0), Vector3(-2.0, 1.2, -3.0)], ["hroom", "hotel", "hotelroom", Vector3(2.8, 1.8, 1.6), Vector3(-1.6, 0.7, -2.6)], ["upper", "mall", "", Vector3(-14.0, 7.4, 1.4), Vector3(6.0, 6.2, -1.5)]],
+	"n3": [["hyper", "mall", "", Vector3(-4.6, 7.4, 4.0), Vector3(-14.0, 6.4, 7.0)], ["coffee", "coffee", "", Vector3(1.6, 1.8, 3.4), Vector3(-1.6, 1.0, -2.5)], ["fish", "fishshop", "", Vector3(1.6, 1.8, 3.4), Vector3(-1.0, 0.9, -2.5)], ["laptops", "laptops", "", Vector3(1.6, 1.8, 3.4), Vector3(-1.6, 0.9, -2.5)]],
+	"n4": [["pizza", "pizza", "", Vector3(1.6, 1.8, 3.4), Vector3(-1.6, 1.0, -2.5)], ["meat", "meat", "", Vector3(1.6, 1.8, 3.4), Vector3(-1.6, 1.0, -2.5)], ["veg", "vegetables", "", Vector3(1.6, 1.8, 3.4), Vector3(-1.6, 0.8, -2.5)], ["tailor", "tailor", "", Vector3(1.6, 1.8, 3.4), Vector3(-1.6, 1.0, -2.5)]]}
+func _new(g: String) -> void:
+	GameState.hour = 12.5
+	for q in N[g]:
+		var p: Vector3 = main.spawn_point(); var F := {"t": q[1], "n": "", "p": [p.x, p.y, p.z], "yaw": 0.0}; if q[2] != "": F["rk"] = q[2]
+		main.life.go_in(F); var R: Interior = main.life.room; main.player.rig.visible = false; if q[4].y > 5.6: main.player.teleport(R.position + q[4])
+		var cam: Camera3D = get_child(0); cam.global_transform = Transform3D(Basis(), R.position + q[3]).looking_at(R.position + q[4]); cam.current = true; await _shot(q[0], 14); print(q[0], " draws=", Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+func _fleet() -> void:
+	var p: Vector3 = main.spawn_point(); main.life.go_in({"t": "club", "n": "", "p": [p.x, p.y, p.z], "yaw": 0.0}); var R: Interior = main.life.room; main.player.rig.visible = false; var cam: Camera3D = get_child(0); var env := OmniLight3D.new(); env.omni_range = 40; env.light_energy = 3; add_child(env); env.global_position = R.position + Vector3(4, 14, 24)
+	var ks := ["cycle", "escooter", "cruiser", "streetbike", "racer", "sedan", "luxury", "van", "tipper", "coach"]
+	for k in ks:
+		var m := Vehicle.model(k, Color(0.55, 0.05, 0.05) if k in ["racer", "cycle"] else (Color(0.05, 0.14, 0.42) if k in ["streetbike", "sedan"] else Color(0.8, 0.8, 0.78)), false); add_child(m); m.global_position = R.position + Vector3(0, 10, 20); var L: float = Vehicle.SPECS[k].size.z; var r := TrafficCar.driver(k, 5); if r: m.add_child(r)
+		cam.global_transform = Transform3D(Basis(), m.global_position + Vector3(L * 0.85, 1.0 + L * 0.22, L * 0.95)).looking_at(m.global_position + Vector3(0, 0.6 + L * 0.03, 0)); cam.current = true; await _shot("v_" + k, 3); print(k, " draws"); m.queue_free()
 func arg(n: String, d: String) -> String:
 	for a in OS.get_cmdline_user_args(): if a.begins_with("--" + n + "="): return a.get_slice("=", 1)
 	return d
@@ -13,6 +29,8 @@ func _ready() -> void:
 	while main.state != 0: await get_tree().process_frame
 	GameState.reset(); GameState.mission = 99; GameState.place = "chennai"; GameState.hour = 10; main._enter(); while main.state != 2: await get_tree().process_frame
 	var was := ""; var cam := Camera3D.new(); cam.fov = 66; cam.far = 80; add_child(cam); main.hud.hide()
+	if arg("only", "") in N: await _new(arg("only", "")); get_tree().quit(); return
+	if arg("only", "") == "fleet": await _fleet(); get_tree().quit(); return
 	if arg("only", "") == "ui": await _ui(); get_tree().quit(); return
 	if arg("only", "").begins_with("stand_"): await _stand(arg("only", "").trim_prefix("stand_")); get_tree().quit(); return
 	if arg("only", "").begins_with("town_"): await _town(arg("only", "").trim_prefix("town_")); get_tree().quit(); return
@@ -25,8 +43,8 @@ func _ready() -> void:
 			get_viewport().disable_3d = false; for i in 4: await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png("%s/r_%s.png" % [arg("out", "user://"), q[0]]); print(q[0], " draws=", Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), " tris=", Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)); get_viewport().disable_3d = true
 	get_tree().quit()
-func _shot(n: String) -> void:
-	for i in 50: await get_tree().physics_frame
+func _shot(n: String, w := 50) -> void:
+	for i in w: await get_tree().physics_frame
 	get_viewport().disable_3d = false; for i in 4: await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("%s/r_%s.png" % [arg("out", "user://"), n]); get_viewport().disable_3d = true
 func _ui() -> void:

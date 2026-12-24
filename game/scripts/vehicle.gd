@@ -19,6 +19,16 @@ const SPECS := {
 	"digger": {"size": Vector3(2.1, 2.6, 5.0), "top": 9.0, "acc": 2.2, "brake": 8.0, "base": 2.3, "steer": 0.7, "seat": Vector3(0, 0.42, -0.46), "cam_dist": 8.6, "cam_height": 3.0, "engine": "engine_bus", "horn": "horn_bus", "name": "digger", "open": true},
 	"tractor": {"size": Vector3(1.7, 1.6, 3.2), "top": 10.0, "acc": 2.6, "brake": 8.0, "base": 1.8, "steer": 0.75, "seat": Vector3(0, 0.22, -0.52), "cam_dist": 6.4, "cam_height": 2.4, "engine": "engine_bus", "horn": "horn_auto", "name": "tractor"},
 	"pickup": {"size": Vector3(1.55, 1.7, 3.7), "top": 20.0, "acc": 4.6, "brake": 12.0, "base": 2.15, "steer": 0.6, "seat": null, "cam_dist": 6.4, "cam_height": 2.1, "engine": "engine_auto", "horn": "horn_auto", "name": "mini lorry"},
+	"cycle": {"size": Vector3(0.55, 1.1, 1.8), "top": 8.0, "acc": 2.2, "brake": 7.0, "base": 1.16, "steer": 0.7, "seat": Vector3(0, 0.08, -0.26), "cam_dist": 4.0, "cam_height": 1.7, "engine": "", "horn": "beep", "name": "cycle"},
+	"escooter": {"size": Vector3(0.6, 1.2, 1.85), "top": 20.0, "acc": 7.0, "brake": 12.0, "base": 1.25, "steer": 0.6, "seat": Vector3(0, -0.13, -0.40), "cam_dist": 4.2, "cam_height": 1.7, "engine": "", "horn": "horn_auto", "name": "electric scooter"},
+	"cruiser": {"size": Vector3(0.75, 1.2, 2.3), "top": 32.0, "acc": 8.5, "brake": 14.0, "base": 1.58, "steer": 0.52, "seat": Vector3(0, -0.03, -0.30), "cam_dist": 4.6, "cam_height": 1.75, "engine": "engine_auto", "horn": "horn_auto", "name": "cruiser"},
+	"streetbike": {"size": Vector3(0.75, 1.2, 2.1), "top": 35.0, "acc": 11.0, "brake": 17.0, "base": 1.44, "steer": 0.57, "seat": Vector3(0, 0.02, -0.36), "cam_dist": 4.4, "cam_height": 1.75, "engine": "engine_auto", "horn": "horn_auto", "name": "street bike"},
+	"racer": {"size": Vector3(0.7, 1.2, 2.1), "top": 37.0, "acc": 11.0, "brake": 18.0, "base": 1.44, "steer": 0.5, "seat": Vector3(0, 0.0, -0.36), "cam_dist": 4.4, "cam_height": 1.7, "engine": "engine_auto", "horn": "horn_auto", "name": "racing bike"},
+	"sedan": {"size": Vector3(1.72, 1.38, 4.3), "top": 28.0, "acc": 7.4, "brake": 16.0, "base": 2.7, "steer": 0.54, "seat": Vector3(-0.37, 0.53, -0.20), "recline": 0.22, "fit": 0.93, "cam_dist": 6.4, "cam_height": 1.8, "engine": "engine_car", "horn": "horn_auto", "name": "sedan"},
+	"luxury": {"size": Vector3(1.88, 1.38, 4.8), "top": 34.0, "acc": 9.5, "brake": 18.0, "base": 3.0, "steer": 0.54, "seat": Vector3(-0.40, 0.55, -0.22), "recline": 0.22, "fit": 0.93, "cam_dist": 6.9, "cam_height": 1.85, "engine": "engine_car", "horn": "horn_auto", "name": "luxury car"},
+	"van": {"size": Vector3(1.75, 1.8, 4.1), "top": 21.0, "acc": 4.8, "brake": 13.0, "base": 2.55, "steer": 0.58, "seat": null, "cam_dist": 6.9, "cam_height": 2.3, "engine": "engine_bus", "horn": "horn_auto", "name": "delivery van"},
+	"tipper": {"size": Vector3(2.45, 2.6, 6.7), "top": 16.0, "acc": 2.4, "brake": 9.0, "base": 4.3, "steer": 0.6, "seat": null, "cam_dist": 10.0, "cam_height": 3.4, "engine": "engine_bus", "horn": "horn_bus", "name": "tipper lorry"},
+	"coach": {"size": Vector3(2.55, 2.9, 10.3), "top": 21.0, "acc": 2.8, "brake": 9.0, "base": 5.9, "steer": 0.66, "seat": null, "cam_dist": 12.5, "cam_height": 3.9, "engine": "engine_bus", "horn": "horn_bus", "name": "private coach"},
 	"plane": {"fly": true, "size": Vector3(2.4, 2.9, 10.4), "top": 74.0, "acc": 4.0, "brake": 7.0, "base": 4.0, "steer": 0.5, "seat": null, "cam_dist": 15.0, "cam_height": 3.6, "engine": "engine_prop", "horn": "horn_auto", "name": "small plane"},
 	"airliner": {"fly": true, "size": Vector3(4.2, 5.2, 37.0), "top": 190.0, "acc": 3.0, "brake": 7.0, "base": 14.0, "steer": 0.5, "seat": null, "cam_dist": 42.0, "cam_height": 9.0, "engine": "engine_jet", "horn": "horn_bus", "name": "airliner"},
 	# things that float: draft = water needed to stay afloat, keel = how high the hull rests on sand
@@ -43,9 +53,9 @@ var sliding := false
 var tune := 0              # 0..3, worked on in the garage
 var bumped_ := false       # hit something since somebody last looked
 ## Kilograms, ready to drive. Every crash is worked out from these.
-const MASS := {"auto": 450.0, "car": 1150.0, "sport": 1400.0, "bike": 250.0, "scooter": 190.0, "moped": 180.0, "bus": 9500.0, "hatch": 980.0, "suv": 1900.0, "taxi": 1150.0, "police": 1800.0, "police_bike": 270.0, "ambulance": 2800.0, "lorry": 9000.0, "fire_engine": 11000.0, "digger": 7500.0, "tractor": 2300.0, "pickup": 1250.0}
-const HOLD := {"sport": 1.15, "bus": 0.72, "lorry": 0.70, "fire_engine": 0.68, "digger": 0.65, "tractor": 0.7, "auto": 0.82, "bike": 0.95, "scooter": 0.85, "moped": 0.85}      # tyre grip on dry tar
-const TIP := {"auto": 5.0, "bus": 9.0, "lorry": 9.0, "suv": 8.5, "digger": 8.0, "tractor": 6.5, "ambulance": 8.5, "pickup": 7.5}      # sideways push, in m/s, that puts it on its side
+const MASS := {"auto": 450.0, "car": 1150.0, "sport": 1400.0, "bike": 250.0, "scooter": 190.0, "moped": 180.0, "bus": 9500.0, "hatch": 980.0, "suv": 1900.0, "taxi": 1150.0, "police": 1800.0, "police_bike": 270.0, "ambulance": 2800.0, "lorry": 9000.0, "fire_engine": 11000.0, "digger": 7500.0, "tractor": 2300.0, "pickup": 1250.0, "cycle": 85.0, "escooter": 190.0, "cruiser": 290.0, "streetbike": 235.0, "racer": 240.0, "sedan": 1350.0, "luxury": 1950.0, "van": 1700.0, "tipper": 9500.0, "coach": 11500.0}
+const HOLD := {"sport": 1.15, "bus": 0.72, "lorry": 0.70, "fire_engine": 0.68, "digger": 0.65, "tractor": 0.7, "auto": 0.82, "bike": 0.95, "scooter": 0.85, "moped": 0.85, "cycle": 0.75, "escooter": 0.85, "cruiser": 0.9, "racer": 1.02, "luxury": 1.0, "van": 0.85, "tipper": 0.68, "coach": 0.7}      # tyre grip on dry tar
+const TIP := {"auto": 5.0, "bus": 9.0, "lorry": 9.0, "suv": 8.5, "digger": 8.0, "tractor": 6.5, "ambulance": 8.5, "pickup": 7.5, "van": 8.0, "tipper": 8.5, "coach": 8.8}      # sideways push, in m/s, that puts it on its side
 var push := Vector3.ZERO   # sliding left over from a blow, not along the wheels
 var spin_ := 0.0           # and turning
 var tipped := 0.0          # -1 or 1 while it lies on its side
@@ -114,7 +124,7 @@ func _physics_process(dt: float) -> void:
 	var th := GameInput.throttle() if driver and not frozen else 0.0; var st := GameInput.steer() if driver else 0.0
 	if driver:
 		var key: bool = water_() or not get_parent().get("garage") or get_parent().garage.state(self).on
-		if key and not _engine.playing: _engine.play()
+		if key and _engine.stream and not _engine.playing: _engine.play()
 		if not key: _engine.stop()
 		_engine.pitch_scale = 0.75 + absf(speed) / spec.top * 1.25 + absf(th) * 0.12; _lamp.visible = World.night > 0.35
 		if GameInput.just("horn"): Sfx.play(spec.horn, -6); get_tree().call_group("npc", "scare", global_position, 9.0)
@@ -123,7 +133,7 @@ func _physics_process(dt: float) -> void:
 	if tipped != 0.0: th = 0.0; st = 0.0; speed = move_toward(speed, 0, 7.0 * dt)
 	var mu: float = HOLD.get(kind, 0.95) * gr; var stop: float = minf(spec.brake, 12.5 * mu) if not water_() else spec.brake      # tyres hold only so much, less in rain
 	var hand := driver != null and (GameInput.held("jump") or driver.want_out)
-	var drift := hand and not driver.want_out and absf(st) > 0.25 and speed > 7 and kind in ["car", "sport", "auto", "hatch", "suv", "taxi", "police"]
+	var drift := hand and not driver.want_out and absf(st) > 0.25 and speed > 7 and kind in ["car", "sport", "auto", "hatch", "suv", "taxi", "police", "sedan", "luxury"]
 	if drift: speed = move_toward(speed, 0, stop * 0.28 * dt)
 	elif hand: speed = move_toward(speed, 0, stop * 1.2 * gr * dt)
 	elif boost > 0 and th > -0.05: speed = move_toward(speed, spec.top * 1.22, spec.acc * 1.5 * dt)

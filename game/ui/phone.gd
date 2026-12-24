@@ -266,9 +266,9 @@ func _app_biz() -> void:
 func _app_garage() -> void:
 	var K: Tasks = main.tasks; var v := _title("Garage", "Your own vehicles come free of charge, wherever you are.")
 	for i in GameState.garage.size():
-		var g: Dictionary = GameState.garage[i]; _btn(v, "%s, %s" % [Vehicle.SPECS[g.kind].name.capitalize(), Tasks.PAINT[int(g.c)][0].to_lower()], func(): _fetch(i), "Bring it here.   Engine stage %d" % int(g.tune))
+		var g: Dictionary = GameState.garage[i]; _btn(v, "%s, %s" % [Motors.name_of(g), Tasks.PAINT[int(g.c)][0].to_lower()], func(): _fetch(i), "Bring it here.   Engine stage %d" % int(g.tune))
 		_btn(v, "Paint: next colour", func(): if main.life.pay(300, "Paint"): g.c = (int(g.c) + 1) % Tasks.PAINT.size(); _own(i); show_app("garage"), "₹300"); if int(g.tune) < 3: _btn(v, "Tune the engine", func(): if main.life.pay(K.tune_price(g), "Engine tuning"): g.tune = int(g.tune) + 1; _own(i); show_app("garage"), "Stage %d for ₹%s: quicker and faster" % [int(g.tune) + 1, Store.money(K.tune_price(g))])
-	_text(v, "Buy", 20, Style.MARI); for k in Tasks.PRICE: _btn(v, Vehicle.SPECS[k].name.capitalize(), func(): K.buy_vehicle(k); show_app("garage"), "₹" + Store.money(Tasks.PRICE[k]))
+	_btn(v, "Showroom catalogue", func(): close(); main.motors.page(1), "%d models, papers, exchange" % Motors.CAT.size()); _btn(v, "Sell or see the papers", func(): close(); main.motors.yours(), "What yours are worth"); _text(v, "Buy", 20, Style.MARI); for k in Tasks.PRICE: _btn(v, Vehicle.SPECS[k].name.capitalize(), func(): K.buy_vehicle(k); show_app("garage"), "₹" + Store.money(Tasks.PRICE[k]))
 func _own(i: int) -> void: for w in main.vehicles: if is_instance_valid(w) and w.get_meta("own", -1) == i: Tasks.dress(w, GameState.garage[i])
 func _fetch(i: int) -> void:
 	var P := World.P; if main.life.room or main.player.vehicle: GameState.toast.emit("Go to the street", "The vehicle needs a road beside you."); return

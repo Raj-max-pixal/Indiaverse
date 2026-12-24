@@ -34,6 +34,8 @@ var bag := BagUi.new()
 var typing := Typing.new()
 var dwell := Dwell.new()                # homes and hotels
 var shows := Shows.new()                # cinema
+var motors := Motors.new()              # showroom, papers, exchange
+var mirror := Mirror.new()
 var trade := Trade.new()                # prices, trolley, tailor, own shops
 var board := Board.new()                # pages of cards
 var living := Living.new()              # needs, wounds, bathroom, kitchen
@@ -60,8 +62,8 @@ func _ready() -> void:
 	life.main = self; life.player = player; stands.main = self; for n in [life, hubs, stands]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
 	pets.main = self; pets.player = player; pets.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(pets); robot.main = self; add_child(robot); robot.said.connect(func(t): hud.robot(t)); robot.done.connect(func(): hud.toast("Test robot", robot.line))
 	arms.main = self; arms.player = player; force.main = self; force.player = player; garage.main = self; garage.player = player; body.main = self; body.player = player
-	for n in [play, journey, work, heist, fair, dwell, shows, trade, board]: n.main = self
-	for n in [dwell, shows, trade]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
+	for n in [play, journey, work, heist, fair, dwell, shows, trade, motors, mirror, board]: n.main = self
+	for n in [dwell, shows, trade, motors, mirror]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
 	add_child(board)
 	living.main = self; living.process_mode = Node.PROCESS_MODE_PAUSABLE; player.living = living; add_child(living)
 	for n in [arms, force, garage, body, play, journey, work, heist, fair]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
@@ -231,7 +233,7 @@ func _interact() -> void:
 		for v in vehicles: if is_instance_valid(v): var d := _gap(v, p); if d < vb: vb = d; veh = v
 		if not veh: for c in traffic.cars: if c.speed < 7: var d := _gap(c, p); if d < vb: vb = d; jack = c
 		var say := ""
-		if veh: say = ({"scooter": "Ride ", "moped": "Ride ", "bike": "Ride ", "police_bike": "Ride ", "surf": "Take the ", "jetski": "Ride "}.get(veh.kind, "Drive ")) + veh.spec.name
+		if veh: say = ({"scooter": "Ride ", "moped": "Ride ", "bike": "Ride ", "police_bike": "Ride ", "surf": "Take the ", "jetski": "Ride ", "cycle": "Ride ", "escooter": "Ride ", "cruiser": "Ride ", "streetbike": "Ride ", "racer": "Ride "}.get(veh.kind, "Drive ")) + veh.spec.name
 		elif jack: say = "Take the " + jack.prompt_name()
 		hud.set_prompt(_near.prompt() if _near else offer.get("label", ""), say); if player.resting.size() > 0: hud.set_prompt("")
 		if GameInput.just("vehicle") and (veh or jack):

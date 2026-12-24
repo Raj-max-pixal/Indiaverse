@@ -212,7 +212,7 @@ func _add_visitor(p: Vector3) -> void:
 	b.visitor = true; var n := Npc.make(b); n.mgr = self; n.player = player; add_child(n); people.append(n); n.e = -1; n.goal = q[1]; n.global_position = q[1]; n._heading = q[2]; n._think(); n.acted.connect(func(a): stats[a] = stats.get(a, 0) + 1)
 func _edge(p: Vector3, r: float) -> int:
 	var q := p + Vector3(_rng.randf_range(-r, r), 0, _rng.randf_range(-r, r)); var g: PackedInt32Array = World.P.grid.get(Vector2i(floori(q.x / 50), floori(q.z / 50)), PackedInt32Array()); return g[_rng.randi() % g.size()] if g.size() > 0 else -1
-const MIX := ["auto", "auto", "auto", "car", "hatch", "hatch", "suv", "taxi", "scooter", "moped", "moped", "bike", "bike", "bus", "bus", "lorry", "pickup", "tractor", "digger"]
+const MIX := ["auto", "auto", "auto", "car", "hatch", "hatch", "suv", "taxi", "scooter", "moped", "moped", "bike", "bike", "bus", "bus", "lorry", "pickup", "tractor", "digger", "cycle", "cycle", "escooter", "cruiser", "streetbike", "racer", "sedan", "van", "tipper", "coach"]
 func _add_car(p: Vector3) -> void:
 	var P := World.P; var k: String = MIX[_rng.randi() % MIX.size()]; var e := _edge(p, 170); if e < 0 or P.elen[e] < 12: return
 	var d := 0 if P.eoneway(e) or _rng.randf() < 0.5 else 1; if not TrafficCar.usable(P, e * 2 + d, k): return

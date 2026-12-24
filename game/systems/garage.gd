@@ -3,7 +3,7 @@ class_name Garage extends Node3D
 ## The state of each vehicle is a dictionary kept on it; the ones you own are saved.
 const PARTS := ["door_fr", "door_fl", "door_rr", "door_rl", "hood", "boot"]
 const SAY := {"door_fr": "Driver door", "door_fl": "Left front door", "door_rr": "Right rear door", "door_rl": "Left rear door", "hood": "Bonnet", "boot": "Boot"}
-const FRESH := {"engine": 100.0, "body": 100.0, "tyres": [100.0, 100.0, 100.0, 100.0], "dirt": 0.0, "glass": true, "lamps": true, "locked": false, "km": 0.0, "service": 0.0, "insured": 0, "plate": "", "trunk": {}, "clothes": [], "on": true, "tracker": false}
+const FRESH := {"engine": 100.0, "body": 100.0, "tyres": [100.0, 100.0, 100.0, 100.0], "dirt": 0.0, "glass": true, "lamps": true, "locked": false, "km": 0.0, "service": 0.0, "insured": 0, "plate": "", "trunk": {}, "clothes": [], "on": true, "tracker": false, "psi": 100.0, "heat": 0.3, "cool": 100.0}
 var main: Node
 var player: Player
 var menu_on := false
@@ -34,6 +34,17 @@ func _swing(v: Vehicle, n: String, on: bool) -> void:
 	var to := Vector3.ZERO; if on: to = Vector3(-0.95, 0, 0) if n == "hood" else (Vector3(1.15, 0, 0) if n == "boot" else Vector3(0, (1.0 if n.ends_with("l") else -1.0) * 1.05, 0))
 	if n == "hood": to = -to
 	var t := q.create_tween(); t.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT); t.tween_property(q, "rotation", to, 0.55)
+const ROOFS := ["sedan", "luxury", "suv"]
+## A dark glass panel in the roof that slides back over the rear half. The opening below it is painted dark, not cut out of the body.
+func sunroof(v: Vehicle) -> void:
+	var r: Node3D = v.get_meta("roof_n") if v.has_meta("roof_n") else null
+	if r == null:
+		var top := 0.0; for m: MeshInstance3D in v._model.find_children("*", "MeshInstance3D", true, false):
+			if m.name == "lite" or m.name == "pool" or m.mesh == null: continue
+			var t := v._model.global_transform.affine_inverse() * m.global_transform; for p in m.mesh.get_faces(): var q := t * p; if absf(q.x) < 0.45 and absf(q.z + 0.1) < 0.6: top = maxf(top, q.y)
+		r = Node3D.new(); v._model.add_child(r); r.position = Vector3(0, top + 0.004, -0.02); v.set_meta("roof_n", r)
+		for i in 2: var g := MeshInstance3D.new(); var b := BoxMesh.new(); b.size = Vector3(0.74, 0.012 if i == 0 else 0.02, 0.62); g.mesh = b; var mt := StandardMaterial3D.new(); mt.albedo_color = Color(0.015, 0.015, 0.018) if i == 0 else Color(0.05, 0.07, 0.09); mt.roughness = 1.0 if i == 0 else 0.05; mt.metallic = 0.0 if i == 0 else 0.4; g.material_override = mt; g.position.y = 0.012 * i; r.add_child(g)
+	var on := not bool(v.get_meta("roof", false)); v.set_meta("roof", on); r.get_child(1).create_tween().tween_property(r.get_child(1), "position", Vector3(0, 0.03 if on else 0.012, -0.58 if on else 0.0), 1.2); Sfx.at("swing", v.global_position, -14, 0.4)
 func close_all(v: Vehicle) -> void: for n in PARTS: if open_(v, n): v.set_meta("open_" + n, false); _swing(v, n, false)
 func window(v: Vehicle, n := "win_fr") -> void:
 	var w := part(v, n); if not w: return
@@ -80,17 +91,27 @@ static func scar(model: Node3D, tint: Color, d: float, broken: bool) -> void:
 			elif n == "glass": mi.set_surface_override_material(i, g)
 func pull(v: Vehicle) -> float:      # how much a flat tyre turns the wheel
 	var t: Array = state(v).tyres; return (0.0 if t[0] > 0 else 0.10) - (0.0 if t[1] > 0 else 0.10) + (0.0 if t[2] > 0 else 0.05) - (0.0 if t[3] > 0 else 0.05)
-func grip(_v: Vehicle) -> float: return 1.0 - 0.28 * Weather.rain - (0.22 if off_road else 0.0) - (0.12 if Weather.rain > 0.3 and off_road else 0.0)
+func grip(_v: Vehicle) -> float: return 1.0 - 0.28 * Weather.rain - (0.22 if off_road else 0.0) - (0.12 if Weather.rain > 0.3 and off_road else 0.0) - (0.10 if float(state(_v).get("psi", 100)) < 55 else 0.0)
 var off_road := false
 func strength(v: Vehicle) -> float:
 	var s := state(v); if not s.on: return 0.0
 	var t := 1.0; for q in s.tyres: if q <= 0: t -= 0.17
-	return maxf(0.0, t * (0.45 + 0.55 * clampf(s.engine / 70.0, 0, 1) if s.engine > 0 else 0.0) * (0.88 if s.km > s.service else 1.0))
+	return maxf(0.0, t * (0.45 + 0.55 * clampf(s.engine / 70.0, 0, 1) if s.engine > 0 else 0.0) * (0.88 if s.km > s.service else 1.0) * (0.35 if _v_hot(s) else 1.0) * (0.94 if float(s.get("psi", 100)) < 55 else 1.0))
+func _v_hot(s: Dictionary) -> bool: return s.get("boil", false)
+## Tyres lose air with the kilometres, and an engine that works hard on a hot day needs water in the radiator.
+func _wear(v: Vehicle, s: Dictionary, dt: float) -> void:
+	var psi: float = float(s.get("psi", 100.0)); s["psi"] = maxf(20.0, psi - absf(v.speed) * dt / 1000.0 * 1.2); if psi >= 55 and s.psi < 55: GameState.toast.emit("The tyres are soft", "Fill air at a fuel station or a workshop. It is free.")
+	if v.spec.engine == "": return
+	var day := clampf(1.0 - absf(GameState.hour - 14.0) / 6.0, 0, 1) * (1.0 - Weather.rain); var cool: float = s.get("cool", 100.0); var want: float = 0.42 + 0.34 * absf(GameInput.throttle()) * clampf(absf(v.speed) / v.spec.top, 0.25, 1.0) + 0.12 * day + 0.30 * (1.0 - s.engine / 100.0) + 0.42 * (1.0 - cool / 100.0) + (0.10 if s.km > s.service else 0.0)
+	var h: float = s.get("heat", 0.3); h = move_toward(h, want, dt * (0.012 if want > h else 0.03)); s["heat"] = h; if h > 0.75: s["cool"] = maxf(0.0, cool - dt * 0.12)
+	if h > 1.0 and not s.get("boil", false): s["boil"] = true; GameState.toast.emit("The engine is boiling", "Stop and let it cool, or pour water into the radiator [U].")
+	elif h < 0.72 and s.get("boil", false): s["boil"] = false
+	if s.get("boil", false) and Engine.get_physics_frames() % 9 == 0: main.arms.puff(v.to_global(Vector3(0, 0.9, v.size.z * 0.42)), Color(0.9, 0.9, 0.92), 0.6)
 func _physics_process(dt: float) -> void:
 	if main.state != main.PLAY or not World.P: return
 	_sms -= dt; _blink = fposmod(_blink + dt * 1.6, 1.0); var v := player.vehicle
 	if v != null and size_big(v):
-		var s := state(v); s.km += absf(v.speed) * dt / 1000.0; if Engine.get_physics_frames() % 20 == 0:
+		var s := state(v); s.km += absf(v.speed) * dt / 1000.0; _wear(v, s, dt); if Engine.get_physics_frames() % 20 == 0:
 			var b := World.P.nearest(v.global_position, 9, 2); off_road = b[0] < 0 or b[2] > World.P.ewidth(b[0]) / 2 + 1.0; if absf(v.speed) > 3: s.dirt = clampf(s.dirt + (0.010 if off_road else 0.0008) * (1.0 + 2.0 * Weather.rain), 0, 1) if off_road or Weather.rain < 0.2 else maxf(0.12, s.dirt - 0.004); look(v)
 			if absf(v.speed) > 9 and randf() < (0.0012 if off_road else 0.00005): _puncture(v, randi() % 4)
 		if not _was: _was = true; close_all(v); s.on = true
@@ -120,6 +141,9 @@ func open_menu(v: Vehicle) -> void:
 		o.append(["Doors, bonnet and boot", func(): L._list(v.spec.name, "Which one?", PARTS.map(func(n): return [("Close: " if open_(v, n) else "Open: ") + SAY[n], func(): toggle(v, n)]))])
 		o.append(["Windows up or down", func(): for n in ["win_fr", "win_fl", "win_rr", "win_rl"]: window(v, n)])
 	o.append(["Turn the key: engine off" if s.on else "Turn the key: engine on", func(): s.on = not s.on; Sfx.at("reload", v.global_position, -8)])
+	if v.spec.engine != "": o.append(["Pour water into the radiator" + ("" if s.get("heat", 0.3) < 0.9 else " (hot!)"), func(): L._do("wipe", 2.5, func(): s["cool"] = 100.0; s["heat"] = minf(s.get("heat", 0.3), 0.55); s["boil"] = false; GameState.toast.emit("Cooled down", "The needle goes back to the middle."), Vector3.INF, INF, "Filling water")])
+	if v.kind in ROOFS: o.append(["Close the sunroof" if v.get_meta("roof", false) else "Open the sunroof", sunroof.bind(v)])
+	if v.spec.engine != "": o.append(["Rear-view mirror: " + ("switch off" if main.mirror.on() else "switch on"), func(): GameState.more["mirror"] = not main.mirror.on(); GameState.toast.emit("Rear-view mirror", "It costs some graphics power; switch it off if the game gets slow." if main.mirror.on() else "Off.")])
 	o.append(["Unlock" if s.locked else "Lock", func(): s.locked = not s.locked; close_all(v); Sfx.at("lock", v.global_position, 2); _sig = 2; get_tree().create_timer(1.3, false).timeout.connect(func(): _sig = 0)])
 	o.append(["Look it over", func(): L.ask(s.plate, report(v), [["Close", L.close]])])
 	if v.size.x > 0.9: o.append(["Luggage: put away or take out", trunk.bind(v)])
@@ -127,7 +151,7 @@ func open_menu(v: Vehicle) -> void:
 	o.append(["Wash it with a bucket · free", func(): L._do("wipe", 3.5, func(): s.dirt = 0.0; look(v); GameState.toast.emit("Clean", "It shines again."), Vector3.INF, INF, "Washing")])
 	L._list(v.spec.name + "  " + s.plate, "%d km on the clock." % s.km, o)
 func report(v: Vehicle) -> String:
-	var s := state(v); var f: int = s.tyres.filter(func(t): return t <= 0).size(); return "Engine %d%%, body %d%%, %s. Lamps %s, windscreen %s. %s%s" % [s.engine, s.body, "%d flat tyre%s" % [f, "" if f == 1 else "s"] if f > 0 else "tyres good", "work" if s.lamps else "broken", "whole" if s.glass else "cracked", "Service is due. " if s.km > s.service else "Next service in %d km. " % (s.service - s.km), "Insured until day %d." % (int(s.insured) + 1) if s.insured > GameState.day else "Not insured."]
+	var s := state(v); var f: int = s.tyres.filter(func(t): return t <= 0).size(); return "Engine %d%%, body %d%%, %s, %d psi. Lamps %s, windscreen %s. %s%s" % [s.engine, s.body, "%d flat tyre%s" % [f, "" if f == 1 else "s"] if f > 0 else "tyres good", 32 * float(s.get("psi", 100.0)) / 100.0, "work" if s.lamps else "broken", "whole" if s.glass else "cracked", "Service is due. " if s.km > s.service else "Next service in %d km. " % (s.service - s.km), "Insured until day %d." % (int(s.insured) + 1) if s.insured > GameState.day else "Not insured."]
 func trunk(v: Vehicle) -> void:
 	var s := state(v); if part(v, "boot") and not open_(v, "boot") and player.vehicle == null: toggle(v, "boot")
 	var o := []; for id in s.trunk: o.append(["Take out: %s × %d" % [Goods.info(id).n, s.trunk[id]], func(): GameState.bag[id] = Goods.count(id) + int(s.trunk[id]); s.trunk.erase(id); trunk(v)])
@@ -138,7 +162,7 @@ func trunk(v: Vehicle) -> void:
 ## At a fuel station or the workshop.
 func service(v: Vehicle) -> void:
 	var s := state(v); var L: Life = main.life; var fix := int((100 - s.engine) * 22 + (100 - s.body) * 14 + (0 if s.glass else 900) + (0 if s.lamps else 350)); var ins := maxi(300, int(v.size.x * v.size.z * 130))
-	L._list("Workshop", report(v), [["Repair everything · ₹%d" % fix, func(): if fix == 0 or L.pay(fix, "Repairs"): s.engine = 100.0; s.body = 100.0; s.glass = true; s.lamps = true; s.tyres = [100.0, 100.0, 100.0, 100.0]; look(v); L.skip(1.5); GameState.toast.emit("Like new", "Engine, body, glass and lamps are done.")], ["Service and oil · ₹650", func(): if L.pay(650, "Service"): s.service = s.km + 5000; s.engine = maxf(s.engine, 90); L.skip(1.0)], ["Insurance for 30 days · ₹%d" % ins, func(): if L.pay(ins, "Vehicle insurance"): s.insured = GameState.day + 30; GameState.toast.emit("Insured", "If it is stolen or burnt, you get money back.")], ["Theft tracker · ₹1200", func(): if L.pay(1200, "Theft tracker"): s.tracker = true; GameState.toast.emit("Tracker fitted", "The phone shows where it is.")], ["Machine wash · ₹120", func(): if L.pay(120, "Wash"): s.dirt = 0.0; look(v)]])
+	L._list("Workshop", report(v), [["Fill air in all tyres · free", func(): s["psi"] = 100.0; Sfx.play("splash", -14, 2.5); GameState.toast.emit("Air is right", "All tyres at full pressure.")], ["Repair everything · ₹%d" % fix, func(): if fix == 0 or L.pay(fix, "Repairs"): s.engine = 100.0; s.body = 100.0; s.glass = true; s.lamps = true; s.tyres = [100.0, 100.0, 100.0, 100.0]; look(v); L.skip(1.5); GameState.toast.emit("Like new", "Engine, body, glass and lamps are done.")], ["Service and oil · ₹650", func(): if L.pay(650, "Service"): s.service = s.km + 5000; s.engine = maxf(s.engine, 90); L.skip(1.0)], ["Insurance for 30 days · ₹%d" % ins, func(): if L.pay(ins, "Vehicle insurance"): s.insured = GameState.day + 30; GameState.toast.emit("Insured", "If it is stolen or burnt, you get money back.")], ["Theft tracker · ₹1200", func(): if L.pay(1200, "Theft tracker"): s.tracker = true; GameState.toast.emit("Tracker fitted", "The phone shows where it is.")], ["Machine wash · ₹120", func(): if L.pay(120, "Wash"): s.dirt = 0.0; look(v)]])
 func burnt(v: Vehicle) -> void:
 	var s := state(v); var at := v.global_position; Sfx.at("cracker", at, 8, 0.6); main.arms.flash(at + Vector3.UP); main.force.burn(at, 1.3); if player.vehicle == v: player.leave_vehicle(); player.damage(45)
 	if s.insured > GameState.day and mine(v): var n := int(v.size.x * v.size.z * 2600); GameState.bank.balance += n; Phone.msg("Insurance", "We are sorry about your %s. ₹%s was paid into your bank." % [v.spec.name, Store.money(n)])

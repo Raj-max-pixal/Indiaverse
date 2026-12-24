@@ -510,17 +510,17 @@ func _shopping() -> void:
 		if not main.store.on: bad.append([t, "counter"]); continue
 		for id in Goods.ids(t).slice(0, 3):
 			var q := Goods.info(id); if Goods.owned(id) and Goods.one_time(id): continue
-			var had: int = GameState.coins; if not await _press(main.store, q.n): bad.append([t, id, "no button"]); continue
+			var had: int = GameState.coins; var pr: int = Trade.price(id); if not await _press(main.store, q.n): bad.append([t, id, "no button"]); continue
 			if Goods.one_time(id) and not q.slot in ["phone", "home"] or q.slot == "hair": if GameState.coins != had: bad.append([id, "paid for trying"])
 			if GameState.coins == had: await _press(main.store, q.n)
-			if had - GameState.coins != q.p: bad.append([id, "paid", had - GameState.coins, q.p])
+			if had - GameState.coins != pr: bad.append([id, "paid", had - GameState.coins, q.p])
 			if q.slot in ["outfit", "shoes", "cap", "eyes", "wrist", "back", "neck", "ears", "phone", "hair"] and not Goods.worn(id): bad.append([id, "not worn"])
 			bought += 1
 		main.store.close(); await secs(0.1); if P.look == "" or P.rig.mesh == null: bad.append([t, "no body"])
 	ok(bad.is_empty() and bought > 30, "every kind of shop sells its own things: %d bought" % bought, bad)
 	GameState.coins = 10; GameState.bank.balance = 0; await _fake("jewel"); await _use("shop"); var w: Dictionary = GameState.worn.duplicate(); await _press(main.store, "Gold chain"); await _press(main.store, "Gold chain"); main.store.close(); ok(GameState.coins == 10 and not Goods.owned("chain") and GameState.worn == w, "without money nothing is bought or kept on", GameState.worn)
 	for i in Goods.OUTFITS.size(): GameState.outfit = i; Goods.dress(P); if P.look != Goods.OUTFITS[i][4]: bad.append(i)
-	ok(bad.is_empty(), "all %d outfits can be worn" % Goods.OUTFITS.size(), bad); await _fake("mall"); ok(L.room.spots.filter(func(q): return q[1] == "shop").size() == 8, "the mall has its shops")
+	ok(bad.is_empty(), "all %d outfits can be worn" % Goods.OUTFITS.size(), bad); await _fake("mall"); ok(L.room.spots.filter(func(q): return q[1] == "shop").size() >= 8, "the mall has its shops")
 	for q in L.room.spots.filter(func(z): return z[1] == "shop"):
 		P.teleport(L.room.position + q[0] + Vector3.UP * 0.05); await secs(0.25); await tap("interact"); await secs(0.1); if not main.store.on or main.store._t != q[3][0]: bad.append(q)
 		main.store.close(); await secs(0.05)

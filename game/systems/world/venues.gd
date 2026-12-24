@@ -3,7 +3,7 @@ class_name Venues
 ## They stand at doors of real buildings near the start, but the businesses are invented. Known companies are placed as plain names where the data has no address.
 const WANT := [["gym", 90.0], ["radio", 210.0], ["club", 260.0], ["games", 160.0], ["workshop", 120.0], ["arms", 300.0], ["gang", 380.0]]
 ## Small shops of one trade each; how many a place gets depends on how many doors it has.
-const SMALL := [["tea", 45.0], ["vegetables", 70.0], ["coffee", 110.0], ["laptops", 150.0], ["tailor", 95.0], ["cakes", 180.0], ["pizza", 230.0], ["fishshop", 130.0], ["burger", 290.0], ["meat", 200.0], ["momo", 250.0]]
+const SMALL := [["tea", 45.0], ["vegetables", 70.0], ["coffee", 110.0], ["laptops", 150.0], ["tailor", 95.0], ["cakes", 180.0], ["pizza", 230.0], ["fishshop", 130.0], ["burger", 290.0], ["meat", 200.0], ["momo", 250.0], ["motors", 170.0]]
 const NAMES := {"gym": ["Iron Temple Gym", "Veeram Fitness", "Bheema Gym"], "radio": ["Radio Thendral 94.6", "Radio Namma 91.9", "Radio Alai 98.3"], "club": ["Club Minnal", "The Banyan Lounge", "Neon Kadal"], "games": ["Goli Games Hall", "Potti Play Zone"], "workshop": ["Selvam Auto Works", "Raja Motors Service"], "arms": ["Kaveri Licensed Arms", "Southern Sports and Arms"], "gang": ["Old godown", "Rusty shutter"], "police": ["Town Police Station"], "fire": ["Fire and Rescue Station"]}
 ## Real companies by plain name; where exactly their door is was not in the map data, so the door is a guess and marked so.
 const FIRMS := {"nagercoil": ["CapeStart"], "bengaluru": ["Google", "Infosys", "Wipro", "Flipkart"], "chennai": ["Zoho", "Tata Consultancy Services"], "hyderabad": ["Google", "Microsoft", "Amazon"]}

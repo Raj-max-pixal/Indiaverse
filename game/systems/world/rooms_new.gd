@@ -215,7 +215,8 @@ func _escalator(a: Vector3, b: Vector3, up: bool) -> void:
 		for i in 12: var p := a.lerp(b, (i + 0.5) / 12.0) + o; _b.box("rail", p - Vector3.UP * 0.22, Vector3(d.x / 12 + 0.01, 0.50, 0.05), Color(0.60, 0.61, 0.64), "fbtd")
 	var m := BoxMesh.new(); m.size = Vector3(0.42, 0.22, 0.98); var mt := StandardMaterial3D.new(); mt.albedo_color = Color(0.20, 0.21, 0.22); mt.metallic = 0.6; mt.roughness = 0.5; m.material = mt; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = m; mm.instance_count = 24; var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; add_child(mi); _steps.append([mm, a if up else b, b if up else a])
 func _process(dt: float) -> void:
-	super._process(dt); if _steps.is_empty(): return
+	super._process(dt); if _plate: _plate.rotate_y(dt * 0.22)
+	if _steps.is_empty(): return
 	_run = fmod(_run + dt * 0.055, 1.0 / 24.0); var P: Player = staff[0].player if staff.size() > 0 else null
 	for q in _steps:
 		for i in 24: var p: Vector3 = q[1].lerp(q[2], i / 24.0 + _run); q[0].set_instance_transform(i, Transform3D(Basis(), p - Vector3.UP * 0.13))
@@ -235,3 +236,16 @@ func _hyper(w: float, d: float) -> void:
 func _trolley(c: Vector3) -> void:
 	for y in [0.45, 0.62, 0.80]: for s in [-1, 1]: _b.box("rail", c + Vector3(0, y, s * 0.25), Vector3(0.75, 0.015, 0.015), STEEL, "fblrtd"); _b.box("rail", c + Vector3(s * 0.37, y, 0), Vector3(0.015, 0.015, 0.5), STEEL, "fblrtd")
 	_b.box("rail", c + Vector3(0, 0.42, 0), Vector3(0.74, 0.01, 0.5), STEEL * 0.8, "td"); _b.box("gloss", c + Vector3(-0.45, 0.95, 0), Vector3(0.03, 0.03, 0.5), Color(0.08, 0.36, 0.22), "fblrtd"); for i in 4: _ball("paint", c + Vector3([-0.32, 0.32][i % 2], 0.05, [-0.2, 0.2][int(i / 2)]), 0.05, Color(0.1, 0.1, 0.1), 7)
+
+## The showroom: a car that turns on its plate, a row of two-wheelers, bigger things along the wall, and a desk for the papers.
+var _plate: Node3D = null
+const SHOWN := [["minmini", -7.4, 3.4, 2], ["mallige", -5.9, 3.4, 7], ["vandu", -7.4, 0.6, 1], ["kombu", -5.9, 0.6, 1], ["minnal", -4.4, 0.6, 3], ["nawab", -7.4, -2.2, 1], ["meen", -5.9, -2.2, 4], ["chittu", 5.9, 3.6, 2], ["oktav", 5.9, 0.6, 3], ["yaanai", 5.9, -2.6, 1]]
+func _motors(S: Vector3) -> void:
+	var x := S.x / 2; var z := S.z / 2; var H := S.y; for q in [Vector3(-6, H, -2.5), Vector3(-6, H, 2.5), Vector3(0, H, -2.5), Vector3(0, H, 2.5), Vector3(6, H, -2.5), Vector3(6, H, 2.5)]: _lamp(q, 1.5, 9.0, 0.9)
+	_b.box("signpaint", Vector3(0, 3.3, -z + 0.03), Vector3(8.0, 0.9, 0.04), Color(0.10, 0.16, 0.30), "f"); _text(Life.title(f), Vector3(0, 3.3, -z + 0.07), 0, 7.0, 0.55, Color.WHITE)
+	for q in SHOWN:
+		var k: String = Motors.CAT[q[0]][2]; var big: bool = Vehicle.SPECS[k].size.x > 1.0; var m := Vehicle.model(k, Tasks.PAINT[q[3]][1], false); var side: float = 1.0 if q[1] < 0 else -1.0; m.transform = Transform3D(Basis(Vector3.UP, side * (PI / 2 if big else 0.75)), Vector3(q[1], 0.02, q[2])); add_child(m); var s: Vector3 = Vehicle.SPECS[k].size
+		_shade(Vector3(q[1], 0, q[2]), Vector2(s.z, s.x) if big else Vector2(1.1, 1.6), 0.4); _solid(Vector3(q[1], 0.7, q[2]), Vector3(s.z, 1.4, s.x) if big else Vector3(1.0, 1.4, 1.5)); _spot(Vector3(q[1] + side * (s.z / 2 + 0.5 if big else 0.0), 0, q[2] + (0.0 if big else 1.25)), "model", "Look at the " + Motors.CAT[q[0]][0], q[0])
+	_plate = Node3D.new(); _plate.position = Vector3(0, 0.16, 0.4); add_child(_plate); _plate.add_child(Vehicle.model("luxury", Color(0.04, 0.05, 0.09), false)); _b.lathe("gloss", Vector3(0, 0, 0.4), [Vector2(2.75, 0), Vector2(2.75, 0.13), Vector2(2.68, 0.16), Vector2(0, 0.16)], 48, Color(0.75, 0.77, 0.80)); _solid(Vector3(0, 0.7, 0.4), Vector3(3.8, 1.4, 3.8)); _spot(Vector3(0, 0, 3.6), "model", "Look at the Bavani 7", "bavani")
+	_counter(Vector3(0, 0, -z + 1.6), 3.2, WOOD, "Ask for the catalogue"); spots[-1][1] = "motors"; spots[-1][3] = 2; _desk_pc(Vector3(-0.7, 1.05, -z + 1.6)); _who(Vector3(0.4, 0, -z + 0.9), 0, "man_formal"); _who(Vector3(3.2, 0, -3.6), 0.6, "woman_tee", "talk"); _who(Vector3(3.9, 0, -3.1), -2.4, "man_shirt", "look"); _sofa(Vector3(-3.0, 0, -z + 0.6), 0, 1.9, Color(0.12, 0.14, 0.20)); _plant(Vector3(-x + 0.6, 0, z - 0.6), 1.9); _plant(Vector3(x - 0.6, 0, z - 0.6), 1.9)
+	for s in [-1, 1]: _window(Vector3(s * 5.4, 1.9, z), 5.2, 2.4, PI)
