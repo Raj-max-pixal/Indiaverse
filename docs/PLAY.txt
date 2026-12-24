@@ -8,6 +8,10 @@ START
 3. The game looks for the best picture your PC can hold by itself. It starts on LOW and goes up when it runs smoothly
    for half a minute. Settings > Automatic quality switches that off. Still slow: 3D resolution 720p.
 
+HOW FAST IS IT ON MY PC?
+Double-click "Measure FPS.bat". The game plays by itself for about 25 minutes and writes INDIAVERSE-FPS.txt.
+Your saved game and settings are not changed.
+
 GAMING PC OR CLOUD GAMING PC
 Double-click "Play ULTRA (gaming PC).bat". It needs a real graphics card.
 Do not use it on a laptop with only integrated graphics.
