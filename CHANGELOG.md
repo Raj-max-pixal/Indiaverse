@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.11.0
+New: thirst, a morning routine, wounds and treatment, a hospital with bandages and first-aid kits, a fridge, stove, microwave and washing machine that work. A saved game opens exactly where you stopped.
+New: homes of four kinds to rent, buy, sell and decorate; hotels with nights; a mall with two floors, escalator, trolley and till; cinema tickets with show times.
+New: shops of one trade each: cakes, burgers, pizza, momo, meat, fish, laptops, tailor and more. Prices move with what is bought.
+New: a showroom with 29 original vehicles, colours, papers, exchange and sale; tyre air, engine heat, a rear-view mirror.
+New: college with batches, exams, fest, sports day and graduation; laptop, courses, small jobs, IT careers.
+New: family. Relatives, dating, a wedding, children, birthdays, guests. School children walk with a teacher. Children cannot be hurt.
+New: bank desk, deposit, loan, locker and vault. Shops change owners, a building site grows, crashed walls stay broken for a while.
+New: long rifle with scope, shield, gun care, steel cupboard; police write a report at accidents.
+New: seasons with winter fog, dry summers and monsoon; street decorations for every festival, Santa with presents; calves and birds.
+New: city districts such as a tech park, sea towers, a cotton mill, a night bazaar, a boat yard and a gated estate.
+New: cars make way for ambulances and slow down in rain and fog; people open umbrellas, bargain and cut into your talk; garden gates swing; tins roll.
+New: the story is spoken, with film bars.
+Changed: the phone battery always shows 100 %.
+Fixed: the India map wrote an error when the marked town was far outside the view.
+What is still missing is marked in docs/CHECKLIST.md.
+
 ## 0.10.0
 New: one map of India. Click a state, then a city, then a place. The list is on the left, and a 3D view of that spot is on the right; drag to turn it.
 New: six stars. Police start at the station or on far roads and drive to you. They no longer appear out of nowhere. They lose you when they cannot see you.

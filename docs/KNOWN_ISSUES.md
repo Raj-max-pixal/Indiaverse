@@ -1,9 +1,13 @@
 # Known issues and limits
 
+- The parts new in 0.11.0 were tested by script and by pictures on a computer without a graphics card, not by playing for hours. Prices, needs and pay may need tuning.
+- The city districts and the gated estate are invented, stand on free land and cannot be entered. In a place without enough free land one can be missing.
+- The story voices are those installed in Windows. They could not be heard on the build machine.
+
 - The story plays in Chennai, Nagercoil and Kanyakumari. The other places have favours, taxi work and feathers, but no missions of their own.
 - There is no online play and no Google sign-in. Players are kept on this PC only; the PIN keeps honest people out, it is not real protection.
 - Offices with the names of real companies stand on a street of the right city. The exact spot, the building and the rooms are guesses, not copies, and no logos are used.
-- Not every shop, animal and place of India is there. Kayaks, sunroofs, mirrors, marriages, birthdays, moving faces and cutscenes are not built.
+- Not every shop, animal and place of India is there. Kayaks, side mirrors, moving faces, branching missions and real cutscenes are not built. The sunroof is only painted open or closed.
 - The answers to typed sentences come from rules and memory. They fit common topics; for odd sentences they stay general. Ollama was not tried with a real model.
 - On the way in a bus, train or plane the view outside is made for the ride; it is not the real line street by street.
 - The body, police and robbery rules were tested by script, not by people playing for hours, so prices and difficulty may need tuning.

@@ -1,4 +1,4 @@
-INDIAVERSE v0.10.0
+INDIAVERSE v0.11.0
 
 START
 1. Put INDIAVERSE-FIX.bat, part 1 and part 2 into one folder and double-click INDIAVERSE-FIX.bat.
@@ -90,6 +90,20 @@ TAB or O takes out the phone: maps, shopping with delivery, food, cab, bank, mes
 photos, music, weather, jobs, homes, tickets, races, a snake game. Gifts: talk to somebody and give one.
 Buses stand at every bus stand on the map. F drives one, the ticket counter sells tickets.
 If you are knocked out you wake up in the nearest hospital and pay a small bill.
+
+DAILY LIFE
+At home: wash, brush, shower and dress in the bathroom, cook at the stove, use fridge, microwave and washing machine.
+Drink often, more in summer. Wounds need a bandage or the hospital. Nothing of this is a must.
+Phone > Homes shows homes to rent or buy. A hotel desk sells nights. Clean clothes hang in your cupboard.
+
+FAMILY, STUDY, MONEY
+Phone > Family: relatives, dates, wedding, children, birthdays. Laptop at home: courses, applications, small jobs.
+The college has morning and evening batches. The bank desk has deposits, loans and a locker.
+The showroom sells vehicles, takes yours in exchange and makes the papers. The workshop fills air in tyres for free.
+
+THE YEAR
+Four seasons of seven days: winter with morning fog, summer, monsoon, after the rains. The weather page of the phone
+shows today. On a festival day the streets are decorated; at Christmas look for Santa.
 
 FLYING
 At an airport: hire a small plane at the ticket counter, or work as a pilot. Also J > plane or airliner.

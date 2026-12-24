@@ -118,7 +118,7 @@ func _over() -> void:
 	else: for i in 120: _town(i, 0, f, taken, view, cnt)
 	if pin != Vector2.INF:
 		var s := to(pin); var a := here(); if not inside(pin): over.draw_dashed_line(to(a), s, Color(Style.CREAM, 0.8), 2.0, 9.0)
-		over.draw_circle(s, 5, Color(0, 0, 0, 0.35)); over.draw_colored_polygon(PackedVector2Array([s, s + Vector2(-9, -20), s + Vector2(9, -20)]), Style.VERM); over.draw_circle(s + Vector2(0, -24), 11, Style.VERM); over.draw_circle(s + Vector2(0, -24), 5, Style.CREAM); _name(Style.font(true, 800), s + Vector2(8, -25), pin_name, 19, Style.CREAM, taken, false, true)
+		if absf(s.x) + absf(s.y) < 20000.0: over.draw_circle(s, 5, Color(0, 0, 0, 0.35)); over.draw_colored_polygon(PackedVector2Array([s, s + Vector2(-9, -20), s + Vector2(9, -20)]), Style.VERM); over.draw_circle(s + Vector2(0, -24), 11, Style.VERM); over.draw_circle(s + Vector2(0, -24), 5, Style.CREAM); _name(Style.font(true, 800), s + Vector2(8, -25), pin_name, 19, Style.CREAM, taken, false, true)
 	var m: Vector3 = main.missions.marker; if m != Vector3.INF: over.draw_circle(to(_home + Vector2(m.x, m.z) / _sc), 9, Style.VERM, false, 3)
 	var c := to(here()); var fly: bool = main.player.vehicle is Aeroplane; over.draw_circle(c, 11, Style.INK); over.draw_circle(c, 9, Style.CREAM); if fly: _plane(c, 1.0, PI - main.player.vehicle.rotation.y, Style.VERM)
 	else: over.draw_circle(c, 6, Style.VERM)
