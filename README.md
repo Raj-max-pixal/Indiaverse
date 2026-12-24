@@ -4,11 +4,11 @@
 
 ### An original open-world game set in India
 
-[![Play in the browser](https://img.shields.io/badge/PLAY_IN_THE_BROWSER-D8402F?style=for-the-badge&logo=googlechrome&logoColor=white)](https://rajasaranya.me/Indiaverse/)
-[![What is new](https://img.shields.io/badge/WHAT_IS_NEW-F5B51F?style=for-the-badge)](CHANGELOG.md)
-[![How to play](https://img.shields.io/badge/HOW_TO_PLAY-17705F?style=for-the-badge)](docs/PLAY.txt)
+<a href="https://rajasaranya.me/Indiaverse/"><img src="assets%202/button-play.svg" height="52" alt="Play in the browser"></a>
+<a href="CHANGELOG.md"><img src="assets%202/button-new.svg" height="52" alt="What is new"></a>
+<a href="docs/PLAY.txt"><img src="assets%202/button-keys.svg" height="52" alt="How to play"></a>
 
-![Version](https://img.shields.io/badge/version-0.11.0-F5B51F) ![Godot](https://img.shields.io/badge/Godot-4.7.2-478CBF?logo=godotengine&logoColor=white) ![Platforms](https://img.shields.io/badge/Windows_%7C_browser-2B2530) ![Places](https://img.shields.io/badge/places-63-D8402F)
+Version 0.11.0 · Windows and browser · made with Godot 4.7.2
 
 **[Play now](https://rajasaranya.me/Indiaverse/)** · [See it move](#see-it-move) · [What you can do](#what-you-can-do) · [Keys](#keys) · [Pictures](#pictures) · [Build it](#build-it-yourself) · [What is missing](#what-is-missing)
 
