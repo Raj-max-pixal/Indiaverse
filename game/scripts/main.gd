@@ -36,6 +36,7 @@ var dwell := Dwell.new()                # homes and hotels
 var shows := Shows.new()                # cinema
 var motors := Motors.new()              # showroom, papers, exchange
 var mirror := Mirror.new()
+var learn := Learn.new()                # courses, college, IT work
 var trade := Trade.new()                # prices, trolley, tailor, own shops
 var board := Board.new()                # pages of cards
 var living := Living.new()              # needs, wounds, bathroom, kitchen
@@ -62,8 +63,8 @@ func _ready() -> void:
 	life.main = self; life.player = player; stands.main = self; for n in [life, hubs, stands]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
 	pets.main = self; pets.player = player; pets.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(pets); robot.main = self; add_child(robot); robot.said.connect(func(t): hud.robot(t)); robot.done.connect(func(): hud.toast("Test robot", robot.line))
 	arms.main = self; arms.player = player; force.main = self; force.player = player; garage.main = self; garage.player = player; body.main = self; body.player = player
-	for n in [play, journey, work, heist, fair, dwell, shows, trade, motors, mirror, board]: n.main = self
-	for n in [dwell, shows, trade, motors, mirror]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
+	for n in [play, journey, work, heist, fair, dwell, shows, trade, motors, mirror, learn, board]: n.main = self
+	for n in [dwell, shows, trade, motors, mirror, learn]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
 	add_child(board)
 	living.main = self; living.process_mode = Node.PROCESS_MODE_PAUSABLE; player.living = living; add_child(living)
 	for n in [arms, force, garage, body, play, journey, work, heist, fair]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)

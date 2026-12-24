@@ -158,8 +158,10 @@ func _inside() -> bool:
 		"complaint": _complaint()
 		"gym_run", "gym_lift", "gym_push", "pool", "golf", "carrom", "dance", "sing", "air": main.play.begin(best[1], best)
 		"boss": main.heist.boss()
-		"study": _do("read", 3.0, func(): player.rig.hold(""); skip(1.0); GameState.skill += 1; GameState.toast.emit("One hour of study", "Study level %d. Each level adds 2%% to every salary, up to 20%%." % GameState.skill), best[0], PI); player.rig.hold("paper")
-		_: main.living.at_spot(best) or main.dwell.at_spot(best) or main.trade.at_spot(best) or main.shows.at_spot(best) or main.motors.at_spot(best)
+		"study":
+			if main.learn.at_desk(): return true
+			_do("read", 3.0, func(): player.rig.hold(""); skip(1.0); GameState.skill += 1; GameState.toast.emit("One hour of study", "Study level %d. Each level adds 2%% to every salary, up to 20%%." % GameState.skill), best[0], PI); player.rig.hold("paper")
+		_: main.living.at_spot(best) or main.dwell.at_spot(best) or main.trade.at_spot(best) or main.shows.at_spot(best) or main.motors.at_spot(best) or main.learn.at_spot(best)
 	return true
 func _barber() -> void:
 	ask(title(room.f), "Sit, sit. Your %s. What shall we do?" % ("beard has its own opinions" if Body.book().beard > 0.4 else "hair is winning"), [["Shave · ₹40", _cut.bind(40, "Shave", main.body.shave)], ["Haircut · ₹90", _cut.bind(90, "Haircut", main.body.trim)], ["Shave, cut and head massage · ₹180", _cut.bind(180, "The full service", func(): main.body.shave(); main.body.trim(); player.stamina = 1; GameState.energy = minf(1, GameState.energy + 0.1))], ["Show me the styles", _shop.bind(room.spots.filter(func(q): return q[1] == "shop")[0])], ["Not today", close]])
@@ -180,6 +182,7 @@ func _counter(f: Dictionary) -> void:
 		"gym": ask(n, "First day? Slowly, slowly. Do ten good ones, not fifty bad ones.", [["Day pass and a protein drink · ₹80", func(): if pay(80, "Gym"): eat(0.15, 15)], ["I know what I am doing", close]]); return
 		"radio": ask(n, "We need voices. Sit at the desk when the red light is on.", [["Go to the desk", close], ["Ask for a job", _job_menu.bind(f)]]); return
 		"hospital": ask(n, "How are you feeling? Consultation is ₹50.", [["I want to see the doctor", main.living.doctor], ["Medicines, please", func(): for q in room.spots: if q[1] == "pharm": main.living.at_spot(q); return], ["Check-up and treatment · ₹50", func(): if pay(50, "Hospital"): heal_all(); skip(0.5); GameState.toast.emit("All better", "Rest well and drink water.")], ["Just visiting", close]])
+		"college": main.learn.office(f); return
 		"school", "college", "library": ask(n, "Welcome! Sit in on a class? One hour, no fee.", [["Join the class", func(): skip(1.0); GameState.skill += 1; GameState.toast.emit("You learned something", "Study level %d. Each level adds 2%% to every salary, up to 20%%." % GameState.skill)], ["Another day", close]])
 		"police": _station_desk(n)
 		_: ask(n, "The officer will see you. Any certificate, any form?", [["Just looking around", close]])

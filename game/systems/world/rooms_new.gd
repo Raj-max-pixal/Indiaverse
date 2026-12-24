@@ -249,3 +249,28 @@ func _motors(S: Vector3) -> void:
 	_plate = Node3D.new(); _plate.position = Vector3(0, 0.16, 0.4); add_child(_plate); _plate.add_child(Vehicle.model("luxury", Color(0.04, 0.05, 0.09), false)); _b.lathe("gloss", Vector3(0, 0, 0.4), [Vector2(2.75, 0), Vector2(2.75, 0.13), Vector2(2.68, 0.16), Vector2(0, 0.16)], 48, Color(0.75, 0.77, 0.80)); _solid(Vector3(0, 0.7, 0.4), Vector3(3.8, 1.4, 3.8)); _spot(Vector3(0, 0, 3.6), "model", "Look at the Bavani 7", "bavani")
 	_counter(Vector3(0, 0, -z + 1.6), 3.2, WOOD, "Ask for the catalogue"); spots[-1][1] = "motors"; spots[-1][3] = 2; _desk_pc(Vector3(-0.7, 1.05, -z + 1.6)); _who(Vector3(0.4, 0, -z + 0.9), 0, "man_formal"); _who(Vector3(3.2, 0, -3.6), 0.6, "woman_tee", "talk"); _who(Vector3(3.9, 0, -3.1), -2.4, "man_shirt", "look"); _sofa(Vector3(-3.0, 0, -z + 0.6), 0, 1.9, Color(0.12, 0.14, 0.20)); _plant(Vector3(-x + 0.6, 0, z - 0.6), 1.9); _plant(Vector3(x - 0.6, 0, z - 0.6), 1.9)
 	for s in [-1, 1]: _window(Vector3(s * 5.4, 1.9, z), 5.2, 2.4, PI)
+
+## A college: corridor in the middle, classroom with smart board, computer lab, library, canteen and a small hall with a stage.
+func _campus(S: Vector3) -> void:
+	var x := S.x / 2; var z := S.z / 2; var H := S.y; var w: Color = Color(0.93, 0.91, 0.82); var w2: Color = Color(0.80, 0.86, 0.88); var U := {"top": Color(0.90, 0.92, 0.95), "bottom": Color(0.09, 0.12, 0.24)}
+	_wall(Vector3(-x, 0, -1.2), Vector3(x, 0, -1.2), [5.0, 16.0], H, w, w, 1.2); _wall(Vector3(-x, 0, 1.6), Vector3(x, 0, 1.6), [4.0, 20.0], H, w, w2, 1.2); _wall(Vector3(0.0, 0, -z), Vector3(0.0, 0, -1.2), [], H, w, w); _wall(Vector3(-4.0, 0, 1.6), Vector3(-4.0, 0, z), [], H, w2, w); _wall(Vector3(4.4, 0, 1.6), Vector3(4.4, 0, z), [], H, w, w2)
+	for q in [Vector3(-6, H, -4.6), Vector3(6, H, -4.6), Vector3(-8, H, 4.8), Vector3(8.2, H, 4.8), Vector3(0, H, 0.2), Vector3(0, H, 5)]: _lamp(q, 1.4, 9.0, 0.8)
+	# classroom, back left
+	_b.box("gloss", Vector3(-6.4, 1.75, -z + 0.03), Vector3(3.4, 1.7, 0.05), Color(0.08, 0.08, 0.09), "flrtd"); _b.box("room_light", Vector3(-6.4, 1.75, -z + 0.06), Vector3(3.2, 1.5, 0.01), Color(0.10, 0.24, 0.42), "f"); _text(["f(x) = ax + b", "Loops and lists", "Supply and demand"][_r.randi() % 3], Vector3(-6.4, 1.95, -z + 0.08), 0, 2.6, 0.34, Color.WHITE); _text("SMART CLASS", Vector3(-6.4, 1.25, -z + 0.08), 0, 1.4, 0.14, Color(0.6, 0.85, 1.0)); _who(Vector3(-9.0, 0, -z + 1.3), 0.4, "woman_sari", "point")
+	for r in 3: for c in 3: var p := Vector3(-9.6 + c * 3.1, 0, -4.9 + r * 1.25); _table(p, Vector3(1.6, 0.72, 0.42), WOOD, "wood"); _chair(p + Vector3(0.3, 0, 0.55), PI, Color(0.15, 0.25, 0.45)); if (r + c) % 2 == 0: _who(p + Vector3(0.3, 0, 0.55), PI, ["man_shirt", "woman_tee"][(r * 3 + c) % 2], "type", 1.0, U)
+	_spot(Vector3(-1.1, 0, -4.0), "class_", "Sit in your class")
+	# computer lab, back right
+	_text("COMPUTER LAB", Vector3(6.0, 2.6, -z + 0.04), 0, 3.2, 0.28, Color(0.12, 0.20, 0.36))
+	for r in 2: for c in 4: var p := Vector3(1.9 + c * 2.7, 0, -z + 0.75 + r * 2.6); _table(p, Vector3(1.5, 0.75, 0.7), Color(0.82, 0.82, 0.80)); _desk_pc(p + Vector3(0, 0.76, 0)); _chair(p + Vector3(0, 0, 0.75), PI, Color(0.12, 0.12, 0.14)); if (r + c) % 3 == 0: _who(p + Vector3(0, 0, 0.75), PI, "man_shirt" if c % 2 else "woman_tee", "type", 1.0, U)
+	_spot(Vector3(5.95, 0, -2.4), "lab", "Use a computer")
+	# library, front left
+	_lib(Vector3(-8.0, 0, 0), z); _table(Vector3(-8.0, 0, 4.2), Vector3(2.6, 0.75, 1.0), WOOD, "wood"); for i in 2: _chair(Vector3(-8.6 + i * 1.2, 0, 3.4), 0, DARK); _who(Vector3(-8.6, 0, 3.4), 0, "woman_tee", "read", 1.0, U); _spot(Vector3(-5.6, 0, 5.0), "shelf_b", "Take a book")
+	# hall with a stage, in the middle of the front, open to the door
+	_counter(Vector3(-1.9, 0, 2.6), 2.2, WOOD, "College office"); spots[-1][1] = "campus"; _who(Vector3(-1.9, 0, 2.05), 0, "man_formal"); _box("wood", Vector3(2.9, 0.18, 4.4), Vector3(2.6, 0.36, 3.2), WOOD, true); _b.box("linen", Vector3(4.20, 1.8, 4.4), Vector3(0.05, 2.6, 3.4), Color(0.45, 0.06, 0.10), "fblr"); _spot(Vector3(1.0, 0, 4.4), "stage", "Look at the stage")
+	var ev := Learn.fest(GameState.day); if ev != "": _text({"sports": "SPORTS DAY", "fest": "COLLEGE FEST", "grad": "GRADUATION DAY"}[ev], Vector3(4.15, 2.5, 4.4), -PI / 2, 2.6, 0.4, Color(1, 0.85, 0.3)); _who(Vector3(2.9, 0.36, 4.0), -PI / 2, "woman_tee", "dance" if ev == "fest" else "wave"); _who(Vector3(2.7, 0.36, 5.2), -PI / 2, "man_shirt", "dance" if ev == "fest" else "clap")
+	# canteen, front right
+	_counter(Vector3(8.2, 0, z - 1.4), 4.4, Color(0.60, 0.30, 0.10), "Order in the canteen"); spots[-1][0] = Vector3(8.2, 0, z - 2.4); spots[-1][1] = "canteen"; _who(Vector3(8.2, 0, z - 0.7), PI, "man_veshti"); _text("CANTEEN", Vector3(8.2, 2.6, z - 0.04), PI, 2.4, 0.32, Color(0.55, 0.16, 0.06))
+	for i in 2: var p := Vector3(6.6 + i * 3.2, 0, 3.5); _table(p, Vector3(1.3, 0.75, 0.8), CREAM); _chair(p + Vector3(0, 0, -0.75), 0, Color(0.7, 0.2, 0.1)); _chair(p + Vector3(0, 0, 0.75), PI, Color(0.7, 0.2, 0.1)); if i == 0: _who(p + Vector3(0, 0, -0.75), 0, "man_shirt", "eat", 1.0, U); _who(p + Vector3(0, 0, 0.75), PI, "woman_tee", "talk", 1.0, U)
+	_who(Vector3(3.0, 0, 0.6), 0.4, "man_shirt", "talk", 0, U); _who(Vector3(3.7, 0, 0.1), -2.2, "woman_tee", "laugh", 0, U); _who(Vector3(-x + 0.8, 0, 0.2), PI / 2, "man_shirt", "", 0, {"top": Color(0.20, 0.24, 0.40), "bottom": Color(0.10, 0.10, 0.14)}); _b.box("paint", Vector3(1.4, 1.7, -1.10), Vector3(1.8, 0.9, 0.04), Color(0.45, 0.30, 0.16), "f"); _text("SPORTS  FEST  GRADUATION", Vector3(1.4, 1.9, -1.06), 0, 1.6, 0.12, Color.WHITE)
+func _lib(c: Vector3, z: float) -> void:
+	_at = Transform3D(Basis(Vector3.UP, PI), Vector3(c.x, 0, 0)); _b.xf = _at; _books(Vector3(0, 0, -z + 0.22), 0, 7.0, 2.3); _at = Transform3D(); _b.xf = _at

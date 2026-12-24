@@ -56,6 +56,7 @@ static func make(b: Brain, name_ := "") -> Npc:
 	var n := Npc.new(); n.brain = b; b.npc = n; n.named = name_; n._rng.seed = b.id; var t := {"skin": SKINS[n._rng.randi() % 4]}; for q in LOOKS[b.look]: t[q] = LOOKS[b.look][q][n._rng.randi() % LOOKS[b.look][q].size()]
 	if b.job in ["doctor", "nurse"]: t.top = Color(0.95, 0.96, 0.97) if b.job == "doctor" else Color(0.62, 0.80, 0.88)
 	if Work.LOOK.has(b.job): t.top = Work.LOOK[b.job]
+	if b.job == "student" and absi(b.id) % 3 > 0 and GameState.hour > 7 and GameState.hour < 17 and b.look in ["man_shirt", "woman_tee", "man_formal"]: t.top = Color(0.90, 0.92, 0.95); t.bottom = Color(0.09, 0.12, 0.24)      # uniform on class days
 	if b.job == "police": t.top = Color(0.62, 0.50, 0.30); t.bottom = Color(0.58, 0.46, 0.28)
 	n.rig = CharacterRig.make(b.look, t); n.add_child(n.rig); n.rig.scale = Vector3.ONE * n._rng.randf_range(0.95, 1.05); n.speed = n._rng.randf_range(1.0, 1.55) * (0.8 if b.look in CharacterRig.SKIRTS else 1.0); return n
 func _ready() -> void:
