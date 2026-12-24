@@ -11,6 +11,7 @@ var _seen := ""
 var _emo := 14.0
 var _tank: BoneAttachment3D
 var _step := 0
+var _under := false                # something solid is over the head
 var _marks: MultiMeshInstance3D
 static func book() -> Dictionary:
 	var B: Dictionary = GameState.more.get("body", {}); if B.is_empty(): B = {"hair": 0.15, "beard": 0.0, "dirt": 0.0, "mud": 0.0, "teeth": 1.0, "wash": 1.0, "fit": 0.2, "fat": 0.1}; GameState.more["body"] = B
@@ -38,9 +39,10 @@ func watch() -> void:
 func _physics_process(dt: float) -> void:
 	if main.state != main.PLAY or not World.P: return
 	_t += dt; var p := player.global_position; var out: bool = main.life.room == null; var B := book(); var v := player.pace() if not player.vehicle else 0.0; limp = maxf(0, limp - dt)
-	var deep := Sea.height(p) - p.y if out else -9.0; var roof: bool = player.vehicle != null and player.vehicle.spec.seat == null
+	if Engine.get_physics_frames() % 20 == 0 and Weather.rain > 0.2: _under = main.weather.covered(p + Vector3.UP * 2.0)
+	var deep := Sea.height(p) - p.y if out else -9.0; var roof: bool = player.vehicle != null and player.vehicle.roofed()
 	if deep > 0.7: wet = 1.0; B.mud = maxf(0, B.mud - dt * 0.2); B.dirt = maxf(0, B.dirt - dt * 0.05)
-	elif out and Weather.rain > 0.25 and not roof and player.rig._held_n != "umbrella": wet = minf(1, wet + dt * 0.05 * Weather.rain)
+	elif out and Weather.rain > 0.25 and not roof and player.rig._held_n != "umbrella" and not _under: wet = minf(1, wet + dt * 0.05 * Weather.rain)
 	else: wet = maxf(0, wet - dt * (0.012 if World.night > 0.5 else 0.03))
 	if out and v > 0.5 and not player.vehicle: 
 		B.dirt = minf(1, B.dirt + dt * 0.0006 * v / 3.0); if Weather.rain > 0.3 and not World.P.paved(p) and Engine.get_physics_frames() % 12 == 0: B.mud = minf(1, B.mud + 0.02); _print(p)

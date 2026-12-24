@@ -6,7 +6,7 @@ const WISH := {"New Year": "Happy New Year! Everything will be different. Maybe.
 class Spot extends Node3D:
 	var label := ""; var f := Callable(); var hours := []
 	func _ready() -> void: add_to_group("interactable")
-	func prompt() -> String: return label if is_visible_in_tree() and (hours.is_empty() or GameState.hour >= hours[0] and GameState.hour < hours[1]) else ""
+	func prompt() -> String: return label if is_visible_in_tree() and (hours.is_empty() or not DayNight.dark()) else ""
 	func interact(_p: Player) -> void: f.call()
 class Site extends Node3D:
 	var kind := ""; var folk: Array = []; var beasts: Array = []; var r := 10.0; var name_ := ""; var call_ := ""; var _t := randf_range(3, 9); var bub: Bubble; var fair: Fair

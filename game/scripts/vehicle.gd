@@ -60,6 +60,8 @@ var push := Vector3.ZERO   # sliding left over from a blow, not along the wheels
 var spin_ := 0.0           # and turning
 var tipped := 0.0          # -1 or 1 while it lies on its side
 var _roll_over := 0.0
+## A roof over the driver: not on two wheels and not on a tractor.
+func roofed() -> bool: return spec.size.x > 1.0 and kind != "tractor"
 var _lean := Vector2.ZERO  # body on its springs: nose, side
 var _lean_v := Vector2.ZERO
 var _was_speed := 0.0

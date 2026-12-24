@@ -28,8 +28,9 @@ func _ready() -> void:
 	var c := CylinderMesh.new(); c.top_radius = 1.6; c.bottom_radius = 1.6; c.height = 26; c.cap_top = false; c.cap_bottom = false; _beam.mesh = c; _beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _beam.material_override = Mats.shader("shader_type spatial; render_mode unshaded, cull_disabled, blend_add, shadows_disabled, depth_draw_never, fog_disabled; void fragment(){ float y=clamp(UV.y*2.0,0.0,1.0); ALBEDO=vec3(0.10,0.75,0.95); ALPHA=pow(y,3.0)*0.30; }"); add_child(_beam); _beam.hide()
 static func shop_name(f: Dictionary) -> String: var a: Array = SHOP.get(f.t, []); return a[absi(hash(Vector2i(int(f.p[0]), int(f.p[2])))) % a.size()] if a.size() > 0 else TITLE.get(f.t, "")
 static func title(f: Dictionary) -> String: return Town.state(f).n if Town.state(f).has("n") else f.n if f.get("n", "") != "" else shop_name(f)
-const HOURS := {"motors": [9, 21], "coffee": [7, 23], "pizza": [11, 23], "burger": [11, 23], "cakes": [9, 22], "laptops": [10, 21], "vegetables": [6, 21], "fishshop": [6, 20], "meat": [7, 21], "tea": [5, 23], "momo": [15, 23], "tailor": [9, 21], "clothes": [9, 22], "shoes": [9, 22], "jewel": [10, 21], "mobile": [9, 22], "electric": [9, 22], "books": [9, 21], "access": [10, 22], "gift": [9, 22], "sports": [9, 21], "salon": [8, 22], "bank": [9, 18], "govt": [9, 18], "library": [8, 20], "arms": [10, 19], "bakery": [6, 23], "flower": [5, 22], "mall": [9, 23], "gym": [5, 23]}
-static func open_now(f: Dictionary) -> bool: var h: Array = HOURS.get(f.t, []); return not Town.shut(f) and (h.is_empty() or not Settings.v.get("hours", true) or GameState.hour >= h[0] and GameState.hour < h[1])
+const NIGHT_SHUT := ["motors", "coffee", "pizza", "burger", "cakes", "laptops", "vegetables", "fishshop", "meat", "tea", "momo", "tailor", "clothes", "shoes", "jewel", "mobile", "electric", "books", "access", "gift", "sports", "salon", "bank", "govt", "library", "arms", "bakery", "flower", "mall", "gym"]
+## Shops are open all the time and closed only in the four dark hours.
+static func open_now(f: Dictionary) -> bool: return not Town.shut(f) and (not f.t in NIGHT_SHUT or not Settings.v.get("hours", true) or not DayNight.dark())
 static func at(f: Dictionary) -> Vector3: return Vector3(f.p[0], World.P.height(f.p[0], f.p[2]) + 0.15, f.p[2])
 static func front(f: Dictionary, d := 1.3) -> Vector3: var p := at(f) + Vector3(sin(f.yaw), 0, cos(f.yaw)) * d; p.y = World.P.height(p.x, p.z) + 0.25; return p
 func facilities(t := "") -> Array: return (World.P.head.get("facilities", []) as Array).filter(func(f): return t == "" or f.t == t)
@@ -49,7 +50,7 @@ func eat(food: float, heal := 25.0) -> void: GameState.count("eat"); GameState.h
 func skip(hours: float, asleep := false) -> void:
 	main.living.hours(hours, asleep)
 	GameState.hour += hours; while GameState.hour >= 24.0: GameState.hour -= 24.0; _new_day()
-	main.body.hours(hours); _last_h = GameState.hour; GameState.hunger = minf(1, GameState.hunger + hours * 0.045); main.sky.update()
+	main.body.hours(hours); _last_h = GameState.hour; GameState.hunger = minf(1, GameState.hunger + hours * float(main.living.rules.hunger_awake)); main.sky.update()
 func _new_day() -> void:
 	main.new_day()
 	GameState.day += 1; GameState.shifts = 0; Tasks.morning(self)
@@ -104,7 +105,7 @@ func tick() -> bool:
 func _process(dt: float) -> void:
 	if main.state != main.PLAY or get_tree().paused: return
 	if _last_h >= 0 and GameState.hour < _last_h - 12: _new_day()
-	main.body.hours(dt / 60.0); _last_h = GameState.hour; GameState.hunger = minf(1, GameState.hunger + dt / 60.0 * 0.05); GameState.energy = clampf(GameState.energy - dt / 60.0 * 0.045, 0, 1)
+	main.body.hours(dt / 60.0); _last_h = GameState.hour; GameState.hunger = minf(1, GameState.hunger + dt / 60.0 * float(main.living.rules.hunger_awake)); GameState.energy = clampf(GameState.energy - dt / 60.0 * float(main.living.rules.tired_awake), 0, 1)
 	var w := 2 if GameState.hunger > 0.95 else (1 if GameState.hunger > 0.75 else 0); if w > _warn: GameState.toast.emit("You are hungry" if w == 1 else "You are starving", "Eat at a tea stall, a restaurant or at home." if w == 1 else "Health no longer recovers until you eat.")
 	_warn = w; if GameState.energy < 0.12: player.stamina = minf(player.stamina, 0.35)
 	if _wake > 0:
@@ -120,8 +121,9 @@ func _process(dt: float) -> void:
 # --- rooms -----------------------------------------------------------------------
 func go_in(f: Dictionary) -> void:
 	if main.missions.talking() or main.race.active(): return
-	if not Life.open_now(f): GameState.toast.emit("Closed", "%s opens at %d." % [title(f), HOURS[f.t][0]] if not Town.shut(f) else "A new owner is painting. Come back in some days."); return
+	if not Life.open_now(f): GameState.toast.emit("Closed", "%s opens at 6." % title(f) if not Town.shut(f) else "A new owner is painting. Come back in some days."); return
 	_stop_busy(); close(); _blink(); if room: room.queue_free()
+	if player.rig._held_n == "umbrella": player.rig.hold("")
 	var g := f.duplicate(); var st: Array = main.traffic.staff_of(f); if st.size() > 0: g["staff"] = st[0].name
 	room = Interior.make(g); add_child(room); for q in room.staff: q.player = player
 	out_at = front(f); DayNight.indoors = true; main.sky.update(); player.teleport(room.position + room.enter, PI); player.cam.pitch = -0.12; main.end_talk(); Sfx.play("click", -8); if f.t == "home": GameState.toast.emit("Home", "Hall with TV, kitchen, bathroom, bedroom and study. The game is saved when you sleep.")
@@ -397,11 +399,11 @@ func _end_shift(ok: bool, why: String) -> void:
 	var s := shift; shift = {}; _beam.hide(); close(); main.way = PackedVector3Array(); if not ok:
 		if why != "": GameState.toast.emit("Shift over", why); Sfx.play("fail", -8)
 		main.missions.begin(); return
-	var share: float = 0.4 + 0.6 * float(s.good) / s.of; var got := int(roundf(wage(s.id) * share)); var before := rank(s.id); GameState.jobs[s.id] = int(GameState.jobs.get(s.id, 0)) + (1 if share > 0.6 else 0); GameState.shifts += 1; GameState.count("shift"); GameState.energy = maxf(0, GameState.energy - 0.22)
+	var share: float = 0.4 + 0.6 * float(s.good) / s.of; var got := int(roundf(wage(s.id) * share)); var before := rank(s.id); GameState.jobs[s.id] = int(GameState.jobs.get(s.id, 0)) + (1 if share > 0.6 else 0); GameState.shifts += 1; GameState.count("shift")
 	if not GameState.bank.open: GameState.bank.open = true; GameState.toast.emit("Salary account opened", "Your employer opened a bank account for you.")
 	GameState.bank.balance += got; note("Salary, " + jobs.jobs[s.id].title, got); if s.k == "counter": skip(2.5)
 	else: skip(0.5)
-	Sfx.play("complete", -5); main.hud.big_done("Shift done", "%d of %d right.  ₹%d paid into your bank." % [s.good, s.of, got]); if rank(s.id) > before: GameState.toast.emit("Promoted!", "You are now %s." % jobs.jobs[s.id].ranks[rank(s.id)])
+	Sfx.play("complete", -5); main.hud.big_done("Shift done", "%d of %d right.  ₹%d paid into your bank." % [s.good, s.of, got]); main.living.restore("work"); if rank(s.id) > before: GameState.toast.emit("Promoted!", "You are now %s." % jobs.jobs[s.id].ranks[rank(s.id)])
 	main.missions.begin(); main.save()
 func _start_route(j: Dictionary, f: Dictionary) -> void:
 	if room: go_out()

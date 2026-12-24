@@ -86,7 +86,7 @@ func crime(kind: String, who: Node3D, at: Vector3) -> void:
 ## Somebody died. Everybody near sees it, the ambulance comes and the police count.
 func killed(n: Npc, by: Node3D) -> void:
 	event("hurt", n.global_position, by, n); crime("kill_police" if n.brain.job == "police" else "kill", by, n.global_position); residents.erase(n.brain)
-	var f: Force = get_parent().force; if f: f.fallen(n); if by is Player: f.open_case("kill", n.global_position); GameState.count("kill")
+	var f: Force = get_parent().force; if f: f.fallen(n); if by is Player: GameState.count("kill"); if law.stars() > 0: f.open_case("kill", n.global_position)
 const POCKET := {"police": 60, "driver": 45, "office worker": 90, "shopkeeper": 120, "street vendor": 70, "tourist": 140, "student": 25, "goon": 80, "retired": 40, "home maker": 40}
 ## Going through the pockets of somebody who lies on the ground: a little money, once, and a crime if it is seen. After a few a day people carry nothing worth the trouble.
 func search(n: Npc) -> int:
@@ -96,7 +96,7 @@ func search(n: Npc) -> int:
 	var extra := ""; if n.brain.job == "police" and Goods.count("ammo_9") < 48 and got > 0: GameState.bag["ammo_9"] = Goods.count("ammo_9") + 6; extra = " and six rounds"
 	elif n.brain.job == "goon" and n._rng.randf() < 0.3 and got > 0: GameState.bag["country"] = 1; extra = " and a country-made gun"
 	Sfx.play("coin", -8); GameState.toast.emit("Searched %s" % n.brain.name, "₹%d%s." % [got, extra] if got > 0 else "Empty pockets. Word is out: nobody carries cash here today."); GameState.count("loot")
-	if n.dead or n.brain.health < 60: crime("rob", player, player.global_position); get_parent().force.open_case("rob", player.global_position)
+	if n.dead or n.brain.health < 60: crime("rob", player, player.global_position)
 	get_tree().create_timer(1.1, false).timeout.connect(func(): if player._emote == "kneel": player._emote = "")
 	return got
 func reported() -> void: if law.pending > 0.3 or law.stars() > 0: law.report(); GameState.toast.emit("Someone called the police", "Get out of sight, or face them."); _dispatch()
@@ -227,7 +227,7 @@ func _add_npc(p: Vector3) -> void:
 	var b: Brain = null; var post: Array = []; var P := World.P; var cops := 0; var sellers := 0; for o in people: cops += int(o.brain.job == "police"); sellers += int(o.post.size() > 0)
 	if true: for q in World.spots: if sellers < Settings.v.npcs * 0.35 and q[0] == "vendor" and not taken.has(q[1]) and q[1].distance_to(p) < 60 and _rng.randf() < 0.5: post = q; break
 	var _shore := Vector3.INF; if World.P.sea and GameState.hour > 4 and GameState.hour < 19 and _rng.randf() < 0.5 and people.filter(func(o): return o.brain.job == "fisher").size() < 3: for q in World.spots: if q[0] == "wade" and q[1].distance_to(p) < 70 and q[1].distance_to(p) > 9 and _rng.randf() < 0.4: _shore = q[1]; break
-	var want := "street vendor" if post.size() > 0 and GameState.hour > 6 and GameState.hour < 22 else ("fisher" if _shore != Vector3.INF else ("police" if law.stars() == 0 and cops == 0 and _rng.randf() < 0.02 else ""))
+	var want := "street vendor" if post.size() > 0 and not DayNight.dark() else ("fisher" if _shore != Vector3.INF else ("police" if law.stars() == 0 and cops == 0 and _rng.randf() < 0.02 else ""))
 	if post.is_empty() and want == "" and _passer(p): return
 	for i in 40: var c: Brain = residents[_rng.randi() % residents.size()]; if not c.away() and (c.due() == "out" and c.trail.is_empty() and Citizens.now(c)[1] != "field" or i > 30 and not Citizens.now(c)[1] in ["work", "field"]) and (c.job == want if want != "" else not c.job in ["fisher", "street vendor", "police"]): b = c; break
 	if not b: return

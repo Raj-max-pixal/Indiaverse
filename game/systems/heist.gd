@@ -58,7 +58,7 @@ func _show_step() -> void:
 	var at := Life.front(plan.f); match int(plan.step):
 		0: _mark(at, "Walk past the vault of %s and look at the doors, by day" % Life.title(plan.f), STEPS[0])
 		1: plan["car"] = _spot(60, 200); _mark(plan.car, "Drive any car to the mark and leave it there", STEPS[1])
-		2: _mark(at, "After 22:00, go to the side door and open the safe", STEPS[2])
+		2: _mark(at, "After 2 at night, go to the side door and open the safe", STEPS[2])
 		3: plan["hide"] = _spot(260, 520); _mark(plan.hide, "Get to the hiding place with no police behind you", STEPS[3])
 func _heist(dt: float, p: Vector3) -> void:
 	var at := Life.front(plan.f); var law: Law = main.traffic.law
@@ -66,7 +66,7 @@ func _heist(dt: float, p: Vector3) -> void:
 		0: if Vector2(p.x - at.x, p.z - at.z).length() < 9: plan.t += dt; main.hud.say_prompt("Counting guards and cameras   %d s" % ceili(6 - plan.t)); if plan.t > 6: plan.step = 1; plan.t = 0.0; GameState.toast.emit("One guard, two cameras", "The side door has an old lock."); _show_step()
 		1: if main.player.vehicle and main.player.vehicle.size.x > 1.2 and p.distance_to(plan.car) < 9 and absf(main.player.vehicle.speed) < 1.5: plan.step = 2; GameState.toast.emit("The car is ready", "Come back to it after the job."); _show_step()
 		2: if Vector2(p.x - at.x, p.z - at.z).length() < 4 and not main.play.on:
-				if GameState.hour < 22 and GameState.hour > 4: main.hud.say_prompt("Too many people. Come after 22:00.")
+				if not DayNight.dark(): main.hud.say_prompt("Too many people. Come between 2 and 6, when it is dark.")
 				elif main.player.vehicle == null: main.hud.say_prompt("[E]  Open the side door"); if GameInput.just("interact"): main.play.begin("safe", [], _opened)
 		3: if law.stars() == 0 and p.distance_to(plan.hide) < 7: GameState.more["heist"] = GameState.day; var n: int = plan.take; _win(n, "Counted on an old newspaper, under a yellow bulb. Your share."); GameState.count("heist"); main.hud.big_done("The big one", "Your share: ₹%s" % Store.money(n))
 func _opened(s: float) -> void:

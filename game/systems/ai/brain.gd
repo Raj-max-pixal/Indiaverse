@@ -21,7 +21,7 @@ const JOBS := {
 	"doctor": [9, 18, {"walk": 1.4, "phone_call": 1.8, "check_time": 1.6}, {"stroll": 1.5, "tea": 1.4, "read": 1.5}], "nurse": [8, 17, {"walk": 1.4, "check_time": 1.6}, {"carry_bag": 2, "bus_wait": 1.6, "chat": 1.5}], "teacher": [8, 16, {"walk": 1.4, "read": 2}, {"read": 2, "carry_bag": 2, "tea": 1.4}], "bank clerk": [9, 17, {"walk": 1.4, "check_time": 1.8}, {"bus_wait": 1.6, "tea": 1.4, "phone_scroll": 1.4}],
 	"shopkeeper": [8, 20, {"walk": 1.4, "tea": 1.5}, {"stroll": 1.4, "chat": 1.6}], "farmer": [6, 17, {"walk": 1.4, "carry_load": 1.0, "sit_ground": 1.8}, {"tea": 1.8, "chat": 1.6, "sit_ground": 1.6}],
 	"office worker": [9, 18, {"walk": 1.4, "phone_walk": 2, "phone_call": 1.6, "tea": 1.4, "check_time": 2, "bus_wait": 1.5}, {"stroll": 1.5, "tea": 1.3, "sit_phone": 1.6, "bus_wait": 1.5}], "student": [8, 16, {"walk": 1.3, "phone_scroll": 1.8, "chat": 1.6, "bus_wait": 1.6, "read": 1.5}, {"selfie": 3, "chat": 1.8, "snack": 1.8, "phone_scroll": 1.8, "dance": 2.5}],
-	"home maker": [7, 12, {"carry_bag": 4, "shop": 2.4, "sweep": 6, "pray": 1.5, "chat": 1.4}, {"stroll": 1.4, "chat": 1.6, "pray": 1.6, "carry_bag": 1.6}], "street vendor": [6, 21, {"sell": 26, "serve": 24}, {"walk": 1.4, "tea": 1.4}], "labourer": [7, 17, {"carry_load": 14, "walk": 1.3, "tea": 1.8, "sit_ground": 2.0, "stretch": 2}, {"tea": 1.8, "sit_ground": 2, "chat": 1.4}],
+	"home maker": [7, 12, {"carry_bag": 4, "shop": 2.4, "sweep": 6, "pray": 1.5, "chat": 1.4}, {"stroll": 1.4, "chat": 1.6, "pray": 1.6, "carry_bag": 1.6}], "street vendor": [6, 24, {"sell": 26, "serve": 24}, {"walk": 1.4, "tea": 1.4}], "labourer": [7, 17, {"carry_load": 14, "walk": 1.3, "tea": 1.8, "sit_ground": 2.0, "stretch": 2}, {"tea": 1.8, "sit_ground": 2, "chat": 1.4}],
 	"postman": [9, 17, {"walk": 1.6, "tea": 1.8, "stand": 1.6}, {"stroll": 1.4, "tea": 1.6, "chat": 1.6, "sit_ground": 1.4}],
 	"electrician": [8, 18, {"walk": 1.6, "tea": 1.8, "stand": 1.6}, {"stroll": 1.4, "tea": 1.6, "chat": 1.6, "sit_ground": 1.4}],
 	"traffic police": [7, 21, {"walk": 1.6, "tea": 1.8, "stand": 1.6}, {"stroll": 1.4, "tea": 1.6, "chat": 1.6, "sit_ground": 1.4}],
@@ -154,7 +154,7 @@ func line() -> String:
 	var g := ["%s! I'm %s." % [hi, name], "Welcome to %s. This part is %s." % [P.head.name, P.head.area], "You should see %s. Everyone does." % landmark()]
 	if needs.thirst > 0.75: g.append("So hot. I need something to drink.")
 	if needs.hunger > 0.75: g.append("I haven't eaten since morning.")
-	if h > 19 or h < 5: g.append("Getting late. Go home safe.")
+	if h > 23 or h < 5: g.append("Getting late. Go home safe.")
 	elif h > 16.5: g.append("Best time of the day, this light.")
 	return pick(L) if r.randf() < 0.6 else pick(g)
 ## Their own day, in their own words.

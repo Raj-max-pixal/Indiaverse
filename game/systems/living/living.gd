@@ -22,7 +22,7 @@ func drink(n: float) -> void: var B := book(); B.thirst = clampf(float(B.thirst)
 ## Time passed: h hours of the game's clock.
 func hours(h: float, asleep := false) -> void:
 	var B := book(); B.thirst = clampf(float(B.thirst) + h * float(rules.thirst_asleep if asleep else rules.thirst_awake) * (1.35 if GameState.hour > 11 and GameState.hour < 16 and not DayNight.indoors else 1.0), 0, 1); B.floor = maxf(0, float(B.floor) - h / 90.0); B.calm = maxf(0, float(B.calm) - h)
-	if fresh(): GameState.energy = minf(1, GameState.energy + h * 0.045 * float(rules.fresh_saves_energy))
+	if fresh(): GameState.energy = minf(1, GameState.energy + h * float(rules.tired_awake) * float(rules.fresh_saves_energy))
 func fresh() -> bool: var M: Dictionary = book().morning; return int(M.day) == GameState.day and ["teeth", "bath", "food"].all(func(k): return k in M.did)
 ## After hospital or jail nobody starts again hungry and tired. The levels stand in data/needs.json.
 func restore(kind: String) -> void:
