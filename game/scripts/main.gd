@@ -32,6 +32,7 @@ var fair := Fair.new()
 var reply := Reply.new()
 var bag := BagUi.new()
 var typing := Typing.new()
+var helper := Helper.new()              # answers questions about the game
 var dwell := Dwell.new()                # homes and hotels
 var shows := Shows.new()                # cinema
 var motors := Motors.new()              # showroom, papers, exchange
@@ -78,7 +79,7 @@ func _ready() -> void:
 	arrive.main = self; guide.main = self; warm.main = self; arrive.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(arrive); add_child(guide); add_child(warm)
 	add_child(reply); bag.main = self; typing.main = self; add_child(bag); add_child(typing); Profiles.use()
 	add_child(Picture.new()); add_child(maker); player.sky = sky_dive; var ls := Loose.new(self); ls.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(ls); player.loose = ls; wreck = Wreck.new(self); wreck.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(wreck); weather.sky = sky; add_child(weather)
-	hud.main = self; menu.main = self; add_child(hud); add_child(menu); store.main = self; phone.main = self; add_child(store); add_child(phone); touch.main = self; add_child(touch)
+	hud.main = self; menu.main = self; add_child(hud); add_child(menu); store.main = self; phone.main = self; add_child(store); add_child(phone); touch.main = self; add_child(touch); helper.main = self; add_child(helper); helper.ui = HelperUi.new(helper); add_child(helper.ui)
 	Settings.picked.connect(func(p): hud.toast("Graphics: " + p.capitalize(), "Chosen by itself for this computer. Settings, Graphics can switch that off.")); missions.objective.connect(hud.set_objective); missions.dialogue.connect(hud.set_dialogue); missions.dialogue.connect(_speak); missions.completed.connect(hud.mission_done); GameState.toast.connect(hud.toast)
 	traffic.law.changed.connect(hud.set_stars); if GameState.has_save(): GameState.load_game()
 	maker.finished.connect(menu.built)
@@ -173,12 +174,12 @@ var _handed := -9          # the picture in which a menu, the bag or the phone w
 ## A browser gives the mouse only after a click, and takes it back with Esc without telling the game.
 func _web_mouse() -> void:
 	if Touch.on: return
-	if store.on or phone.on or bag.on or typing.on: _held = false; return      # these free the mouse themselves: that is not Esc
+	if store.on or phone.on or bag.on or typing.on or helper.ui.on: _held = false; return      # these free the mouse themselves: that is not Esc
 	var c := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	if c: _held = true
 	elif _held: _held = false; pause()
 	elif Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not hud.on_phone_icon(): Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-func can_phone() -> bool: return state == PLAY and not (store.on or board.on or phone.on or bag.on or typing.on or race.active() or fly.on or player.air or life.busy.size() > 0 or missions.talking() or partner or life.asking())
+func can_phone() -> bool: return state == PLAY and not (store.on or board.on or phone.on or bag.on or typing.on or helper.ui.on or race.active() or fly.on or player.air or life.busy.size() > 0 or missions.talking() or partner or life.asking())
 func pause() -> void: state = PAUSED; get_tree().paused = true; GameInput.enabled = false; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; menu.open("pause")
 ## A shop or the phone takes the keys and shows the mouse; the street goes on.
 func busy(yes: bool) -> void: _handed = Engine.get_process_frames(); GameInput.enabled = not yes; if not Touch.on: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if yes else Input.MOUSE_MODE_CAPTURED
@@ -186,7 +187,7 @@ func resume() -> void: _handed = Engine.get_process_frames(); menu.close(); _res
 func save() -> bool: return missions.save()
 func _notification(w: int) -> void:
 	if w == NOTIFICATION_WM_CLOSE_REQUEST and state in [PLAY, PAUSED]: save()
-	if w == NOTIFICATION_APPLICATION_FOCUS_OUT and state == PLAY and Settings.persist and not (store.on or phone.on or bag.on or typing.on): pause()
+	if w == NOTIFICATION_APPLICATION_FOCUS_OUT and state == PLAY and Settings.persist and not (store.on or phone.on or bag.on or typing.on or helper.ui.on): pause()
 
 func _process(dt: float) -> void:
 	_t += dt; var pl := state == PLAY; world.sea.want_big = pl and player.vehicle != null and player.vehicle.kind == "surf"
@@ -202,7 +203,7 @@ func _process(dt: float) -> void:
 			if Web.on(): _web_mouse(); if state != PLAY: return
 			GameState.playtime += dt; _autosave += dt; if _autosave > 60 and player.is_on_floor() and not race.active() and not player.air and not fly.on: _autosave = 0; save()
 			var vv := player.vehicle; hud.rush(0.0 if not vv or vv is Aeroplane else clampf((absf(vv.speed) - 20) / 22.0, 0, 1) * 0.8 + vv.boost * 0.6, race.boost if race.state in [Race.RUN, Race.COUNT] else -1.0)
-			if store.on or phone.on or bag.on or typing.on: hud.set_prompt(""); return
+			if store.on or phone.on or bag.on or typing.on or helper.ui.on: hud.set_prompt(""); return
 			if Engine.get_process_frames() - _handed < 2: return
 			if Input.is_action_just_pressed("pause"): pause(); return
 			if GameInput.just("phone"):
