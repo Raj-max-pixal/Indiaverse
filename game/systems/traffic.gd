@@ -39,7 +39,7 @@ func settle(P: Place) -> void:            # a new place has its own people
 		if not _stops.has(b[0]): _stops[b[0]] = []
 		for side in [1, -1]: k += 1; _stops[b[0]].append([clampf(b[1], 5, P.elen[b[0]] - 5), k, side])
 	residents.clear(); var J := citizens.jobs(P, 120); for i in J.size(): var b := Brain.make(hash(P.id) + i * 131, P.head.state, J[i]); b.opinion = clampf(float(GameState.people.get(str(b.id), 0.0)), -1, 1); residents.append(b)
-	citizens.settle(residents); _lines(P)
+	People.cast(residents); citizens.settle(residents); _lines(P)
 ## Up to four bus lines between the stand or a stop and another stop far from it.
 func _lines(P: Place) -> void:
 	lines.clear(); var pts := []; for f in P.head.get("facilities", []): if f.has("bays"): pts.append([Life.title(f), Vector3(f.bays[1], 0, f.bays[3])])

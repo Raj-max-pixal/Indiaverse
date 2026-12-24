@@ -2,14 +2,14 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://byw2dmx7gf88v"
+uid="uid://bjuar5kcxy0vy"
 path.s3tc="res://.godot/imported/woman_tee_woman_tee_skin.jpg-6fb445d7843890c87c7a1242e542731f.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
 generator_parameters={
-"md5": "782c643f341832c00cd4ea316b9428fd"
+"md5": "ab9e86673abf49c9c28a92dfab7f12b1"
 }
 
 [deps]

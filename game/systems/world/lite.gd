@@ -59,14 +59,32 @@ static func vehicle(m: Node3D, k: String, tint: Color) -> void:
 		_c[key] = paint(_j[k], parts.map(func(q): return q[3]), false)
 	var r := near(); for mi in L: mi.visibility_range_end = r
 	var o := MeshInstance3D.new(); o.name = "lite"; o.mesh = _c[key]; o.visibility_range_begin = r; o.visibility_range_end = 420; m.add_child(o)
+const FLESH := Color(0.76, 0.545, 0.415)      # the common tone of all skin pictures
+static var _ps := {}                          # finished figures, the latest first to stay
 static func person(r: CharacterRig, kind: String) -> void:
-	var key := kind + str(r.tints); var src := r.mesh
-	if not _c.has(key):
-		var parts := []
-		for i in src.mesh.get_surface_count():
-			var n: String = src.mesh.surface_get_material(i).resource_name; if n.contains("brow") or n.contains("lash") or n.contains("eye"): continue
-			parts.append([src.mesh, i, Transform3D(), colour(src.get_active_material(i))])
-		if not _j.has(kind): _j[kind] = join(parts, 0.03, true)
-		_c[key] = paint(_j[kind], parts.map(func(q): return q[3]), true)
-	var o := MeshInstance3D.new(); o.name = "lite"; o.mesh = _c[key]; src.get_parent().add_child(o); o.transform = src.transform; o.skin = src.skin; o.skeleton = src.skeleton; o.custom_aabb = src.custom_aabb; o.extra_cull_margin = src.extra_cull_margin
-	src.visibility_range_end = near(true); o.visibility_range_begin = near(true); r.lite = o
+	var t := r.tints; var w: Dictionary = t.get("who", {}); var key := kind + str(t) if w.is_empty() else "%s %s %s %s %s %s %s %s" % [kind, t.get("skin"), t.get("top"), t.get("bottom"), t.get("accent"), w.h, w.hc if w.hc.a > 0 else w.c, w.a + w.d]
+	if not _ps.has(key):
+		var J := [_part(r.mesh, kind, r.tints)]; if r.head: J.append(_part(r.head, "head " + kind, t)); if r.hair.mesh: J.append(_part(r.hair, "hair %s %s %s" % [kind, w.h, w.fl], t))
+		if _ps.size() > 90: for k in _ps.keys().slice(0, 30): _ps.erase(k)
+		_ps[key] = weld(J)
+	var src := r.mesh; var o := MeshInstance3D.new(); o.name = "lite"; o.mesh = _ps[key]; src.get_parent().add_child(o); o.transform = src.transform; o.skin = src.skin; o.skeleton = src.skeleton; o.custom_aabb = src.custom_aabb; o.extra_cull_margin = src.extra_cull_margin
+	r.until(near(true)); o.visibility_range_begin = near(true); r.lite = o
+## [joined surfaces, their colours] of one piece of a person; the shapes are joined once per piece, the colours are looked up per figure
+static func _part(mi: MeshInstance3D, key: String, t: Dictionary) -> Array:
+	var cols := []; var parts := []; var w: Dictionary = t.get("who", {})
+	for i in mi.mesh.get_surface_count():
+		var m := mi.get_active_material(i); var n: String = (mi.mesh as ArrayMesh).surface_get_name(i) if key.begins_with("head") else mi.mesh.surface_get_material(i).resource_name; if n.contains("brow") or n.contains("lash") or n.contains("eye") or n == "beard" or n == "flower": continue
+		var c := colour(m); if n == "skin" and not w.is_empty(): c = (m as StandardMaterial3D).albedo_color * FLESH
+		if m.has_meta("ink"): c = c.lerp(m.get_meta("ink"), People.PATTERN.get(m.get_meta("print"), 0.1))
+		cols.append(c); parts.append([mi.mesh, i, Transform3D(), c])
+	if not _j.has(key): _j[key] = join(parts, 0.03, true)
+	return [_j[key], cols]
+static func weld(J: Array) -> ArrayMesh:
+	var a := []; a.resize(Mesh.ARRAY_MAX); var X := PackedInt32Array(); var V := PackedVector3Array(); var N := PackedVector3Array(); var C := PackedColorArray(); var B := PackedInt32Array(); var W := PackedFloat32Array(); var fl := 0
+	for j in J:
+		var q: Array = j[0][0]; var s: PackedByteArray = j[0][1]; var o := V.size(); var at := C.size(); fl |= j[0][2]; V.append_array(q[Mesh.ARRAY_VERTEX]); N.append_array(q[Mesh.ARRAY_NORMAL]); C.append_array(q[Mesh.ARRAY_COLOR]); B.append_array(q[Mesh.ARRAY_BONES]); W.append_array(q[Mesh.ARRAY_WEIGHTS]); var cols: Array = j[1]
+		for i in s.size(): C[at + i] *= cols[s[i]]
+		if o == 0: X.append_array(q[Mesh.ARRAY_INDEX])
+		else: for i in q[Mesh.ARRAY_INDEX]: X.append(i + o)
+	a[Mesh.ARRAY_VERTEX] = V; a[Mesh.ARRAY_NORMAL] = N; a[Mesh.ARRAY_COLOR] = C; a[Mesh.ARRAY_INDEX] = X; a[Mesh.ARRAY_BONES] = B; a[Mesh.ARRAY_WEIGHTS] = W
+	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, fl); m.surface_set_material(0, _mat(true)); return m

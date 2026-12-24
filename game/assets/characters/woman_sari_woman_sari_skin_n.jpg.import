@@ -2,14 +2,14 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cidarrsbuevnx"
+uid="uid://7a06hvkg8jri"
 path.s3tc="res://.godot/imported/woman_sari_woman_sari_skin_n.jpg-f06060da44af4e887a1f99946b6acffa.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
 generator_parameters={
-"md5": "2fb7dbed46e2949434033945c03bf7b9"
+"md5": "ad959c32653a41a69b038f09a35a1619"
 }
 
 [deps]
