@@ -1,6 +1,6 @@
 <div align="center">
 
-<a href="https://rajasaranya.me/Indiaverse/"><img src="assets%202/banner.svg" alt="INDIAVERSE, an open-world game set in India" width="100%"></a>
+<a href="https://rajasaranya.me/Mazindi/"><img src="assets%202/banner.svg" alt="MAZINDI, an open-world game set in India" width="100%"></a>
 
 ### An original open-world game set in India
 
