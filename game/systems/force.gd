@@ -1,6 +1,9 @@
 class_name Force extends Node3D
 ## Police, ambulance and fire brigade. How many come, in what, and what they may do depends on how serious it is.
-const MAX := {1: ["police_bike"], 2: ["police", "police_bike"], 3: ["police", "police", "police_bike"]}
+const MAX := {1: ["police_bike"], 2: ["police", "police_bike"], 3: ["police", "police_bike", "police", "police_bike"], 4: ["police", "police_bike", "police", "police_bike", "police"], 5: ["police", "special", "police", "police_bike", "special", "police"], 6: ["special", "police", "special", "police_bike", "police", "special", "police"]}
+const WAIT := [0, 14.0, 9.0, 6.0, 5.0, 4.0, 3.0]      # seconds between two units being sent
+const WORD := ["", "Officers come to look", "Patrols are on their way", "Cars and bikes are after you", "Helicopter called in", "Special unit called in", "The whole city is looking for you"]
+static func is_police(k: String) -> bool: return k.begins_with("police") or k == "special"
 const CAMERAS := ["bank", "atm", "mall", "jewel", "airport", "rail", "metro", "govt", "police"]
 var main: Node
 var player: Player
@@ -13,6 +16,7 @@ var attacker: Npc = null              # who hit you last, for a complaint
 var attacked := -999.0
 var stats := {"sent": 0, "nabbed": 0, "rescued": 0, "fires": 0}
 var _next := 0.0
+var _was := 0
 var _t := 0.0
 var _amb := 0.0
 func _ready() -> void: player.arms = main.arms
@@ -24,33 +28,46 @@ func law() -> Law: return main.traffic.law
 func _physics_process(dt: float) -> void:
 	if main.state != main.PLAY or not World.P or main.life.room: return
 	_t += dt; _next -= dt; var s := law().stars()
+	if s > _was: _next = maxf(_next, 5.0 if _was == 0 else 1.5); GameState.toast.emit("Police", WORD[s])      # first the call, then somebody starts driving
+	_was = s
 	if s > 0 and not player.air and not main.traffic.closed:
-		var want: Array = MAX[s]; var have := units.filter(func(u): return u.kind.begins_with("police") and not u.leaving); if have.size() < want.size() and _next <= 0: _next = [0, 9.0, 6.0, 4.0][s]; send(want[have.size()], Vector3.INF, player)
-		if s == 3 and not heli and _t > 1: heli = Heli.new(); heli.force = self; add_child(heli); heli.global_position = player.global_position + Vector3(140, 60, 90); GameState.toast.emit("Police helicopter", "It sees you from above. Get under a roof or lose it in the traffic.")
-		for u in have: if u.global_position.distance_to(player.global_position) < 55 and Engine.get_physics_frames() % 30 == 0 and _sight(u.global_position + Vector3.UP * 1.6): law().sees(true)
+		var want: Array = MAX[s]; var have := units.filter(func(u): return is_police(u.kind) and not u.leaving); if have.size() < want.size() and _next <= 0: _next = WAIT[s]; send(want[have.size()], Vector3.INF, player)
+		if s >= 4 and not heli and _t > 1: heli = Heli.new(); heli.force = self; add_child(heli); heli.global_position = player.global_position + Vector3(330, 80, 210); GameState.toast.emit("Police helicopter", "It sees you from above. Get under a roof or lose it in the traffic.")
+		for u in have: if u.global_position.distance_to(player.global_position) < 55 and Engine.get_physics_frames() % 30 == 0 and _sight(u.global_position + Vector3.UP * 1.6): var lost: bool = law().blind > 6.0; law().sees(true); if lost: main.traffic._dispatch()
 		if Engine.get_physics_frames() % 60 == 0 and law().disguised(player) and not watched(player.global_position, 26): law().heat = maxf(0.0, law().heat - 1.4); law().wears = -1; law()._seen = minf(law()._seen, 1.0); GameState.toast.emit("They lost your description", "Other clothes, and nobody saw you change.")
 	else:
-		for u in units: if u.kind.begins_with("police") and not u.leaving and not u.job.has("case") and not u.job.has("nab"): u.gone_quiet()
+		for u in units: if is_police(u.kind) and not u.leaving and not u.job.has("case") and not u.job.has("nab"): u.gone_quiet()
 		if heli: heli.leaving = true
 	_amb -= dt; if _amb <= 0: _amb = 3.0; _care()
 	for i in range(units.size() - 1, -1, -1): if units[i].there: _on_site(units[i], dt)
 func _sight(p: Vector3) -> bool: return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p, player.global_position + Vector3.UP * 1.2, 17)).is_empty()
-func watched(p: Vector3, r: float) -> bool: return main.traffic.people.any(func(o): return o.brain.job == "police" and not o.dead and o.global_position.distance_to(p) < r) or units.any(func(u): return u.kind.begins_with("police") and u.global_position.distance_to(p) < r) or heli != null and not heli.leaving
+func watched(p: Vector3, r: float) -> bool: return main.traffic.people.any(func(o): return o.brain.job == "police" and not o.dead and o.global_position.distance_to(p) < r) or units.any(func(u): return is_police(u.kind) and u.global_position.distance_to(p) < r) or heli != null and not heli.leaving
 ## Shops and banks have cameras: what happens in front of them is on record.
 static func camera(p: Vector3) -> Dictionary:
 	for f in World.P.head.get("facilities", []): if f.t in CAMERAS and Vector2(f.p[0] - p.x, f.p[2] - p.z).length() < 16.0: return f
 	return {}
+const NEAR_ := 170.0        # no unit starts closer than this
 func send(k: String, at := Vector3.INF, chase_: Node3D = null) -> Responder:
-	var P := World.P; var from := player.global_position; var goal := at if at != Vector3.INF else chase_.global_position; var a := randf() * TAU; var best := Vector3.INF; var bl := 1e9; var tried := 0
-	for i in 24:
-		var q := World.clamp_pos(from + Vector3(cos(a + i * 0.8), 0, sin(a + i * 0.8)) * randf_range(75, 150)); var b := P.nearest(q, 6, 4); if b[0] < 0 or P.elen[b[0]] < 10: continue
-		var p: Vector3 = P.along(b[0], b[1])[0]; if p.distance_to(from) < 55: continue
-		var w := P.route(p, goal); if w.size() < 2: continue
-		var l := 0.0; for j in range(1, w.size()): l += w[j].distance_to(w[j - 1])
-		if l < bl: bl = l; best = p
-		tried += 1; if tried >= 6 or bl < 170: break
+	var P := World.P; var from := player.global_position; var goal := at if at != Vector3.INF else chase_.global_position; var best := Vector3.INF; var bl := 1e9
+	if is_police(k):      # from the station, when there is one a drive away
+		for f in P.head.get("facilities", []):
+			if f.t != "police": continue
+			var q := Vector3(f.p[0], 0, f.p[2]); var d := q.distance_to(from); if d < NEAR_ or d > 650.0 or units.size() % 2 == 1: continue
+			var b := P.nearest(q, 8, 3); if b[0] < 0 or P.route(P.along(b[0], b[1])[0], goal).size() < 2: continue
+			if d < bl: bl = d; best = P.along(b[0], b[1])[0]
+	if best == Vector3.INF:      # or from somewhere on their round, streets away and never in view
+		var a := randf() * TAU; var tried := 0; var close := Vector3.INF; var cd := 0.0
+		for i in 40:
+			var q := World.clamp_pos(from + Vector3(cos(a + i * 0.8), 0, sin(a + i * 0.8)) * randf_range(NEAR_ + 20.0, 330)); var b := P.nearest(q, 6, 4); if b[0] < 0 or P.elen[b[0]] < 10: continue
+			var p: Vector3 = P.along(b[0], b[1])[0]; var far := p.distance_to(from); var w := P.route(p, goal); if w.size() < 2: continue
+			if far < NEAR_: if far > cd: cd = far; close = p
+			if far < NEAR_: continue
+			var l := 0.0; for j in range(1, w.size()): l += w[j].distance_to(w[j - 1])
+			if l < bl: bl = l; best = p
+			tried += 1; if tried >= 6: break
+		if best == Vector3.INF and cd > 90.0: best = close
 	if best == Vector3.INF: return null
-	var u := Responder.make(k, self); u.goal = goal; u.chase = chase_; u.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(u); u.start(best); units.append(u); stats.sent += 1; return u
+	var u := Responder.make(k, self); u.goal = goal; u.chase = chase_; u.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(u); u.start(best); units.append(u); stats.sent += 1; stats["closest"] = minf(stats.get("closest", 1e9), best.distance_to(from)); return u
 func drop(u: Responder) -> void: units.erase(u); u.queue_free()
 func officer(at: Vector3, armed := false) -> Npc:
 	var b := Brain.make(randi() & 0xffffff, World.P.head.state, "police"); b.brave = maxf(b.brave, 0.8); return step_out(b, at)
@@ -61,6 +78,7 @@ func arrived(u: Responder) -> void:
 	for i in u.crew:
 		var job: String = {"ambulance": "nurse", "fire_engine": "fireman"}.get(u.kind, "police"); var n := officer(u.door(1.0 if i % 2 == 0 else -1.0)) if job == "police" else step_out(Brain.make(randi() & 0xffffff, World.P.head.state, "health worker" if job == "nurse" else "security guard"), u.door(1.0 if i % 2 == 0 else -1.0)); u.out.append(n)
 		if job == "police":
+			if u.kind == "special": n.brain.health = 180; n.brain.brave = 1.0; n.rig.wear_cap()
 			if u.job.has("nab") and is_instance_valid(u.job.nab): n._start("chase", u.job.nab, u.job.nab.global_position); n._t = 40
 			elif u.job.has("case"): n._start("watch", player, u.goal); n._t = 25
 			elif law().stars() > 0: n._start("arrest", player, player.global_position)

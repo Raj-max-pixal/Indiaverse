@@ -134,7 +134,7 @@ func bus_at(c: TrafficCar, at: Vector3) -> void:
 	stats["bus_stop"] = stats.get("bus_stop", 0) + 1
 	for o in people.duplicate(): if o.named == "" and o.state == "act" and o.action == "bus_wait" and o.global_position.distance_to(at) < 14: o._leave(); o.ride = c; o.state = "board"
 	if people.size() < Settings.v.npcs and at.distance_to(player.global_position) < 80: for i in 30: var b: Brain = residents[_rng.randi() % residents.size()]; if not b.away() and not b.job in ["street vendor", "police"]: b.visitor = false; _step_out(b, c); break
-func _step_out(b: Brain, c: TrafficCar) -> void: var n := Npc.make(b); n.mgr = self; n.player = player; add_child(n); var p := c.door(c.global_position); p.y = World.ground(p) + 0.1; n.global_position = p; n._resume(); people.append(n); n.acted.connect(func(a): stats[a] = stats.get(a, 0) + 1); stats["got_off"] = stats.get("got_off", 0) + 1
+func _step_out(b: Brain, c: TrafficCar) -> void: var n := Npc.make(b); n.mgr = self; n.player = player; add_child(n); var p := Nav.free_(World.P, c.door(c.global_position)); p.y = World.ground(p) + 0.1; n.global_position = p; n._resume(); people.append(n); n.acted.connect(func(a): stats[a] = stats.get(a, 0) + 1); stats["got_off"] = stats.get("got_off", 0) + 1
 func gap_ahead(c: Node3D, f: Vector3, shift := 0.0) -> float:
 	var sd := f.cross(Vector3.UP); var best := 99.0; var p := c.global_position + sd * shift; var hz: float = c.size.z / 2; var hx: float = c.size.x / 2
 	var chk := func(q: Vector3, l: float, w: float) -> float: var d := q - p; var z := d.dot(f); return z - hz - l if z > 0 and z < 30 and absf(d.dot(sd)) < hx + w and absf(d.y) < 4 else 99.0
@@ -182,7 +182,7 @@ func _physics_process(dt: float) -> void:
 	for k in taken.keys(): if not is_instance_valid(taken[k]): taken.erase(k)
 	if closed: law.clear()
 	elif cars.size() < Settings.v.traffic: _add_car(p)
-	fresh -= 0.15; for i in (12 if fresh > 0 else 1): if people.size() < Settings.v.npcs + 2 * law.stars(): _add_visitor(p) if law.stars() == 0 and _rng.randf() < 0.5 and people.filter(func(o): return o.brain.visitor).size() < Settings.v.npcs * 0.55 else _add_npc(p)
+	fresh -= 0.15; for i in (12 if fresh > 0 else 1): if people.size() < Settings.v.npcs: _add_visitor(p) if law.stars() == 0 and _rng.randf() < 0.5 and people.filter(func(o): return o.brain.visitor).size() < Settings.v.npcs * 0.55 else _add_npc(p)
 	if _event <= 0: _event = 90.0 + 80.0 * _rng.randf(); if law.stars() == 0 and not closed and not player.air and not player.vehicle and GameState.playtime > 60: start_theft()
 	for c in cars:
 		if c.speed < 3.5 or player.vehicle: continue
@@ -196,13 +196,17 @@ func view_spot(from: Vector3, first := false) -> Array:
 	for i in 8:
 		var a := _rng.randf() * TAU; var q: Vector3 = c + Vector3(cos(a), 0, sin(a)) * (L.clear + _rng.randf_range(4, 45)) if first and i % 2 == 0 else (from + Vector3(cos(a), 0, sin(a)) * _rng.randf_range(12, 60)) if first else from + Vector3(cos(a), 0, sin(a)) * _rng.randf_range(3, 14); var h := World.P.height(q.x, q.z)
 		if h < World.water_level() + 0.3 or not first and Vector2(q.x - c.x, q.z - c.z).length() > 190: continue
-		if World.P.land_at(q.x, q.z) > 15 or absf(World.P.height(q.x + 1.5, q.z) - h) > 0.8 or absf(World.P.height(q.x, q.z + 1.5) - h) > 0.8: continue
+		if Nav.at(World.P, q) >= 0 or World.P.land_at(q.x, q.z) > 15 or absf(World.P.height(q.x + 1.5, q.z) - h) > 0.8 or absf(World.P.height(q.x, q.z + 1.5) - h) > 0.8: continue
 		var r := sp.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(q.x, h + 25, q.z), Vector3(q.x, h - 1, q.z), 17)); if r.is_empty() or r.position.y > h + 0.6: continue
 		q.y = r.position.y; if not first and not sp.intersect_ray(PhysicsRayQueryParameters3D.create(from + Vector3.UP * 0.9, q + Vector3.UP * 0.9, 16)).is_empty(): continue
 		return ["view", q, atan2(c.x - q.x, c.z - q.z)]
 	return []
+## Nobody appears out of nothing: not in front of the camera, unless far down the street.
+func _in_view(q: Vector3) -> bool:
+	if fresh > 0: return false
+	var c := get_viewport().get_camera_3d(); return c != null and c.global_position.distance_to(q) < 58.0 and c.is_position_in_frustum(q + Vector3.UP) and get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(c.global_position, q + Vector3.UP * 1.5, 17)).is_empty()
 func _add_visitor(p: Vector3) -> void:
-	var q := view_spot(p, true); if q.is_empty() or q[1].distance_to(p) > 80 or q[1].distance_to(p) < 9: return
+	var q := view_spot(p, true); if q.is_empty() or _in_view(q[1]) or q[1].distance_to(p) > 80 or q[1].distance_to(p) < 9: return
 	var b: Brain = null; for i in 30: var c: Brain = residents[_rng.randi() % residents.size()]; if not c.away() and c.due() == "out" and c.trail.is_empty() and c.job in ["tourist", "student", "home maker", "retired", "devotee", "office worker"]: b = c; break
 	if not b: return
 	b.visitor = true; var n := Npc.make(b); n.mgr = self; n.player = player; add_child(n); people.append(n); n.e = -1; n.goal = q[1]; n.global_position = q[1]; n._heading = q[2]; n._think(); n.acted.connect(func(a): stats[a] = stats.get(a, 0) + 1)
@@ -220,9 +224,9 @@ func _add_car(p: Vector3) -> void:
 	c.mgr = self; add_child(c); c.start(e, 1 if d == 0 else -1, f); cars.append(c)
 func _add_npc(p: Vector3) -> void:
 	var b: Brain = null; var post: Array = []; var P := World.P; var cops := 0; var sellers := 0; for o in people: cops += int(o.brain.job == "police"); sellers += int(o.post.size() > 0)
-	if law.stars() == 0 or cops >= 2 * law.stars(): for q in World.spots: if sellers < Settings.v.npcs * 0.35 and q[0] == "vendor" and not taken.has(q[1]) and q[1].distance_to(p) < 60 and _rng.randf() < 0.5: post = q; break
+	if true: for q in World.spots: if sellers < Settings.v.npcs * 0.35 and q[0] == "vendor" and not taken.has(q[1]) and q[1].distance_to(p) < 60 and _rng.randf() < 0.5: post = q; break
 	var _shore := Vector3.INF; if World.P.sea and GameState.hour > 4 and GameState.hour < 19 and _rng.randf() < 0.5 and people.filter(func(o): return o.brain.job == "fisher").size() < 3: for q in World.spots: if q[0] == "wade" and q[1].distance_to(p) < 70 and q[1].distance_to(p) > 9 and _rng.randf() < 0.4: _shore = q[1]; break
-	var want := "street vendor" if post.size() > 0 and GameState.hour > 6 and GameState.hour < 22 else ("fisher" if _shore != Vector3.INF else ("police" if cops < 2 * law.stars() or cops == 0 and _rng.randf() < 0.02 else ""))
+	var want := "street vendor" if post.size() > 0 and GameState.hour > 6 and GameState.hour < 22 else ("fisher" if _shore != Vector3.INF else ("police" if law.stars() == 0 and cops == 0 and _rng.randf() < 0.02 else ""))
 	if post.is_empty() and want == "" and _passer(p): return
 	for i in 40: var c: Brain = residents[_rng.randi() % residents.size()]; if not c.away() and (c.due() == "out" and c.trail.is_empty() and Citizens.now(c)[1] != "field" or i > 30 and not Citizens.now(c)[1] in ["work", "field"]) and (c.job == want if want != "" else not c.job in ["fisher", "street vendor", "police"]): b = c; break
 	if not b: return
@@ -230,17 +234,16 @@ func _add_npc(p: Vector3) -> void:
 	b.visitor = false; var e := _edge(p, 32 if fresh > 0 else 60); if e < 0 or P.ecls(e) > 10 or P.ecls(e) == 0: return
 	var sp := _rng.randf() * P.elen[e]; var at := Npc.lane(P, e, sp, 1, 1.0); var far := at.distance_to(p)
 	if want != "street vendor" and (far < (5 if fresh > 0 else (8 if people.size() < 6 else 28)) or far > 75): return
-	if absf(at.y - p.y) > 40: return
+	if absf(at.y - p.y) > 40 or want != "street vendor" and _in_view(at): return
 	var n := Npc.make(b); n.mgr = self; n.player = player; add_child(n); people.append(n); if b.health < 60: b.health = 80
 	if want == "street vendor": n.post = post
 	b.trail = PackedVector3Array(); b.step = Citizens.due(b); n.place(e, sp, 1 if _rng.randf() < 0.5 else -1)
 	if post.size() > 0 and want == "street vendor": n._do("sell", {"vendor": post}); n.global_position = post[1]
-	if b.job == "police" and law.stars() > 0: n._start("arrest", player, p)
 	n.acted.connect(func(a): stats[a] = stats.get(a, 0) + 1)
 ## A resident whose own day brings them past here: walking to work, coming home, out in the field.
 func _passer(p: Vector3) -> bool:
-	var b := citizens.near(p, 6 if fresh > 0 or people.size() < 6 else 26, 74); if not b: return false
-	b.visitor = false; var n := Npc.make(b); n.mgr = self; n.player = player; add_child(n); people.append(n); n.acted.connect(func(a): stats[a] = stats.get(a, 0) + 1); n.e = -1; n.global_position = b.pos; n.side = 1.0 if b.id % 2 else -1.0; if b.health < 60: b.health = 80
+	var b := citizens.near(p, 6 if fresh > 0 or people.size() < 6 else 26, 74); if not b or _in_view(b.pos): return false
+	b.visitor = false; var n := Npc.make(b); n.mgr = self; n.player = player; add_child(n); people.append(n); n.acted.connect(func(a): stats[a] = stats.get(a, 0) + 1); n.e = -1; n.global_position = Nav.free_(World.P, b.pos); n.side = 1.0 if b.id % 2 else -1.0; if b.health < 60: b.health = 80
 	stats["passer"] = stats.get("passer", 0) + 1; if b.trail.is_empty(): n._resume(); return true
 	if citizens.send(n) and n.legs.size() > 0: n.global_position = Geometry3D.get_closest_point_to_segment(n.global_position, n.goal, n.legs[0]); n.global_position.y = World.ground(n.global_position) + 0.1
 	else: n._resume()

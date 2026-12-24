@@ -65,7 +65,9 @@ func _ready() -> void:
 # --- streets ------------------------------------------------------------------
 static func lane(p: Place, e_: int, s_: float, d: int, sd: float) -> Vector3:
 	var a := p.along(e_, s_, d); var w := p.ewidth(e_); var n: Vector3 = a[1].cross(Vector3.UP).normalized(); var q: Vector3 = a[0] + n * sd * ((w / 2 + 0.85) if p.epaved(e_) else maxf(0.3, w / 2 - (0.15 if w > 5.5 else 0.45))); if not p.ebridge(e_): q.y = p.height(q.x, q.z) + (0.15 if p.epaved(e_) else 0.04)
-	else: q = a[0] + n * sd * maxf(0.2, w / 2 - 0.35)      # keep to the deck
+	else: q = a[0] + n * sd * maxf(0.2, w / 2 - 0.35); return q      # keep to the deck
+	if Nav.at(p, q) >= 0:      # a house stands on the footpath here: walk closer to the street
+		for x in [w / 2 - 0.1, w / 2 - 0.8, w / 2 - 1.6, 0.0]: var c: Vector3 = a[0] + n * sd * maxf(0.0, x); if Nav.at(p, c) < 0: q = Vector3(c.x, p.height(c.x, c.z) + 0.04, c.z); break
 	return q
 func place(e_: int, s_: float, d: int) -> void: e = e_; s = s_; dirn = d; side = 1.0 if _rng.randf() < 0.5 else -1.0; global_position = lane(World.P, e, s, dirn, side); var t: Vector3 = World.P.along(e, s, dirn)[1]; _heading = atan2(t.x, t.z); rotation.y = _heading; _ahead(); _think()
 var _away := Vector3.FORWARD
@@ -102,7 +104,7 @@ func _think() -> void:
 ## One piece of the trade's work: walk there, do it, ask for the next.
 func _work() -> bool:
 	var w := Work.next(self); if w.is_empty(): return false
-	_leave(); _task = w; state = "task"; action = brain.job; goal = w[0]; goal.y = global_position.y; rig.act = ""; rig.hold(w[2]); _t = 14.0 + global_position.distance_to(goal) * 1.6; mgr.stats["work"] = mgr.stats.get("work", 0) + 1; return true
+	_leave(); _task = w; state = "task"; action = brain.job; goal = Nav.free_(World.P, w[0]); goal.y = global_position.y; rig.act = ""; rig.hold(w[2]); _t = 14.0 + global_position.distance_to(goal) * 1.6; mgr.stats["work"] = mgr.stats.get("work", 0) + 1; return true
 ## Fishers work at the edge of the water: mend the net, carry the basket, call out the catch.
 func _shore() -> bool:
 	if GameState.hour < 4 or GameState.hour > 19: return false
@@ -129,7 +131,7 @@ func _do(a: String, near := {}, pal: Npc = null) -> void:
 		rig.act = d[0]; if a == "hail_auto": mgr.hail(self)
 		if a == "sit_ground": goal = global_position
 var legs := PackedVector3Array()      # the rest of the way, point by point
-func follow(w: PackedVector3Array, door: Vector3) -> void: _leave(); e = -1; legs = w; legs.append(door); action = "walk"; state = "commute"; goal = legs[0]; legs.remove_at(0); _t = 900; rig.act = ""; rig.hold("bag" if _rng.randf() < 0.4 else "")
+func follow(w: PackedVector3Array, door: Vector3) -> void: _leave(); e = -1; legs = w; legs.append(door); action = "walk"; state = "commute"; goal = legs[0]; legs.remove_at(0); _t = 900; _held = 0.0; rig.act = ""; rig.hold("bag" if _rng.randf() < 0.4 else "")
 func till(at: Vector3) -> void: _leave(); e = -1; action = "farm"; state = "act"; goal = at; _t = _rng.randf_range(14, 30); rig.act = "sweep"; rig.hold("broom"); _heading += _rng.randf_range(-1.2, 1.2)      # a farmer at work
 func say(k: String) -> void: var h := Local.shout(k, _rng); bark(h if h != "" and _rng.randf() < 0.75 else BARK[k][_rng.randi() % BARK[k].size()])
 func bark(t: String, keep := 2.8) -> void:
@@ -337,10 +339,38 @@ func _physics_process(dt: float) -> void:
 			if dead: _t = 1e9
 			elif _t <= 0: brain.health = maxf(brain.health, 45); state = "act"; action = "stand"; _t = 1.5; if brain.opinion < -0.2: _start("flee" if brain.brave < 0.7 else "call_police", player, pp)
 	rig.down = move_toward(rig.down, down, dt * (3.5 if down > 0 else 1.2)); rig.rotation.x = -rig.down * PI / 2; if rig.down > 0: rig.position.y = 0.12 * rig.down
+	if v != 0 and d < 8100: face = _round(face, signf(v), dt)
 	_heading = lerp_angle(_heading, face, 1 - exp(-7 * dt)); rotation.y = _heading
-	if v != 0: global_position += Vector3(sin(_heading), 0, cos(_heading)) * v * dt
+	if v != 0: _walk(v, dt)
 	global_position.y = move_toward(global_position.y, _floor(), dt * 3.0)
 	rig.guard = move_toward(rig.guard, 0.0, dt * 1.6); rig.speed = lerpf(rig.speed, absf(v), 0.25); rig.stance = move_toward(rig.stance, 1.0 if state == "fight" else 0.0, dt * 4); if d < 6400: rig.animate(dt)
+var _turn := 0.0      # which way round the house, while a wall is in the way
+var _hug := 0.0
+var _held := 0.0
+## People go in only where their own way ends at a door, or behind a counter.
+func _may_enter() -> bool: return state == "commute" and legs.is_empty() and goal.distance_squared_to(global_position) < 12.0 or action in ["sell", "serve"] or named != "" or e >= 0 and World.P.ebridge(e)
+## A wall ahead: turn along it, and keep to that side until the way is open again.
+func _round(face: float, sg: float, dt: float) -> float:
+	_hug = maxf(0.0, _hug - dt); if _hug <= 0: _turn = 0.0
+	if _may_enter(): return face
+	var P := World.P; var f := Vector3(sin(face), 0, cos(face)) * sg; if Nav.clear(P, global_position, f, 0.9): _held = maxf(0.0, _held - dt * 0.5); return face
+	_held += dt; if _held > 7.0: _held = 0.0; _give_up(); return face + PI
+	for k in range(1, 7):
+		for t in ([_turn] if _turn != 0 else [1.0, -1.0]):
+			var a: float = face + t * k * 0.42; if Nav.clear(P, global_position, Vector3(sin(a), 0, cos(a)) * sg, 0.9): _turn = t; _hug = 1.6; return a
+	_turn = -_turn; return face
+func _walk(v: float, dt: float) -> void:
+	var P := World.P; var to := global_position + Vector3(sin(_heading), 0, cos(_heading)) * v * dt
+	if not _may_enter() and Nav.at(P, to + Vector3(sin(_heading), 0, cos(_heading)) * signf(v) * 0.2) >= 0:
+		if Nav.at(P, global_position) >= 0: to = global_position.move_toward(Nav.free_(P, global_position), absf(v) * dt)      # pushed inside by something: straight out again
+		else: return
+	global_position = to
+## No way through to where they wanted to go: something else, from the street.
+func _give_up() -> void:
+	mgr.stats["gave_up"] = mgr.stats.get("gave_up", 0) + 1
+	if state == "commute" and legs.size() > 0: goal = legs[0]; legs.remove_at(0); return
+	job["on"] = false; if state in ["task", "go", "act", "commute", "board"]: _resume()
+	else: _away = -_away; _ahead()
 ## Lying where the fall ended, until it is time to get up.
 func _limp(dt: float) -> void:
 	var r := rig.rag; if r.still < 0.4 or r.time < 1.0: r.tick(dt)
@@ -372,7 +402,9 @@ func _pursue(dt: float) -> float:
 	var P := target as Player; var q := (target.global_position - global_position) * Vector3(1, 0, 1); var L := q.length(); var ride := P != null and P.vehicle != null
 	if state == "arrest":
 		if mgr.law.stars() == 0: _resume(); return 0.0
-		mgr.law.sees(L < 40); if P and mgr.law.lethal() and L > 4.5 and L < 32 and not P.surrendered(): return _gunfight(dt, L)
+		if _lod % 8 == 0 and L < 45: mgr.law.sees(L < 7 or get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 1.6, target.global_position + Vector3.UP * 1.3, 17)).is_empty())
+		if P and mgr.law.blind > 9.0: _resume(); return 0.0      # lost: they ask around instead of knowing where you are
+		if P and mgr.law.lethal() and L > 4.5 and L < 32 and not P.surrendered(): return _gunfight(dt, L)
 		if P and L < (2.6 if ride else 1.5) and P.pace() < 2.2:
 			_arrest += dt; rig.act = "point"; if _arrest > 1.1: _arrest = 0; mgr.law.bust(P)
 		else: _arrest = maxf(0, _arrest - dt); rig.act = ""

@@ -26,6 +26,8 @@ func v9_arms() -> void:
 func v9_force() -> void:
 	Settings.v.traffic = 0; await street(); var L: Law = main.traffic.law; for i in 11: L.add("kill", true)
 	L.report(); ok(L.stars() == 3, "three stars", L.stars()); GameState.health = 100; var kinds := {}; var air := false; var shot := false
+	ok(main.force.heli == null, "no helicopter for three stars"); for i in 5: L.add("kill", true)
+	ok(L.stars() == 4, "four stars", L.stars())
 	for i in 45:
 		await secs(1.0); for u in main.force.units: kinds[u.kind] = 1
 		if main.force.heli: air = true

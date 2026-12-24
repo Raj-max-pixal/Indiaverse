@@ -65,8 +65,8 @@ func _draw_phone() -> void:
 	c.draw_style_box(Style.box(Style.MARI if not ring else Style.TEAL, 5, 0), Rect2(x + 9, 82, 26, 24)); c.draw_string(f, Vector2(x + 16, 100), "O", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Style.INK)
 func _draw_stars() -> void:
 	if _star_n == 0: return
-	for i in 3:
-		var c := Vector2(300 - (2 - i) * 30.0, 14); var p := PackedVector2Array(); for k in 10: var a := -PI / 2 + k * PI / 5; p.append(c + Vector2(cos(a), sin(a)) * (12.0 if k % 2 == 0 else 5.0))
+	for i in 6:
+		var c := Vector2(300 - (5 - i) * 28.0, 14); var p := PackedVector2Array(); for k in 10: var a := -PI / 2 + k * PI / 5; p.append(c + Vector2(cos(a), sin(a)) * (12.0 if k % 2 == 0 else 5.0))
 		draw_star(p, i < _star_n)
 func draw_star(p: PackedVector2Array, on: bool) -> void: _stars.draw_colored_polygon(p, Style.MARI if on else Color(Style.INK, 0.6)); p.append(p[0]); _stars.draw_polyline(p, Style.INK, 2.0, true)
 var _big := Style.label("", 150, Style.MARI, true, 800)

@@ -68,7 +68,7 @@ func settle(brains: Array[Brain]) -> void:
 		if streets.size() < 8: streets.clear(); for e in P.elen.size(): if linked.has(P.enode(e, 0)) and P.ecls(e) > reach[1] and P.ecls(e) <= 11 and P.elen[e] > 8 and not P.ebridge(e) and not P.low.has(e) and P.along(e, P.elen[e] / 2)[0].distance_to(Vector3(c.x, P.height(c.x, c.z), c.z)) < reach[0]: streets.append(e)
 	while line.size() > 0:
 		var house: Array[Brain] = []; for i in mini(line.size(), [1, 2, 3, 3, 4, 4][r.randi() % 6]): house.append(line.pop_back())
-		var e: int = streets[r.randi() % streets.size()]; var door := Npc.lane(P, e, P.elen[e] * r.randf_range(0.1, 0.9), 1 if r.randf() < 0.5 else -1, 1.0)
+		var e: int = streets[r.randi() % streets.size()]; var door := Npc.lane(P, e, P.elen[e] * r.randf_range(0.1, 0.9), 1 if r.randf() < 0.5 else -1, 1.0); door = Nav.doorstep(P, door)
 		var ini: String = "ABDGJKMNPRSTV"[r.randi() % 13]; for b in house: b.home = door; b.full = "%s %s." % [b.name, ini]
 		_family(house)
 	_day = GameState.day; _hour = GameState.hour
@@ -220,7 +220,10 @@ func beside(w: PackedVector3Array, side: float) -> PackedVector3Array:
 	for i in range(1, w.size()):
 		var d := (w[i] - w[i - 1]) * Vector3(1, 0, 1); if d.length() < 1.5: continue
 		var e := P.nearest((w[i] + w[i - 1]) / 2, 11, 1); var wd: float = P.ewidth(e[0]) if e[0] >= 0 else 4.0; var off := (wd / 2 + 0.85) if e[0] >= 0 and P.epaved(e[0]) else maxf(0.3, wd / 2 - 0.4); if e[0] >= 0 and P.ebridge(e[0]): off = maxf(0.2, wd / 2 - 0.35)
-		var n := d.normalized().cross(Vector3.UP) * side * off; o.append(w[i - 1] + n); o.append(w[i] + n)
+		var n := d.normalized().cross(Vector3.UP) * side * off
+		for q: Vector3 in [w[i - 1] + n, w[i] + n]:
+			var g := q; if Nav.at(P, g) >= 0: for k in [0.7, 0.4, 0.0]: g = q - n * (1.0 - k); if Nav.at(P, g) < 0: break
+			o.append(g)
 	return o
 ## The body reached the end of its way. True if it goes in through a door and leaves the street.
 func reached(n: Npc) -> bool: arrive(n.brain); return now(n.brain)[1] in INSIDE

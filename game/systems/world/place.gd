@@ -36,6 +36,8 @@ var nodes := {}             # street node -> [edge * 2 + end...]   end 0: the ed
 var npos := {}              # street node -> position
 var grid := {}              # 50 m cell -> edges passing through it
 
+var nav := {}                    # building outlines by 6 m squares, see Nav
+var outline := {}
 static func index() -> Dictionary:
 	if _index.is_empty(): refresh()
 	return _index

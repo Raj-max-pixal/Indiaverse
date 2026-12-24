@@ -24,9 +24,9 @@ var _siren := AudioStreamPlayer3D.new()
 var _blue: Array = []
 var _t := 0.0
 static func make(k: String, f: Force) -> Responder:
-	var r := Responder.new(); r.kind = k; r.force = f; var s: Dictionary = Vehicle.SPECS[k]; r.size = s.size; r.top = {"police": 20.0, "police_bike": 23.0, "ambulance": 18.0, "fire_engine": 15.0}[k]; r.crew = {"police": 2, "police_bike": 1, "ambulance": 2, "fire_engine": 3}[k]
-	r._model = Vehicle.model(k, Color.WHITE); r.add_child(r._model); for w in r._model.find_children("wheel*", "", true, false): r._wheels.append(w)
-	var d := TrafficCar.driver(k, randi()); if d: d.name = "driver"; r.add_child(d); if k.begins_with("police"): d.wear_cap()
+	var r := Responder.new(); r.kind = k; r.force = f; var look := "suv" if k == "special" else k; var s: Dictionary = Vehicle.SPECS[look]; r.size = s.size; r.top = {"special": 21.0, "police": 20.0, "police_bike": 23.0, "ambulance": 18.0, "fire_engine": 15.0}[k]; r.crew = {"special": 4, "police": 2, "police_bike": 1, "ambulance": 2, "fire_engine": 3}[k]
+	r._model = Vehicle.model(look, Color.WHITE if k != "special" else Color(0.05, 0.06, 0.08)); r.add_child(r._model); for w in r._model.find_children("wheel*", "", true, false): r._wheels.append(w)
+	var d := TrafficCar.driver(look, randi()); if d: d.name = "driver"; r.add_child(d); if Force.is_police(k): d.wear_cap()
 	return r
 func _ready() -> void:
 	sync_to_physics = false; collision_layer = 8; collision_mask = 0; add_to_group("traffic"); physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; var c := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = size; c.shape = b; c.position.y = size.y / 2 + 0.3; add_child(c)
@@ -43,9 +43,11 @@ func _physics_process(dt: float) -> void:
 	_t += dt; life += dt; var on := not leaving; for i in 2: _blue[i].emission_energy_multiplier = (4.0 if (int(_t * 5) + i) % 2 == 0 else 0.3) if on else 0.2
 	var l: OmniLight3D = get_node("lamp"); l.light_color = Color(0.2, 0.4, 1) if int(_t * 5) % 2 == 0 else Color(1, 0.15, 0.1); l.light_energy = (1.0 + 3.0 * World.night) if on else 0.0
 	if not is_instance_valid(chase): chase = null
-	if chase: goal = chase.global_position
+	if chase:      # nobody knows where you are once they have lost sight of you: they go to where you were last seen
+		var L := force.law(); if chase is Player and L.blind > 5.0 and L.last_at != Vector3.INF: goal = L.last_at
+		else: goal = chase.global_position
 	_re -= dt; if _re <= 0: _re = 1.4; if goal.distance_to(_asked) > 14 or _way.is_empty(): _route()
-	var to := goal - global_position; to.y = 0; var near := to.length(); var stop := size.z / 2 + (6.5 if kind.begins_with("police") else 5.5)
+	var to := goal - global_position; to.y = 0; var near := to.length(); var stop := size.z / 2 + (6.5 if Force.is_police(kind) else 5.5)
 	var fast: bool = chase is Player and (chase as Player).pace() > 4.5
 	if there and near > 30 and chase: there = false
 	var end := _i >= _way.size(); var want := top
@@ -64,5 +66,5 @@ func _physics_process(dt: float) -> void:
 	if leaving and (global_position.distance_to(force.main.player.global_position) > 150 or end and speed < 0.5 and global_position.distance_to(force.main.player.global_position) > 60 or life > 400): force.drop(self)
 	_siren.volume_db = move_toward(_siren.volume_db, -26.0 if there else -9.0, dt * 12)
 func door(side := 1.0) -> Vector3: var p := to_global(Vector3(side * (size.x / 2 + 0.7), 0, 0.3)); p.y = World.ground(p) + 0.1; return p
-func bumped(_by: Node3D, v: float) -> void: speed *= 0.3; if v > 5 and kind.begins_with("police"): force.main.traffic.crime("assault_police", force.main.player, global_position)
-func on_shot(by: Node3D, _d: float, _dir: Vector3) -> void: if by is Player: force.main.traffic.crime("assault_police" if kind.begins_with("police") else "assault", by, global_position)
+func bumped(_by: Node3D, v: float) -> void: speed *= 0.3; if v > 5 and Force.is_police(kind): force.main.traffic.crime("assault_police", force.main.player, global_position)
+func on_shot(by: Node3D, _d: float, _dir: Vector3) -> void: if by is Player: force.main.traffic.crime("assault_police" if Force.is_police(kind) else "assault", by, global_position)
