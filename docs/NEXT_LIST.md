@@ -1,8 +1,14 @@
-# Next list: from the nine videos
+# Next list: from the ten videos
 
 Nothing here is started until "start" is said. The scenes are remade in our own style: no GTA logo, music, film stars or real brands.
 
     [ ] to make   [~] a simple version is in the game already, to be made better
+
+## Bugs to fix first (reported by the player, cause found by reading the code)
+- [ ] Rain falls inside homes and hospitals: the rain follows the camera and never checks for a room. Stop it in every room, under roofs, in cars, buses and trains; only the sound stays, softer
+- [ ] Umbrella cannot be seen when opened: it has no 3D shape at all. Make it for the player and for people: opens, closes, held over the head, local colours
+- [ ] Rain still falls through the umbrella: keep a dry space under it, drops run off the edge; test that clothes stay dry
+- [ ] The player says there are more bugs: test every room and every bag item in the running game, with pictures, and write each fault here
 
 ## Video 1: Indian cities (looks AI-made)
 - [ ] Mumbai: bike race beside the train, police jeeps behind, jump into the train door
@@ -183,6 +189,56 @@ Nothing here is started until "start" is said. The scenes are remade in our own 
 - [ ] Passengers get on one by one: man, woman in orange sari, grandmother in purple, a dog; counter 1 to 5; bike becomes slower and wobbles. Children only sit, no crash with them
 - [ ] Cloth market: rolls of cloth, sacks, cloth hanging over the road, spilled bananas, hand carts, bullock
 - [ ] Village men with sticks block the arch, five stars; she raises an arm, they make way; two police riders come on both sides in the dust
+
+## Video 10: Seven games from one post (screen recording, last one, FAVOURITES: rally car, 500 cities, Kyoto opening)
+The post says Opus 5.6 made them. How strong the computers were is not told.
+**Surfing (post: in a browser, no game engine)**
+- [~] Surfing on big waves: a wave that curls over, blue-green light through the water, thick foam, spray, mist in the low sun
+- [ ] Rider leans, cuts, jumps off the top of the wave, falls and comes up; camera far, then close; green hills and big clouds behind
+**City by bike (post: over 100 helpers coded Manhattan)**
+- [ ] Start of the game, after dying, and after travel: camera begins high in the clouds, sees the whole city, dives down between the houses and stops behind the player
+- [ ] Take a cycle from a hire stand: hold the handle, pull it out, swing a leg over, ride, front wheel up
+- [ ] Rider's view: hands, handlebar, speed number; own shadow on the road; wind and speed blur
+- [ ] Close things in every street: doors, flower pots, steps, railings, window boxes, lamps, name boards, roof tanks, street trees, crossing lights
+- [ ] Famous places shown from the air between the rides, then ridden through: for us arches, bridges, temples, markets
+**Desert ride (post: ride giant sandworms, hooks, boss fight)**
+- [ ] Rajasthan desert: dunes, red rocks, sand cloud behind, red cloth in the wind, long shadows. Ride a camel or jeep; a dream mission with an own giant creature, rope hook and big fight (no Dune names)
+**Rally car (post: every 3D model and its own engine)**
+- [ ] Driver's seat: helmet, gloves on a turning wheel, gear number, switches, moving wipers that clear the drops from the glass
+- [ ] Rain road: puddles, water spray from the wheels, wet shine, mist, headlights in the haze, yellow trees; car slides in bends; side, front, back and high camera
+- [ ] Garage show: car turns in a dark hall, body lifts off, frame, engine, springs, tyres and seat are seen one by one
+- [~] Car modification with real parts seen on the car: paint, stickers, number, lamps, wing, wheels, tyres, springs, engine, seat, wheel, dashboard; each changes the driving
+**500 cities (post: cities inside snow globes)**
+- [ ] Streets as rich as this: every shop has a name board, lit window with goods inside, awning, wall painting, plants, lights on strings, steep road down to the sea
+- [ ] City picker as glass globes: a small living city in each globe, go in through the glass
+**War of the old kings (post: medieval battle)**
+- [ ] Indian kings of long ago, own story: hundreds of soldiers, elephants, horses, archers, stone throwers, flags, smoke, evening sun
+- [ ] Fighting: sword and shield, block, push, hits with weight, slow motion on the last blow, camera inside the crowd. No flood of blood
+**Mouse on a cheese wheel**
+- [ ] Small arcade game in the games hall: balance on a rolling wheel over planks in the sky. Funny faces of the player's hero while playing
+**Kyoto opening (post: 5 line prompt and real map data)**
+- [ ] Opening film each time the game starts, 30 to 60 seconds, can be skipped: a hand fan or palm leaf opens, the map of the place grows out of it like a wood model, buildings rise, seasons change
+- [ ] The film is about where the player is; another day, another place of that state. Tamil Nadu: Kanyakumari rock and statue, Chepauk ground, Marina beach, Meenakshi and Thanjavur temples, Pamban bridge
+- [ ] Other states: Taj Mahal, Gateway of India, India Gate, Hawa Mahal, Charminar, Kerala boats, Varanasi steps and so on; at the end the camera goes down to the player
+- [ ] Own music for the film, made in the style of the state, in time with the pictures. Not the Game of Thrones tune or design
+
+## Real city: "a player finds their own home"
+- [~] Real roads, building shapes and shop names from open maps. Now about 80 to 260 named places in each of four cities checked
+- [ ] Put in every shop and place name that the open map has for the area, each at its true spot with its own board, not only about 250
+- [ ] Real building heights, roof and wall colours where the open map has them; honest mark in the game where they are guessed
+- [ ] "My home": the player finds the house on the map, sets floors, colour, gate, balcony, name board and own photos of the front; kept on their computer
+- [ ] "My shop, my street": players send names and own photos, checked before they go in for everyone
+- [ ] Missing shops can be added free to OpenStreetMap; the game gets them at the next map update
+- [ ] No copying from Google Maps or Street View: their terms forbid it. Own photos and open data only
+- [ ] First full test: one real street in Nagercoil, compared with photos taken by the player
+- [ ] More cities of India step by step (65 now, most in Tamil Nadu)
+
+## Ultra look on a weak laptop
+- [ ] Trial of an own small engine: one rainy street, built twice, own engine and Godot, same picture; measure frames on the player's laptop. The better one wins
+- [ ] A new programming language is not planned: it does not make the graphics chip faster. Fast parts go in C++ and shaders
+- [ ] Light, soft shadows and reflections worked out beforehand and stored, so that the laptop only shows them
+- [ ] Far streets as pictures, near ones in full; hidden things not drawn; small picture made sharp again (FSR)
+- [ ] Goal: 30 frames a second on Ryzen 5 without graphics card. Not promised until measured
 
 ## State by state (look up each one first)
 - [ ] Autos in the right colours for each state: Delhi green-yellow, Tamil Nadu yellow, Kerala black with yellow, and the others
