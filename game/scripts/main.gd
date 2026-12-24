@@ -59,7 +59,7 @@ func _ready() -> void:
 	for n in [arms, force, garage, body, play, journey, work, heist, fair]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
 	arrive.main = self; guide.main = self; warm.main = self; arrive.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(arrive); add_child(guide); add_child(warm)
 	add_child(reply); bag.main = self; typing.main = self; add_child(bag); add_child(typing); Profiles.use()
-	add_child(Picture.new()); add_child(maker); player.sky = sky_dive; var ls := Loose.new(self); ls.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(ls); player.loose = ls; weather.sky = sky; add_child(weather)
+	add_child(Picture.new()); add_child(maker); player.sky = sky_dive; var ls := Loose.new(self); ls.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(ls); player.loose = ls; wreck = Wreck.new(self); wreck.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(wreck); weather.sky = sky; add_child(weather)
 	hud.main = self; menu.main = self; add_child(hud); add_child(menu); store.main = self; phone.main = self; add_child(store); add_child(phone); touch.main = self; add_child(touch)
 	Settings.picked.connect(func(p): hud.toast("Graphics: " + p.capitalize(), "Chosen by itself for this computer. Settings, Graphics can switch that off.")); missions.objective.connect(hud.set_objective); missions.dialogue.connect(hud.set_dialogue); missions.completed.connect(hud.mission_done); GameState.toast.connect(hud.toast)
 	traffic.law.changed.connect(hud.set_stars); if GameState.has_save(): GameState.load_game()
@@ -89,6 +89,7 @@ var touch := Touch.new()
 var store := Store.new()                # a shop counter
 var phone := Phone.new()
 var arrive := Arrive.new()              # sets you down on the street and gets you out of walls
+var wreck: Wreck
 var guide := Guide.new()                # name boards and floating names
 var warm := Warm.new()
 var go_to := Vector2.INF                 # lat, lon to arrive at

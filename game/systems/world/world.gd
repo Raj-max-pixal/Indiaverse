@@ -120,6 +120,7 @@ func _commit(k: Vector2i, b: ChunkBuilder) -> void:
 	if b.hull.size() > 0: var hc := CollisionShape3D.new(); var hs := ConcavePolygonShape3D.new(); hs.backface_collision = true; hs.set_faces(b.hull); hc.shape = hs; body.add_child(hc)
 	for s in b.solids: var sc := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = s[1]; sc.shape = x; sc.transform = s[0]; body.add_child(sc)
 	n.set_meta("body", body); n.add_child(body); _root.add_child(n); chunks[k] = n; Mats.set_loaded(k, true); _range(n); _shore_spots(k, b.spots); b.spots = b.spots.filter(func(q): return q[0] in ["shop", "tea", "stall", "vendor", "temple"] or Nav.at(P, q[1]) < 0); n.set_meta("spots", b.spots); spots.append_array(b.spots)
+	if Wreck.current: Wreck.current.apply(n)
 ## Places at the water's edge where people paddle and splash.
 func _shore_spots(k: Vector2i, out: Array) -> void:
 	if not P.sea: return
@@ -139,7 +140,7 @@ func _props(n: Node3D, b: ChunkBuilder) -> void:
 		for i in mm.instance_count: mm.set_instance_transform(i, b.inst[p][i]); mm.set_instance_color(i, b.tint[p][i])
 		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.set_meta("k", Props.RANGE.get(p, 0.9)); mi.set_meta("tree", p); n.add_child(mi)
 		if MARKS.has(p): var pts: Array = marks.get(MARKS[p], []); for t in b.inst[p]: pts.append(t.origin); marks[MARKS[p]] = pts
-		if Loose.MASS.has(p):
+		if Loose.MASS.has(p) or Wreck.KINDS.has(p):
 			var at := PackedVector3Array()
 			for t in b.inst[p]: at.append(t.origin)
 			mi.set_meta("at", at); mi.set_meta("xf", b.inst[p]); mi.set_meta("tints", b.tint[p])

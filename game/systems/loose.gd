@@ -2,6 +2,7 @@ class_name Loose extends Node3D
 ## Things on the street that move when something hits them: chairs, crates, bins, tyres, sacks and parked scooters.
 ## They stand as cheap instanced props until a kick, a falling body or a vehicle turns one into a real rigid body.
 const MASS := {"chair": 3.0, "crate": 5.0, "wood_crate": 14.0, "box_a": 9.0, "box_b": 11.0, "tyre": 9.0, "cement": 32.0, "trash": 6.0, "scooter": 95.0}
+const OF := {"chair": "plastic", "crate": "plastic", "wood_crate": "wood", "box_a": "wood", "box_b": "wood", "tyre": "rubber", "cement": "concrete", "trash": "plastic", "scooter": "metal"}
 const MOST := 26
 var _live: Array[RigidBody3D] = []
 var main: Node
@@ -29,7 +30,7 @@ func hit(p: Vector3, r: float, v: Vector3, most := 3, heavy := true) -> int:
 func _free(n: Node3D, m: MultiMeshInstance3D, kind: String, i: int, at: PackedVector3Array, v: Vector3) -> void:
 	var xf: Transform3D = m.get_meta("xf")[i]; var tint: Color = m.get_meta("tints")[i]; m.multimesh.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ONE * 0.001), xf.origin - Vector3.UP * 60)); at[i] = Vector3(0, -900, 0); m.set_meta("at", at)
 	var body: StaticBody3D = n.get_meta("body"); for c in body.get_children(): if c.shape is BoxShape3D and Vector2(c.position.x - xf.origin.x, c.position.z - xf.origin.z).length() < 0.12 and c.position.y < xf.origin.y + 1.5: c.set_deferred("disabled", true)
-	var b := RigidBody3D.new(); b.mass = MASS[kind]; b.collision_layer = 16; b.collision_mask = 1 | 16 | 8 | 2; b.continuous_cd = true; b.angular_damp = 0.6; var mesh := m.multimesh.mesh; var box := mesh.get_aabb(); var sh := BoxShape3D.new(); sh.size = (box.size * 0.94).max(Vector3.ONE * 0.08); var c := CollisionShape3D.new(); c.shape = sh; c.position = box.get_center(); b.add_child(c)
+	var b := RigidBody3D.new(); b.mass = MASS[kind]; b.collision_layer = 16; b.collision_mask = 1 | 16 | 8 | 2; b.continuous_cd = true; b.physics_material_override = Wreck.matter(OF[kind]); b.angular_damp = 0.6; var mesh := m.multimesh.mesh; var box := mesh.get_aabb(); var sh := BoxShape3D.new(); sh.size = (box.size * 0.94).max(Vector3.ONE * 0.08); var c := CollisionShape3D.new(); c.shape = sh; c.position = box.get_center(); b.add_child(c)
 	var mi := MultiMeshInstance3D.new(); var one := MultiMesh.new(); one.transform_format = MultiMesh.TRANSFORM_3D; one.use_colors = true; one.mesh = mesh; one.instance_count = 1; one.set_instance_color(0, tint); mi.multimesh = one; b.add_child(mi)      # keeps the paint colour
 	b.center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM; b.center_of_mass = box.get_center() * Vector3(1, 0.8, 1); add_child(b); b.global_transform = Transform3D(xf.basis.orthonormalized(), n.position + xf.origin + Vector3.UP * 0.06); b.reset_physics_interpolation()
 	var k := clampf(22.0 / b.mass, 0.12, 1.0); b.linear_velocity = v * lerpf(0.45, 1.0, k) + Vector3.UP * (0.6 + v.length() * 0.22 * k); var ax := Vector3.UP.cross(v).normalized() if v.length() > 0.1 else Vector3.RIGHT; b.angular_velocity = ax * minf(v.length() * 1.3, 11.0) * k + Vector3(0, randf_range(-2, 2), 0)

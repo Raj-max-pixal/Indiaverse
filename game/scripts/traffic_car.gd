@@ -65,6 +65,9 @@ func _pick() -> void:
 	var at_ := P.enode(e, 1 if dirn > 0 else 0); if at_ == line.nodes[heading_to]: heading_to = 1 - heading_to; mgr.stats["terminus"] = mgr.stats.get("terminus", 0) + 1
 	var to: Dictionary = line.to[heading_to]; var bd := INF; for q in o: var d: float = to.get(P.enode(q / 2, 1 - q % 2), INF) + P.elen[q / 2]; if d < bd: bd = d; nxt = q
 func _physics_process(dt: float) -> void:
+	if _kv != Vector3.ZERO or wrecked:
+		if _kv != Vector3.ZERO: _knocked(dt)
+		stuck = stuck + dt; return
 	var P := World.P; var f := Vector3(sin(rotation.y), 0, cos(rotation.y)); halted -= dt; var want: float = minf(CRUISE[kind], STREET[clampi(P.ecls(e), 0, 6)]) * (0.8 + 0.4 * brain.temper); _tick += 1; if _tick % 5 == 0 or _gap < 6 and _tick % 2 == 0: _gap = mgr.gap_ahead(self, f)
 	else: _gap -= speed * dt
 	var gap := _gap; want = minf(want, maxf(0, gap - 1.8 + brain.temper) * 1.1); if halted > 0: want = 0
@@ -93,6 +96,20 @@ func _physics_process(dt: float) -> void:
 	stuck = stuck + dt if speed < 0.3 and not waiting and halted <= 0 else 0.0; if stuck > 2.5 - brain.temper and stuck < 2.6 - brain.temper + dt * 1.5 and _rng.randf() < 0.3 + brain.temper * 0.6: mgr.honk(self); _shout()
 	if stuck > 1.6 and _gap < 3.5 and _tick % 40 == 0: mgr.make_way(self, f)
 	if stuck > 7: stuck = 0.0 if halted <= 0 and _curve.is_empty() and gap > 3 else stuck
+var _kv := Vector3.ZERO        # still sliding from a blow
+var _ks := 0.0
+var wrecked := false           # does not drive on by itself
+func knock(v: Vector3, turn: float) -> void:
+	_kv += v * Vector3(1, 0, 1); _ks = clampf(_ks + turn, -2.6, 2.6); var hard := v.length(); if hard > 1.2: halted = maxf(halted, 5.0)
+	if hard > 6.5: wrecked = true; halted = 1e6
+	if hard > 2.5: Garage.scar(_model, tint, clampf(hard / 11.0, 0.15, 1.0), hard > 6.0)
+func _knocked(dt: float) -> void:
+	speed = 0.0; var to := global_position + _kv * dt; if World.P and Nav.at(World.P, to + _kv.normalized() * size.z * 0.4) >= 0: _kv *= -0.1; to = global_position
+	global_position = Vector3(to.x, World.ride(global_position.y, to, _kv.length(), dt), to.z); rotation.y += _ks * dt; _kv = _kv.move_toward(Vector3.ZERO, 7.4 * dt); _ks = lerpf(_ks, 0.0, 1 - exp(-3.2 * dt))
+	if _kv.length() < 0.1 and not wrecked:      # pick up the lane again from where it ended up
+		_kv = Vector3.ZERO; _ks = 0.0; if not _curve.is_empty(): mgr.release(_curve[4], self)
+		var n := World.P.nearest(global_position, 6, 2); if n[0] == e: s = n[1] if dirn > 0 else World.P.elen[e] - n[1]
+		s = minf(s + 7.0, World.P.elen[e] - 0.1); var a := at(s); var f := Vector3(sin(rotation.y), 0, cos(rotation.y)); var L := global_position.distance_to(a[0]); _curve = [global_position, global_position + f * L * 0.35, a[0] - a[1] * L * 0.35, a[0], -1]; _len = maxf(L * 1.1, 0.5); _u = 0
 var waiting := false             # at a red light: patient, no horn
 ## The driver says it too, when you are the one in the way.
 func _shout() -> void:

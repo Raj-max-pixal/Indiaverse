@@ -173,6 +173,7 @@ func damage(n: float) -> void:
 
 var want_out := false      # asked to get out: the vehicle brakes first. Set in main.gd, where getting in is read too, so one press does one thing
 func enter_vehicle(v: Vehicle) -> void:
+	if v.tipped != 0.0: v.set_right(); v._roll_over = maxf(v._roll_over, 0.01); GameState.toast.emit("Heave!", "It is back on its wheels."); _emote = "kneel"; get_tree().create_timer(0.8, false).timeout.connect(func(): if _emote == "kneel": _emote = ""); return
 	if carrying and v.kind == "scooter": GameState.toast.emit("Hands full", "You can't ride the scooter with a parcel. Take the auto."); return
 	_prone = 1.0; _flat = 0; _swim = 0; if v is Boat: v.boarded()
 	vehicle = v; v.driver = self; want_out = false; velocity = Vector3.ZERO; _col.disabled = true; _set_crouch(false); _parcel.visible = false; cam.follow_vehicle(v); Sfx.play("click")

@@ -42,6 +42,18 @@ var boost := 0.0           # race bottle open
 var sliding := false
 var tune := 0              # 0..3, worked on in the garage
 var bumped_ := false       # hit something since somebody last looked
+## Kilograms, ready to drive. Every crash is worked out from these.
+const MASS := {"auto": 450.0, "car": 1150.0, "sport": 1400.0, "bike": 250.0, "scooter": 190.0, "moped": 180.0, "bus": 9500.0, "hatch": 980.0, "suv": 1900.0, "taxi": 1150.0, "police": 1800.0, "police_bike": 270.0, "ambulance": 2800.0, "lorry": 9000.0, "fire_engine": 11000.0, "digger": 7500.0, "tractor": 2300.0, "pickup": 1250.0}
+const HOLD := {"sport": 1.15, "bus": 0.72, "lorry": 0.70, "fire_engine": 0.68, "digger": 0.65, "tractor": 0.7, "auto": 0.82, "bike": 0.95, "scooter": 0.85, "moped": 0.85}      # tyre grip on dry tar
+const TIP := {"auto": 5.0, "bus": 9.0, "lorry": 9.0, "suv": 8.5, "digger": 8.0, "tractor": 6.5, "ambulance": 8.5, "pickup": 7.5}      # sideways push, in m/s, that puts it on its side
+var push := Vector3.ZERO   # sliding left over from a blow, not along the wheels
+var spin_ := 0.0           # and turning
+var tipped := 0.0          # -1 or 1 while it lies on its side
+var _roll_over := 0.0
+var _lean := Vector2.ZERO  # body on its springs: nose, side
+var _lean_v := Vector2.ZERO
+var _was_speed := 0.0
+var last_hit := {}         # what the last blow did, for the tests: {dv, closing, back}
 var _slip := 0.0           # how far the nose points into the bend, ahead of the way it travels
 var _fx: VehicleFx = null
 var _model: Node3D
@@ -96,7 +108,7 @@ func _ready() -> void:
 
 func _physics_process(dt: float) -> void:
 	_hit_cd = maxf(0, _hit_cd - dt)
-	if not driver and absf(speed) < 0.05: 
+	if not driver and absf(speed) < 0.05 and push.length() < 0.05 and absf(spin_) < 0.05 and absf(_roll_over - absf(tipped)) < 0.01:
 		if _engine.playing: _engine.stop(); _lamp.visible = false
 		return
 	var th := GameInput.throttle() if driver and not frozen else 0.0; var st := GameInput.steer() if driver else 0.0
@@ -108,22 +120,29 @@ func _physics_process(dt: float) -> void:
 		if GameInput.just("horn"): Sfx.play(spec.horn, -6); get_tree().call_group("npc", "scare", global_position, 9.0)
 	var gr := 1.0; if driver and not frozen and not water_() and get_parent().get("garage"):
 		var G: Garage = get_parent().garage; th *= G.strength(self); st = clampf(st + G.pull(self) * clampf(absf(speed) / 6.0, 0, 1), -1, 1); gr = G.grip(self)
+	if tipped != 0.0: th = 0.0; st = 0.0; speed = move_toward(speed, 0, 7.0 * dt)
+	var mu: float = HOLD.get(kind, 0.95) * gr; var stop: float = minf(spec.brake, 12.5 * mu) if not water_() else spec.brake      # tyres hold only so much, less in rain
 	var hand := driver != null and (GameInput.held("jump") or driver.want_out)
 	var drift := hand and not driver.want_out and absf(st) > 0.25 and speed > 7 and kind in ["car", "sport", "auto", "hatch", "suv", "taxi", "police"]
-	if drift: speed = move_toward(speed, 0, spec.brake * 0.28 * dt)
-	elif hand: speed = move_toward(speed, 0, spec.brake * 1.2 * gr * dt)
+	if drift: speed = move_toward(speed, 0, stop * 0.28 * dt)
+	elif hand: speed = move_toward(speed, 0, stop * 1.2 * gr * dt)
 	elif boost > 0 and th > -0.05: speed = move_toward(speed, spec.top * 1.22, spec.acc * 1.5 * dt)
-	elif th > 0.05: speed = move_toward(speed, spec.top * th * (1.0 + 0.07 * tune), (spec.acc * (1.0 + 0.16 * tune) * (1.15 - absf(speed) / spec.top) if speed >= 0 else spec.brake) * dt)
-	elif th < -0.05: speed = move_toward(speed, spec.top * 0.28 * maxf(th, -1.0), (spec.brake if speed > 0 else spec.acc) * dt)
+	elif th > 0.05: speed = move_toward(speed, spec.top * th * (1.0 + 0.07 * tune), (spec.acc * (1.0 + 0.16 * tune) * (1.15 - absf(speed) / spec.top) if speed >= 0 else stop) * dt)
+	elif th < -0.05: speed = move_toward(speed, spec.top * 0.28 * maxf(th, -1.0), (stop if speed > 0 else spec.acc) * dt)
 	else: speed = move_toward(speed, 0, (1.6 if driver else 6.0) * dt)
 	_steer = lerpf(_steer, -st * spec.steer / (1.0 + absf(speed) * 0.085), 1 - exp(-7 * dt))
-	rotation.y += speed / spec.base * tan(_steer) * dt * (1.35 if drift else 1.0); _slip = lerpf(_slip, clampf(_steer * speed * (0.13 if drift else ((0.012 + 0.05 * (1.0 - gr)) if size.x > 1 else 0.0)), -0.62, 0.62), 1 - exp(-(5.0 if drift else 3.5) * dt)); sliding = absf(_slip) > 0.16 and speed > 5
+	var yaw: float = speed / spec.base * tan(_steer) * (1.35 if drift else 1.0); var most := 9.8 * mu * (1.7 if drift else 1.45) / maxf(absf(speed), 1.0)
+	var wide := 0.0; if not water_() and absf(yaw) > most: wide = absf(yaw) - most; yaw = signf(yaw) * most      # too fast for the bend: it runs wide
+	rotation.y += (yaw + spin_) * dt; spin_ = lerpf(spin_, 0.0, 1 - exp(-3.2 * dt)); push = push.move_toward(Vector3.ZERO, 9.8 * 0.75 * mu * dt); _slip = lerpf(_slip, clampf(_steer * speed * (0.13 if drift else ((0.012 + 0.05 * (1.0 - gr)) if size.x > 1 else 0.0)), -0.62, 0.62), 1 - exp(-(5.0 if drift else 3.5) * dt)); sliding = (absf(_slip) > 0.16 or wide > 0.25) and speed > 5 or push.length() > 2.5
 	if Sea.wade(global_position) > 0.45: speed = move_toward(speed, 0, 22 * dt)      # the sea stops an engine
-	var f := Vector3(sin(rotation.y - _slip), 0, cos(rotation.y - _slip)); velocity = f * speed; velocity.y = 0
+	var f := Vector3(sin(rotation.y - _slip), 0, cos(rotation.y - _slip)); velocity = f * speed + push; velocity.y = 0; var come := velocity
 	var before := global_position; move_and_slide()
 	for i in get_slide_collision_count():
-		var k := get_slide_collision(i); var n := k.get_normal()
-		if absf(n.y) < 0.5 and absf(speed) > 3 and absf(n.dot(f)) > 0.45:
+		var k := get_slide_collision(i); var n := k.get_normal(); if absf(n.y) > 0.5: continue
+		if not water_():
+			if _strike(k.get_collider(), k.get_position(), (n * Vector3(1, 0, 1)).normalized(), come, f): break
+			continue
+		if absf(speed) > 3 and absf(n.dot(f)) > 0.45:
 			if driver and _hit_cd <= 0: Sfx.play("hit", -2, 0.6); _hit_cd = 0.6; bumped_ = true; if not water_() and not frozen and get_parent().get("garage"): get_parent().garage.dent(self, absf(speed) * 0.9)
 			if driver and _hit_cd == 0.6 and absf(speed) > 3: if absf(speed) > 9 and not frozen and not get_parent().race.active(): _crash(f); speed *= 0.2; break
 			if k.get_collider() is TrafficCar or k.get_collider() is Race.Racer: k.get_collider().bumped(driver if driver else self, absf(speed))
@@ -139,8 +158,10 @@ func _physics_process(dt: float) -> void:
 	if want < y - 0.5 and want > y - 30: _fall += 18.0 * dt; y = maxf(want, y - _fall * dt)      # off an edge: it drops
 	else: _fall = 0.0; y = want if absf(want - y) > 2.0 else lerpf(y, want, a)
 	global_position.y = y
+	if not water_(): _springs(dt, yaw)
 	var roll := _steer * speed * (0.11 if size.x < 1.0 else 0.035)
 	_model.rotation.x = lerp_angle(_model.rotation.x, -atan2(nose, hz * 2), a); _model.rotation.z = lerp_angle(_model.rotation.z, clampf(atan2((h[0] + h[2] - h[1] - h[3]) / 2, hx * 2), -0.5, 0.5) + (-roll if size.x < 1.0 else roll), a)
+	if _roll_over > 0.001 or tipped != 0.0: _roll_over = move_toward(_roll_over, absf(tipped), dt * 1.9); var s2 := signf(tipped) if tipped != 0 else signf(_model.rotation.z); _model.rotation.z = s2 * _roll_over * PI / 2 * (0.86 if size.x < 1.0 else 1.0); _model.position.y = _roll_over * size.x * 0.46
 	var moved := (global_position - before).dot(f)
 	if driver and size.x < 3: if not _fx: _fx = VehicleFx.new(); _fx.v = self; add_child(_fx)
 	if _fx: _fx.tick(dt, sliding or hand and speed > 4 or th < -0.5 and speed > 9, boost > 0)
@@ -150,12 +171,53 @@ func _physics_process(dt: float) -> void:
 static func spin(w: Node3D, moved: float, st: float) -> void:
 	var a: float = w.get_meta("a", 0.0) + moved / maxf(w.position.y, 0.2); w.set_meta("a", a); w.basis = Basis(Vector3.UP, st) * Basis(Vector3.RIGHT, a)
 
+## The body sinks at the nose when braking, squats when pulling away and leans out of a bend.
+func _springs(dt: float, yaw: float) -> void:
+	var acc := clampf((speed - _was_speed) / maxf(dt, 0.001), -40, 40); _was_speed = speed; var soft: float = {"sport": 0.55, "suv": 1.25, "bus": 1.3, "auto": 1.3, "lorry": 1.2}.get(kind, 1.0); var to := Vector2(-acc * 0.0055, 0.0 if size.x < 1.0 else yaw * speed * 0.0062) * soft
+	_lean_v += ((to - _lean) * 95.0 - _lean_v * 9.0) * dt; _lean = (_lean + _lean_v * dt).limit_length(0.16)
+	for c in _model.get_children():
+		if not c is Node3D or c.name.begins_with("wheel"): continue
+		if not c.has_meta("rest"): c.set_meta("rest", c.transform)
+		else: c.transform = Transform3D(Basis.from_euler(Vector3(_lean.x, 0, _lean.y)), Vector3.ZERO) * (c.get_meta("rest") as Transform3D)
+## One blow: momentum is shared by mass, the ground and the thing that was hit take the rest. True when it was more than leaning on a wall.
+func _strike(o: Object, p: Vector3, n: Vector3, come: Vector3, f: Vector3) -> bool:
+	var m: float = MASS.get(kind, 1200.0); var ov := Vector3.ZERO; var om := INF
+	if o is Vehicle and not o is Boat and not o is Aeroplane: ov = Vector3(sin(o.rotation.y), 0, cos(o.rotation.y)) * o.speed + o.push; om = MASS.get(o.kind, 1200.0)
+	elif o is TrafficCar or o is Responder: ov = Vector3(sin(o.rotation.y), 0, cos(o.rotation.y)) * o.speed; om = MASS.get(o.kind, 1800.0)
+	elif o is Race.Racer: ov = Vector3(sin(o.rotation.y), 0, cos(o.rotation.y)) * o.speed; om = 1100.0
+	var closing := -(come - ov).dot(n); if closing <= 0.02: return false
+	var racing: bool = frozen or get_parent().get("race") != null and get_parent().race.active(); var bounce := clampf(0.22 - closing * 0.010, 0.04, 0.2); var J := (1.0 + bounce) * closing / (1.0 / m + (0.0 if om == INF else 1.0 / om)); var share := 1.0
+	if om == INF and closing > 1.5 and get_parent().get("wreck"): share = get_parent().wreck.strike(p, -n, closing, m)
+	if share < 1.0: J = m * closing * (1.0 - sqrt(1.0 - share))      # it gave way: only that much energy is gone
+	var V := come + n * J / m; var along := V.slide(n); V -= along * clampf(0.35 * closing / maxf(come.length(), 0.1), 0, 0.3)      # rubbing along it
+	var r := (p - global_position) * Vector3(1, 0, 1); var turn := r.cross(n * J).y / (m * (size.x * size.x + size.z * size.z) / 12.0); if closing > 1.5: spin_ = clampf(spin_ + turn * 0.35, -2.6, 2.6)
+	speed = V.dot(f); push = (V - f * speed) * Vector3(1, 0, 1); if push.length() < 0.6: push = Vector3.ZERO
+	var dv := (V - come).length(); if closing < 1.5: return false
+	last_hit = {"dv": dv, "closing": closing, "back": maxf(0.0, -V.dot(come.normalized())), "broke": share < 1.0}
+	if om < INF:
+		if o is TrafficCar: o.knock(-n * J / om, -(p - o.global_position).cross(n * J).y / (om * (o.size.x * o.size.x + o.size.z * o.size.z) / 12.0) * 0.35)
+		elif o is Vehicle: var ow: Vehicle = o; var of := Vector3(sin(ow.rotation.y), 0, cos(ow.rotation.y)); var w2 := ov - n * J / om; ow.speed = w2.dot(of); ow.push = w2 - of * ow.speed; ow._topple(ow.push); if get_parent().get("garage"): get_parent().garage.dent(ow, J / om * 0.9)
+		if o.has_method("bumped"): o.bumped(driver if driver else self, closing)
+	_topple(push); if _hit_cd > 0 or closing < 2.5: return true
+	_hit_cd = 0.5; bumped_ = true; Sfx.at("hit", p, clampf(-8 + closing * 0.6, -8, 5), clampf(1.0 - closing * 0.02, 0.45, 1.0)); if closing > 5 and get_parent().get("arms"): for i in 3: get_parent().arms.puff(p + Vector3.UP * (0.4 + 0.2 * i), Color(1, 0.8, 0.4), 0.35)
+	if not frozen and get_parent().get("garage"): get_parent().garage.dent(self, dv * 0.95)
+	if closing > 6 and driver and get_parent().get("traffic"): get_parent().traffic.event("crash", global_position, driver)
+	if driver and not racing and GameState.health > 0: _hurt_by(dv, come)
+	return true
+func _topple(s: Vector3) -> void:
+	if tipped != 0.0 or not TIP.has(kind) or water_(): return
+	var side := s.dot(Vector3(sin(rotation.y), 0, cos(rotation.y)).cross(Vector3.UP)); if absf(side) > TIP[kind]: tipped = signf(side); Sfx.at("hit", global_position, 2, 0.5)
+## Back on its wheels, with a few people helping.
+func set_right() -> void: tipped = 0.0; push = Vector3.ZERO; speed = 0.0; spin_ = 0.0
+func _hurt_by(dv: float, come: Vector3) -> void:
+	var d := driver; if dv > 7.5: d.damage((dv - 7.5) * 2.4)
+	if d.vehicle == self and GameState.health > 0 and size.x < 1.0 and dv > 6.5: tipped = 1.0 if randf() < 0.5 else -1.0; d.tumble(come * 0.72 + Vector3.UP * clampf(dv * 0.2, 1.4, 3.4))      # the machine stops, the rider does not
 ## A hard stop hurts; on two wheels the rider goes over the handlebar.
 func water_() -> bool: return spec.has("water") or spec.has("fly")
 func _crash(f: Vector3) -> void:
 	var d := driver; d.damage((absf(speed) - 9) * 2.2); if d.vehicle == self and GameState.health > 0 and size.x < 1.0 and not water_() and speed > 10: d.tumble(f * speed * 0.55 + Vector3.UP * 2.6)
 func _run_over(f: Vector3) -> void:
-	if absf(speed) < 2.5: return
+	if absf(speed) < 2.5 or tipped != 0.0: return
 	if driver.loose and absf(speed) > 3.0 and Engine.get_physics_frames() % 2 == 0: var s := signf(speed); if driver.loose.hit(global_position + f * s * (size.z / 2 + 0.25 + absf(speed) / 30.0) + Vector3.UP * 0.4, size.x / 2 + 0.25, f * speed * 0.9, 3, size.x > 1.0 or absf(speed) > 7) > 0: speed *= 0.93
 	for n in get_tree().get_nodes_in_group("npc"):
 		var d: Vector3 = n.global_position - global_position; if d.length_squared() > 60: continue

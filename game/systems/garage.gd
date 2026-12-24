@@ -67,6 +67,17 @@ func look(v: Vehicle) -> void:
 				elif n == "glass": mi.set_surface_override_material(i, g)
 	var q: Array = v.get_meta("mats"); for m in [q[0]] + q[2].values(): m.set_shader_parameter("tint", v.tint); m.set_shader_parameter("dirt", s.dirt); m.set_shader_parameter("dent", 1.0 - s.body / 100.0)
 	q[1].set_shader_parameter("crack", 0.0 if s.glass else 1.0)
+## The same dents and cracked glass for the vehicles of other people.
+static func scar(model: Node3D, tint: Color, d: float, broken: bool) -> void:
+	var p: ShaderMaterial = model.get_meta("scar", null); if p: p.set_shader_parameter("dent", maxf(d, p.get_shader_parameter("dent"))); if broken: model.get_meta("pane").set_shader_parameter("crack", 1.0)
+	if p: return
+	p = Mats.shader(PAINT, {"tint": tint, "dent": d, "dirt": 0.2}); var g := Mats.shader(PANE); g.set_shader_parameter("crack", 1.0 if broken else 0.0); model.set_meta("scar", p); model.set_meta("pane", g)
+	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null: continue
+		for i in mi.mesh.get_surface_count():
+			var m := mi.mesh.surface_get_material(i); var n: String = m.resource_name if m else ""
+			if n == "paint": mi.set_surface_override_material(i, p)
+			elif n == "glass": mi.set_surface_override_material(i, g)
 func pull(v: Vehicle) -> float:      # how much a flat tyre turns the wheel
 	var t: Array = state(v).tyres; return (0.0 if t[0] > 0 else 0.10) - (0.0 if t[1] > 0 else 0.10) + (0.0 if t[2] > 0 else 0.05) - (0.0 if t[3] > 0 else 0.05)
 func grip(_v: Vehicle) -> float: return 1.0 - 0.28 * Weather.rain - (0.22 if off_road else 0.0) - (0.12 if Weather.rain > 0.3 and off_road else 0.0)
