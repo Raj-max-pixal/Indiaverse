@@ -4,6 +4,7 @@ const MARKS := 420
 var v: Vehicle
 var _smoke: Array[CPUParticles3D] = []
 var _fire: CPUParticles3D
+var _wet: Array = []                 # drops and mist that the wheels throw up on a wet road
 var _marks := MultiMeshInstance3D.new()
 var _i := 0
 var _last := [Vector3.INF, Vector3.INF]
@@ -17,7 +18,14 @@ func _ready() -> void:
 	_fire = puff(30, 0.22, 0.42, 0.10, Color(0.35, 0.60, 1.0, 0.85), true); _fire.direction = Vector3.BACK * -1; _fire.spread = 6; _fire.initial_velocity_min = 6; _fire.initial_velocity_max = 10; _fire.local_coords = true; _fire.position = Vector3(v.size.x * 0.22, 0.35, -v.size.z * 0.5); add_child(_fire)
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; var q := PlaneMesh.new(); q.size = Vector2(1, 1); var m := StandardMaterial3D.new(); m.albedo_color = Color(0.02, 0.02, 0.02, 0.42); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.roughness = 0.7; m.render_priority = 2; q.material = m; mm.mesh = q; mm.instance_count = MARKS; for i in MARKS: mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ONE * 0.001), Vector3(0, -500, 0)))
 	_marks.multimesh = mm; _marks.top_level = true; _marks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _marks.custom_aabb = AABB(Vector3.ONE * -9000, Vector3.ONE * 18000); add_child(_marks)
+## Wet road: fine mist behind the wheels, and sheets of drops to the sides when a puddle comes.
+func _splash() -> void:
+	var s := absf(v.speed); var on: bool = Weather.rain > 0.25 and s > 5.0 and World.P.on_road(v.global_position, 0.5); if not on and _wet.is_empty(): return
+	if _wet.is_empty():
+		for x in [1, -1]: var p := WaterFx.drops(46, 0.55); p.position = Vector3(v.size.x * 0.46 * x, 0.08, -v.size.z * 0.30); p.direction = Vector3(x * 1.0, 0.75, -0.55); add_child(p); var m := puff(22, 0.8, 0.25, 1.5, Color(0.80, 0.84, 0.87, 0.16)); m.position = Vector3(v.size.x * 0.40 * x, 0.15, -v.size.z * 0.46); add_child(m); _wet.append([p, m])
+	var d := v.global_transform.basis.z; for q in _wet: var c: Vector3 = q[0].global_position; var pud := on and WaterFx.puddle(c); q[0].emitting = pud; q[1].emitting = on; if pud: q[0].initial_velocity_min = 1.0 + s * 0.10; q[0].initial_velocity_max = 2.0 + s * 0.24
 func tick(_dt: float, rub: bool, flame: bool) -> void:
+	_splash()
 	rub = rub and World.P.on_road(v.global_position, 0.5) if rub else false; for p in _smoke: p.emitting = rub
 	_fire.emitting = flame
 	for k in 2:
