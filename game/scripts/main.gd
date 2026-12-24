@@ -32,6 +32,10 @@ var fair := Fair.new()
 var reply := Reply.new()
 var bag := BagUi.new()
 var typing := Typing.new()
+var dwell := Dwell.new()                # homes and hotels
+var shows := Shows.new()                # cinema
+var trade := Trade.new()                # prices, trolley, tailor, own shops
+var board := Board.new()                # pages of cards
 var living := Living.new()              # needs, wounds, bathroom, kitchen
 var way := PackedVector3Array()          # directions somebody gave you, drawn on the map
 var partner: Npc = null                  # who you are talking with
@@ -56,7 +60,9 @@ func _ready() -> void:
 	life.main = self; life.player = player; stands.main = self; for n in [life, hubs, stands]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
 	pets.main = self; pets.player = player; pets.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(pets); robot.main = self; add_child(robot); robot.said.connect(func(t): hud.robot(t)); robot.done.connect(func(): hud.toast("Test robot", robot.line))
 	arms.main = self; arms.player = player; force.main = self; force.player = player; garage.main = self; garage.player = player; body.main = self; body.player = player
-	for n in [play, journey, work, heist, fair]: n.main = self
+	for n in [play, journey, work, heist, fair, dwell, shows, trade, board]: n.main = self
+	for n in [dwell, shows, trade]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
+	add_child(board)
 	living.main = self; living.process_mode = Node.PROCESS_MODE_PAUSABLE; player.living = living; add_child(living)
 	for n in [arms, force, garage, body, play, journey, work, heist, fair]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
 	arrive.main = self; guide.main = self; warm.main = self; arrive.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(arrive); add_child(guide); add_child(warm)
@@ -162,7 +168,7 @@ func _web_mouse() -> void:
 	if c: _held = true
 	elif _held: _held = false; pause()
 	elif Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not hud.on_phone_icon(): Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-func can_phone() -> bool: return state == PLAY and not (store.on or phone.on or bag.on or typing.on or race.active() or fly.on or player.air or life.busy.size() > 0 or missions.talking() or partner or life.asking())
+func can_phone() -> bool: return state == PLAY and not (store.on or board.on or phone.on or bag.on or typing.on or race.active() or fly.on or player.air or life.busy.size() > 0 or missions.talking() or partner or life.asking())
 func pause() -> void: state = PAUSED; get_tree().paused = true; GameInput.enabled = false; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; menu.open("pause")
 ## A shop or the phone takes the keys and shows the mouse; the street goes on.
 func busy(yes: bool) -> void: _handed = Engine.get_process_frames(); GameInput.enabled = not yes; if not Touch.on: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if yes else Input.MOUSE_MODE_CAPTURED
@@ -278,7 +284,7 @@ func converse(n: Npc) -> void:
 	player.cam.side = 1.15; player.cam._want = 2.7; partner = n; _ask = []; Sfx.play("talk", -6, 1.0); var b := n.brain; var hi: String = Brain.HELLO.get(World.P.head.state, "Namaste")
 	_said(b.line() if absf(b.opinion) > 0.5 else "%s! I'm %s." % [hi, b.name]); _choices()
 ## Midnight has passed.
-func new_day() -> void: force.morning(); fair.new_day()
+func new_day() -> void: force.morning(); fair.new_day(); dwell.morning(); trade.morning()
 func _said(t: String) -> void: hud.set_dialogue("%s, %s" % [partner.brain.full if partner.brain.full != "" else partner.brain.name, partner.brain.job], t); Voice.say(t, partner.brain.id, partner.brain.look.begins_with("woman"), 1.0, true)
 func _choices() -> void:
 	var o: Array[String] = []; for q in (_ask if not _ask.is_empty() else _asks(partner)): o.append(q[0] if not _ask.is_empty() else q[1])

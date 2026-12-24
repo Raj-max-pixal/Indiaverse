@@ -9,6 +9,7 @@ var _over := Control.new()
 var _cam := Camera3D.new()
 var _scr := MeshInstance3D.new()
 var _t := 0.0
+var film := 0                  # which of the four films is on
 var _who: Array[CharacterRig] = []
 var _snd := AudioStreamPlayer3D.new()
 var _runs := 34
@@ -49,10 +50,13 @@ func _stage() -> void:
 	for q in k: var L: Dictionary = Npc.LOOKS[q[0]]; var t := {}; for s in L: t[s] = L[s][(_who.size() * 2 + 1) % L[s].size()]; _person(q[0], Vector3(q[1], 0, q[2]), 0, "dance", t)
 	_spot(Vector3(-2.5, 3, 2.5), Color(1, 0.35, 0.6), 3.0); _spot(Vector3(2.5, 3, 2.5), Color(0.35, 0.65, 1), 3.0); _spot(Vector3(0, 2.4, 3), Color(1, 0.9, 0.75), 1.6)
 func _film() -> void:
-	var b := MeshBuilder.new(); b.box("granite", Vector3(0, -0.05, 0), Vector3(16, 0.1, 16), Color(0.75, 0.62, 0.48), "t"); b.box("room_light", Vector3(0, 3.5, -7.5), Vector3(20, 9, 0.1), Color(0.95, 0.48, 0.22), "f"); b.lathe("room_light", Vector3(-1.6, 1.0, -7.3), [Vector2(0, 0.0), Vector2(1.0, 0.6), Vector2(1.0, 1.4), Vector2(0, 2.0)], 24, Color(1, 0.85, 0.5))
+	var b := MeshBuilder.new(); b.box("granite", Vector3(0, -0.05, 0), Vector3(16, 0.1, 16), Color(0.75, 0.62, 0.48), "t"); b.box("room_light", Vector3(0, 3.5, -7.5), Vector3(20, 9, 0.1), [Color(0.95, 0.48, 0.22), Color(0.10, 0.16, 0.34), Color(0.40, 0.72, 0.92), Color(0.36, 0.42, 0.44)][film], "f"); b.lathe("room_light", Vector3(-1.6, 1.0, -7.3), [Vector2(0, 0.0), Vector2(1.0, 0.6), Vector2(1.0, 1.4), Vector2(0, 2.0)], 24, Color(1, 0.85, 0.5))
 	for i in 7: b.box("flat", Vector3(-6 + i * 2.1, 0.7 + 0.35 * (i % 3), -6.2), Vector3(1.7, 1.4 + 0.7 * (i % 3), 0.6), Color(0.13, 0.08, 0.10), "fblrt")
-	_mesh(b); _person("man_shirt", Vector3(-0.75, 0, 0), PI / 2 - 0.25, "", {"top": Color(0.85, 0.80, 0.70), "bottom": Color(0.20, 0.17, 0.15)}); _person("man_veshti", Vector3(0.85, 0, 0), -PI / 2 + 0.25, "", {"top": Color(0.16, 0.13, 0.14), "bottom": Color(0.88, 0.85, 0.78), "accent": Color(0.6, 0.1, 0.1)}); _spot(Vector3(-2, 2.4, 3), Color(1, 0.72, 0.45), 2.4); _spot(Vector3(3, 2.0, -2), Color(1, 0.5, 0.25), 2.6)
-const TALK := ["Everyone says you left this town, Muthu.", "The town left me. I only came back for the boat.", "That boat is mine now!", "Then why does it still carry my mother's name?", "Ten years I waited for this evening.", "And I waited eleven. Come, let us finish it."]
+	_mesh(b); _person(["man_shirt", "man_formal", "woman_elder", "man_tee"][film], Vector3(-0.75, 0, 0), PI / 2 - 0.25, "", {"top": Color(0.85, 0.80, 0.70), "bottom": Color(0.20, 0.17, 0.15)}); _person(["man_veshti", "woman_kurta", "man_tee", "man_shirt"][film], Vector3(0.85, 0, 0), -PI / 2 + 0.25, "", {"top": Color(0.16, 0.13, 0.14), "bottom": Color(0.88, 0.85, 0.78), "accent": Color(0.6, 0.1, 0.1)}); _spot(Vector3(-2, 2.4, 3), Color(1, 0.72, 0.45), 2.4); _spot(Vector3(3, 2.0, -2), Color(1, 0.5, 0.25), 2.6)
+const TALKS := [["Everyone says you left this town, Muthu.", "The town left me. I only came back for the boat.", "That boat is mine now!", "Then why does it still carry my mother's name?", "Ten years I waited for this evening.", "And I waited eleven. Come, let us finish it."],
+	["Whose suitcase is this?", "Not mine. It was here before the train.", "It is ticking.", "That is my watch. I hope.", "Do not touch the lock!", "Then you open it. I have a family."],
+	["Paatti, that is the third signal!", "Red means the others stop.", "The police are behind us!", "Good. They can carry the vegetables.", "You are ninety, slow down!", "Exactly. I have no time to lose."],
+	["One ball, six runs, no umbrella.", "The pitch is a lake.", "Then we play in a lake.", "My shoes are floating.", "Let them field at long on!", "He hit it! Run! Swim! Run!"]]
 func _process(dt: float) -> void:
 	if channel < 0: return
 	_t += dt; _over.queue_redraw(); if not _snd.playing: _snd.play()
@@ -95,4 +99,4 @@ func _paint() -> void:
 			c.draw_rect(Rect2(0, s.y - 30, s.x, 30), Color(0.05, 0.10, 0.32)); c.draw_string(f, Vector2(12, s.y - 9), "KUMARI KINGS   %d / %d     %d.%d overs" % [_runs, _wk, _balls / 6, _balls % 6], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color.WHITE); c.draw_string(f, Vector2(s.x - 160, s.y - 9), "Target 171, need %d" % maxi(0, 171 - _runs), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(1, 0.85, 0.3))
 		2: c.draw_string(f, Vector2(14, s.y - 14), "Kumari Beat", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(1, 1, 1, 0.85))
 		3:
-			c.draw_rect(Rect2(0, 0, s.x, 24), Color.BLACK); c.draw_rect(Rect2(0, s.y - 40, s.x, 40), Color.BLACK); var i := int(_t / 5.0); if i % 12 < 6: var t: String = TALK[i % 6]; var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x; c.draw_string(f, Vector2((s.x - w) / 2, s.y - 15), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(1, 0.95, 0.8))
+			c.draw_rect(Rect2(0, 0, s.x, 24), Color.BLACK); c.draw_rect(Rect2(0, s.y - 40, s.x, 40), Color.BLACK); var i := int(_t / 5.0); if i % 12 < 6: var t: String = TALKS[film][i % 6]; var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x; c.draw_string(f, Vector2((s.x - w) / 2, s.y - 15), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(1, 0.95, 0.8))

@@ -232,15 +232,20 @@ func _admit() -> void:
 func remember() -> void:
 	var L: Life = main.life; var P: Player = main.player; GameState.more.erase("where")
 	if L.room:
-		if L.room.f.t == "home" and L.is_mine(L.room.f): GameState.more["where"] = {"k": "home"}
+		if L.room.f.t == "home" and L.is_mine(L.room.f): GameState.more["where"] = {"k": "home", "p": [L.room.f.p[0], L.room.f.p[2]]}
+		elif L.room.kind == "hotelroom": GameState.more["where"] = {"k": "hotel"}
 	elif P.vehicle and not P.vehicle is Aeroplane and not P.vehicle is Boat and not L.shift.has("v") and not main.race.active():
 		var v: Vehicle = P.vehicle; var p := v.global_position; GameState.more["where"] = {"k": "car", "v": v.kind, "p": [p.x, p.y, p.z], "yaw": v.rotation.y, "own": v.get_meta("own", -1), "tint": v.tint.to_html(false)}
 func back_in() -> void:
 	var W: Dictionary = GameState.more.get("where", {}); GameState.more.erase("where"); if W.is_empty(): return
 	if W.k == "home":
-		for h in main.life.homes(): if main.life.is_mine(h): main.life.go_in(h); return
+		for h in main.life.homes(): if main.life.is_mine(h) and (not W.has("p") or Vector2(h.p[0] - W.p[0], h.p[2] - W.p[1]).length() < 3): main.life.go_in(h); return
+	elif W.k == "hotel":
+		for f in World.P.head.get("facilities", []): if f.t == "hotel" and not main.dwell.stay_at(f).is_empty(): var S: Dictionary = main.dwell.stay_at(f); var g: Dictionary = f.duplicate(); g["rk"] = "hotelroom"; g["cat"] = int(S.cat); g["no"] = int(S.no); main.life.go_in(g); return
 	elif Vehicle.SPECS.has(W.v):
 		var v := Vehicle.make(W.v, Transform3D(Basis(Vector3.UP, float(W.yaw)), Vector3(W.p[0], maxf(W.p[1], World.ground(Vector3(W.p[0], W.p[1], W.p[2]))) + 0.1, W.p[2])), Color(str(W.tint))); v.process_mode = Node.PROCESS_MODE_PAUSABLE
 		for o in main.vehicles.duplicate(): if is_instance_valid(o) and o.global_position.distance_to(v.position) < 4.5: main.vehicles.erase(o); o.queue_free()
 		main.add_child(v); main.vehicles.append(v); if int(W.own) >= 0 and int(W.own) < GameState.garage.size(): v.set_meta("own", int(W.own)); Tasks.dress(v, GameState.garage[int(W.own)])
 		main.player.enter_vehicle(v)
+## Two shopping bags in the hand for the way home.
+func carry() -> void: main.player.rig.hold("bags"); get_tree().create_timer(40.0, false).timeout.connect(func(): if main.player.rig._held_n == "bags": main.player.rig.hold(""))

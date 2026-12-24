@@ -1,7 +1,7 @@
 class_name Life extends Node3D
 ## Daily life: going into buildings, jobs and salary, the bank, a home, food and rest, tickets, and waking up in hospital.
-const TITLE := {"hospital": "Hospital", "school": "School", "college": "College", "bank": "Bank", "atm": "ATM", "police": "Police station", "fire": "Fire station", "govt": "Government office", "fuel": "Fuel station", "food": "Restaurant", "cinema": "Cinema", "mall": "Shopping mall", "clothes": "Clothes shop", "grocery": "Grocery", "hotel": "Hotel", "pharmacy": "Pharmacy", "office": "Office", "library": "Library", "home": "House", "gym": "Gym", "radio": "Radio station", "club": "Night club", "games": "Games hall", "workshop": "Vehicle workshop", "arms": "Licensed arms shop", "gang": "Shuttered godown",  "shoes": "Shoe shop", "jewel": "Jewellers", "mobile": "Mobile shop", "electric": "Electronics shop", "flower": "Flower shop", "gift": "Gift shop", "access": "Bags and watches", "books": "Book shop", "bakery": "Bakery", "sports": "Sports shop", "salon": "Salon", "market": "Market", "rail": "Railway station", "metro": "Metro station", "bus": "Bus stand", "airport": "Airport", "ferry": "Ferry jetty"}
-const SHOP := {"gym": ["Iron Temple Gym"], "bank": ["Thamarai Bank", "Kaveri Savings Bank", "Bharatham Co-op Bank", "Neelam Bank"], "atm": ["Thamarai Bank", "Neelam Bank"], "food": ["Annai Mess", "Udhayam Tiffin", "Sea Breeze Meals", "Malligai Bhavan", "Star Biryani"], "clothes": ["Kavya Silks", "Pattu House", "Trendz Corner", "Raja Textiles"], "grocery": ["Lakshmi Stores", "Daily Fresh", "Murugan Provisions", "Nalam Mart"], "pharmacy": ["Krishna Medicals", "Nalam Pharmacy", "Care Chemists"], "fuel": ["Bharat Junction Fuels", "Highway Fuels", "Surya Fuels"], "hotel": ["Hotel Sangamam", "Sunrise Residency", "Coconut Grove Inn"], "cinema": ["Raja Talkies", "Vetri Cinemas"], "mall": ["City Centre", "Kumari Plaza"], "shoes": ["Nadai Shoes", "Paadam Footwear"], "jewel": ["Thanga Maligai", "Pon Jewellers"], "mobile": ["Pesi Mobiles", "Kural Phones"], "electric": ["Minnal Digital", "Oli Electronics"], "flower": ["Malli Flowers", "Poo Kadai"], "gift": ["Pattam Toys", "Parisu Gifts"], "access": ["Minuku", "Bag Corner"], "books": ["Ezhuthu Books", "Student Book House"], "bakery": ["Iyengar Corner Bakery", "Sweet Kadai"], "sports": ["Aattam Sports"], "salon": ["Azhagu Salon"], "market": ["Town Market"], "office": ["Sangam Services", "Blue Lotus Tech", "Vaigai Accounts"]}
+const TITLE := {"coffee": "Coffee house", "pizza": "Pizza kitchen", "burger": "Burger shop", "cakes": "Cake shop", "laptops": "Laptop shop", "vegetables": "Vegetable shop", "fishshop": "Fish shop", "meat": "Meat shop", "tea": "Tea shop", "momo": "Snack corner", "tailor": "Tailor", "hospital": "Hospital", "school": "School", "college": "College", "bank": "Bank", "atm": "ATM", "police": "Police station", "fire": "Fire station", "govt": "Government office", "fuel": "Fuel station", "food": "Restaurant", "cinema": "Cinema", "mall": "Shopping mall", "clothes": "Clothes shop", "grocery": "Grocery", "hotel": "Hotel", "pharmacy": "Pharmacy", "office": "Office", "library": "Library", "home": "House", "gym": "Gym", "radio": "Radio station", "club": "Night club", "games": "Games hall", "workshop": "Vehicle workshop", "arms": "Licensed arms shop", "gang": "Shuttered godown",  "shoes": "Shoe shop", "jewel": "Jewellers", "mobile": "Mobile shop", "electric": "Electronics shop", "flower": "Flower shop", "gift": "Gift shop", "access": "Bags and watches", "books": "Book shop", "bakery": "Bakery", "sports": "Sports shop", "salon": "Salon", "market": "Market", "rail": "Railway station", "metro": "Metro station", "bus": "Bus stand", "airport": "Airport", "ferry": "Ferry jetty"}
+const SHOP := {"coffee": ["Decoction Days", "Kaapi Corner"], "pizza": ["Oven Street", "Woodfire Nadu"], "burger": ["Bun and Co", "Patty Street"], "cakes": ["Butter Lane", "Sweet Seven Cakes"], "laptops": ["Vaanam Computers", "Ezhuthu Digital"], "vegetables": ["Pachai Kaai Kadai", "Green Basket"], "fishshop": ["Kadal Meen Kadai", "Fresh Catch"], "meat": ["Halal Fresh Meat", "Raja Chicken Centre"], "tea": ["Nair Tea Stall", "Aavi Tea"], "momo": ["Himalaya Momos", "Chaat Gali"], "tailor": ["Perfect Tailors", "Oosi Nool Tailoring"], "gym": ["Iron Temple Gym"], "bank": ["Thamarai Bank", "Kaveri Savings Bank", "Bharatham Co-op Bank", "Neelam Bank"], "atm": ["Thamarai Bank", "Neelam Bank"], "food": ["Annai Mess", "Udhayam Tiffin", "Sea Breeze Meals", "Malligai Bhavan", "Star Biryani"], "clothes": ["Kavya Silks", "Pattu House", "Trendz Corner", "Raja Textiles"], "grocery": ["Lakshmi Stores", "Daily Fresh", "Murugan Provisions", "Nalam Mart"], "pharmacy": ["Krishna Medicals", "Nalam Pharmacy", "Care Chemists"], "fuel": ["Bharat Junction Fuels", "Highway Fuels", "Surya Fuels"], "hotel": ["Hotel Sangamam", "Sunrise Residency", "Coconut Grove Inn"], "cinema": ["Raja Talkies", "Vetri Cinemas"], "mall": ["City Centre", "Kumari Plaza"], "shoes": ["Nadai Shoes", "Paadam Footwear"], "jewel": ["Thanga Maligai", "Pon Jewellers"], "mobile": ["Pesi Mobiles", "Kural Phones"], "electric": ["Minnal Digital", "Oli Electronics"], "flower": ["Malli Flowers", "Poo Kadai"], "gift": ["Pattam Toys", "Parisu Gifts"], "access": ["Minuku", "Bag Corner"], "books": ["Ezhuthu Books", "Student Book House"], "bakery": ["Iyengar Corner Bakery", "Sweet Kadai"], "sports": ["Aattam Sports"], "salon": ["Azhagu Salon"], "market": ["Town Market"], "office": ["Sangam Services", "Blue Lotus Tech", "Vaigai Accounts"]}
 const TRANSIT := {"rail": ["train", 0.6, 55.0, 30], "bus": ["bus", 0.9, 38.0, 10], "metro": ["metro", 2.0, 32.0, 10], "airport": ["flight", 4.2, 560.0, 1400], "ferry": ["ferry", 3.0, 14.0, 20]}   # word, rupees a km, km/h, least fare
 const MENU := [["Idli, 3 pieces", 30, 0.35], ["Masala dosa", 50, 0.5], ["Full meals", 80, 0.9], ["Biryani", 140, 1.0]]
 static var current: Life
@@ -28,7 +28,7 @@ func _ready() -> void:
 	var c := CylinderMesh.new(); c.top_radius = 1.6; c.bottom_radius = 1.6; c.height = 26; c.cap_top = false; c.cap_bottom = false; _beam.mesh = c; _beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _beam.material_override = Mats.shader("shader_type spatial; render_mode unshaded, cull_disabled, blend_add, shadows_disabled, depth_draw_never, fog_disabled; void fragment(){ float y=clamp(UV.y*2.0,0.0,1.0); ALBEDO=vec3(0.10,0.75,0.95); ALPHA=pow(y,3.0)*0.30; }"); add_child(_beam); _beam.hide()
 static func shop_name(f: Dictionary) -> String: var a: Array = SHOP.get(f.t, []); return a[absi(hash(Vector2i(int(f.p[0]), int(f.p[2])))) % a.size()] if a.size() > 0 else TITLE.get(f.t, "")
 static func title(f: Dictionary) -> String: return f.n if f.get("n", "") != "" else shop_name(f)
-const HOURS := {"clothes": [9, 22], "shoes": [9, 22], "jewel": [10, 21], "mobile": [9, 22], "electric": [9, 22], "books": [9, 21], "access": [10, 22], "gift": [9, 22], "sports": [9, 21], "salon": [8, 22], "bank": [9, 18], "govt": [9, 18], "library": [8, 20], "arms": [10, 19], "bakery": [6, 23], "flower": [5, 22], "mall": [9, 23], "gym": [5, 23]}
+const HOURS := {"coffee": [7, 23], "pizza": [11, 23], "burger": [11, 23], "cakes": [9, 22], "laptops": [10, 21], "vegetables": [6, 21], "fishshop": [6, 20], "meat": [7, 21], "tea": [5, 23], "momo": [15, 23], "tailor": [9, 21], "clothes": [9, 22], "shoes": [9, 22], "jewel": [10, 21], "mobile": [9, 22], "electric": [9, 22], "books": [9, 21], "access": [10, 22], "gift": [9, 22], "sports": [9, 21], "salon": [8, 22], "bank": [9, 18], "govt": [9, 18], "library": [8, 20], "arms": [10, 19], "bakery": [6, 23], "flower": [5, 22], "mall": [9, 23], "gym": [5, 23]}
 static func open_now(f: Dictionary) -> bool: var h: Array = HOURS.get(f.t, []); return h.is_empty() or not Settings.v.get("hours", true) or GameState.hour >= h[0] and GameState.hour < h[1]
 static func at(f: Dictionary) -> Vector3: return Vector3(f.p[0], World.P.height(f.p[0], f.p[2]) + 0.15, f.p[2])
 static func front(f: Dictionary, d := 1.3) -> Vector3: var p := at(f) + Vector3(sin(f.yaw), 0, cos(f.yaw)) * d; p.y = World.P.height(p.x, p.z) + 0.25; return p
@@ -136,13 +136,13 @@ func _blink() -> void: _fade.color.a = 1.0; var t := create_tween(); t.tween_int
 func _inside() -> bool:
 	var best: Array = []; var bd := 1.5; var p := player.global_position - room.position
 	var sz: Vector3 = Interior.SIZE[room.kind]; if p.y < -3 or absf(p.x) > sz.x / 2 + 1 or absf(p.z) > sz.z / 2 + 1: player.teleport(room.position + room.enter, PI)
-	for q in room.spots: var d := Vector2(q[0].x - p.x, q[0].z - p.z).length(); if d < bd: bd = d; best = q
+	for q in room.spots: var d := Vector2(q[0].x - p.x, q[0].z - p.z).length() + (9.0 if absf(q[0].y - p.y) > 1.7 else 0.0); if d < bd: bd = d; best = q
 	if best.is_empty(): main.hud.set_prompt(""); return true
 	var jb := job_here(room.f.t); if best[1] == "work" and jb.is_empty(): main.hud.set_prompt(""); return true
 	main.hud.set_prompt(best[2] if best[1] != "work" else "Work here: " + jobs.jobs[jb[0]].title); if not GameInput.just("interact"): return true
 	if main.journey.on: main.journey.use(best); return true
 	match best[1]:
-		"exit": go_out()
+		"exit": if not main.trade.leaving() and not main.dwell.leaving(): go_out()
 		"counter": _counter(room.f)
 		"work": _job_menu(room.f)
 		"atm": _bank(shop_name(room.f))
@@ -159,7 +159,7 @@ func _inside() -> bool:
 		"gym_run", "gym_lift", "gym_push", "pool", "golf", "carrom", "dance", "sing", "air": main.play.begin(best[1], best)
 		"boss": main.heist.boss()
 		"study": _do("read", 3.0, func(): player.rig.hold(""); skip(1.0); GameState.skill += 1; GameState.toast.emit("One hour of study", "Study level %d. Each level adds 2%% to every salary, up to 20%%." % GameState.skill), best[0], PI); player.rig.hold("paper")
-		_: main.living.at_spot(best)
+		_: main.living.at_spot(best) or main.dwell.at_spot(best) or main.trade.at_spot(best) or main.shows.at_spot(best)
 	return true
 func _barber() -> void:
 	ask(title(room.f), "Sit, sit. Your %s. What shall we do?" % ("beard has its own opinions" if Body.book().beard > 0.4 else "hair is winning"), [["Shave · ₹40", _cut.bind(40, "Shave", main.body.shave)], ["Haircut · ₹90", _cut.bind(90, "Haircut", main.body.trim)], ["Shave, cut and head massage · ₹180", _cut.bind(180, "The full service", func(): main.body.shave(); main.body.trim(); player.stamina = 1; GameState.energy = minf(1, GameState.energy + 0.1))], ["Show me the styles", _shop.bind(room.spots.filter(func(q): return q[1] == "shop")[0])], ["Not today", close]])
@@ -218,7 +218,7 @@ func homes() -> Array:
 		var p: Vector2 = best[1] + best[2] * 0.7; var w: Vector2 = best[1] + best[2] * 1.6; var ch := P.chunk_of(Vector3(w.x, 0, w.y)); if not P.has_chunk(ch) or P.corners_near(ch, w, 0.9) > 0 or P.on_road(Vector3(p.x, 0, p.y), 0.2) or _homes.any(func(h): return Vector2(h.p[0], h.p[2]).distance_to(p) < 40): continue
 		var y := P.height(p.x, p.y); if absf(P.height(w.x, w.y) - y) > 0.6 or P.sea and y < 0.6: continue
 		_homes.append({"t": "home", "n": "", "p": [p.x, y, p.y], "yaw": atan2(best[2].x, best[2].y), "rent": int(roundf((140 + absf(area) * 1.6) / 10) * 10), "c": [mid.x, mid.y], "guess": 1})
-	return _homes
+	main.dwell.more_homes(_homes); return _homes
 ## Doors of real buildings around the start: [{p, yaw, c, far, area}], well apart from each other.
 func doors(n_want: int, near_: float, far_: float, sd: int, big := 900.0) -> Array:
 	var P := World.P; if P == null: return []
@@ -241,11 +241,17 @@ func doors(n_want: int, near_: float, far_: float, sd: int, big := 900.0) -> Arr
 		var y := P.height(p.x, p.y); if absf(P.height(w.x, w.y) - y) > 0.6 or P.sea and y < 0.6: continue
 		_out.append({"p": [p.x, y, p.y], "yaw": atan2(best[2].x, best[2].y), "c": [mid.x, mid.y], "far": mid.distance_to(c), "area": absf(area)})
 	return _out
-func is_mine(f: Dictionary) -> bool: var h: Dictionary = GameState.home; return h.size() > 0 and h.place == World.P.id and Vector2(h.x - f.p[0], h.z - f.p[2]).length() < 3
+func is_mine(f: Dictionary) -> bool:
+	if main.dwell.owns(f): return true
+	var h: Dictionary = GameState.home; return h.size() > 0 and h.place == World.P.id and Vector2(h.x - f.p[0], h.z - f.p[2]).length() < 3
 func _offer_home(f: Dictionary) -> void:
+	main.dwell.offer(f); return
+func _offer_old(f: Dictionary) -> void:
 	var price: int = f.rent * 45; ask("House owner", "Hall with TV, kitchen, bathroom, bedroom and a study. ₹%d a week, first week in advance. Or buy it for ₹%d." % [f.rent, price], [["Rent it · ₹%d" % f.rent, _take_home.bind(f, false, f.rent)], ["Buy it · ₹%d" % price, _take_home.bind(f, true, price)], ["Not today", close]])
-func _take_home(f: Dictionary, own: bool, cost: int) -> void: if pay(cost, "House"): GameState.home = {"place": World.P.id, "x": f.p[0], "z": f.p[2], "rent": f.rent, "owned": own, "due": GameState.day + 7}; GameState.toast.emit("Your house" if own else "Rented", "Press M to find it on the map."); go_in(f)
-func _sleep() -> void: _lie(room.bed, func(): _rest(); main.living.new_morning(); main.save(); GameState.toast.emit("Good morning", "Day %d. Game saved." % (GameState.day + 1)))
+func _take_home(f: Dictionary, own: bool, cost: int) -> void: if pay(cost, "House"): main.dwell.keep_old(); GameState.home = {"place": World.P.id, "x": f.p[0], "z": f.p[2], "rent": f.rent, "owned": own, "due": GameState.day + 7}; GameState.toast.emit("Your house" if own else "Rented", "Press M to find it on the map."); go_in(f)
+func _sleep() -> void:
+	if room.kind == "hotelroom": main.dwell.sleep_here(); return
+	_lie(room.bed, func(): _rest(); main.living.new_morning(); main.save(); GameState.toast.emit("Good morning", "Day %d. Game saved." % (GameState.day + 1)))
 ## Lying down, eyes closed, and up again beside the bed.
 func _lie(b: Vector3, f: Callable) -> void:
 	var back := player.global_position; var yaw := player.heading; busy = {"lie": true, "act": "", "left": 4.2, "at": room.position + b + Vector3(0, 0, 0.90), "yaw": 0.0, "back": back, "back_yaw": yaw, "line": "Good night"}; _hold_player(); player.cam.yaw = 0.75; player.cam.pitch = -0.42; player.cam._want = 2.6; player.cam.snap()
@@ -256,9 +262,12 @@ func _do(act: String, secs: float, f: Callable, at_ := Vector3.INF, yaw := INF, 
 	busy = {"act": act, "left": secs, "done": f, "at": player.global_position if at_ == Vector3.INF else room.position + at_ + Vector3.UP * 0.02, "yaw": player.heading if yaw == INF else yaw, "line": line}; _hold_player()
 func _busy_line() -> void:
 	main.hud.set_prompt(""); if busy.has("tv"):
-		var t: TvSet = busy.tv; var film: bool = busy.film; main.hud.say_prompt("[F]  Leave the cinema seat" if film else "[E]  Next channel  (%s)        [F]  Stand up" % (TvSet.CHANNELS[t.channel] if t.channel >= 0 else "off"))
+		var t: TvSet = busy.tv; var film: bool = busy.film; main.hud.say_prompt("[E]  To the end of the film        [F]  Leave the seat" if film else "[E]  Next channel  (%s)        [F]  Stand up" % (TvSet.CHANNELS[t.channel] if t.channel >= 0 else "off"))
+		if film and GameInput.just("interact"): busy.left = 0.0; return
 		if not film and GameInput.just("interact"): t.show_channel(t.channel + 1); Sfx.play("click", -14)
-		elif GameInput.just("vehicle") or GameInput.just("jump"): busy.left = 0.0
+		elif GameInput.just("vehicle") or GameInput.just("jump"):
+			if film: busy.erase("done")
+			busy.left = 0.0
 	elif busy.has("ride"): main.journey.seated()
 	elif busy.get("line", "") != "": main.hud.say_prompt(busy.line)
 func _busy(dt: float) -> void:
@@ -267,9 +276,10 @@ func _busy(dt: float) -> void:
 	var b := busy; busy = {}; r.act = ""; r.sit = 0.0; r.down = 0; r.position = Vector3.ZERO; r.rotation = Vector3(0, player.heading, 0); player.set_physics_process(true); player.cam.follow_player(); main.hud.say_prompt(""); if room: player.cam._want = _reach()
 	if b.has("back"): player.teleport(b.back, b.back_yaw)
 	if b.has("done"): b.done.call()
-func _reach() -> float: return 2.5 if room and room.kind in ["home", "store"] else 3.2       # the camera stands closer in small rooms
+func _reach() -> float: return 2.5 if room and room.kind in ["home", "store", "flat", "hotelroom"] else 3.2       # the camera stands closer in small rooms
 func _stop_busy() -> void: if busy.size() > 0: busy.erase("done"); busy.left = 0.0; _busy(0.0)
 func _watch(film: bool) -> void:
+	if film: main.shows.enter(); return
 	if room.tvs.is_empty() or film and not pay(120, "Cinema ticket"): return
 	var t: TvSet = room.tvs[0]; var c: Vector3 = (room as Rooms).sofa; if t.channel < 0: t.show_channel(0)
 	busy = {"act": "", "sit": 1.0, "left": INF, "tv": t, "film": film, "at": room.position + c + Vector3.UP * 0.02, "yaw": PI if film else -PI / 2, "back": player.global_position, "back_yaw": PI if film else -PI / 2}
@@ -284,7 +294,8 @@ func _cook() -> void:
 	_do("sweep", 4.0, func(): _do("eat", 3.0, func(): player.rig.hold(""); eat(1.0 if own != "" else 0.8, 45); skip(0.6); GameState.toast.emit("Meen kuzhambu and rice" if own == "fish" else "Rice, sambar and poriyal", "Nothing beats home food.")); player.rig.hold("plate"), Vector3.INF, PI / 2, "Cooking"); Sfx.play("rain", -26, 1.6)
 func _shop(q: Array) -> void:
 	player.teleport(room.position + q[0] + Vector3.UP * 0.03, q[4]); main.store.open(q[3], q[2].trim_prefix("Shop at ") if q[2].begins_with("Shop at ") else (title(room.f) if q[3][0] != "snacks" else "Snack counter"))
-func _hotel(f: Dictionary) -> void: if pay(600, "Hotel room"): close(); _rest(); main.living.after_bath(); GameState.toast.emit(title(f), "A soft bed, hot water, and it is morning.")
+func _hotel(f: Dictionary) -> void: main.dwell.desk(f)
+func _hotel_old(f: Dictionary) -> void: if pay(600, "Hotel room"): close(); _rest(); main.living.after_bath(); GameState.toast.emit(title(f), "A soft bed, hot water, and it is morning.")
 func _rest() -> void: skip(fposmod(6.5 - GameState.hour, 24.0), true); GameState.energy = 1.0; main.living.heal(100); _blink(); player.stamina = 1
 func wear(i: int) -> void: GameState.outfit = i; Goods.dress(player)
 func _wardrobe() -> void: _list("Wardrobe", "What will you wear?", GameState.wardrobe.map(func(i): return [Goods.OUTFITS[int(i)][0], wear.bind(int(i))]))
