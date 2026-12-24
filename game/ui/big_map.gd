@@ -1,6 +1,8 @@
 class_name BigMap extends Control
 ## One map for everything: all of India, the whole Kanyakumari district, and the streets of the place you are in. Drag, wheel, click to put a pin.
 signal pinned
+signal state_picked(s: String)
+var chosen := ""                 # the state whose districts are named
 const FAC := {"shoes": ["S", Color("b0642b")], "jewel": ["◆", Color("b8902a")], "mobile": ["☏", Color("2f6fc0")], "electric": ["E", Color("3f4fa5")], "flower": ["✿", Color("d0417a")], "gift": ["G", Color("b04a9a")], "access": ["A", Color("6a4a9a")], "books": ["B", Color("4e7a5a")], "bakery": ["C", Color("cf7a2a")], "sports": ["O", Color("2a8f9a")], "salon": ["✂", Color("8a4a7a")], "market": ["M", Color("7a9a2a")], "hospital": ["H", Color("e4432d")], "school": ["S", Color("d99a1c")], "college": ["C", Color("a8671c")], "bank": ["₹", Color("2f8f4e")], "atm": ["A", Color("2f8f4e")], "police": ["P", Color("2f4f9f")], "fire": ["F", Color("c2331f")], "govt": ["G", Color("6b5b95")], "fuel": ["O", Color("4c4c55")], "food": ["R", Color("c25a2b")], "cinema": ["V", Color("a83279")], "mall": ["M", Color("a83279")], "clothes": ["T", Color("a83279")], "grocery": ["K", Color("4e8f3a")], "hotel": ["L", Color("3c7f8f")], "pharmacy": ["+", Color("2fa06a")], "office": ["W", Color("55657a")], "library": ["B", Color("8a6a3c")], "gym": ["G", Color("b03a2e")], "radio": ["♪", Color("7a3fa0")], "club": ["D", Color("9a2f86")], "games": ["8", Color("1f7a4a")], "workshop": ["S", Color("5a6b7a")], "arms": ["!", Color("4a3a2a")], "farm": ["Y", Color("6f8f2a")], "fishmarket": ["F", Color("2a7fa8")], "cricket": ["O", Color("3f8f4a")], "zoo": ["Z", Color("b8702a")], "stage": ["♪", Color("c23a5a")], "wedding": ["♥", Color("d0417a")], "home": ["⌂", Color("e0a020")], "rail": ["R", Color("20303f")], "metro": ["M", Color("7a3fa0")], "bus": ["B", Color("1f7f5f")], "airport": ["✈", Color("1f6fb5")], "ferry": ["F", Color("1f7fa0")]}
 var main: Node
 var at := Vector2.ZERO           # map km in the middle of the view
@@ -50,6 +52,8 @@ func _gui_input(e: InputEvent) -> void:
 			else:
 				_drag = false; if _moved < 6:
 					var b: Array = []; for q in _hits: if q[0].distance_to(e.position) < 13 and (b.is_empty() or q[0].distance_to(e.position) < b[0].distance_to(e.position)): b = q
+					var st: String = "" if b.size() > 2 else (Geo.region(from(e.position))[0] if z < 1.3 else ""); if b.size() > 3: st = b[1]
+					if st != "": Sfx.play("click", -10); state_picked.emit(st); accept_event(); return
 					Sfx.play("click", -10); if b.is_empty(): set_pin(from(e.position))
 					else: set_pin(b[2], b[1])
 		elif e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]: zoom_by(1.22 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 0.82, e.position)
@@ -96,6 +100,12 @@ func _over() -> void:
 			var k := _home + Vector2(q.p[0], q.p[2]) / _sc; var s := to(k); if not view.has_point(s): continue
 			var r := Rect2(s - Vector2(9, 9), Vector2(18, 18)); if taken.any(func(o): return o.intersects(r)): continue
 			var n: String = q.n if q.n != "" else Life.TITLE.get(q.t, q.t.capitalize()); taken.append(r); _badge(s, q.t); _hits.append([s, n, k]); if q.n != "" and (z > 420 or q.t in ["rail", "bus", "airport", "metro"]): _name(f, s + Vector2(4, 0), q.n, 14, Style.CREAM, taken)
+	if z < 0.7:      # the states, in words
+		for st in Atlas.states().filter(func(x): return x.length() < 28 and x != "Chandigarh"):
+			var q: Array = Atlas.middle(st); var s := to(q[0]); if not view.has_point(s): continue
+			if _name(Style.font(true, 800), s, st, 21 if st in Atlas.SOUTH else 17, Style.MARI if st == chosen else Style.CREAM, taken, true): _hits.append([s, st, q[0], "state"])
+	elif chosen != "" and z < 14:
+		for d in Atlas.districts(chosen): var q: Vector2 = Atlas.districts(chosen)[d]; var s := to(q); if view.has_point(s): _name(Style.font(true, 700), s, d, 15, Color(Style.MARI, 0.8), taken, true)
 	for id in ix:                                        # places that are built, always on top
 		var h: Dictionary = ix[id]; var r := _square(h); if not r.intersects(view) or r.size.x > 1500: continue
 		var k := Geo.km(h.lat, h.lon); var s := to(k); if r.size.x < 26: over.draw_circle(s, 6, Style.INK); over.draw_circle(s, 4.5, Style.MARI); _hits.append([s, h.name, k])

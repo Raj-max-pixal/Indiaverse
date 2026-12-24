@@ -10,7 +10,7 @@ func _ready() -> void:
 			var f := _find(kind); if f.is_empty(): print("  (no ", kind, " here)"); break
 			var r := await ram(f[0], "car", v, f[1]); if r.is_empty(): check(false, "%s at %.0f: never touched" % [kind, v]); continue
 			var q := W.find(f[0])
-			if kind == "lamp" and v > 15: check(r.broke and W._live.size() > 0 and q.is_empty(), "lamp post at %.0f m/s: it falls" % v, r); check(V.speed > 8.0, "   and the car goes on, slower", V.speed); await secs(3.0); var b = W._live.back(); check(is_instance_valid(b) and absf(b.global_basis.y.y) < 0.35, "   and lies on the ground", b.global_basis.y.y)
+			if kind == "lamp" and v > 15: check(r.broke and W._live.size() > 0 and q.is_empty(), "lamp post at %.0f m/s: it falls" % v, r); check(V.speed > 8.0, "   and the car goes on, slower", V.speed); var b = W._live.filter(func(x): return is_instance_valid(x) and x.mass > 50).back(); await secs(3.0); check(is_instance_valid(b) and absf(b.global_basis.y.y) < 0.35, "   and lies on the ground", b.global_basis.y.y)
 			elif kind == "lamp": check(not r.broke and (v < 6 or Wreck.stats.get("bent", 0) > 0), "lamp post at %.0f m/s: %s" % [v, "holds" if v < 6 else "bends"], r)
 			else: check(not r.broke, "%s at %.0f m/s holds" % [kind, v], r); check(r.back < 2.5, "   the car does not fly back", r.back)
 			if kind == "palm" and v > 15: check(Wreck.stats.get("coconut", 0) > 0, "   coconuts fall", Wreck.stats.get("coconut", 0))

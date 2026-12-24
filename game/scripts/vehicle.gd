@@ -147,6 +147,7 @@ func _physics_process(dt: float) -> void:
 			if driver and _hit_cd == 0.6 and absf(speed) > 3: if absf(speed) > 9 and not frozen and not get_parent().race.active(): _crash(f); speed *= 0.2; break
 			if k.get_collider() is TrafficCar or k.get_collider() is Race.Racer: k.get_collider().bumped(driver if driver else self, absf(speed))
 			speed *= -0.18; break
+	if not global_position.is_finite() or not is_finite(speed) or not push.is_finite(): global_position = before if before.is_finite() else Vector3.UP; speed = 0.0; push = Vector3.ZERO; spin_ = 0.0; velocity = Vector3.ZERO      # never let one bad number spread
 	if driver: _run_over(f)
 	# ride height and tilt from the ground under each axle and side. A wheel over a bridge edge must not lift the rest.
 	global_position.y = before.y; var y := before.y; var h: Array[float] = []; var hz := size.z * 0.38; var hx := size.x * 0.42; var b := Basis(Vector3.UP, rotation.y); var up := minf(0.8 + hz * 0.3, 1.8); var near := 0.45 + hz * 0.45
@@ -192,7 +193,11 @@ func _strike(o: Object, p: Vector3, n: Vector3, come: Vector3, f: Vector3) -> bo
 	var V := come + n * J / m; var along := V.slide(n); V -= along * clampf(0.35 * closing / maxf(come.length(), 0.1), 0, 0.3)      # rubbing along it
 	var r := (p - global_position) * Vector3(1, 0, 1); var turn := r.cross(n * J).y / (m * (size.x * size.x + size.z * size.z) / 12.0); if closing > 1.5: spin_ = clampf(spin_ + turn * 0.35, -2.6, 2.6)
 	speed = V.dot(f); push = (V - f * speed) * Vector3(1, 0, 1); if push.length() < 0.6: push = Vector3.ZERO
-	var dv := (V - come).length(); if closing < 1.5: return false
+	var dv := (V - come).length()
+	if om == INF and closing < 4.0 and absf(n.dot(f)) < 0.86:      # scraping along a wall: the nose is pushed round and it rolls on
+		var t := come.slide(n) * Vector3(1, 0, 1); if t.length() > 0.05 or absf(come.dot(f)) > 0.05:
+			var go := f.slide(n).normalized(); rotation.y += clampf(wrapf(atan2(go.x, go.z) - rotation.y, -PI, PI), -0.05, 0.05); speed = signf(come.dot(f)) * maxf(t.length() - 0.35 * closing * 0.1, 0.0); push = Vector3.ZERO
+	if closing < 1.5: return false
 	last_hit = {"dv": dv, "closing": closing, "back": maxf(0.0, -V.dot(come.normalized())), "broke": share < 1.0}
 	if om < INF:
 		if o is TrafficCar: o.knock(-n * J / om, -(p - o.global_position).cross(n * J).y / (om * (o.size.x * o.size.x + o.size.z * o.size.z) / 12.0) * 0.35)

@@ -26,7 +26,7 @@ func _back() -> void: open(from)
 func open(p: String) -> void:
 	if p in ["main", "pause"]: from = p
 	page = p; _live.clear(); for c in root.get_children(): root.remove_child(c); c.queue_free()
-	root.show(); var shade := TextureRect.new(); var g := Gradient.new(); g.set_color(0, Color(Style.INK, 0.96)); g.set_color(1, Color(Style.INK, 0.05 if p == "main" else 0.55)); g.set_offset(0, 0.18); g.set_offset(1, 0.72 if p == "main" else 1.0); var gt := GradientTexture2D.new(); gt.gradient = g; gt.width = 512; gt.height = 4; shade.texture = gt; shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; root.add_child(shade); shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.show(); var shade := TextureRect.new(); var g := Gradient.new(); g.set_color(0, Color(Style.INK, 0.96)); g.set_color(1, Color(Style.INK, 0.05 if p == "main" else (1.0 if p == "map" else 0.55))); g.set_offset(0, 0.18); g.set_offset(1, 0.72 if p == "main" else 1.0); var gt := GradientTexture2D.new(); gt.gradient = g; gt.width = 512; gt.height = 4; shade.texture = gt; shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; root.add_child(shade); shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var stripe := ColorRect.new(); stripe.color = Style.MARI; root.add_child(stripe); stripe.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE); stripe.offset_right = 10; var st2 := ColorRect.new(); st2.color = Style.INK; root.add_child(st2); st2.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE); st2.offset_left = 10; st2.offset_right = 14
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 2); root.add_child(v); v.position = Vector2(64, 0); v.anchor_bottom = 1; v.offset_left = 64; v.offset_right = 1190; v.offset_top = 36; v.offset_bottom = -28
 	match p:
@@ -119,26 +119,77 @@ var _find := ""
 var _size := 1
 ## The big map: search, mark, travel, fly, or build any place in India.
 func _map(v: VBoxContainer) -> void:
-	v.offset_left = 30; v.offset_right = 0; v.anchor_right = 1; v.offset_right = -20; v.offset_top = 14; v.offset_bottom = -14; var h := HBoxContainer.new(); h.size_flags_vertical = Control.SIZE_EXPAND_FILL; h.add_theme_constant_override("separation", 14); v.add_child(h); var L := VBoxContainer.new(); L.custom_minimum_size.x = 318; L.add_theme_constant_override("separation", 3); h.add_child(L); var fr := Control.new(); fr.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(fr); _big = BigMap.new(); _big.main = main; fr.add_child(_big)
+	v.offset_left = 30; v.offset_right = 0; v.anchor_right = 1; v.offset_right = -20; v.offset_top = 14; v.offset_bottom = -14; var h := HBoxContainer.new(); h.size_flags_vertical = Control.SIZE_EXPAND_FILL; h.add_theme_constant_override("separation", 14); v.add_child(h); var L := VBoxContainer.new(); L.custom_minimum_size.x = 318; L.add_theme_constant_override("separation", 3); h.add_child(L); var fr := Control.new(); fr.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(fr); _right = _peek_panel(); h.add_child(_right); _big = BigMap.new(); _big.main = main; fr.add_child(_big)
 	L.add_child(Style.label("Map", 40, Style.MARI, true, 800)); var q := LineEdit.new(); q.placeholder_text = "Search any town in India"; q.text = _find; q.add_theme_font_override("font", Style.font(false, 500)); q.add_theme_font_size_override("font_size", 19); q.add_theme_stylebox_override("normal", Style.box(Color(Style.CREAM, 0.14), 5, 14)); q.add_theme_stylebox_override("focus", Style.box(Color(Style.CREAM, 0.20), 5, 14, Style.MARI, 2)); L.add_child(q)
-	var g := HBoxContainer.new(); L.add_child(g); for z in [["India", _big.india], ["Kanyakumari", _big.district], ["Here", _big.home]]: g.add_child(Style.button(z[0], 17, z[1]))
-	var sc := ScrollContainer.new(); sc.size_flags_vertical = Control.SIZE_EXPAND_FILL; sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; L.add_child(sc); _side = VBoxContainer.new(); _side.size_flags_horizontal = Control.SIZE_EXPAND_FILL; _side.add_theme_constant_override("separation", 2); sc.add_child(_side); L.add_child(Style.button("Close map", 19, _back if from == "main" else main.resume)); q.text_changed.connect(_search); _big.pinned.connect(_card); _card()
+	var g := HBoxContainer.new(); L.add_child(g); for z in [["All India", func(): _open_state("")], ["My state", func(): _open_state(World.P.head.state)], ["Here", func(): _open_city(World.P.id)]]: g.add_child(Style.button(z[0], 17, z[1]))
+	var sc := ScrollContainer.new(); sc.size_flags_vertical = Control.SIZE_EXPAND_FILL; sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; L.add_child(sc); _side = VBoxContainer.new(); _side.size_flags_horizontal = Control.SIZE_EXPAND_FILL; _side.add_theme_constant_override("separation", 2); sc.add_child(_side); L.add_child(Style.button("Close map", 19, _back if from == "main" else main.resume)); q.text_changed.connect(_search); _big.pinned.connect(_card); _big.state_picked.connect(_open_state); if GameState.pin != Vector2.INF: _card()
+	else: _list()
 	_first_view.call_deferred()
 func _first_view() -> void:
 	if not is_instance_valid(_big): return
 	var d: String = Geo.region(_big.here())[1]
+	if GameState.pin == Vector2.INF: _open_state(""); return
 	if GameState.pin != Vector2.INF: _big.look_at_km(_big.pin if not _big.inside(_big.pin) else _big.here(), maxf(_big.z, 14.0) if not _big.inside(_big.pin) else 420.0)
 	elif d.begins_with("Kann") or d.begins_with("Kany"): _big.district()
 	else: _big.look_at_km(_big.here(), 60.0)
 func _wipe() -> void: for c in _side.get_children(): _side.remove_child(c); c.queue_free()
 func _side_text(t: String, n := 16, c := Style.DIM) -> void: var l := Style.label(t, n, c); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.custom_minimum_size.x = 296; _side.add_child(l)
 func _search(t: String) -> void:
-	_find = t; if t.strip_edges().length() < 2: _card(); return
+	_find = t; if t.strip_edges().length() < 2: _list(); return
 	_wipe(); var got := Geo.search(t, 14); if got.is_empty(): _side_text("Nothing found with that name.")
 	for q in got.slice(0, 14): var b := Style.button(q[0], 18, func(): _big.set_pin(q[2], q[0]); _big.look_at_km(q[2], maxf(_big.z, 60.0))); b.clip_text = true; b.custom_minimum_size.x = 296; _side.add_child(b); var l := Style.label("     " + q[1], 13, Style.DIM); _side.add_child(l)
+# --- one map of India: state, city, place ------------------------------------------------
+var _right: VBoxContainer
+var _peek: Peek
+var _peek_t: Label
+var _peek_s: Label
+var _state := ""
+var _city := ""
+var _open_g := ""
+func _peek_panel() -> VBoxContainer:
+	var r := VBoxContainer.new(); r.custom_minimum_size.x = 400; r.add_theme_constant_override("separation", 6); r.visible = false; var h := HBoxContainer.new(); r.add_child(h); _peek_t = Style.label("", 23, Style.CREAM, true, 700); _peek_t.size_flags_horizontal = Control.SIZE_EXPAND_FILL; _peek_t.clip_text = true; h.add_child(_peek_t); h.add_child(Style.button("×", 20, func(): _right.visible = false))
+	_peek = Peek.new(); _peek.custom_minimum_size = Vector2(400, 330); _peek.size_flags_vertical = Control.SIZE_EXPAND_FILL; r.add_child(_peek); _peek_s = Style.label("", 15, Style.DIM); _peek_s.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _peek_s.custom_minimum_size.x = 390; r.add_child(_peek_s)
+	var g := Style.button("Go there", 22, func(): main.travel_pin(GameState.pin)); g.add_theme_stylebox_override("normal", Style.box(Color(Style.VERM, 0.85), 5, 16)); r.add_child(g); return r
+var _peeked := Vector2.INF
+func _peek_pin() -> void:
+	var ll := GameState.pin; var id := Place.at_latlon(ll); if id == "" or not Peek.can(id): _right.visible = false; return
+	_right.visible = true; if ll == _peeked: _peek_t.text = GameState.pin_name; if _peek._root: return
+	_peeked = ll; var e: Dictionary = Place.index()[id]; _peek_t.text = GameState.pin_name; _peek_s.text = "%s · %s. Drag to turn, wheel to come closer. Streets and outlines are real, house designs are not." % [e.name, e.area]
+	_peek.show_at(id, Vector3((ll.y - e.lon) * 111320.0 * cos(deg_to_rad(e.lat)), 0, (e.lat - ll.x) * 110574.0))
+func _open_state(s: String) -> void:
+	_state = s; _city = ""; _big.chosen = s; _find = ""; if s == "": _big.india()
+	else: var q := Atlas.middle(s); _big.look_at_km(q[2], clampf(minf(_big.size.y / (q[1].y * 2.25), _big.size.x / (q[1].x * 2.25)), 0.75, 30.0))
+	_list()
+func _open_city(id: String) -> void:
+	var e: Dictionary = Place.index()[id]; _state = e.state; _city = id; _big.chosen = _state; _open_g = "Sights"; var k := Geo.km(e.lat, e.lon); _big.look_at_km(k, minf(_big.size.x, _big.size.y) * 0.45 * Geo.scale(e.lat) / float(e.R)); GameState.pin = Vector2(e.lat, e.lon); GameState.pin_name = e.name; _big.pin = k; _big.pin_name = e.name; _list(); _peek_pin()
+func _item(t: String, n: int, f: Callable, c := Style.CREAM) -> void: var b := Style.button(t, n, f); b.clip_text = true; b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.custom_minimum_size.x = 296; b.add_theme_stylebox_override("normal", Style.box(Color(Style.CREAM, 0.05), 4, 7)); b.add_theme_color_override("font_color", c); _side.add_child(b)
+func _list() -> void:
+	_wipe()
+	if _state == "":
+		_side_text("Click a state, here or on the map.", 16, Style.CREAM); for s in Atlas.states(): var n := Atlas.built(s).size(); _item(s + ("    %d ready" % n if n > 0 else ""), 19 if n > 0 else 16, _open_state.bind(s), Style.MARI if n > 0 else Style.DIM)
+		return
+	if _city == "":
+		_item("‹  All India", 16, _open_state.bind("")); _side.add_child(Style.label(_state, 28, Style.CREAM, true, 700)); var cap := Atlas.capital(_state)
+		if cap.size() > 0: _side_text("Capital", 14); _item("★  " + cap[0], 22, (_open_city.bind(cap[1]) if cap[1] != "" else _town_pin.bind(cap[0], cap[2])), Style.MARI)
+		var L := Atlas.built(_state).filter(func(id): return cap.is_empty() or id != cap[1]); if L.size() > 0: _side_text("Ready, street by street", 14)
+		for id in L: _item(Place.index()[id].name, 18, _open_city.bind(id))
+		var D := Atlas.districts(_state).keys(); D.sort(); _side_text("Districts", 14); for d in D: _item(d, 16, _district.bind(d), Style.DIM)
+		return
+	var e: Dictionary = Place.index()[_city]; _item("‹  " + _state, 16, _open_state.bind(_state)); _side.add_child(Style.label(e.name, 28, Style.CREAM, true, 700)); _side_text(e.area, 15)
+	if not Peek.can(_city): _side_text("The list of this place comes when you go there.", 15); _act("Go there", main.travel.bind(_city)); return
+	for g in Atlas.inside(_city):
+		_item("%s  %s   (%d)" % ["▾" if g[0] == _open_g else "▸", g[0], g[1].size()], 18, func(): _open_g = "" if _open_g == g[0] else g[0]; _list(), Style.MARI)
+		if g[0] == _open_g: for q in g[1].slice(0, 60): _item("     " + q[0], 16, _spot.bind(q[0], q[2]))
+func _town_pin(n: String, k: Vector2) -> void: _big.set_pin(k, n); _big.look_at_km(k, 40.0)
+func _district(d: String) -> void:
+	var L := Atlas.built(_state).filter(func(id): var e: Dictionary = Place.index()[id]; return Geo.region(Geo.km(e.lat, e.lon))[1] == d); if L.size() > 0: _open_city(L[0]); return
+	var t := Atlas.main_town(_state, d); _town_pin(t[0], t[1])
+func _spot(n: String, p: Vector3) -> void:
+	var ll := Atlas.latlon(_city, p); var k := Geo.km(ll.x, ll.y); GameState.pin = ll; GameState.pin_name = n; _big.pin = k; _big.pin_name = n; _big.look_at_km(k, 900.0); _peek_pin()
 ## What can be done with the pin.
 func _card() -> void:
-	_wipe(); if GameState.pin == Vector2.INF: _side_text("Click anywhere to put a pin. Drag to move, wheel to zoom.\n\nYellow squares are places built street by street: you can travel to any spot inside them."); return
+	_wipe(); if GameState.pin == Vector2.INF: _list(); return
+	_side.add_child(Style.button("‹  Back to the list", 16, _list)); _peek_pin()
 	var ll := GameState.pin; var k := Geo.km(ll.x, ll.y); var id := Place.at_latlon(ll); var rg := Geo.region(k); var here := id == World.P.id; var p: Vector3 = World.P.from_latlon(ll); _side.add_child(Style.label(GameState.pin_name, 25, Style.CREAM, true, 700)); _side_text(("%s, %s" % [rg[1], rg[0]] if rg[0] != "" else "At sea or outside India") + "\n%.4f° N  %.4f° E  ·  %.1f km away" % [ll.x, ll.y, Geo.dist(ll, World.P.latlon(main.player.global_position))])
 	var pl: bool = main.player.vehicle is Aeroplane; if here:
 		_act("Route here", func(): main.way = World.P.route(main.player.global_position, p); main.resume()); _act("Look from the air", menu_fly.bind(World.clamp_pos(p)))
@@ -202,7 +253,9 @@ func _webcam(v: VBoxContainer) -> void:
 func _credits(v: VBoxContainer) -> void:
 	_head(v, "Credits"); for t in ["INDIAVERSE is an original game. Streets, building outlines, water and land use are real; shop and theatre names come from the map where it has them; people, goods, rooms and house designs are invented, and most building heights are estimates.", "Map data © OpenStreetMap contributors and Overture Maps Foundation (ODbL). Terrain: Mapzen terrain tiles, from SRTM and other public elevation data.", "Ground, wall, sky, rock and leaf photographs: Poly Haven (CC0).", "Made with Godot Engine (MIT licence) and Blender.", "People are built from the MakeHuman base mesh, released as CC0 by the MakeHuman community.", "Body tracking by Google MediaPipe (Apache 2.0) and OpenCV (Apache 2.0).", "Typefaces: the Anek family and Baloo Thambi 2 by Ek Type (SIL Open Font Licence).", "Landmarks, vehicles, music and sound effects were generated for this project."]: var l := Style.label(t, 19); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.custom_minimum_size.x = 820; v.add_child(l); _gap(v, 6)
 	_btn(v, "Back", _back, 20)
-func _process(_dt: float) -> void: if root.visible: for c in _live: c.call()
+func _process(_dt: float) -> void:
+	var off: bool = root.visible and page == "map"; if get_viewport().disable_3d != off: get_viewport().disable_3d = off      # the city behind the map need not be drawn
+	if root.visible: for c in _live: c.call()
 func _input(e: InputEvent) -> void:
 	if root.visible and page == "map" and e.is_action_pressed("map") and not get_viewport().gui_get_focus_owner() is LineEdit and from == "pause": main.resume(); get_viewport().set_input_as_handled(); return
 	if not root.visible or not e.is_action_pressed("pause"): return
