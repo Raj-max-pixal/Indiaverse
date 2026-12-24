@@ -17,7 +17,7 @@ func _process(dt: float) -> void:
 		1: target = 0.0
 		2: target = 1.0
 		_:
-			if Settings.persist: _next -= dt; if _next <= 0: target = 1.0 if target < 0.5 and _r.randf() < 0.45 else 0.0; _next = _r.randf_range(110, 200) if target > 0 else _r.randf_range(180, 420)
+			if Settings.persist: _next -= dt; if _next <= 0: target = 1.0 if target < 0.5 and _r.randf() < Season.WET[Season.now()] else 0.0; _next = _r.randf_range(110, 200) if target > 0 else _r.randf_range(180, 420)
 	if rain != target: rain = move_toward(rain, target, dt / 14.0); _push()
 	var c := get_viewport().get_camera_3d(); if not c: return
 	_mm.visible = rain > 0.02 and not DayNight.under; _mm.global_position = Vector3.ZERO; _mm.custom_aabb = AABB(c.global_position - Vector3.ONE * 20, Vector3.ONE * 40)

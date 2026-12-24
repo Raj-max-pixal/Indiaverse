@@ -43,19 +43,19 @@ static func floors(since: int) -> int: return clampi((GameState.day - since) / 2
 func grow() -> void:
 	clear(); var q: Array = book().site.get(World.P.id, []); if q.is_empty(): return
 	var n := floors(int(q[3])); var b := MeshBuilder.new(); _site = Node3D.new(); _site.position = Vector3(q[0], q[1], q[2]); add_child(_site); var grey := Color(0.55, 0.54, 0.51); var brick := Color(0.62, 0.30, 0.20); var body := StaticBody3D.new(); body.collision_layer = 16; body.collision_mask = 0; _site.add_child(body)
-	b.box("wall", Vector3(0, 0.0, 0), Vector3(9, 0.7, 8), grey, "fblrt"); var add := func(c: Vector3, s: Vector3): var cs := CollisionShape3D.new(); var bx := BoxShape3D.new(); bx.size = s; cs.shape = bx; cs.position = c; body.add_child(cs)
+	b.box("flat", Vector3(0, 0.0, 0), Vector3(9, 0.7, 8), grey, "fblrt"); var add := func(c: Vector3, s: Vector3): var cs := CollisionShape3D.new(); var bx := BoxShape3D.new(); bx.size = s; cs.shape = bx; cs.position = c; body.add_child(cs)
 	add.call(Vector3.ZERO, Vector3(9, 0.7, 8)); var done := n >= 5
 	for i in maxi(1, n):
-		var y := 0.35 + i * 3.1; for x in [-4.2, 0.0, 4.2]: for z in [-3.7, 3.7]: b.box("wall", Vector3(x, y + 1.5, z), Vector3(0.3, 3.0, 0.3), grey, "fblr"); if i == 0: add.call(Vector3(x, y + 1.5, z), Vector3(0.3, 3.0, 0.3))
-		if i < n: b.box("wall", Vector3(0, y + 3.05, 0), Vector3(9, 0.16, 8), grey, "fblrtd")
+		var y := 0.35 + i * 3.1; for x in [-4.2, 0.0, 4.2]: for z in [-3.7, 3.7]: b.box("flat", Vector3(x, y + 1.5, z), Vector3(0.3, 3.0, 0.3), grey, "fblr"); if i == 0: add.call(Vector3(x, y + 1.5, z), Vector3(0.3, 3.0, 0.3))
+		if i < n: b.box("flat", Vector3(0, y + 3.05, 0), Vector3(9, 0.16, 8), grey, "fblrtd")
 		if i < n - 1 or done:
-			for z in [-3.7, 3.7]: b.box("wall", Vector3(0, y + 0.55, z), Vector3(8.2, 1.1, 0.2), brick if not done else Color(0.86, 0.80, 0.62), "fb"); b.box("wall", Vector3(0, y + 2.7, z), Vector3(8.2, 0.6, 0.2), brick if not done else Color(0.86, 0.80, 0.62), "fbd"); b.box("daylight" if done else "paint", Vector3(0, y + 1.75, z), Vector3(8.2, 1.3, 0.05), Color(0.32, 0.42, 0.50) if done else Color(0.1, 0.1, 0.1), "fb")
-			for x in [-4.4, 4.4]: b.box("wall", Vector3(x, y + 1.5, 0), Vector3(0.2, 3.0, 7.2), brick if not done else Color(0.84, 0.76, 0.58), "lr")
+			for z in [-3.7, 3.7]: b.box("flat", Vector3(0, y + 0.55, z), Vector3(8.2, 1.1, 0.2), brick if not done else Color(0.86, 0.80, 0.62), "fb"); b.box("flat", Vector3(0, y + 2.7, z), Vector3(8.2, 0.6, 0.2), brick if not done else Color(0.86, 0.80, 0.62), "fbd"); b.box("daylight" if done else "paint", Vector3(0, y + 1.75, z), Vector3(8.2, 1.3, 0.05), Color(0.32, 0.42, 0.50) if done else Color(0.1, 0.1, 0.1), "fb")
+			for x in [-4.4, 4.4]: b.box("flat", Vector3(x, y + 1.5, 0), Vector3(0.2, 3.0, 7.2), brick if not done else Color(0.84, 0.76, 0.58), "lr")
 			if i == 0: add.call(Vector3(0, y + 1.5, 0), Vector3(8.8, 3.0, 7.4))
 	if not done:
 		for x in [-4.9, -1.6, 1.6, 4.9]: b.box("wood", Vector3(x, 0.3 + (n + 1) * 1.55, 4.6), Vector3(0.09, (n + 1) * 3.1, 0.09), Color(0.62, 0.48, 0.26), "fblr")
 		for i in n + 1: b.box("wood", Vector3(0, 1.9 + i * 3.1, 4.6), Vector3(10.2, 0.07, 0.6), Color(0.58, 0.44, 0.24), "fblrtd")
-		b.box("wall", Vector3(6.0, 0.35, 2.0), Vector3(1.6, 0.9, 1.1), brick, "fblrt"); b.lathe("wall", Vector3(6.4, 0, -1.8), [Vector2(1.3, 0), Vector2(0.7, 0.5), Vector2(0, 0.85)], 14, Color(0.72, 0.62, 0.42))
+		b.box("flat", Vector3(6.0, 0.35, 2.0), Vector3(1.6, 0.9, 1.1), brick, "fblrt"); b.lathe("flat", Vector3(6.4, 0, -1.8), [Vector2(1.3, 0), Vector2(0.7, 0.5), Vector2(0, 0.85)], 14, Color(0.72, 0.62, 0.42))
 	var m := MeshInstance3D.new(); m.mesh = b.commit(); m.visibility_range_end = 320; _site.add_child(m)
 	var l := Label3D.new(); l.text = "Flats to let" if done else "Work in progress\nFloor %d of 5" % n; l.font = Style.font(false, 700); l.font_size = 64; l.pixel_size = 0.006; l.modulate = Color(0.95, 0.75, 0.15); l.position = Vector3(0, 1.2, 4.0 if done else 4.95); l.visibility_range_end = 70; _site.add_child(l)
 	if not done:
@@ -73,6 +73,6 @@ func hit(at: Vector3, n: Vector3, hard: float) -> void:
 func scar(q: Array) -> void:
 	if q[0] != World.P.id: return
 	var n := Vector3(q[5], 0, q[6]).normalized(); var b := MeshBuilder.new(); var r := RandomNumberGenerator.new(); r.seed = int(q[1] * 7 + q[3] * 13)
-	for i in 9: var u := n.cross(Vector3.UP); var c := u * r.randf_range(-1.1, 1.1) + Vector3.UP * r.randf_range(0.1, 1.1) + n * 0.02; b.box("wall", c, Vector3(0.3, 0.2, 0.3) * r.randf_range(0.6, 1.5), Color(0.56, 0.28, 0.20) * r.randf_range(0.6, 1.0), "fblrt")
-	for i in 14: var c := n * r.randf_range(0.2, 1.6) + n.cross(Vector3.UP) * r.randf_range(-1.4, 1.4) + Vector3.UP * 0.05; b.box("wall", c, Vector3(0.22, 0.13, 0.12) * r.randf_range(0.5, 1.3), Color(0.60, 0.32, 0.22) * r.randf_range(0.6, 1.0), "fblrt")
+	for i in 9: var u := n.cross(Vector3.UP); var c := u * r.randf_range(-1.1, 1.1) + Vector3.UP * r.randf_range(0.1, 1.1) + n * 0.02; b.box("flat", c, Vector3(0.3, 0.2, 0.3) * r.randf_range(0.6, 1.5), Color(0.56, 0.28, 0.20) * r.randf_range(0.6, 1.0), "fblrt")
+	for i in 14: var c := n * r.randf_range(0.2, 1.6) + n.cross(Vector3.UP) * r.randf_range(-1.4, 1.4) + Vector3.UP * 0.05; b.box("flat", c, Vector3(0.22, 0.13, 0.12) * r.randf_range(0.5, 1.3), Color(0.60, 0.32, 0.22) * r.randf_range(0.6, 1.0), "fblrt")
 	var m := MeshInstance3D.new(); m.mesh = b.commit(); m.visibility_range_end = 120; m.position = Vector3(q[1], World.ground(Vector3(q[1], q[2] + 0.8, q[3])), q[3]); m.set_meta("scar", true); (_site if _site else self).add_child(m); m.global_position = m.position if _site else m.global_position

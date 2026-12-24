@@ -29,6 +29,7 @@ func arg(n: String, d: String) -> String:
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS; Settings.use_preset(arg("preset", "MEDIUM")); Settings.v.adaptive = false; Settings.v.vsync = false; Settings.apply(); get_viewport().disable_3d = true
 	while main.state != 0: await get_tree().process_frame
+	if arg("only", "") == "out_quarter": var c0 := Camera3D.new(); c0.fov = 66; add_child(c0); main.menu.hide(); GameState.hour = 10; await _out_quarter(); get_tree().quit(); return
 	GameState.reset(); GameState.mission = 99; GameState.place = arg("place", "chennai"); GameState.hour = 10; main._enter(); while main.state != 2: await get_tree().process_frame
 	var was := ""; var cam := Camera3D.new(); cam.fov = 66; cam.far = 80; add_child(cam); main.hud.hide()
 	if arg("only", "") in N: await _new(arg("only", "")); get_tree().quit(); return
@@ -110,3 +111,15 @@ func _out_family() -> void:
 	var k := Kin.book(); k["mate"] = {"n": "Kavin", "look": "man_formal", "job": "teacher", "trait": "x", "wed": true, "last": 0}; k["kids"] = [{"n": "Kayal", "day": 0, "look": "woman_tee", "marks": 5}]; GameState.hour = 19.0; var h: Dictionary = main.life.homes()[0]; GameState.home = {"place": World.P.id, "x": h.p[0], "z": h.p[2], "rent": 100, "owned": true, "due": 9}
 	main.life.go_in(h); main.player.rig.visible = false; for i in 30: await get_tree().physics_frame
 	print(main.kin._here.map(func(q): return q[1])); var c: Node3D = main.kin._here[-1][0]; await _see(c.global_position, Vector3(-2.6, 1.7, 2.6), "family", 0.7)
+func _out_quarter() -> void:      # every district on an empty plain, without loading streets
+	var I: Identity = main.identity; I.clear(); var sun := DirectionalLight3D.new(); sun.rotation = Vector3(-0.8, 0.6, 0); sun.light_energy = 1.2; sun.shadow_enabled = true; add_child(sun); var i := 0
+	var g := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(700, 90); g.mesh = pm; var gm := StandardMaterial3D.new(); gm.albedo_color = Color(0.34, 0.40, 0.22); g.material_override = gm; add_child(g); g.global_position = Vector3(180, 900, 0)
+	for k in Identity.R:
+		I._n = Node3D.new(); I.add_child(I._n); I._n.global_position = Vector3(i * 60, 900, 0); I._body = StaticBody3D.new(); I._n.add_child(I._body); I._b = MeshBuilder.new(); I.call("_" + k, Identity.NAME[k][0]); var m := MeshInstance3D.new(); m.mesh = I._b.commit(); I._n.add_child(m); i += 1
+	for w in I._folk: w.rig.animate(0.1)
+	I.process_mode = Node.PROCESS_MODE_DISABLED; main.player.process_mode = Node.PROCESS_MODE_DISABLED; i = 0; for k in Identity.R: var r: float = Identity.R[k]; await _see(Vector3(i * 60, 900, 0), Vector3(r * 0.55, r * 0.55, r * 1.75), "q_" + k, 7.0 if k in ["techpark", "towers"] else 1.5); i += 1
+func _out_deco() -> void:
+	GameState.hour = 11.0; var N: Season = main.season; await _go(main.spawn_point()); for f in ["Christmas", "Republic Day", "Onam"]:
+		N._slow = 999.0; N.deck(f, main.player.global_position); var c: Node3D = null; for q in N._deco.get_children(): if q is Interior.Person: c = q
+		if c: await _see(c.global_position, Vector3(0.3, 1.8, 1.7), "deco_santa", 1.5)
+		var at: Vector3 = N._deco.get_meta("at"); var dr: Vector3 = N._deco.get_meta("dir"); await _see(at, dr * 11 + Vector3.UP * 1.9, "deco_" + f.left(3), 4.2)

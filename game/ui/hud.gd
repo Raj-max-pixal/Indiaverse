@@ -47,6 +47,10 @@ func set_choices(o: Array) -> void:      # long lists stand in two columns, so t
 ## What you said, above the answer.
 var _you := Style.label("", 17, Style.TEAL.lightened(0.45), false, 600)
 func you(t: String) -> void: _you.text = "You: " + t if t != "" else ""; _you.visible = t != ""
+var _film: Array = []
+func film(on: bool) -> void:
+	if _film.is_empty(): for k in 2: var c := ColorRect.new(); c.color = Color.BLACK; c.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(c); move_child(c, 0); c.set_anchors_preset(Control.PRESET_TOP_WIDE if k == 0 else Control.PRESET_BOTTOM_WIDE); _film.append(c)
+	for k in 2: var c: ColorRect = _film[k]; var t := create_tween(); t.tween_property(c, "offset_bottom" if k == 0 else "offset_top", (58.0 if k == 0 else -58.0) if on else 0.0, 0.35)
 func set_dialogue(w: String, l: String) -> void: _dlg.visible = l != ""; _who.text = w; _line.text = l
 func set_prompt(a: String, b := "") -> void: var low := 70.0 if _dlg.visible else 0.0; _prompt.offset_top = -128 + low; _prompt.offset_bottom = -92 + low; var t := ("[E]  " + a if a != "" else "") + ("      " if a != "" and b != "" else "") + ("[F]  " + b if b != "" else ""); _prompt.visible = t != ""; _pl.text = Touch.say(t)
 var _stars := Control.new()

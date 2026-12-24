@@ -37,6 +37,9 @@ var shows := Shows.new()                # cinema
 var motors := Motors.new()              # showroom, papers, exchange
 var mirror := Mirror.new()
 var vault := Vault.new()                # the bank from inside
+var identity := Identity.new()          # what only this city has
+var season := Season.new()              # the year, decorations
+var street := Street.new()              # bargaining, gates, tins, interruptions
 var town := Town.new()                  # shops that change, a building site
 var kin := Kin.new()                    # family
 var kids := Kids.new()                  # children in the street
@@ -67,8 +70,8 @@ func _ready() -> void:
 	life.main = self; life.player = player; stands.main = self; for n in [life, hubs, stands]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
 	pets.main = self; pets.player = player; pets.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(pets); robot.main = self; add_child(robot); robot.said.connect(func(t): hud.robot(t)); robot.done.connect(func(): hud.toast("Test robot", robot.line))
 	arms.main = self; arms.player = player; force.main = self; force.player = player; garage.main = self; garage.player = player; body.main = self; body.player = player
-	for n in [play, journey, work, heist, fair, dwell, shows, trade, motors, mirror, learn, kin, kids, vault, town, board]: n.main = self
-	for n in [dwell, shows, trade, motors, mirror, learn, kin, kids, vault, town]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
+	for n in [play, journey, work, heist, fair, dwell, shows, trade, motors, mirror, learn, kin, kids, vault, town, identity, season, street, board]: n.main = self
+	for n in [dwell, shows, trade, motors, mirror, learn, kin, kids, vault, town, identity, season, street]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
 	add_child(board)
 	living.main = self; living.process_mode = Node.PROCESS_MODE_PAUSABLE; player.living = living; add_child(living)
 	for n in [arms, force, garage, body, play, journey, work, heist, fair]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
@@ -76,7 +79,7 @@ func _ready() -> void:
 	add_child(reply); bag.main = self; typing.main = self; add_child(bag); add_child(typing); Profiles.use()
 	add_child(Picture.new()); add_child(maker); player.sky = sky_dive; var ls := Loose.new(self); ls.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(ls); player.loose = ls; wreck = Wreck.new(self); wreck.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(wreck); weather.sky = sky; add_child(weather)
 	hud.main = self; menu.main = self; add_child(hud); add_child(menu); store.main = self; phone.main = self; add_child(store); add_child(phone); touch.main = self; add_child(touch)
-	Settings.picked.connect(func(p): hud.toast("Graphics: " + p.capitalize(), "Chosen by itself for this computer. Settings, Graphics can switch that off.")); missions.objective.connect(hud.set_objective); missions.dialogue.connect(hud.set_dialogue); missions.completed.connect(hud.mission_done); GameState.toast.connect(hud.toast)
+	Settings.picked.connect(func(p): hud.toast("Graphics: " + p.capitalize(), "Chosen by itself for this computer. Settings, Graphics can switch that off.")); missions.objective.connect(hud.set_objective); missions.dialogue.connect(hud.set_dialogue); missions.dialogue.connect(_speak); missions.completed.connect(hud.mission_done); GameState.toast.connect(hud.toast)
 	traffic.law.changed.connect(hud.set_stars); if GameState.has_save(): GameState.load_game()
 	maker.finished.connect(menu.built)
 	var link := Web.wish(); if link != "": (GameState.set("position", Vector3.ZERO) if GameState.has_save() else GameState.reset()); GameState.place = link; _load_then(_play)
@@ -86,7 +89,7 @@ func _ready() -> void:
 
 ## Opens the saved place if it is not the current one, then runs f when the streets around the player are ready.
 func _load_then(f: Callable) -> void:
-	state = LOADING; _after_load = Callable(); menu.show_loading(true, Place.index()[GameState.place]); get_tree().paused = false; GameInput.enabled = false; hud.hide(); kids.clear(); town.clear(); race.stop(); sky_dive.stop(); fly.stop(); end_talk(); way = PackedVector3Array(); life.leave_place(); pets.clear(); player.leave_vehicle(); player.set_physics_process(false)
+	state = LOADING; _after_load = Callable(); menu.show_loading(true, Place.index()[GameState.place]); get_tree().paused = false; GameInput.enabled = false; hud.hide(); kids.clear(); town.clear(); season.clear(); street.clear(); race.stop(); sky_dive.stop(); fly.stop(); end_talk(); way = PackedVector3Array(); life.leave_place(); pets.clear(); player.leave_vehicle(); player.set_physics_process(false)
 	if Web.on(): menu.add_note("Building the streets. The first time can take a minute: please wait.")
 	await get_tree().process_frame; await get_tree().process_frame
 	if Web.on() and (not World.P or World.P.id != GameState.place):
@@ -96,8 +99,8 @@ func _load_then(f: Callable) -> void:
 			_load_then(open_menu); return
 	if not World.P or World.P.id != GameState.place:
 		for v in vehicles: if is_instance_valid(v): v.queue_free()
-		tasks.leave(); vehicles.clear(); traffic.clear(); force.clear(); world.open(GameState.place); Venues.add(World.P, life); hubs.open(World.P); fair.open(World.P); stands.open(World.P); traffic.settle(World.P); _park(); missions.people_here()
-	life.arrive(); town.arrive(); if go_to != Vector2.INF: _at_pin()
+		tasks.leave(); vehicles.clear(); traffic.clear(); force.clear(); world.open(GameState.place); Venues.add(World.P, life); hubs.open(World.P); fair.open(World.P); identity.open(World.P); stands.open(World.P); traffic.settle(World.P); _park(); missions.people_here()
+	life.arrive(); town.arrive(); season.arrive(); street.arrive(); if go_to != Vector2.INF: _at_pin()
 	if GameState.position == Vector3.ZERO: GameState.position = spawn_point(); GameState.yaw = PI - deg_to_rad(World.P.head.look)
 	player.respawn = spawn_point(); player.teleport(GameState.position, GameState.yaw); focus.position = GameState.position; world.focus = focus; _t = 0; traffic.fresh = 2.5; _after_load = f
 var touch := Touch.new()
@@ -291,7 +294,9 @@ func converse(n: Npc) -> void:
 	player.cam.side = 1.15; player.cam._want = 2.7; partner = n; _ask = []; Sfx.play("talk", -6, 1.0); var b := n.brain; var hi: String = Brain.HELLO.get(World.P.head.state, "Namaste")
 	_said(b.line() if absf(b.opinion) > 0.5 else "%s! I'm %s." % [hi, b.name]); _choices()
 ## Midnight has passed.
-func new_day() -> void: force.morning(); fair.new_day(); dwell.morning(); trade.morning(); kin.morning(); vault.morning(); town.morning()
+func new_day() -> void: force.morning(); fair.new_day(); dwell.morning(); trade.morning(); kin.morning(); vault.morning(); town.morning(); season.morning()
+## The story is spoken, each person with one voice, while two black bars close in.
+func _speak(who: String, t: String) -> void: hud.film(t != ""); if t != "": var n: Npc = missions.people.get(who); Voice.say(t, absi(hash(who.get_slice(",", 0))) % 97, n.brain.look.begins_with("woman") if n else who.begins_with("Lakshmi"), 1.0, true)
 func _said(t: String) -> void: hud.set_dialogue("%s, %s" % [partner.brain.full if partner.brain.full != "" else partner.brain.name, partner.brain.job], t); Voice.say(t, partner.brain.id, partner.brain.look.begins_with("woman"), 1.0, true)
 func _choices() -> void:
 	var o: Array[String] = []; for q in (_ask if not _ask.is_empty() else _asks(partner)): o.append(q[0] if not _ask.is_empty() else q[1])

@@ -1,8 +1,8 @@
 class_name Fair extends Node3D
 ## Open-air life that is built on free land near the start: a farm, a fish market, a cricket ground, a small zoo, a stage, a wedding.
 ## Also what comes and goes: festival processions, fireworks, road works, power cuts and water in low streets.
-const FESTIVALS := ["Pongal", "Holi", "Temple car festival", "Onam", "Independence Day", "Diwali", "Eid", "Christmas"]
-const WISH := {"Pongal": "Pongalo Pongal!", "Holi": "Happy Holi! Come here, one more colour!", "Temple car festival": "Hold the rope! Pull together!", "Onam": "Onashamsakal! The sadya is ready.", "Independence Day": "Jai Hind!", "Diwali": "Happy Diwali! Mind the rocket!", "Eid": "Eid Mubarak! Eat, eat.", "Christmas": "Merry Christmas! Take the cake."}
+const FESTIVALS := ["Pongal", "Holi", "Temple car festival", "Onam", "Independence Day", "Diwali", "Eid", "Christmas", "New Year", "Republic Day"]
+const WISH := {"New Year": "Happy New Year! Everything will be different. Maybe.", "Republic Day": "Jai Hind! The parade starts at nine.", "Pongal": "Pongalo Pongal!", "Holi": "Happy Holi! Come here, one more colour!", "Temple car festival": "Hold the rope! Pull together!", "Onam": "Onashamsakal! The sadya is ready.", "Independence Day": "Jai Hind!", "Diwali": "Happy Diwali! Mind the rocket!", "Eid": "Eid Mubarak! Eat, eat.", "Christmas": "Merry Christmas! Take the cake."}
 class Spot extends Node3D:
 	var label := ""; var f := Callable(); var hours := []
 	func _ready() -> void: add_to_group("interactable")
@@ -17,6 +17,7 @@ class Site extends Node3D:
 		_t -= dt; if _t < 0 and near and call_ != "" and bub: _t = randf_range(7, 14); var l: PackedStringArray = call_.split("|"); var w := l[randi() % l.size()]; bub.put(w, 3.0); if d < 25: Voice.say(w, 40 + kind.length(), false, 1.0, true)
 var main: Node
 var sites: Array[Site] = []
+var taken: Array = []               # [place, radius] of what others have built on free land
 var parade := {}                    # {node, way, s, folk}
 var works: Node3D = null            # road works
 var cut := false                    # no electricity
@@ -35,7 +36,7 @@ func _ready() -> void:
 static func festival(d: int) -> String: return FESTIVALS[(d / 3) % FESTIVALS.size()] if d % 3 == 0 and d > 0 else ""
 func clear() -> void:
 	for s in sites: s.queue_free()
-	sites.clear(); _stop_parade(); if works: works.queue_free(); works = null
+	sites.clear(); taken.clear(); _stop_parade(); if works: works.queue_free(); works = null
 	cut = false; flood = 0
 ## Free, nearly level land with nothing on it.
 ## Lakes, rivers and temple tanks lie as flat sheets above the ground: nothing may be built under them.
@@ -49,7 +50,7 @@ func free_land(r: float, near_: float, far_: float) -> Vector3:
 	var P := World.P; var c: Vector3 = main.spawn_point()
 	for i in 260:
 		var a := _r.randf() * TAU; var d := lerpf(near_, far_, float(i) / 260.0) + _r.randf() * 60.0; var p := c + Vector3(cos(a), 0, sin(a)) * d; if maxf(absf(p.x), absf(p.z)) > P.R - r - 20: continue
-		p.y = P.height(p.x, p.z); if p.y < 0.8 and P.sea or sites.any(func(s): return s.position.distance_to(p) < s.r + r + 8): continue
+		p.y = P.height(p.x, p.z); if p.y < 0.8 and P.sea or sites.any(func(s): return s.position.distance_to(p) < s.r + r + 8) or taken.any(func(q): return q[0].distance_to(p) < q[1] + r + 8): continue
 		var lo := p.y; var hi := p.y; var bad := false
 		for k in 12: var q := p + Vector3(cos(k * TAU / 12), 0, sin(k * TAU / 12)) * r * (1.0 if k % 2 else 0.6); var y := P.height(q.x, q.z); lo = minf(lo, y); hi = maxf(hi, y); if P.on_road(q, 2.5) or Sea.height(Vector3(q.x, y, q.z)) > y - 0.15: bad = true; break
 		if bad or hi - lo > r * 0.10 or P.on_road(p, 3.0): continue
@@ -249,7 +250,7 @@ func _process(dt: float) -> void:
 	_slow = 2.0; if not Settings.v.get("events", true) or main.race.active(): return
 	var f := today(); var h := GameState.hour
 	if f != "" and h > 16.5 and h < 21 and _parade_day != GameState.day and out and main.player.vehicle == null and main.player.air == null: start_parade()
-	if f in ["Diwali", "Pongal", "Independence Day"] and h > 18.6 and h < 23 and randf() < 0.45: fireworks(p + Vector3(randf_range(-60, 60), 0, randf_range(-60, 60)))
+	if f in ["Diwali", "Pongal", "Independence Day", "New Year"] and h > 18.6 and h < 23 and randf() < 0.45: fireworks(p + Vector3(randf_range(-60, 60), 0, randf_range(-60, 60)))
 	if works == null and randf() < 0.012 and out: road_works()
 	elif works and works.global_position.distance_to(p) > 320: works.queue_free(); works = null
 	if not cut and World.night > 0.5 and randf() < 0.0022 * (1 + 3 * Weather.rain): power(false); get_tree().create_timer(randf_range(25, 60), false).timeout.connect(func(): power(true))

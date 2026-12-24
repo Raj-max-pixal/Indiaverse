@@ -70,10 +70,12 @@ func _physics_process(dt: float) -> void:
 		stuck = stuck + dt; return
 	var P := World.P; var f := Vector3(sin(rotation.y), 0, cos(rotation.y)); halted -= dt; var want: float = minf(CRUISE[kind], STREET[clampi(P.ecls(e), 0, 6)]) * (0.8 + 0.4 * brain.temper); _tick += 1; if _tick % 5 == 0 or _gap < 6 and _tick % 2 == 0: _gap = mgr.gap_ahead(self, f)
 	else: _gap -= speed * dt
-	var gap := _gap; want = minf(want, maxf(0, gap - 1.8 + brain.temper) * 1.1); if halted > 0: want = 0
+	want *= 1.0 - 0.28 * Weather.rain - 0.35 * Season.fog(GameState.hour); _siren(dt, f)      # wet road, fog: everybody slows down
+	var gap := _gap - 1.6 * Weather.rain; want = minf(want, maxf(0, gap - 1.8 + brain.temper) * 1.1); if halted > 0: want = 0
 	var end := P.elen[e] - _trim(); var node := P.enode(e, 1 if dirn > 0 else 0)
 	_look -= dt; if _look <= 0 and _curve.is_empty(): _look = 0.35; _choose_lane(f, want, end - s)
 	var was := lat; lat = move_toward(lat, _lat_to, dt * minf(speed * 0.35, 1.7)); if _rider: _trip -= dt; if _trip <= 0 and _curve.is_empty() and _gap > 5: halted = 3.0; _drop()
+	if yielding > 0.0: want = minf(want, 1.2 if _lat_to == lat else 4.0)
 	if _curve.is_empty():
 		var left := end - s; want = minf(want, _stop_for(left)); var ahead: Vector3 = at(minf(s + 9, P.elen[e]))[1]; want = minf(want, lerpf(3.0, 16.0, clampf(ahead.dot(f), 0, 1)))
 		if left < 14: want = minf(want, 5.5)
@@ -121,6 +123,8 @@ func _shout() -> void:
 func busy() -> bool: return is_instance_valid(fare) or _rider != null or halted > 0
 ## Speed allowed by a passenger waving, or by a bus stop on this side of the road.
 func _stop_for(left: float) -> float:
+	if _park_t > 0 and yielding <= 0 and left > 12 and kind in ["car", "hatch", "suv", "sedan", "luxury", "van"] and _gap > 8 and World.P.ewidth(e) >= 8 and _rng.randf() < 0.0012: _park_t = -60.0; halted = _rng.randf_range(8, 18); var w := World.P.ewidth(e); _lat_to = clampf(w / 2 - size.x / 2 - 0.15 - minf(w * 0.25, w / 2 - size.x / 2 - 0.2), 0.0, 1.6); mgr.stats["parked"] = mgr.stats.get("parked", 0) + 1; return maxf(speed - 1.0, 0.0)
+	_park_t += 0.016
 	if kind == "auto" and fare != null:
 		if not is_instance_valid(fare) or not fare.state in ["act", "board"] or fare.state == "act" and fare.action != "hail_auto": fare = null; return 99.0
 		var f := Vector3(sin(rotation.y), 0, cos(rotation.y)); var q := fare.global_position - global_position; var z := q.dot(f); if z < -4 or absf(q.y) > 4: fare = null; return 99.0
@@ -134,7 +138,20 @@ func _stop_for(left: float) -> float:
 			return maxf(0.6, z * 0.6)
 	return 99.0
 ## Stuck behind something slow: look left and right for a line that is free, the way drivers here really do.
+var yielding := 0.0             # an ambulance is behind: to the edge, and stop
+var _ear := randf()
+var _park_t := 1.0
+func _siren(dt: float, f: Vector3) -> void:
+	yielding -= dt; _ear -= dt; if _ear > 0: return
+	_ear = 0.4; for u in mgr.get_parent().force.units:
+		if not is_instance_valid(u) or u.there or u.leaving: continue
+		var q: Vector3 = global_position - u.global_position; var d := q.length(); if d > 48 or absf(q.y) > 5: continue
+		if q.dot(Vector3(sin(u.rotation.y), 0, cos(u.rotation.y))) > -2.0:
+			if yielding <= 0: mgr.stats["yield"] = mgr.stats.get("yield", 0) + 1
+			yielding = 1.6; if _curve.is_empty() and kind != "bus": var w := World.P.ewidth(e); _lat_to = clampf(w / 2 - size.x / 2 - 0.15 - minf(w * 0.25, w / 2 - size.x / 2 - 0.2), 0.0, 1.6)      # as far left as the street allows
+			return
 func _choose_lane(f: Vector3, want: float, left: float) -> void:
+	if yielding > 0: return
 	var P := World.P; var w := P.ewidth(e); var small := HALF.has(kind); if kind == "bus" or left < (7.0 if small else 24.0) and lat == 0.0: return
 	var base: float = minf(w * 0.25 if not P.eoneway(e) else (0.0 if w < 6 else w * 0.2 * _lane), w / 2 - size.x / 2 - 0.2)      # metres left of the middle
 	if lat == 0.0 and (_gap > 9.0 or speed > want + 0.5 and _gap > 6.0 or halted > 0): return

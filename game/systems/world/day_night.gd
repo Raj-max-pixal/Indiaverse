@@ -39,7 +39,8 @@ func update() -> void:
 	if rich() and up: sun.light_energy *= 1.45      # bounced light is computed here, so the direct sun can be stronger
 	var eye := get_viewport().get_camera_3d(); var thin := 1.0 if not eye or not World.P else lerpf(1.0, 0.42, smoothstep(60.0, 450.0, eye.global_position.y - World.P.height(eye.global_position.x, eye.global_position.z)))      # clearer air from high up
 	env.fog_light_color = hor; env.fog_light_energy = 1.0; env.glow_intensity = lerpf(0.55, 0.45, day); env.fog_sun_scatter = 0.10 * day; env.fog_density = (0.00042 if not World.P or World.P.head.kind != "hill" else 0.00036) * thin; env.ambient_light_energy = lerpf(1.9, 4.3 if not rich() else 1.3, day); env.ambient_light_sky_contribution = lerpf(0.35, 0.80, day); env.ambient_light_color = Color(0.27, 0.31, 0.46).lerp(Color(0.62, 0.62, 0.64), day)
-	env.fog_density *= 1.0 + 3.2 * R; env.fog_sky_affect = 0.0; env.ambient_light_energy *= lerpf(1.0 + 0.9 * R, 1.0 - 0.18 * R, day)
+	var mist := Season.fog(h); env.fog_density = env.fog_density * (1.0 + 3.2 * R) + 0.011 * mist * thin; if mist > 0.01: env.fog_light_color = hor.lerp(Color(0.72, 0.75, 0.78) * lerpf(0.2, 1.0, day), mist * 0.8); sun.light_energy *= 1.0 - 0.45 * mist
+	env.fog_sky_affect = 0.0; env.ambient_light_energy *= lerpf(1.0 + 0.9 * R, 1.0 - 0.18 * R, day)
 	if under: env.fog_light_color = Color(0.03, 0.30, 0.36) * lerpf(0.12, 1.0, day); env.fog_density = 0.085; env.fog_sky_affect = 1.0; env.fog_sun_scatter = 0.0; env.fog_aerial_perspective = 0.0
 	else: env.fog_aerial_perspective = 0.30
 	sun.visible = not indoors

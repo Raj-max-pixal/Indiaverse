@@ -4,7 +4,7 @@ class_name Shaders
 const LAMP := "global uniform sampler2D lamp_map; global uniform vec4 lamp_at;
 vec3 pool(vec2 p){ vec2 u=(p-lamp_at.xy)/lamp_at.z; vec2 e=smoothstep(vec2(0.0),vec2(0.06),u)*smoothstep(vec2(1.0),vec2(0.94),u); return textureLod(lamp_map,u,0.0).rgb*e.x*e.y*1.8; }
 "
-const COMMON := LAMP + "global uniform float night; global uniform float rain; uniform highp sampler2D hmap : filter_nearest, repeat_disable; uniform highp vec3 place; uniform sampler2D occ : filter_linear_mipmap, repeat_disable, hint_default_black; // place: R, grid, N; occ: near a wall, share of street
+const COMMON := LAMP + "global uniform float night; global uniform float dry; global uniform float rain; uniform highp sampler2D hmap : filter_nearest, repeat_disable; uniform highp vec3 place; uniform sampler2D occ : filter_linear_mipmap, repeat_disable, hint_default_black; // place: R, grid, N; occ: near a wall, share of street
 vec2 near(vec2 p){ vec2 u=(p+place.x)/(2.0*place.x); return (u.x<0.0||u.y<0.0||u.x>1.0||u.y>1.0)?vec2(0.0):texture(occ,u).rg; }
 float hgt(vec2 p){ highp vec2 q=clamp((p+place.x)/place.y,vec2(0.0),vec2(place.z-1.001)); ivec2 i=ivec2(q); vec2 f=q-vec2(i); return mix(mix(texelFetch(hmap,i,0).r,texelFetch(hmap,i+ivec2(1,0),0).r,f.x),mix(texelFetch(hmap,i+ivec2(0,1),0).r,texelFetch(hmap,i+ivec2(1,1),0).r,f.x),f.y); }
 vec3 gnorm(vec2 p){ return normalize(vec3(hgt(p-vec2(4.0,0.0))-hgt(p+vec2(4.0,0.0)),8.0,hgt(p-vec2(0.0,4.0))-hgt(p+vec2(0.0,4.0)))); }
@@ -31,6 +31,7 @@ void fragment(){
  if(street) a=vec3(0.115,0.115,0.118)*(0.85+0.3*big.r);
  if(sea&&w.y<0.0){ vec2 q1=texture(noise,w.xz*0.11+vec2(TIME*0.021,TIME*0.013)).rg; vec2 q2=texture(noise,w.xz*0.13-vec2(TIME*0.017,TIME*0.023)).gr; float ca=pow(1.0-min(1.0,abs(q1.x-q2.x)*5.0),6.0); a*=1.0+1.5*ca*smoothstep(0.0,-0.5,w.y)*smoothstep(-5.0,-1.0,w.y)*(1.0-night); a*=exp(w.y*vec3(0.42,0.10,0.08)); }
  if(sea){ float wet=smoothstep(1.35,0.25,w.y+n1.x*0.5); a*=mix(1.0,0.52,wet); rg=mix(rg,0.28,wet); }
+ { float gr=clamp((a.g-max(a.r,a.b))*14.0+0.15,0.0,1.0); a=mix(a,vec3(dot(a,vec3(0.36,0.58,0.06)))*vec3(1.42,1.14,0.60),dry*0.72*gr); }
  if(w.y>0.0||!sea){ a*=mix(1.0,0.62,rain); rg=mix(rg,0.55,rain); } float ao=1.0; ALBEDO=a; ROUGHNESS=rg; SPECULAR=0.35; NORMAL_MAP=nm; NORMAL_MAP_DEPTH=0.95*(1.0-far*0.8); if(night>0.02) EMISSION=a*pool(w.xz)*night;
 }"
 ## Streets, footpaths and trails lie on the terrain; normals come from the height map.
@@ -127,9 +128,9 @@ void fragment(){ highp vec2 p=w.xz; float d=length(CAMERA_POSITION_WORLD-vec3(p.
  if(!FRONT_FACING){ float win=smoothstep(0.55,0.85,abs(ey.y)+n1.x*0.35+n2.y*0.2); ALBEDO=mix(vec3(0.02,0.24,0.28),vec3(0.35,0.75,0.78),max(win,foam*0.6)); EMISSION=ALBEDO*mix(0.55,0.04,night); ROUGHNESS=0.5; SPECULAR=0.0; }
 }"
 ## Leaf cards: soft normals, wind, light shining through.
-const LEAF := "shader_type spatial; render_mode cull_disabled, depth_prepass_alpha, diffuse_burley; uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic; uniform float sway=0.05; uniform vec3 tint : source_color=vec3(1.0); uniform float cut=0.42; uniform sampler2D mask : filter_nearest, repeat_disable; uniform bool is_far=false; uniform float half_size=1000.0; uniform float chunks=20.0; varying vec3 c; varying float rnd;
+const LEAF := "shader_type spatial; render_mode cull_disabled, depth_prepass_alpha, diffuse_burley; uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic; global uniform float dry; uniform float sway=0.05; uniform vec3 tint : source_color=vec3(1.0); uniform float cut=0.42; uniform sampler2D mask : filter_nearest, repeat_disable; uniform bool is_far=false; uniform float half_size=1000.0; uniform float chunks=20.0; varying vec3 c; varying float rnd;
 void vertex(){ vec3 w=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz; float a=sin(TIME*1.3+w.x*0.6+w.z*0.8)+0.5*sin(TIME*3.1+w.y*2.0+w.x); VERTEX.xz+=a*sway*smoothstep(0.3,9.0,VERTEX.y); if(is_far){ vec2 q=(MODEL_MATRIX[3].xz+half_size)/(chunks*100.0); if(texelFetch(mask,ivec2(q*chunks),0).r>0.5) VERTEX=vec3(0.0,-500.0,0.0); } c=COLOR.rgb; rnd=fract(sin(dot(MODEL_MATRIX[3].xz,vec2(12.99,78.23)))*43758.5); }
-void fragment(){ vec4 t=texture(tex,UV); vec3 a=t.rgb*c*tint; a=mix(a,a*vec3(1.30,1.10,0.62),rnd*0.40); float lg=dot(a,vec3(0.30,0.59,0.11)); a=mix(vec3(lg),a,0.80)*vec3(1.0,0.93,0.92); ALBEDO=a; ALPHA=t.a; ALPHA_SCISSOR_THRESHOLD=cut; ROUGHNESS=0.72; SPECULAR=0.22; if(!FRONT_FACING) NORMAL=-NORMAL; BACKLIGHT=a*0.22; }"
+void fragment(){ vec4 t=texture(tex,UV); vec3 a=t.rgb*c*tint; a=mix(a,a*vec3(1.30,1.10,0.62),rnd*0.40); float lg=dot(a,vec3(0.30,0.59,0.11)); a=mix(vec3(lg),a,0.80)*vec3(1.0,0.93,0.92); a=mix(a,vec3(dot(a,vec3(0.40,0.55,0.05)))*vec3(1.35,1.12,0.55),dry*(0.18+0.30*rnd)); ALBEDO=a; ALPHA=t.a; ALPHA_SCISSOR_THRESHOLD=cut; ROUGHNESS=0.72; SPECULAR=0.22; if(!FRONT_FACING) NORMAL=-NORMAL; BACKLIGHT=a*0.22; }"
 ## Sky: photographed clouds by day and evening, stars and a moon at night, and the sun disc where the light comes from.
 const SKY := "shader_type sky; uniform sampler2D day_tex : source_color, filter_linear_mipmap, repeat_enable; uniform sampler2D eve_tex : source_color, filter_linear_mipmap, repeat_enable; uniform float day=1.0; uniform float warm=0.0; uniform vec3 sun_dir=vec3(0.0,1.0,0.0); uniform vec3 horizon : source_color=vec3(0.75,0.82,0.86); uniform float haze=0.5; uniform float gloom=0.0; uniform float ru=0.0; uniform float eu=0.0;
 float h(vec3 p){ p=fract(p*0.3183+0.1); p*=17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }

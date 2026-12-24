@@ -159,3 +159,40 @@ func v9_bank() -> void:
 	for f in L.facilities(): if Town.key(f) == k: ok(Town.shut(f) and not Life.open_now(f), "a closed shop stays closed", k)
 	main.town.hit(Vector3(road.p) + Vector3(5, 0, 0), Vector3(-1, 0, 0), 20.0); ok(Town.book().hits.size() == 1, "a broken wall is remembered"); await reload_(); ok(Town.book().hits.size() == 1 and Town.book().shops.size() > 0, "town is saved")
 
+
+## Phase 12: the year, fog, decorations for each festival, young animals, birds
+func v9_year() -> void:
+	main.force._amb = 9999.0; var N: Season = main.season; await at(road.p, road.yaw); ok(Season.of(0) == 0 and Season.of(8) == 1 and Season.of(15) == 2 and Season.of(27) == 3 and Season.of(28) == 0, "four seasons of seven days"); GameState.day = 1; ok(Season.fog(6.2) > 0.9 and Season.fog(12) == 0.0, "fog on winter mornings"); GameState.hour = 6.2; main.sky.update(); var d0: float = main.sky.env.fog_density; GameState.hour = 12.0; main.sky.update(); ok(d0 > main.sky.env.fog_density * 5, "the air is thick", [d0, main.sky.env.fog_density])
+	GameState.day = 9; N._push(1.0); ok(Season.heat() > 0.7 * (1.0 - Weather.rain), "summer noon is hot", Season.heat()); var t0 := Living.thirst(); await secs(6.0); ok(Living.thirst() > t0, "heat makes thirsty"); var bad := []
+	for f in Fair.FESTIVALS: N.deck(f, P.global_position); if N._deco == null or N._deco.get_child_count() == 0 or N._deco.get_child(0).mesh == null or N._deco.get_child(0).mesh.get_surface_count() == 0: bad.append(f)
+	ok(bad.is_empty(), "every festival dresses the street", bad); N.deck("Christmas", P.global_position); ok(N._deco.get_children().any(func(q): return q is Interior.Person), "Santa stands there"); var n0 := GameState.bag.size(); N.present(); N.present(); ok(GameState.bag.size() >= n0 and int(GameState.more.santa) == GameState.day, "one present a day"); N.deck("", P.global_position); ok(N._deco == null, "taken down again")
+	var s: Fair.Site = main.fair.site("farm"); if s: GameState.day = 22; N.calves(); var a: int = s.beasts.filter(func(q): return q[0].has_meta("young")).size(); GameState.day = 26; N.calves(); var big: float = s.beasts.filter(func(q): return q[0].has_meta("young"))[0][0].scale.x; GameState.day = 9; N.calves(); ok(a == 2 and big > 0.55 and not s.beasts.any(func(q): return q[0].has_meta("young")), "young animals are born, grow and are sold", [a, big])
+	GameState.day = 1; GameState.hour = 8.0; N._fly = 20.0; await secs(0.5); ok(N._birds.visible, "birds from the north")
+	main._speak("Anbu", "Tea first."); await secs(0.6); ok(main.hud._film[0].offset_bottom > 50, "film bars for the story"); main._speak("", ""); await secs(0.6); ok(main.hud._film[0].offset_bottom < 1, "and away")
+## Drivers and people on the street
+func v9_drive() -> void:
+	main.force._amb = 9999.0; Settings.v.traffic = 10; GameState.day = 22; GameState.hour = 11.0; await at(road.p, road.yaw); var T: Traffic = main.traffic; var L: Array = []; await secs(4.0); T.fresh = 2.0; await secs(3.0); ok(T.cars.size() > 2, "there is traffic", T.cars.size())
+	pass
+	main.weather.set_rain(true, true); ok(Weather.rain == 1.0, "rain"); await secs(1.0); main.weather.set_rain(false, true)
+	# an ambulance behind a car: the car goes to the edge
+	var got := false; for k in 6:
+		var c: TrafficCar = null; for q in T.cars: if q._curve.is_empty() and q.kind != "bus" and q.halted <= 0 and World.P.elen[q.e] - q.s > 30 and World.P.ewidth(q.e) > 6: c = q; break
+		if c == null: await secs(1.0); continue
+		var f := Vector3(sin(c.rotation.y), 0, cos(c.rotation.y)); var u: Responder = Responder.make("ambulance", main.force); u.goal = c.global_position + f * 200; main.force.add_child(u); main.force.units.append(u); u.global_position = c.global_position - f * 20; u.rotation.y = c.rotation.y; c._ear = 0.0; await secs(0.8); got = is_instance_valid(c) and c.yielding > 0; main.force.drop(u); if got: break
+	ok(got, "cars give way to an ambulance", T.stats); var c1: TrafficCar = T.cars[0]; ok(T.cars.all(func(q): return q.global_position.is_finite()), "all where they should be", c1.kind)
+	var X: Street = main.street; ok(X._shut.size() == 2 * main.life.homes().size(), "garden gates at the houses", X._shut.size()); var g: Array = X._shut[0]; P.teleport(g[3] + Vector3(0, 0.2, 0)); await secs(0.8); var open := absf(g[1]); P.teleport(g[3] + Vector3(9, 0.2, 0)); await secs(9.0); ok(open > 0.4 and absf(g[1]) < 0.25, "a gate opens and falls back", [open, g[1]])
+	await at(road.p, road.yaw); var b := X.can(P.global_position + Vector3(0, 0.3, 0.3)); await secs(0.8); var p0 := b.global_position; P.velocity = Vector3(0, 0, 4); X._kick(); await secs(1.2); ok(b.global_position.distance_to(p0) > 0.4 and b.global_position.y > World.ground(b.global_position + Vector3.UP) - 0.3, "a tin rolls away", b.global_position.distance_to(p0))
+	var bag := false; var s: Fair.Site = main.fair.site("fishmarket"); if s: P.teleport(s.global_position + Vector3(5, 0.4, 5)); await secs(0.5); X._deal = {}; ok(X.bargain(), "somebody wants fish"); for i in 40: await secs(1.0); bag = bag or not X._deal.is_empty() and X._deal.i >= X._deal.s.size() and is_instance_valid(X._deal.a) and X._deal.a.rig._held_n == "bag"
+	if s: ok(bag and X.stats.deals > 0, "bargained, bought, carried home", X.stats)
+	var n: Npc = null; await at(road.p, road.yaw); await secs(2.0); for o in T.people: if o.named == "" and o.state in ["go", "act"]: n = o; break
+	if n: P.teleport(n.global_position + Vector3(1.2, 0.2, 0)); main.converse(n); n.state = "talk"; X.cut("siren"); ok(X.stats.cuts > 0 and "siren" in main.hud._line.text or "Somebody" in main.hud._line.text, "they stop talking to listen", main.hud._line.text); main.end_talk()
+	main.weather.set_rain(true, true); await secs(2.5); ok(T.people.is_empty() or T.people.any(func(o): return o.rig._held_n == "umbrella") or not T.people.any(func(o): return o.brain.id % 5 < 3 and o.state in ["go", "commute"]), "umbrellas", X.stats); main.weather.set_rain(false, true)
+
+## Every kind of district can be built, and each place gets its own
+func v9_city() -> void:
+	var I: Identity = main.identity; ok(I.made.size() > 0, "chennai has its own quarter", I.made.map(func(q): return [q[0], q[2], q[1].position.round()])); var sets := {}; for k in Identity.OF: sets[str(Identity.OF[k])] = 1
+	ok(sets.size() >= 9, "cities differ", sets.size()); var bad := []; for k in Identity.R:
+		I._n = Node3D.new(); I.add_child(I._n); I._body = StaticBody3D.new(); I._n.add_child(I._body); I._b = MeshBuilder.new(); I.call("_" + k, "Test"); var m := I._b.commit(); if m == null or m.get_surface_count() < 2 or I._body.get_child_count() == 0: bad.append(k)
+		print("tris ", k, " ", m.get_faces().size() / 3); I._n.free()
+	I._folk = I._folk.filter(func(w): return is_instance_valid(w)); ok(bad.is_empty(), "all seven kinds stand", bad)
+	for q in I.made: ok(not World.P.on_road(q[1].position, 6.0) and main.fair.sites.all(func(s): return s.position.distance_to(q[1].position) > s.r + 8), "free ground: " + q[0])

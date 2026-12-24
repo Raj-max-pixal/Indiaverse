@@ -222,6 +222,7 @@ func _app_news() -> void:
 	else: for i in range(1, 4): if Fair.festival(GameState.day + i) != "": L.append(["%s in %d day%s" % [Fair.festival(GameState.day + i), i, "" if i == 1 else "s"], "Sweet shops are taking orders already."]); break
 	if Weather.rain > 0.3: L.append(["Heavy rain", "Low streets are under water. Ride slowly." if F.flood > 0.3 else "Carry an umbrella."])
 	for q in Town.book().news: if q[3] == World.P.id and GameState.day - int(q[2]) < 5: L.append([q[0], q[1]])
+	L.append(["%s, day %d of 28" % [Season.NAMES[Season.now()], GameState.day % 28 + 1], ["Fog until nine in the morning.", "Hot from eleven to four. Drink water.", "Rain on most days.", "Clear air and green fields."][Season.now()]])
 	if F.cut: L.append(["Power cut", "The board says one hour. The board always says one hour."])
 	if F.works: L.append(["Road works", "One lane near %s is closed." % World.place_name(F.works.global_position)])
 	var K: Dictionary = main.force.case_; if K.size() > 0: L.append(["Police looking for witnesses", "%s. Anybody who saw something may call 100." % String(Law.WORDS.get(K.what, "An incident")).capitalize()])
