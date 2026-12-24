@@ -10,6 +10,21 @@ Nothing here is started until "start" is said. The scenes are remade in our own 
 - [ ] Rain still falls through the umbrella: keep a dry space under it, drops run off the edge; test that clothes stay dry
 - [ ] The player says there are more bugs: test every room and every bag item in the running game, with pictures, and write each fault here
 
+**Rules of the game the player finds wrong (numbers read in the code)**
+- [ ] Night is too long: now dark for about 11 of 24 game hours. New: in one game day of 24 minutes, night 4, sunrise 1, sunset 1, full daylight 18. The clock runs faster at night, so shops, work and people keep their natural times
+- [ ] Shops open too late: most start at 9 or 10. New: most from 6 till late, medicine shop, tea stall, petrol bunk and one grocery all night; closed shops say when they open
+- [ ] Rest falls too fast: a full rest is gone in about 22 minutes now. New: at least three times slower; no missions stopped by tiredness
+- [ ] Food falls a little slower. Water stays as it is
+- [ ] After hospital, police station, jail or a day of work: rest and food full again
+- [ ] Running: faster, and longer. Now the breath is empty after about 11 seconds and the speed drops. New: much longer breath, slow change instead of a sudden drop
+- [ ] Health: comes back a little faster by itself
+- [ ] Police come far too early: now one hit and one phone call bring a star and an arrest. New: no star and no arrest for hitting or a few killings; the police jeep comes only after about 10 killings, more units at 15, 20 and 30. They still drive from the station, never appear beside the player
+- [ ] Seven stars instead of six
+- [ ] Hitting people still has results: they shout, run, hit back, remember it, neighbours like the player less
+- [~] Hairstyles: fit the head, no gaps, no floating, no bending; every style checked in a picture from four sides
+- [~] Player shakes while choosing goods in a shop; game hangs or gets stuck: worked on before, test all again on the player's laptop
+- [ ] Roads too narrow: two vehicles must pass each other; main roads wider. The line of the real road stays
+
 ## Video 1: Indian cities (looks AI-made)
 - [ ] Mumbai: bike race beside the train, police jeeps behind, jump into the train door
 - [ ] People hanging from the train and sitting on its roof
@@ -257,3 +272,137 @@ The post says Opus 5.6 made them. How strong the computers were is not told.
 - [ ] Study free references (Wikipedia, open photos) for clothes, temples, flats and stations of each state
 - [ ] Premium in Unreal: later, only if a PC with enough storage and Unreal is there. The plugin alone cannot make pictures
 - [~] Jaipur and Varanasi maps. Baked, not yet checked in the game
+
+# The big wish list: life, city, action
+
+Written from the long message and its two documents. Same wishes are joined into one point.
+
+    [x] in the game already (0.11.0): check it again and make it look better
+
+## Every city must have
+- [ ] At least one each of: park, theatre, mall, gym, petrol bunks (several), hospital, police station, vehicle showroom, arms shop, used-vehicle buyer, club, bar, play ground, library, school, college, bus stand, railway station, pet centre, animal doctor, couples' place. Now 31 of 65 places have a mall, 32 a cinema, 45 a petrol bunk
+- [ ] Beach where there is sea; lake, river bank or water park where there is none
+- [ ] Places added by us stand on free land and are marked as made by the game
+- [~] Every one on the map with its own picture (gun shop a gun, theatre a film reel and so on), all can be used. C for the cape and S for the hospital stay
+- [~] Mall floor 1: clothes for men and women, dresses, innerwear, shoes, bags, watches, ties, ID cards. Floor 2: TV, fridge, washing machine, computer, laptop, keyboard, mouse, headphones, phones, tube lights, vessels. Other floors: games, restaurants, cafes, cinema, children's play area
+- [~] Things bought are carried and put in their place at home
+- [~] Smart campuses in Bengaluru; modern local schools and colleges in Nagercoil
+- [ ] Highways, flyovers, bridges and service roads drawn better; street names and road signs
+- [ ] More houses that open inside
+
+## Streets and people
+- [ ] Wall paintings: Pasumaiye Thunai, No Plastic, Save Water, Clean India, in the language of the place
+- [~] Street cleaners with their own bright uniform
+- [ ] Rubbish vehicle goes from house to house, rings the bell, asks for wet and dry waste; recycling yard
+- [ ] Politicians in every city: posters on walls, party meetings on the road, rallies, peaceful protest, elections, phone message a day before. Invented leaders and parties
+- [ ] Temple visits: go inside, pray, bell, festival; more temple functions. Churches and mosques too
+- [~] Milk, newspaper and food delivery, guards, mechanics, farmers, fishermen, builders at work
+- [ ] People washing vehicles, taking selfies and group photos, exercising in the park, families shopping
+- [ ] Rich people: own clothes, large houses, costly cars of our own design; poor and middle families too
+- [ ] Mothers take children to school in the morning and fetch them at 3; a child cries, the mother scolds and comforts; a lost child is found. Children cross roads safely and are never beaten or hurt
+- [~] More than 6000 movements for people, step by step: walks, sitting, dancing, greeting, work. Counted honestly
+- [~] Talk choices: greet, calm, tease, provoke; people remember
+- [ ] Good deeds: respect grows, people greet, thank and give flowers
+- [ ] People film accidents and fights with the phone and post them
+
+## Love and family
+- [ ] Couples everywhere: beach, park, theatre, mall, cafe, station: talk, hold hands, laugh, quarrel, make up. No kissing
+- [ ] One person proposes to another in public; people around clap
+- [~] Dating app: look at profiles, message, ask to meet, she calls, meet and talk. Friend, close friend, love, each step takes time
+- [~] She can say yes, no, "I have a boyfriend", or "give me time"; some come to the player by themselves and propose
+- [ ] Dating places: cafe, beach, park, film, dinner, long ride
+- [ ] Girlfriend or boyfriend plays along: rides behind, helps in missions and robberies; switch between the two
+- [~] Engagement, wedding, child, birthdays, family trips. All of it is a choice
+- [ ] Everybody in dating is an adult; a no is a no; nobody is bought. Beach clothes are normal, people joke with each other, no harassment
+
+## Player, body, clothes
+- [~] More hairstyles, beards, face, skin, body types, make-up, tattoos, hats, masks, wings, watches, glasses
+- [~] Body becomes fat, thin or strong from food and training; tired face after nights without sleep; sweat, mud, wet clothes
+- [ ] Footprints and sand on shoes
+- [~] Gym with 16 exercises: treadmill, weights, bench press, dumbbells, squats, push-ups, pull-ups, cycle, yoga, stretching, boxing, skipping, plank, legs, stomach, meditation; yoga mat at home and in the park
+- [~] Own uniform for each job
+- [ ] More dances and gestures
+
+## Home
+- [x] Wake, brush, wash, cook, fridge, washing machine, TV, floors, walls, furniture
+- [~] Own several homes, rent them out; penthouse, garage, lift that moves
+- [ ] Bills for electricity and water, water tank, water cut
+- [~] Garden in front: plant, water, grow, pick flowers and vegetables
+- [ ] Repair and improve the home
+
+## Work, study, business
+- [~] Each job: uniform, times, tasks, salary, promotion, certificate, trophy, bonus. Police, doctor, nurse, teacher, professor, IT, petrol bunk, shop, driver of bus, train and taxi, pilot, farmer, fisher, builder, mechanic, firefighter
+- [~] Schools and colleges: laboratory, library, playground, college bus, exams, friends, festival
+- [~] Business: staff, stock, profit, changing prices
+- [~] Bank, loan, savings, insurance for vehicle and home, property investment
+
+## Vehicles and travel
+- [~] Bus, train and plane: buy a ticket, sit, stand if full, or drive it as the driver
+- [ ] Timetable on the phone and announcements
+- [~] Panel: fuel, vehicle, engine and tyre condition, speed, gear, indicators; beside food and water. Red means it will not start
+- [~] Petrol bunk: fill up or work there
+- [ ] Side mirrors, opening doors, windows, boot and sunroof
+- [ ] Trail bikes, off-road buggies; upgrades can be seen on the engine
+- [~] Lock the car: asked when getting out
+- [~] Long jams, marked parking, breakdowns, road works that widen a road
+- [ ] Police jeeps by state, with the word for police in the local language. To look up: Tamil "Kaval" is on police jeeps, "Kazhagam" is on buses
+
+## Action and crime (adults only, invented story world)
+- [~] Aim: lock on, zoom, head shot, change shoulder; hold from behind; knife. No close look at wounds
+- [~] Robbery: look at the place first, switch off cameras, guards, alarm, get away
+- [ ] Hideouts where the police do not come
+- [ ] Illegal dealer in every city, own sign on the map: buys stolen vehicles, gold, diamonds; gives jobs (steal this car, bring this, deal with a gang boss)
+- [ ] Gold, diamonds and secret packets lying in streets and grounds; some rich people wear gold. A daily limit, so that killing never becomes the best way to earn
+- [ ] Secret packets are invented goods: only carry or sell, never use
+- [~] Hospital tells what happened, by the way the player fell: X-ray, "back injury, rest two days", medicine
+- [ ] Missions with choices and more than one ending; more main, side, daily and weekly tasks; rewards
+
+## Phone
+- [~] Contacts, messages, bank, map, jobs, camera, calendar with birthdays and shifts
+- [ ] Own photo and video app: watch, post, likes, comments, followers, live videos; events seen there are really happening on the map
+- [ ] Video making with the camera; photo mode with free camera and filters
+- [ ] Shopping, warnings of rain, storm and flood, city news on phone and TV
+
+## Nature and fun
+- [ ] Crocodiles, dolphins, turtles, more birds and butterflies, each in its own place
+- [~] Diving: caves, sunken ships, crash sites, metal detector, treasure, underwater photos
+- [x] Fishing and selling, coconuts fall and can be eaten, parachute, surfing, pets, cricket
+- [ ] Climb coconut trees
+- [ ] Basketball, small golf, game centre, swimming pool, resort
+- [~] Pet centre, animal hospital, grooming
+- [~] Radio with own and free Tamil songs; Tamil, English, Hindi and other languages
+- [~] Festivals: Pongal, Diwali, Holi, Christmas, Eid, Onam, New Year, Independence and Republic Day
+
+## City that lives
+- [x] Power cuts, flooded streets, shops that close and open, changing prices
+- [~] Accidents with ambulance and police, fire and flood rescue missions, emergency numbers
+- [ ] Neighbourhoods remember good and bad deeds
+
+## Menu, speed, online
+- [x] Save, load, player profiles, settings from Low to Ultra, controller
+- [ ] Test the Windows game by hand on the weak laptop; one bug and speed report for each version
+- [ ] Playing together: first friends in the same Wi-Fi. Over the internet needs a server, which costs money each month; accounts, cloud saves and cheat protection come only with it
+- [ ] Name in menus: INDIAVERSE or MAZINDI, to be decided
+
+## Added by Claude
+- [ ] Wedding hall: guest list, food on banana leaf, band, gifts
+- [ ] Tea stall talk: hear news, rumours and secret missions
+- [ ] Ration shop, post office and government office with queue and tokens
+- [ ] Share autos and night buses with their own characters
+- [ ] Street cricket league between areas, with a cup
+- [ ] Jallikattu, boat race, kite festival and kabaddi, each in its own state; animals not hurt
+- [ ] Temple car festival pulled by hundreds of people
+- [ ] Monsoon evening: tin roof sound, frogs, paper boats, hot bajji
+- [ ] Railway journey with tea sellers, window seat, tunnels and station food
+- [ ] Neighbours visit, borrow sugar, bring sweets on festivals
+- [ ] Grandparents tell stories that open old treasure missions
+- [ ] Lorry journey over the ghats by night, with dhaba stops
+- [ ] Cook own dishes and open a food cart that grows into a restaurant
+- [ ] Film shooting in the city: be an extra, a stunt rider, later the hero
+- [ ] Lost phone, lost dog, blood donation and other small helping missions
+- [ ] Forest guard: count elephants, stop poachers
+- [ ] Old vehicle found in a shed: repair it part by part
+- [ ] Traffic police day: guide the crossing by hand signs
+- [ ] Album: every city, food, festival and animal the player has seen
+- [ ] Easy, normal and real life mode: choose how much food, sleep and bills matter
+
