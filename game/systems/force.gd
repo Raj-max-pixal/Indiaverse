@@ -30,7 +30,7 @@ func _physics_process(dt: float) -> void:
 		for u in have: if u.global_position.distance_to(player.global_position) < 55 and Engine.get_physics_frames() % 30 == 0 and _sight(u.global_position + Vector3.UP * 1.6): law().sees(true)
 		if Engine.get_physics_frames() % 60 == 0 and law().disguised(player) and not watched(player.global_position, 26): law().heat = maxf(0.0, law().heat - 1.4); law().wears = -1; law()._seen = minf(law()._seen, 1.0); GameState.toast.emit("They lost your description", "Other clothes, and nobody saw you change.")
 	else:
-		for u in units: if u.kind.begins_with("police") and not u.leaving and not u.job.has("case"): u.gone_quiet()
+		for u in units: if u.kind.begins_with("police") and not u.leaving and not u.job.has("case") and not u.job.has("nab"): u.gone_quiet()
 		if heli: heli.leaving = true
 	_amb -= dt; if _amb <= 0: _amb = 3.0; _care()
 	for i in range(units.size() - 1, -1, -1): if units[i].there: _on_site(units[i], dt)
@@ -41,11 +41,14 @@ static func camera(p: Vector3) -> Dictionary:
 	for f in World.P.head.get("facilities", []): if f.t in CAMERAS and Vector2(f.p[0] - p.x, f.p[2] - p.z).length() < 16.0: return f
 	return {}
 func send(k: String, at := Vector3.INF, chase_: Node3D = null) -> Responder:
-	var P := World.P; var from := player.global_position; var goal := at if at != Vector3.INF else chase_.global_position; var a := randf() * TAU; var best := Vector3.INF
+	var P := World.P; var from := player.global_position; var goal := at if at != Vector3.INF else chase_.global_position; var a := randf() * TAU; var best := Vector3.INF; var bl := 1e9; var tried := 0
 	for i in 24:
 		var q := World.clamp_pos(from + Vector3(cos(a + i * 0.8), 0, sin(a + i * 0.8)) * randf_range(75, 150)); var b := P.nearest(q, 6, 4); if b[0] < 0 or P.elen[b[0]] < 10: continue
-		var p: Vector3 = P.along(b[0], b[1])[0]; if p.distance_to(from) < 55 or P.route(p, goal).size() < 2: continue
-		best = p; break
+		var p: Vector3 = P.along(b[0], b[1])[0]; if p.distance_to(from) < 55: continue
+		var w := P.route(p, goal); if w.size() < 2: continue
+		var l := 0.0; for j in range(1, w.size()): l += w[j].distance_to(w[j - 1])
+		if l < bl: bl = l; best = p
+		tried += 1; if tried >= 6 or bl < 170: break
 	if best == Vector3.INF: return null
 	var u := Responder.make(k, self); u.goal = goal; u.chase = chase_; u.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(u); u.start(best); units.append(u); stats.sent += 1; return u
 func drop(u: Responder) -> void: units.erase(u); u.queue_free()
@@ -146,5 +149,5 @@ class Heli extends Node3D:
 		else:
 			if DayNight.indoors: return
 			if Engine.get_physics_frames() % 40 == 0 and force._sight(global_position): force.law().sees(true)
-			_shot -= dt; if _shot <= 0: _shot = randf_range(2.0, 4.5); if force.law().lethal() and force._sight(global_position): var ok := randf() < clampf(0.30 - force.player.pace() * 0.018, 0.04, 0.3); var to := p + Vector3.UP + (Vector3.ZERO if ok else Vector3(randf_range(-2, 2), 0, randf_range(-2, 2))); force.main.arms.tracer(global_position, to); force.main.arms.puff(to, Color(0.7, 0.65, 0.55), 0.6); Sfx.at("shot", to, 2, 0.85); if ok: force.player._hurt = minf(force.player._hurt, 4.0); force.player.damage(8)
+			_shot -= dt; if _shot <= 0: _shot = randf_range(2.0, 4.5); if force.law().lethal() and not force.player.surrendered() and force._sight(global_position): var ok := randf() < clampf(0.30 - force.player.pace() * 0.018, 0.04, 0.3); var to := p + Vector3.UP + (Vector3.ZERO if ok else Vector3(randf_range(-2, 2), 0, randf_range(-2, 2))); force.main.arms.tracer(global_position, to); force.main.arms.puff(to, Color(0.7, 0.65, 0.55), 0.6); Sfx.at("shot", to, 2, 0.85); if ok: force.player._hurt = minf(force.player._hurt, 4.0); force.player.damage(8)
 	func on_shot(_by: Node3D, d: float, _dir: Vector3) -> void: health -= d; if health <= 0 and not leaving: leaving = true; GameState.toast.emit("Helicopter hit", "It is smoking and turns away.")

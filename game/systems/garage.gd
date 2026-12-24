@@ -53,17 +53,20 @@ func _puncture(v: Vehicle, i: int) -> void:
 	var s := state(v); if s.tyres[i] <= 0: return
 	s.tyres[i] = 0.0; Sfx.at("splash", v.global_position, -6, 2.2); if v == player.vehicle: GameState.toast.emit("Puncture", "The vehicle pulls to one side. Use a puncture kit, or call the tyre man for ₹150 in the vehicle menu [U].")
 ## Dirt and dents on the paint, a cracked screen and dead lamps. A vehicle gets its own paint only once somebody drives or hits it.
-const PAINT := "shader_type spatial; uniform vec3 tint : source_color; uniform float dirt; uniform float dent; varying vec3 o; varying vec3 c; float h(vec3 p){ return fract(sin(dot(floor(p),vec3(12.9,78.2,37.7)))*43758.5); } float n(vec3 p){ vec3 f=fract(p); f=f*f*(3.0-2.0*f); float a=mix(mix(h(p),h(p+vec3(1,0,0)),f.x),mix(h(p+vec3(0,1,0)),h(p+vec3(1,1,0)),f.x),f.y); float b=mix(mix(h(p+vec3(0,0,1)),h(p+vec3(1,0,1)),f.x),mix(h(p+vec3(0,1,1)),h(p+vec3(1,1,1)),f.x),f.y); return mix(a,b,f.z); } void vertex(){ o=VERTEX; c=COLOR.rgb; float k=n(o*3.1+7.0); VERTEX-=NORMAL*smoothstep(0.55,0.8,k)*dent*0.09; } void fragment(){ vec3 q=pow(c,vec3(2.2))*tint; float d=clamp(dirt*1.5*(n(o*9.0)*0.7+0.5)*smoothstep(1.5,0.1,o.y+n(o*4.0)*0.5),0.0,0.92); float s=smoothstep(0.70,0.74,n(o*vec3(5.0,30.0,3.0)))*dent; ALBEDO=mix(mix(q,vec3(0.16,0.105,0.062),d),vec3(0.35),s); ROUGHNESS=mix(0.34,0.95,max(d,dent*0.4)); METALLIC=0.25*(1.0-d); CLEARCOAT=1.0-d; CLEARCOAT_ROUGHNESS=0.05; }"
+const PAINT := "shader_type spatial; uniform vec3 tint : source_color; uniform float dirt; uniform float dent; uniform vec3 part; varying vec3 o; varying vec3 c; float h(vec3 p){ return fract(sin(dot(floor(p),vec3(12.9,78.2,37.7)))*43758.5); } float n(vec3 p){ vec3 f=fract(p); f=f*f*(3.0-2.0*f); float a=mix(mix(h(p),h(p+vec3(1,0,0)),f.x),mix(h(p+vec3(0,1,0)),h(p+vec3(1,1,0)),f.x),f.y); float b=mix(mix(h(p+vec3(0,0,1)),h(p+vec3(1,0,1)),f.x),mix(h(p+vec3(0,1,1)),h(p+vec3(1,1,1)),f.x),f.y); return mix(a,b,f.z); } void vertex(){ o=VERTEX+part; c=COLOR.rgb; float k=n(o*3.1+7.0); VERTEX-=NORMAL*smoothstep(0.55,0.8,k)*dent*0.09; } void fragment(){ vec3 q=pow(c,vec3(2.2))*tint; float d=clamp(dirt*1.5*(n(o*9.0)*0.7+0.5)*smoothstep(1.5,0.1,o.y+n(o*4.0)*0.5),0.0,0.92); float s=smoothstep(0.70,0.74,n(o*vec3(5.0,30.0,3.0)))*dent; ALBEDO=mix(mix(q,vec3(0.16,0.105,0.062),d),vec3(0.35),s); ROUGHNESS=mix(0.34,0.95,max(d,dent*0.4)); METALLIC=0.25*(1.0-d); CLEARCOAT=1.0-d; CLEARCOAT_ROUGHNESS=0.05; }"
 const PANE := "shader_type spatial; render_mode cull_disabled, depth_draw_never; uniform float crack; varying vec3 o; void vertex(){ o=VERTEX; } void fragment(){ float f=pow(1.0-abs(dot(normalize(NORMAL),normalize(VIEW))),3.0); vec2 p=o.xy-vec2(0.2,1.2); float a=atan(p.y,p.x); float r=length(p); float l=smoothstep(0.10,0.0,abs(fract(a*2.2+sin(r*9.0)*0.15)-0.5))+smoothstep(0.08,0.0,abs(fract(r*4.0+sin(a*5.0)*0.12)-0.5))*0.6; l*=crack*smoothstep(0.9,0.1,r); ALBEDO=mix(vec3(0.02,0.028,0.03),vec3(0.8),clamp(l,0.0,1.0)); ROUGHNESS=0.05; SPECULAR=0.75; ALPHA=max(mix(0.42,0.92,f),l*0.8); }"
 func look(v: Vehicle) -> void:
 	var s := state(v); if not v.has_meta("mats"):
-		var p := Mats.shader(PAINT, {"tint": v.tint}); var g := Mats.shader(PANE); v.set_meta("mats", [p, g])
+		var p := Mats.shader(PAINT, {"tint": v.tint}); var g := Mats.shader(PANE); v.set_meta("mats", [p, g, {}])
 		for mi: MeshInstance3D in v._model.find_children("*", "MeshInstance3D", true, false):
 			for i in mi.mesh.get_surface_count():
 				var m := mi.mesh.surface_get_material(i); var n: String = m.resource_name if m else ""
-				if n == "paint": mi.set_surface_override_material(i, p)
+				if n == "paint":
+					var o := (v._model.global_transform.affine_inverse() * mi.global_transform).origin; var pm: ShaderMaterial = p; if o.length() > 0.05: pm = p.duplicate(); pm.set_shader_parameter("part", o); v.get_meta("mats")[2][mi] = pm
+					mi.set_surface_override_material(i, pm)
 				elif n == "glass": mi.set_surface_override_material(i, g)
-	var q: Array = v.get_meta("mats"); q[0].set_shader_parameter("tint", v.tint); q[0].set_shader_parameter("dirt", s.dirt); q[0].set_shader_parameter("dent", 1.0 - s.body / 100.0); q[1].set_shader_parameter("crack", 0.0 if s.glass else 1.0)
+	var q: Array = v.get_meta("mats"); for m in [q[0]] + q[2].values(): m.set_shader_parameter("tint", v.tint); m.set_shader_parameter("dirt", s.dirt); m.set_shader_parameter("dent", 1.0 - s.body / 100.0)
+	q[1].set_shader_parameter("crack", 0.0 if s.glass else 1.0)
 func pull(v: Vehicle) -> float:      # how much a flat tyre turns the wheel
 	var t: Array = state(v).tyres; return (0.0 if t[0] > 0 else 0.10) - (0.0 if t[1] > 0 else 0.10) + (0.0 if t[2] > 0 else 0.05) - (0.0 if t[3] > 0 else 0.05)
 func grip(_v: Vehicle) -> float: return 1.0 - 0.28 * Weather.rain - (0.22 if off_road else 0.0) - (0.12 if Weather.rain > 0.3 and off_road else 0.0)

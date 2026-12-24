@@ -81,7 +81,8 @@ static func make(k: String, xf: Transform3D, tint := Color.WHITE) -> Vehicle:
 
 var tint := Color.WHITE
 func repaint(c: Color) -> void:
-	tint = c; if has_meta("mats"): get_meta("mats")[0].set_shader_parameter("tint", c); return
+	tint = c; if has_meta("mats"): for m in [get_meta("mats")[0]] + get_meta("mats")[2].values(): m.set_shader_parameter("tint", c)
+	if has_meta("mats"): return
 	for mi: MeshInstance3D in _model.find_children("*", "MeshInstance3D", true, false):
 		for i in mi.mesh.get_surface_count(): if mi.mesh.surface_get_material(i) and mi.mesh.surface_get_material(i).resource_name == "paint": mi.set_surface_override_material(i, Mats.car("paint", c))
 func _ready() -> void:
@@ -99,7 +100,9 @@ func _physics_process(dt: float) -> void:
 		return
 	var th := GameInput.throttle() if driver and not frozen else 0.0; var st := GameInput.steer() if driver else 0.0
 	if driver:
-		if not _engine.playing: _engine.play()
+		var key: bool = water_() or not get_parent().get("garage") or get_parent().garage.state(self).on
+		if key and not _engine.playing: _engine.play()
+		if not key: _engine.stop()
 		_engine.pitch_scale = 0.75 + absf(speed) / spec.top * 1.25 + absf(th) * 0.12; _lamp.visible = World.night > 0.35
 		if GameInput.just("horn"): Sfx.play(spec.horn, -6); get_tree().call_group("npc", "scare", global_position, 9.0)
 	var gr := 1.0; if driver and not frozen and not water_() and get_parent().get("garage"):
@@ -121,7 +124,7 @@ func _physics_process(dt: float) -> void:
 		var k := get_slide_collision(i); var n := k.get_normal()
 		if absf(n.y) < 0.5 and absf(speed) > 3 and absf(n.dot(f)) > 0.45:
 			if driver and _hit_cd <= 0: Sfx.play("hit", -2, 0.6); _hit_cd = 0.6; bumped_ = true; if not water_() and not frozen and get_parent().get("garage"): get_parent().garage.dent(self, absf(speed) * 0.9)
-			if driver and _hit_cd == 0.6 and absf(speed) > 3: if absf(speed) > 9 and not frozen and get_parent().race.state != Race.RUN: _crash(f); speed *= 0.2; break
+			if driver and _hit_cd == 0.6 and absf(speed) > 3: if absf(speed) > 9 and not frozen and not get_parent().race.active(): _crash(f); speed *= 0.2; break
 			if k.get_collider() is TrafficCar or k.get_collider() is Race.Racer: k.get_collider().bumped(driver if driver else self, absf(speed))
 			speed *= -0.18; break
 	if driver: _run_over(f)
@@ -135,8 +138,8 @@ func _physics_process(dt: float) -> void:
 	if want < y - 0.5 and want > y - 30: _fall += 18.0 * dt; y = maxf(want, y - _fall * dt)      # off an edge: it drops
 	else: _fall = 0.0; y = want if absf(want - y) > 2.0 else lerpf(y, want, a)
 	global_position.y = y
-	var roll := _steer * speed * (0.035 if kind != "scooter" else 0.11)
-	_model.rotation.x = lerp_angle(_model.rotation.x, -atan2(nose, hz * 2), a); _model.rotation.z = lerp_angle(_model.rotation.z, clampf(atan2((h[0] + h[2] - h[1] - h[3]) / 2, hx * 2), -0.5, 0.5) + (roll if kind != "scooter" else -roll), a)
+	var roll := _steer * speed * (0.11 if size.x < 1.0 else 0.035)
+	_model.rotation.x = lerp_angle(_model.rotation.x, -atan2(nose, hz * 2), a); _model.rotation.z = lerp_angle(_model.rotation.z, clampf(atan2((h[0] + h[2] - h[1] - h[3]) / 2, hx * 2), -0.5, 0.5) + (-roll if size.x < 1.0 else roll), a)
 	var moved := (global_position - before).dot(f)
 	if driver and size.x < 3: if not _fx: _fx = VehicleFx.new(); _fx.v = self; add_child(_fx)
 	if _fx: _fx.tick(dt, sliding or hand and speed > 4 or th < -0.5 and speed > 9, boost > 0)
@@ -149,7 +152,7 @@ static func spin(w: Node3D, moved: float, st: float) -> void:
 ## A hard stop hurts; on two wheels the rider goes over the handlebar.
 func water_() -> bool: return spec.has("water") or spec.has("fly")
 func _crash(f: Vector3) -> void:
-	var d := driver; d.damage((absf(speed) - 9) * 2.2); if d.vehicle == self and GameState.health > 0 and kind in ["scooter", "bike"] and speed > 10: d.tumble(f * speed * 0.55 + Vector3.UP * 2.6)
+	var d := driver; d.damage((absf(speed) - 9) * 2.2); if d.vehicle == self and GameState.health > 0 and size.x < 1.0 and not water_() and speed > 10: d.tumble(f * speed * 0.55 + Vector3.UP * 2.6)
 func _run_over(f: Vector3) -> void:
 	if absf(speed) < 2.5: return
 	if driver.loose and absf(speed) > 3.0 and Engine.get_physics_frames() % 2 == 0: var s := signf(speed); if driver.loose.hit(global_position + f * s * (size.z / 2 + 0.25 + absf(speed) / 30.0) + Vector3.UP * 0.4, size.x / 2 + 0.25, f * speed * 0.9, 3, size.x > 1.0 or absf(speed) > 7) > 0: speed *= 0.93

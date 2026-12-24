@@ -291,7 +291,7 @@ func _streets() -> void:
 				var yaw := atan2(t.x, t.z) + (PI if sd < 0 else 0.0); p.y = H(p.x, p.z) + 0.04
 				if x < 0.62:
 					for g in rr.randi_range(1, 4):
-						var pp := p + t * g * 0.85; pp.y = H(pp.x, pp.z) + 0.04; if P.on_road(O + pp, 0.6, e): continue
+						var pp := p + t * g * 0.85 + (n * 0.35 if w < 6.5 else Vector3.ZERO); pp.y = H(pp.x, pp.z) + 0.04; if P.on_road(O + pp, 0.9, e): continue
 						add("scooter", pp, yaw + 0.9 + rr.randf_range(-0.1, 0.1), 1, [Color(0.55, 0.05, 0.05), Color(0.08, 0.12, 0.28), Color(0.75, 0.75, 0.72), Color(0.08, 0.08, 0.09), Color(0.08, 0.32, 0.30)][rr.randi() % 5], Vector3(0.6, 1, 1.5))
 				elif w >= 7.5 and x < 0.78:
 					if not P.on_road(O + p, 1.0, e): add("auto", p - n * 0.25, yaw, 1, Color.WHITE, Vector3(1.3, 1.6, 2.6))

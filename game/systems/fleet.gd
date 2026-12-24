@@ -64,7 +64,12 @@ static func place(main: Node) -> Array[Boat]:
 	if sea or deep > 60: var p := berth(18, 60, 1.5, 9.0, used, 16.0); if p != Vector3.INF: put.call("ferry", p, face.call(p) + PI / 2)
 	if kerala: for i in 2: var p := berth(15, 70, 1.1, 9.0, used, 24.0, 0.0); if p != Vector3.INF: put.call("houseboat", p, face.call(p) + PI / 2)
 	# out on the water
-	var crewed := func(k: String, rt: PackedVector3Array, seats: Array) -> void: if rt.size() > 1: var b: Boat = put.call(k, rt[0], atan2(rt[1].x - rt[0].x, rt[1].z - rt[0].z)); b.route = rt; b._to = 1; b.crew(seats, r.randi() % 9999)
+	var crewed := func(k: String, rt: PackedVector3Array, seats: Array) -> void:
+		if rt.size() < 2: return
+		var far := func(p: Vector3) -> float: return used.reduce(func(m, u): return minf(m, u.distance_to(p)), 1e9)
+		for i in rt.size(): if far.call(rt[0]) < 12.0: rt.append(rt[0]); rt.remove_at(0)      # do not set out on top of another boat
+		if far.call(rt[0]) < 4.0: return
+		var b: Boat = put.call(k, rt[0], atan2(rt[1].x - rt[0].x, rt[1].z - rt[0].z)); b.route = rt; b._to = 1; b.crew(seats, r.randi() % 9999)
 	for i in (3 if sea else (2 if deep > 25 else 0)): crewed.call("boat", route(r, 95 if sea else deep * 0.35, 230, 1.4, 45.0 if sea else 9.0, 260.0 if sea else deep * 2.0), [[Vector3(0.28, -0.23, -2.62), 0.0, 1.0], [Vector3(-0.3, -0.25, 0.62), 2.6 + r.randf(), 1.0], [Vector3(0.0, 0.22, 2.0), r.randf_range(-1, 1), 0.0]].slice(0, 2 + r.randi() % 2))
 	if sea or deep > 90:
 		var via := Vector3.INF; for l in P.head.landmarks: if l.type in ["vivekananda", "valluvar"]: via = berth(48, 95, 1.6, 9, [], 1.0, 0.0, Vector3(l.p[0], 0, l.p[2]), 300.0); break

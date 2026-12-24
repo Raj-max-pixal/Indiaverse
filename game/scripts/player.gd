@@ -81,9 +81,9 @@ func _physics_process(dt: float) -> void:
 	_combo_t -= dt; if _combo_t <= 0: _combo = 0
 	var gun := arms != null and arms.drawn(); var bagging: bool = arms != null and arms.main.bag.on
 	if gun: _stance = maxf(_stance, 0.3) if arms.aiming else _stance
-	if g.just("kick") and not gun and not bagging and not rig.kicking() and not rig.punching() and not carrying and _swim < 0.3: rig.kick(); _stance = 2.5; _kick_hit = false; Sfx.play("swing", -4, randf_range(0.7, 0.8))
+	if not gun and not bagging and g.just("kick") and not rig.kicking() and not rig.punching() and not carrying and _swim < 0.3: rig.kick(); _stance = 2.5; _kick_hit = false; Sfx.play("swing", -4, randf_range(0.7, 0.8))
 	rig.guard = move_toward(rig.guard, 1.0 if g.held("stance") and not rig.punching() and not rig.kicking() and mv.length() < 0.5 else 0.0, dt * 7)
-	if g.just("punch") and not gun and not bagging and not rig.punching() and not rig.kicking() and not carrying: rig.punch(); _stance = 2.5; _punch_hit = false; Sfx.play("swing", -6, randf_range(0.9, 1.15))
+	if not gun and not bagging and g.just("punch") and not rig.punching() and not rig.kicking() and not carrying: rig.punch(); _stance = 2.5; _punch_hit = false; Sfx.play("swing", -6, randf_range(0.9, 1.15))
 	for q in [["dodge_left", -1.0], ["dodge_right", 1.0]]:
 		if not (gun and q[1] > 0) and g.just(q[0]) and _dodge_cd <= 0 and is_on_floor(): _dodge = 0.28; _dodge_cd = 0.7; _dodge_dir = Vector3(q[1], 0, 0).rotated(Vector3.UP, cam.yaw); Sfx.play("jump", -8)
 	var h := Vector3(velocity.x, 0, velocity.z)
@@ -107,7 +107,7 @@ func _physics_process(dt: float) -> void:
 	elif dir.length() > 0.1: target = atan2(dir.x, dir.z)
 	heading = lerp_angle(heading, target, 1 - exp(-12 * dt)); rig.rotation.y = heading
 	rig.speed = fast if _dodge <= 0 else 0.0; rig.airborne = move_toward(rig.airborne, 0.0 if is_on_floor() else 1.0, dt * 6); rig.crouch = move_toward(rig.crouch, 1.0 if _crouch else 0.0, dt * 6)
-	rig.stance = move_toward(rig.stance, 1.0 if _stance > 0 else 0.0, dt * 6); rig.lean = lerpf(rig.lean, (signf(_dodge_dir.rotated(Vector3.UP, -heading).x) * -0.9) if _dodge > 0 else 0.0, 0.2); rig.act = "swim" if _swim > 0.5 else (_emote if fast < 0.3 and _stance <= 0 else ""); rig.sit = 0; if arms and rig.act == "": rig.act = arms.pose()
+	rig.stance = move_toward(rig.stance, 1.0 if _stance > 0 and not gun else 0.0, dt * 6); rig.lean = lerpf(rig.lean, (signf(_dodge_dir.rotated(Vector3.UP, -heading).x) * -0.9) if _dodge > 0 else 0.0, 0.2); rig.act = "swim" if _swim > 0.5 else (_emote if fast < 0.3 and _stance <= 0 else ""); rig.sit = 0; if arms and rig.act == "": rig.act = arms.pose()
 	rig.carry = move_toward(rig.carry, 1.0 if carrying else 0.0, dt * 5); _parcel.visible = carrying
 	_flat = move_toward(_flat, 1.2 if _swim > 0.5 and (fast > 0.6 or dive) else (0.25 if _swim > 0.5 else 0.0), dt * 2.5); rig.basis = Basis(Vector3.UP, heading) * Basis(Vector3.RIGHT, _flat); rig.position = Vector3.UP * (1.25 - 1.25 * cos(_flat)) - Vector3(sin(heading), 0, cos(heading)) * 1.25 * sin(_flat)
 	_body(dt); rig.animate(dt); cam.crouch = rig.crouch
@@ -116,7 +116,11 @@ func _physics_process(dt: float) -> void:
 	if lim != global_position: global_position = lim
 	var gy := World.ground(global_position); if global_position.y < gy - 1.5: global_position.y = gy + 0.2; velocity.y = 0   # never fall through the world
 
+## Standing still with empty hands for a moment: nobody shoots, they come and arrest you.
+var _still := 0.0
+func surrendered() -> bool: return _still > 1.2
 func _body(dt: float) -> void:
+	_still = _still + dt if pace() < 0.6 and not (arms and arms.drawn()) and _stance <= 0 else 0.0
 	var on := GameInput.body_live() and BodySync.arms.size() == 4 and not rig.punching() and not carrying
 	rig.override_w = move_toward(rig.override_w, 1.0 if on else 0.0, dt * 4)
 	if on:

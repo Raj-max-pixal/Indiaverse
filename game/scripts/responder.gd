@@ -42,7 +42,8 @@ func gone_quiet() -> void: leaving = true; there = false; chase = null; _siren.s
 func _physics_process(dt: float) -> void:
 	_t += dt; life += dt; var on := not leaving; for i in 2: _blue[i].emission_energy_multiplier = (4.0 if (int(_t * 5) + i) % 2 == 0 else 0.3) if on else 0.2
 	var l: OmniLight3D = get_node("lamp"); l.light_color = Color(0.2, 0.4, 1) if int(_t * 5) % 2 == 0 else Color(1, 0.15, 0.1); l.light_energy = (1.0 + 3.0 * World.night) if on else 0.0
-	if chase and is_instance_valid(chase): goal = chase.global_position
+	if not is_instance_valid(chase): chase = null
+	if chase: goal = chase.global_position
 	_re -= dt; if _re <= 0: _re = 1.4; if goal.distance_to(_asked) > 14 or _way.is_empty(): _route()
 	var to := goal - global_position; to.y = 0; var near := to.length(); var stop := size.z / 2 + (6.5 if kind.begins_with("police") else 5.5)
 	var fast: bool = chase is Player and (chase as Player).pace() > 4.5

@@ -249,6 +249,27 @@ def side(w, lo, belt, rw, top, tum=.05, crown=.03, mid=.0):
     return [(w * .80, lo), (w - .035, lo + .05), (w + mid, lo + (belt - lo) * .42), (w - .008, belt - .13), (w - tum, belt), (rw, top - .055), (rw * .72, top - .012), (0, top + crown * .4)]
 def nose(w, lo, hi, crown=.03, r=.07): return [(w * .80, lo), (w - .03, lo + .05), (w, lo + (hi - lo) * .42), (w - .01, hi - .14), (w - r * .7, hi - .035), (w - r * 2.0, hi), (w * .5, hi + crown * .7), (0, hi + crown)]
 
+def panels(v, sh, doors, hood, boot):
+    """Cuts doors, their windows, bonnet and boot lid out of the skin along its own grid lines, each to a node at its hinge. doors: [(name, u from, u to)], hood and boot: (u from, u to, v from)."""
+    Y = lambda u: sh.at(u, 2.).y; reg = []
+    for n, a, b in doors:
+        for s, k in ((1, "l"), (-1, "r")): reg.append((n + k, s, Y(a), Y(b), Vector((s * sh.at(a, 3.).x * .985, Y(a), .75))))
+    us = np.linspace(0, len(sh.S) - 1, 400); ys = [Y(u) for u in us]; edge = lambda y, vv: sh.at(float(np.interp(y, ys, us)), vv)
+    hy = (Y(hood[0]), Y(hood[1])); by = (Y(boot[0]), Y(boot[1])); v.nodes["hood"] = Vector((0, hy[1], sh.at(hood[1], 7.).z)); v.nodes["boot"] = Vector((0, by[0], sh.at(boot[0], 7.).z))
+    for r in reg: v.nodes[r[0]] = r[4]; v.nodes["win" + r[0][4:]] = r[4]
+    old = v.parts["body"]; v.parts["body"] = {}
+    for m, l in old.items():
+        for P, N, U, C in l:
+            T = P.reshape(-1, 3, 3); c = T.mean(1); x, y, z = c[:, 0], -c[:, 2], c[:, 1]; to = np.full(len(T), "body", dtype=object)
+            if m in ("paint", "cloth", "trim", "glass", "metal"):
+                skin = np.array([abs(q[0]) > edge(q[1], 4.).x * .80 - (.20 if q[2] > .95 else 0) and abs(q[0]) > .5 for q in np.stack([x, y, z], 1)])
+                for n, s_, a, b, _ in reg: k = skin & (x * s_ > 0) & (y > a - .004) & (y < b + .004) & (z > .245) & (z < 1.40); to[k] = n; to[k & (np.array(m == "glass"))] = "win" + n[4:]
+                if m != "metal":
+                    e5 = np.array([edge(q, hood[2]).x for q in y]); ez = np.array([edge(q, hood[2]).z for q in y]); to[(y > hy[0]) & (y < hy[1]) & (np.abs(x) < e5 + .002) & (z > ez - .035) & (z < ez + .12)] = "hood"
+                    e5 = np.array([edge(q, boot[2]).x for q in y]); ez = np.array([edge(q, boot[2]).z for q in y]); to[(y > by[0]) & (y < by[1]) & (np.abs(x) < e5 + .002) & (z > ez - .04)] = "boot"
+            for n in set(to):
+                k = np.repeat(to == n, 3); o = np.array([v.nodes[n].x, v.nodes[n].z, -v.nodes[n].y]); v.parts.setdefault(n, {}).setdefault(m, []).append((P[k] - o, N[k], U[k], C[k]))
+
 def car():
     v = Veh("car"); P = (1, 1, 1); r = .315; ax = (-1.20, 1.18); cw = [cutter((x, y, r * .95), r * 1.16, .46) for x in (-.80, .80) for y in ax]; W = .84
     sh = Shell([(-1.93, nose(.58, .30, .62, .01, .06)), (-1.88, nose(.70, .23, .72, .015)), (-1.74, nose(.79, .19, .80, .02)), (-1.36, nose(W - .015, .18, .895, .03)), (-.86, nose(W, .18, .965, .035)),
@@ -266,7 +287,7 @@ def car():
     for x in (-.28, .10): v.rod((x, -.86, 1.0), (x + .34, -.60, 1.165), .007, "trim", BLK, 5)
     plate(v, -1.957, .485, 1.912, .52); cabin(v, -.85, 1.3, .80, .27, -.62, .97, .10, .82, (.30, .25, .20)); v.box((0, 0, .20), (1.35, 3.3, .06), "trim", (.03, .03, .03), .02)
     for n, x, y, k in (("wheel_fl", -.725, ax[0], -1), ("wheel_fr", .725, ax[0], 1), ("wheel_rl", -.725, ax[1], -1), ("wheel_rr", .725, ax[1], 1)): v.wheel(n, (x, y, r), r, .19, spokes=7, side=k)
-    v.save()
+    panels(v, sh, [("door_f", 4.4, 5.4), ("door_r", 5.6, 6.4)], (1.6, 4.0, 5.), (7.0, 8.0, 4.)); v.save()
 
 def sport():
     v = Veh("sport", dust=.35); P = (1, 1, 1); r = .335; ax = (-1.32, 1.30); cw = [cutter((x, y, r * .97), r * 1.13, .56) for x in (-.88, .88) for y in ax]; W = .945
@@ -601,4 +622,5 @@ def scooter():
     v.rod((.16, .35, .28), (.17, .95, .36), .035, "metal", CH); v.rod((-.16, .10, .30), (-.24, .22, .02), .012, "metal", CH); v.wheel("wheel_f", (0, -.62, .23), .23, .09); v.wheel("wheel_r", (0, .62, .23), .23, .10); v.save()
 
 bpy.ops.wm.read_factory_settings(use_empty=True); ALL = {f.__name__: f for f in (auto, car, sport, bus, scooter, bike, plane, airliner, chute, arch, boat, jetski, surf, ferry, houseboat)}
-for k in sys.argv[2:] or ALL: ALL[k]()
+if __name__ == "__main__":
+    for k in sys.argv[2:] or ALL: ALL[k]()

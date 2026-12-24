@@ -31,10 +31,28 @@ func _ready() -> void:
 	var h := HBoxContainer.new(); h.alignment = BoxContainer.ALIGNMENT_CENTER; h.position = Vector2(20, H - 42); h.size = Vector2(W - 40, 34); _body.add_child(h); for q in [["Back", _back], ["Home", func(): show_app("")], ["Close", close]]: var b := Style.button(q[0], 15, q[1]); h.add_child(b)
 	_root.add_child(_find); _find.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); _find.mouse_filter = Control.MOUSE_FILTER_IGNORE; _find.hide(); _find.draw.connect(_draw_finder); _root.add_child(_flash); _flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); _flash.color = Color(1, 1, 1, 0); _flash.mouse_filter = Control.MOUSE_FILTER_IGNORE; _root.hide()
 	GameState.toast.connect(func(a, b): if a in ["Salary account opened", "Rent paid", "You lost the house", "Promoted!"]: msg("Bank" if a.begins_with("Sal") else "Notice", "%s. %s" % [a, b]))
+## Friends whose number you have write and call by themselves, about once in half a day.
+var _hr := -1
+var ringing := {}
+var _ring_t := 0.0
+const NOTES := ["Did you eat?", "Saw somebody who walks exactly like you. It was not you. I waved for a full minute.", "Tea today evening? You pay, I talk.", "My phone fell into the bucket. If I do not answer, that is why.", "Power is gone here. How is it there?", "Happy day to you! No reason.", "Amma asks when you are coming home to eat."]
+const CALLS := ["Nothing, nothing. I just called to hear if you are alive.", "Guess who got the corner seat in the bus? Me!", "Are you free on Sunday? We need one more for cricket.", "I made too much sambar. Bring a vessel."]
+func _friends(dt: float) -> void:
+	if ringing.size() > 0:
+		_ring_t -= dt; if fmod(_ring_t, 3.0) < dt: Sfx.play("ring", -8)
+		if _ring_t <= 0: msg(ringing.name, "Missed call. I tried you, nanba."); ringing = {}
+		return
+	var h := int(GameState.hour); if h == _hr or main.state != main.PLAY: return
+	_hr = h; var c := Reply.contacts(); if h < 8 or h > 21 or c.is_empty() or randf() > 0.12 or main.race.active() or main.life.room and main.life.room.kind == "station": return
+	hail(c.pick_random(), randf() < 0.45)
+func hail(c: Dictionary, call_: bool) -> void:
+	if call_: ringing = c; _ring_t = 15.0; GameState.toast.emit("%s is calling" % c.name, "O answers the phone")
+	else: var t: String = NOTES.pick_random(); msg(c.name, t); Sfx.play("coin", -14, 1.6); GameState.toast.emit("Message from " + c.name, t)
 func open(a := "") -> void:
 	if on: return
 	var P: Player = main.player; if P.vehicle and absf(P.vehicle.speed) > 3: GameState.toast.emit("Not while driving", "Stop first, then take out the phone."); return
 	on = true; main.busy(true); _root.show(); _slide = 0; Sfx.play("click", -10, 1.3); _hand(true); show_app(a)
+	if ringing.size() > 0 and a == "": var c := ringing; ringing = {}; _hear(c, [CALLS.pick_random()])
 func close() -> void:
 	if shooting: _finder(false)
 	if not on: return
@@ -43,7 +61,7 @@ func _hand(up: bool) -> void: var P: Player = main.player; if P.vehicle == null 
 func _back() -> void: show_app("") if app != "" else close()
 func _process(dt: float) -> void:
 	_slide = move_toward(_slide, 1.0 if on and not shooting else 0.0, dt * 5.0); var k := 1 - pow(1 - _slide, 3); _body.offset_top = -(H + 18) * k; _body.offset_bottom = _body.offset_top + H; _body.visible = _slide > 0; if not on and _slide <= 0 and _flash.color.a <= 0: _root.hide()
-	_flash.color.a = move_toward(_flash.color.a, 0, dt * 3); if not on: return
+	_flash.color.a = move_toward(_flash.color.a, 0, dt * 3); if not on: _friends(dt); return
 	_bar.text = "%02d:%02d          %s          5G   %d%%" % [int(GameState.hour), int(fmod(GameState.hour, 1) * 60), World.P.head.name.left(12), clampi(int(100 - fposmod(GameState.hour - 7, 24) * 3.6), 8, 100)]
 	if shooting: _shoot_keys(); return
 	if Input.is_action_just_pressed("pause"): _back()
@@ -67,7 +85,7 @@ func _home() -> void:
 	var t := Style.label("%02d:%02d" % [int(GameState.hour), int(fmod(GameState.hour, 1) * 60)], 38, Color.WHITE, true, 700); t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _page.add_child(t); t.custom_minimum_size.y = 44; var d := Style.label("Day %d   ·   ₹%s" % [GameState.day + 1, Store.money(main.life.have())], 15, Color(1, 1, 1, 0.8)); d.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _page.add_child(d)
 	var g := GridContainer.new(); g.columns = 4; g.add_theme_constant_override("h_separation", 8); g.add_theme_constant_override("v_separation", 0); _page.add_child(g)
 	for q in APPS:
-		var b := Button.new(); b.custom_minimum_size = Vector2(66, 74); b.flat = true; b.add_theme_stylebox_override("focus", Style.box(Color(1, 1, 1, 0.10), 12, 0, Style.MARI, 2)); b.add_theme_stylebox_override("hover", Style.box(Color(1, 1, 1, 0.16), 12, 0)); b.pressed.connect(func(): Sfx.play("click", -12, 1.2); show_app(q[0])); g.add_child(b)
+		var b := Button.new(); b.custom_minimum_size = Vector2(66, 67); b.flat = true; b.add_theme_stylebox_override("focus", Style.box(Color(1, 1, 1, 0.10), 12, 0, Style.MARI, 2)); b.add_theme_stylebox_override("hover", Style.box(Color(1, 1, 1, 0.16), 12, 0)); b.pressed.connect(func(): Sfx.play("click", -12, 1.2); show_app(q[0])); g.add_child(b)
 		var i := Control.new(); i.position = Vector2(8, 4); i.size = Vector2(50, 50); i.mouse_filter = Control.MOUSE_FILTER_IGNORE; i.draw.connect(_icon.bind(i, q[0], q[2])); b.add_child(i); var l := Style.label(q[1], 12, Color.WHITE, false, 600); l.position = Vector2(0, 57); l.size = Vector2(66, 18); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(l)
 		if q[0] == "mail" and GameState.mail.size() > 0 and GameState.mail[0][0] != "": var n := ColorRect.new(); n.color = Style.VERM; n.size = Vector2(10, 10); n.position = Vector2(52, 2); b.add_child(n)
 func _icon(c: Control, k: String, col: Color) -> void:
@@ -96,6 +114,9 @@ func _icon(c: Control, k: String, col: Color) -> void:
 		"race": for y in 4: for x in 5: c.draw_rect(Rect2(11 + x * 6, 13 + y * 6, 6, 6), w if (x + y) % 2 else Color(0.02, 0.02, 0.02))
 		"snake": c.draw_polyline(PackedVector2Array([Vector2(11, 36), Vector2(24, 36), Vector2(24, 25), Vector2(37, 25), Vector2(37, 14)]), w, 6); c.draw_circle(Vector2(15, 15), 4, Style.VERM)
 		"folk": for q in [[17, 21, 5], [33, 21, 5], [25, 17, 6]]: c.draw_circle(Vector2(q[0], q[1]), q[2], w); c.draw_circle(Vector2(q[0], q[1] + 17), q[2] * 1.7, w)
+		"wall": c.draw_rect(Rect2(10, 12, 30, 27), w); c.draw_circle(Vector2(17, 19), 4, col); c.draw_line(Vector2(24, 19), Vector2(36, 19), col, 2.5); for y in [27, 33]: c.draw_line(Vector2(14, y), Vector2(36, y), col, 2)
+		"news": c.draw_rect(Rect2(10, 11, 30, 29), w); c.draw_rect(Rect2(14, 15, 22, 5), col); c.draw_rect(Rect2(14, 24, 9, 11), col); for y in [25, 29, 33]: c.draw_line(Vector2(26, y), Vector2(36, y), col, 2)
+		"me": c.draw_circle(Vector2(25, 18), 7, w); c.draw_arc(Vector2(25, 41), 13, PI, TAU, 20, w, 8)
 		"set": c.draw_arc(o, 10, 0, TAU, 24, w, 6); for i in 8: var a := i * TAU / 8; c.draw_line(o + Vector2(cos(a), sin(a)) * 11, o + Vector2(cos(a), sin(a)) * 17, w, 5)
 func _title(t: String, sub := "") -> VBoxContainer:
 	_page.add_child(Style.label(t, 28, Style.MARI, true, 800)); if sub != "": _text(_page, sub, 14, Color(1, 1, 1, 0.75))

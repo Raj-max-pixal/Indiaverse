@@ -199,6 +199,7 @@ func _physics_process(dt: float) -> void:
 			for r in racers: r.drive(dt)
 			_boost(dt); _track(dt, main)
 		DONE:
+			car.speed = move_toward(car.speed, 0, 5.0 * dt)      # over the line: the vehicle rolls out
 			for r in racers: r.drive(dt)
 			if _t > 1.2 and _t < 8.6: show.orbit(_t)
 			if _t > 9: stop()

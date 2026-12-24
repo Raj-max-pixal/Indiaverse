@@ -261,7 +261,7 @@ func begin_event(k: String) -> void:
 func converse(n: Npc) -> void:
 	GameState.count("talk")
 	if partner and partner != n: end_talk()
-	partner = n; _ask = []; Sfx.play("talk", -6, 1.0); var b := n.brain; var hi: String = Brain.HELLO.get(World.P.head.state, "Namaste")
+	player.cam.side = 1.15; player.cam._want = 2.7; partner = n; _ask = []; Sfx.play("talk", -6, 1.0); var b := n.brain; var hi: String = Brain.HELLO.get(World.P.head.state, "Namaste")
 	_said(b.line() if absf(b.opinion) > 0.5 else "%s! I'm %s." % [hi, b.name]); _choices()
 ## Midnight has passed.
 func new_day() -> void: force.morning(); fair.new_day()
@@ -292,6 +292,7 @@ func _talk() -> void:
 		elif L[i][0] == "way":
 			if n.brain.opinion < -0.3: _said("Find it yourself.")
 			else: _ask = Talk.places_near(player.global_position); _said("Where do you want to go?" if not _ask.is_empty() else "I only know this street."); n.rig.act = "talk"
+		elif L[i][0] == "pair": _comment(n); return
 		elif L[i][0] in ["friend", "number", "flirt"]: _reply(n, {"friend": Reply.befriend, "number": Reply.number, "flirt": Reply.flirt}[L[i][0]].call(n.brain)); return
 		else: _said(Talk.reply(n.brain, L[i][0])); n.rig.act = {"rude": "argue", "kind": "greet"}.get(L[i][0], "talk")
 		if L[i][0] == "rude" and _angry(n): return
@@ -299,7 +300,19 @@ func _talk() -> void:
 const PRAISE := ["That colour looks made for you.", "You have a very nice smile.", "I took the long way round just to say hello.", "Is the whole street this bright, or only where you stand?"]
 func _asks(n: Npc) -> Array:
 	var m := Reply.memory(n.brain); var o: Array = Talk.ASK.duplicate(); o.append(["number", "Can I have your number?"] if m.get("friend", false) and not m.get("phone", false) else ["friend", "Let us be friends"]); o.append(["type", "Say something of my own..."]); if Reply.can_flirt(n.brain): o.append(["flirt", "Pay a compliment"])
+	if _pair(n): o[0] = ["pair", "You two look good together!" if Reply.woman(n.brain) != Reply.woman(n.mate.brain) else "What are you two talking about?"]
 	return o
+func _pair(n: Npc) -> bool: return is_instance_valid(n.mate) and not n.mate.dead and n.mate.global_position.distance_to(n.global_position) < 6.0
+## You put your word into a chat of two people. Both have an opinion about that.
+func _comment(n: Npc) -> void:
+	var o := n.mate; n.mate = null; var a := n.brain; var b := o.brain; var mixed := Reply.woman(a) != Reply.woman(b)
+	var cross := a.temper > 0.6 and a.opinion < 0.3; var t := ""; o.rig.act = "argue" if b.temper > 0.6 else "laugh"
+	if cross: t = Reply.pick(a, ["Did anybody ask you? Go, go.", "We are talking here. Two people. Count them.", "Mind your own road, please."])
+	elif mixed: t = Reply.pick(a, ["Aiyo! We are only talking about the bus.", "%s, did you hear that? Now the whole street will say it." % b.name, "Ha! Tell that to our mothers, not to us."])
+	else: t = Reply.pick(a, ["The price of tomatoes. What else is there?", "%s says it will rain. I say %s is wrong, as always." % [b.name, b.name], "Cricket. Sit, this will take an hour."])
+	o.bark(Reply.pick(b, ["Leave it, let us go.", "Who is this one now?"]) if b.temper > 0.6 else Reply.pick(b, ["Ha ha! Good one.", "You have sharp eyes, friend.", "See? Even strangers know."]))
+	for q in [a, b]: q.opinion = clampf(q.opinion + (-0.12 if q.temper > 0.6 else 0.08), -1, 1)
+	n.rig.act = "argue" if cross else "laugh"; _said(t); _choices()
 func _angry(n: Npc) -> bool:
 	if n.brain.opinion >= -0.6: return false
 	var k := "fight" if n.brain.temper * n.brain.brave > 0.3 else "shout"; n.say(k); end_talk(); n._start(k, player, player.global_position); return true
@@ -316,6 +329,9 @@ func _reply(n: Npc, a: Array) -> void:
 	n.rig.act = act; if act == "argue" and _angry(n): return
 	_choices()
 func end_talk() -> void:
+	if partner: player.cam.side = 0.42; player.cam._want = 3.4
+	_end_talk()
+func _end_talk() -> void:
 	if partner == null: return
 	if is_instance_valid(partner) and partner.state == "talk": partner._t = 0
 	partner = null; _ask = []; hud.set_dialogue("", ""); hud.set_choices([]); hud.you("")

@@ -176,7 +176,7 @@ func built(id: String, err: String) -> void:
 func menu_fly(p: Vector3) -> void: main.resume(); main.fly.stop(); main.toggle_fly(p)
 func _settings(v: VBoxContainer) -> void:
 	_head(v, "Settings"); var tabs := HBoxContainer.new(); v.add_child(tabs)
-	for t in ["Graphics", "World", "Input & audio"]: var b := Style.button(t, 19, func(): tab = t; open("settings")); if t == tab: b.add_theme_stylebox_override("normal", Style.box(Color.TRANSPARENT, 0, 16, Style.MARI, 0)); b.add_theme_color_override("font_color", Style.MARI); tabs.add_child(b)
+	for t in ["Graphics", "World", "Life", "Input & audio"]: var b := Style.button(t, 19, func(): tab = t; open("settings")); if t == tab: b.add_theme_stylebox_override("normal", Style.box(Color.TRANSPARENT, 0, 16, Style.MARI, 0)); b.add_theme_color_override("font_color", Style.MARI); tabs.add_child(b)
 	_gap(v, 8)
 	match tab:
 		"Graphics":
@@ -185,6 +185,7 @@ func _settings(v: VBoxContainer) -> void:
 			var hs := [540, 720, 900, 1080, 1440, 2160]; _pick(v, "3D resolution", ["540p", "720p", "900p", "1080p", "1440p", "4K"], hs.find(Settings.v.target_height), func(i): Settings.put("target_height", hs[i]), "4K is drawn in full on any screen")
 			_toggle(v, "Adaptive resolution", "adaptive", "lowers 3D resolution when under 30 FPS"); _pick(v, "Shadows", ["Off", "Low", "Medium", "High", "Ultra"], Settings.v.shadows, func(i): Settings.put("shadows", i)); _pick(v, "Texture detail", ["Low", "Medium", "High"], Settings.v.texture, func(i): Settings.put("texture", i)); _pick(v, "Anti-aliasing", ["Off", "2×", "4×"], Settings.v.msaa, func(i): Settings.put("msaa", i)); _toggle(v, "Glow", "glow"); _toggle(v, "Film look", "film", "contrast, colour and sharpness"); _toggle(v, "V-Sync", "vsync"); _toggle(v, "Show FPS", "show_fps"); _toggle(v, "Fullscreen", "fullscreen")
 		"World": _slide(v, "View distance", "view_chunks", 1, 5, 1, "%d m", 100); _slide(v, "Detail distance", "detail_range", 40, 260, 10, "%d m"); _slide(v, "Pedestrians", "npcs", 0, 70, 1, "%d"); _slide(v, "Traffic", "traffic", 0, 28, 1, "%d"); _slide(v, "Field of view", "fov", 55, 95, 1, "%d°")
+		"Life": _toggle(v, "Ride along in buses, trains and planes", "rides", "off: you arrive at once"); _toggle(v, "Shops open and close", "hours", "off: every door is open day and night"); _toggle(v, "Processions, road works, power cuts", "events"); _toggle(v, "Animals can attack", "attacks"); _toggle(v, "Local AI for typed talk", "local_ai", "used only if you run Ollama on this PC; without it people answer by themselves")
 		_: _pick(v, "Weather", ["Changing", "Dry", "Rain"], Settings.v.weather, func(i): Settings.put("weather", i)); _slide(v, "Mouse sensitivity", "mouse_sens", 0.2, 3.0, 0.05, "%.2f"); _toggle(v, "Invert vertical look", "invert_y"); _toggle(v, "Local languages in the street", "local_talk"); _toggle(v, "People speak aloud", "voices", "" if not Voice.voices().is_empty() else "no English voice is installed in Windows"); _slide(v, "Volume", "volume", 0, 1, 0.05, "%d%%", 100); _slide(v, "Menu music", "music", 0, 1, 0.05, "%d%%", 100)
 	_gap(v, 10); _btn(v, "Back", _back, 20)
 func _controls(v: VBoxContainer) -> void:

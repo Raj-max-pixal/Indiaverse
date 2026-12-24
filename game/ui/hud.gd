@@ -31,7 +31,7 @@ func _ready() -> void:
 	for l in [_big, _pos, _rt]: l.add_theme_color_override("font_outline_color", Style.INK); l.add_theme_constant_override("outline_size", 14 if l == _big else 8); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_put(_big, 0.5, 0.5, -400, -190, 800, 180); _put(_pos, 0.5, 0, -300, 16, 600, 54); _put(_rt, 0.5, 0, -300, 70, 600, 30); _big.hide()
 	_prompt.add_theme_stylebox_override("panel", Style.box(Color(Style.INK, 0.82), 6, 16)); _prompt.add_child(_pl); root.add_child(_prompt); _prompt.anchor_left = 0.5; _prompt.anchor_right = 0.5; _prompt.anchor_top = 1; _prompt.anchor_bottom = 1; _prompt.offset_top = -128; _prompt.offset_bottom = -92; _prompt.grow_horizontal = Control.GROW_DIRECTION_BOTH; _prompt.hide()
-	_dlg.add_theme_stylebox_override("panel", Style.box(Color(Style.INK, 0.90), 8, 24)); var dv := VBoxContainer.new(); dv.add_child(_you); _you.hide(); _you.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _you.custom_minimum_size.x = 640; dv.add_child(_who); dv.add_child(_line); dv.add_child(_opts); _opts.hide(); _line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _line.custom_minimum_size = Vector2(640, 58); _dlg.add_child(dv); root.add_child(_dlg); _dlg.anchor_left = 0.5; _dlg.anchor_right = 0.5; _dlg.anchor_top = 1; _dlg.anchor_bottom = 1; _dlg.offset_bottom = -146; _dlg.offset_top = -260; _dlg.grow_horizontal = Control.GROW_DIRECTION_BOTH; _dlg.grow_vertical = Control.GROW_DIRECTION_BEGIN; _dlg.hide()
+	_dlg.add_theme_stylebox_override("panel", Style.box(Color(Style.INK, 0.80), 8, 16)); var dv := VBoxContainer.new(); dv.add_child(_you); _you.hide(); _you.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _you.custom_minimum_size.x = 640; dv.add_child(_who); dv.add_child(_line); var oh := HBoxContainer.new(); dv.add_child(oh); oh.add_child(_opts); oh.add_child(_opts2); _opts.hide(); _opts2.hide(); _line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _line.custom_minimum_size = Vector2(640, 30); _dlg.add_child(dv); root.add_child(_dlg); _dlg.anchor_left = 0.5; _dlg.anchor_right = 0.5; _dlg.anchor_top = 1; _dlg.anchor_bottom = 1; _dlg.offset_bottom = -70; _dlg.offset_top = -170; _dlg.grow_horizontal = Control.GROW_DIRECTION_BOTH; _dlg.grow_vertical = Control.GROW_DIRECTION_BEGIN; _dlg.hide()
 	root.add_child(_toasts); _toasts.anchor_left = 1; _toasts.anchor_right = 1; _toasts.offset_left = -384; _toasts.offset_right = -24; _toasts.offset_top = 142; _toasts.add_theme_constant_override("separation", 8)
 	root.add_child(_banner); _banner.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE); _banner.offset_top = 150; _banner.alignment = BoxContainer.ALIGNMENT_CENTER; _banner.add_theme_constant_override("separation", -8)
 	_put(_cam, 1, 1, -204, -236, 180, 135); _cam.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; _cam.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; BodySync.preview.connect(func(t): _cam.texture = t); hide()
@@ -39,14 +39,15 @@ func _put(c: Control, ax: float, ay: float, x: float, y: float, w: float, h: flo
 func _right(l: Label, x: float, y: float) -> void: _put(l, 1, 0, -x - 380, y, 380, 26); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 func set_objective(t: String, title: String) -> void: _obj.text = Touch.say(t); _title.text = title
 var _opts := Style.label("", 18, Style.MARI, false, 600)
-func set_choices(o: Array) -> void:
-	var t := ""; for i in o.size(): t += "%s[%d]  %s" % ["\n" if i > 0 else "", i + 1, o[i]]
-	_opts.text = t; _opts.visible = t != ""
+var _opts2 := Style.label("", 18, Style.MARI, false, 600)
+func set_choices(o: Array) -> void:      # long lists stand in two columns, so that the person stays in view
+	var t := ["", ""]; var half := ceili(o.size() / 2.0) if o.size() > 4 else o.size(); for i in o.size(): t[int(i >= half)] += "%s[%d]  %s" % ["" if i in [0, half] else "\n", i + 1, o[i]]
+	_opts.text = t[0]; _opts.visible = t[0] != ""; _opts2.text = t[1]; _opts2.visible = t[1] != ""; _opts.custom_minimum_size.x = 330 if _opts2.visible else 0
 ## What you said, above the answer.
 var _you := Style.label("", 17, Style.TEAL.lightened(0.45), false, 600)
 func you(t: String) -> void: _you.text = "You: " + t if t != "" else ""; _you.visible = t != ""
 func set_dialogue(w: String, l: String) -> void: _dlg.visible = l != ""; _who.text = w; _line.text = l
-func set_prompt(a: String, b := "") -> void: var t := ("[E]  " + a if a != "" else "") + ("      " if a != "" and b != "" else "") + ("[F]  " + b if b != "" else ""); _prompt.visible = t != ""; _pl.text = Touch.say(t)
+func set_prompt(a: String, b := "") -> void: var low := 70.0 if _dlg.visible else 0.0; _prompt.offset_top = -128 + low; _prompt.offset_bottom = -92 + low; var t := ("[E]  " + a if a != "" else "") + ("      " if a != "" and b != "" else "") + ("[F]  " + b if b != "" else ""); _prompt.visible = t != ""; _pl.text = Touch.say(t)
 var _stars := Control.new()
 var _star_n := 0
 func set_stars(n: int) -> void: _star_n = n; _stars.queue_redraw(); if n > 0: Sfx.play("objective", -8, 0.7)

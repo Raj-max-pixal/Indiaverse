@@ -157,10 +157,10 @@ class Beast extends Node3D:
 		else: goal = global_position + (global_position - p.global_position).normalized() * 20; _scared = 3.0
 	func _attack(dt: float, p: Player, d: float) -> bool:
 		angry -= dt; _bite -= dt; act = ""; if p.vehicle or p.air or d > 34 or mgr.main.life.room: angry = 0; return false
-		goal = p.global_position; _go({"leopard": 7.2, "dog": 5.6, "monkey": 4.4, "buffalo": 5.4, "elephant": 5.0, "cow": 3.4}[kind], dt); rig.speed = v; rig.wag = 0; rig.animate(dt)
+		goal = p.global_position; _go({"leopard": 7.2, "dog": 5.6, "monkey": 4.4, "buffalo": 5.4, "elephant": 5.0, "cow": 3.4}.get(kind, 4.0), dt); rig.speed = v; rig.wag = 0; rig.animate(dt)
 		if d < half + 0.75 and _bite <= 0:
 			_bite = 1.3; voice(); if kind == "monkey": for q in GameState.bag.keys(): if Goods.info(q).get("slot", "") == "food": Goods.take(q); GameState.toast.emit("Thief!", "The monkey took your %s." % String(Goods.info(q).n).to_lower()); angry = 0; goal = global_position * 2 - p.global_position; _scared = 3.0; return true
-			p.damage_quick(BITE[kind], global_position); GameState.toast.emit({"dog": "Bitten!", "leopard": "A leopard!", "buffalo": "Thrown by the horns", "elephant": "The elephant charges", "cow": "She did not like that"}.get(kind, "Ouch"), "Get into a vehicle, a house, or stand still with your arms up." if angry > 2 else "It lets go.")
+			p.damage_quick(BITE.get(kind, 3.0), global_position); GameState.toast.emit({"dog": "Bitten!", "leopard": "A leopard!", "buffalo": "Thrown by the horns", "elephant": "The elephant charges", "cow": "She did not like that"}.get(kind, "Ouch"), "Get into a vehicle, a house, or stand still with your arms up." if angry > 2 else "It lets go.")
 			if kind in ["buffalo", "elephant"]: p.tumble((p.global_position - global_position).normalized() * 5.0 + Vector3.UP * 3.0)
 			angry -= 2.5
 		return angry > 0

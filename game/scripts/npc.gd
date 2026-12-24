@@ -141,11 +141,13 @@ func prompt() -> String:
 	if (dead or state == "down") and purse != 0 and named == "": return "Search " + brain.name
 	if dead: return ""
 	return "" if brain.job in ["goon", "clerk"] or state in ["flee", "down", "fight", "arrest", "steal", "cower"] else ("Help " + brain.name if named == "" and mgr and mgr.get_parent().tasks.asks(self) else "Talk" + (" to " + named if named != "" else ""))
+var mate: Npc = null                 # who this person was chatting with when you walked up
 func interact(p: Player) -> void:
 	player = p; if dead or state == "down" and named == "": mgr.search(self); return
 	if named != "": Missions.current.talk_to(self); return
 	if mgr.get_parent().tasks.asks(self): mgr.get_parent().tasks.hear(self); return
-	_leave(); state = "talk"; _t = 90.0; rig.act = "greet" if brain.opinion > 0.3 else "talk"; rig.hold(""); mgr.get_parent().converse(self); brain.opinion = minf(1.0, brain.opinion + 0.07); brain.needs.social = maxf(0, brain.needs.social - 0.3)
+	var pal: Npc = partner if action == "chat" and state == "act" and is_instance_valid(partner) else null
+	_leave(); mate = pal; state = "talk"; _t = 90.0; rig.act = "greet" if brain.opinion > 0.3 else "talk"; rig.hold(""); mgr.get_parent().converse(self); brain.opinion = minf(1.0, brain.opinion + 0.07); brain.needs.social = maxf(0, brain.needs.social - 0.3)
 func scare(p: Vector3, r: float) -> void: if named == "" and state == "act" and global_position.distance_to(p) < r * 0.6: rig.flinch()
 ## Something happened nearby. who caused it, victim is the person hurt.
 func perceive(ev: String, at: Vector3, who: Node3D, victim: Npc = null) -> void:
@@ -370,7 +372,7 @@ func _pursue(dt: float) -> float:
 	var P := target as Player; var q := (target.global_position - global_position) * Vector3(1, 0, 1); var L := q.length(); var ride := P != null and P.vehicle != null
 	if state == "arrest":
 		if mgr.law.stars() == 0: _resume(); return 0.0
-		mgr.law.sees(L < 40); if P and mgr.law.lethal() and L > 4.5 and L < 32: return _gunfight(dt, L)
+		mgr.law.sees(L < 40); if P and mgr.law.lethal() and L > 4.5 and L < 32 and not P.surrendered(): return _gunfight(dt, L)
 		if P and L < (2.6 if ride else 1.5) and P.pace() < 2.2:
 			_arrest += dt; rig.act = "point"; if _arrest > 1.1: _arrest = 0; mgr.law.bust(P)
 		else: _arrest = maxf(0, _arrest - dt); rig.act = ""
@@ -385,6 +387,7 @@ func _pursue(dt: float) -> float:
 			_hit = _rng.randf_range(0.8, 1.5); var kk := _rng.randf() < 0.3; if kk: rig.kick()
 			else: rig.punch()
 			Sfx.at("swing", global_position, -8, 0.8 if kk else 1.0)
+			if P: mgr.get_parent().force.hit_by(self)
 			if P: P.damage_quick(((9 if kk else 6) + 5 * brain.brave) * (0.55 if brain.job == "goon" else 1.0), global_position)
 			elif target.has_method("on_punched"): target.on_punched(self)
 		if brain.health < 38: _start("flee", target, target.global_position)

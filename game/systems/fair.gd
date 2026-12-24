@@ -38,18 +38,26 @@ func clear() -> void:
 	sites.clear(); _stop_parade(); if works: works.queue_free(); works = null
 	cut = false; flood = 0
 ## Free, nearly level land with nothing on it.
+## Lakes, rivers and temple tanks lie as flat sheets above the ground: nothing may be built under them.
+func _lake(p: Vector3, r: float) -> bool:
+	var W := World.P.water; var c := Vector2(p.x, p.z); for i in range(0, W.size() - 2, 3):
+		var a := W[i]; if absf(a.x - p.x) > 160 or absf(a.z - p.z) > 160: continue
+		var t := PackedVector2Array([Vector2(a.x, a.z), Vector2(W[i + 1].x, W[i + 1].z), Vector2(W[i + 2].x, W[i + 2].z)]); if Geometry2D.is_point_in_polygon(c, t): return true
+		for k in 3: if Geometry2D.get_closest_point_to_segment(c, t[k], t[(k + 1) % 3]).distance_to(c) < r: return true
+	return false
 func free_land(r: float, near_: float, far_: float) -> Vector3:
 	var P := World.P; var c: Vector3 = main.spawn_point()
 	for i in 260:
 		var a := _r.randf() * TAU; var d := lerpf(near_, far_, float(i) / 260.0) + _r.randf() * 60.0; var p := c + Vector3(cos(a), 0, sin(a)) * d; if maxf(absf(p.x), absf(p.z)) > P.R - r - 20: continue
 		p.y = P.height(p.x, p.z); if p.y < 0.8 and P.sea or sites.any(func(s): return s.position.distance_to(p) < s.r + r + 8): continue
 		var lo := p.y; var hi := p.y; var bad := false
-		for k in 12: var q := p + Vector3(cos(k * TAU / 12), 0, sin(k * TAU / 12)) * r * (1.0 if k % 2 else 0.6); var y := P.height(q.x, q.z); lo = minf(lo, y); hi = maxf(hi, y); if P.on_road(q, 2.5): bad = true; break
+		for k in 12: var q := p + Vector3(cos(k * TAU / 12), 0, sin(k * TAU / 12)) * r * (1.0 if k % 2 else 0.6); var y := P.height(q.x, q.z); lo = minf(lo, y); hi = maxf(hi, y); if P.on_road(q, 2.5) or Sea.height(Vector3(q.x, y, q.z)) > y - 0.15: bad = true; break
 		if bad or hi - lo > r * 0.10 or P.on_road(p, 3.0): continue
 		var ok := true; for x in [-1, 0, 1]: for z in [-1, 0, 1]: var ck := P.chunk_of(p + Vector3(x, 0, z) * (r + 14.0)); if ok and P.has_chunk(ck) and P.corners_near(ck, Vector2(p.x, p.z), r + 10.0) > 0: ok = false
 		if not ok or P.head.facilities.any(func(f): return Vector2(f.p[0] - p.x, f.p[2] - p.z).length() < r + 12): continue
 		if P.head.get("landmarks", []).any(func(l): return Vector2(l.p[0] - p.x, l.p[2] - p.z).length() < r + 45): continue
 		var e := P.nearest(p, 8, 2); if e[0] < 0 or e[2] > 90: continue
+		if _lake(p, r + 3.0): continue
 		p.y = hi; return p
 	return Vector3.INF
 func open(P: Place) -> void:
@@ -96,7 +104,7 @@ func _make_farm(s: Site) -> void:
 	_spot(s, 5.6 * k, -2.4 * k, "Talk to the farmer", _farmer); _spot(s, 3.0 * k, -3 * k, "Work in the field", _field_work); _spot(s, 3.0 * k, 7.0 * k, "Milk the cow", _milk); _spot(s, 4.9 * k, -1.0 * k, "Look for eggs", _eggs)
 func _grow(s: Site) -> void:
 	var st := int(field().st); var k := s.r / 13.0; var b := MeshBuilder.new(); var h: float = [0.0, 0.10, 0.35, 0.72][clampi(st, 0, 3)]; var c: Color = Color(0.30, 0.52, 0.12) if st < 3 else Color(0.70, 0.58, 0.20)
-	if st > 0: for i in 13: for j in 24: var x := (-9.0 + j * 0.48) * k + _r.randf() * 0.1; var z := (-9.0 + i * 0.85) * k; var y := _y(s, x, z) + 0.1; for a in 3: var d := Vector3(cos(a * 2.1 + j), 0, sin(a * 2.1 + j)) * 0.10; b.quad("cloth", Vector3(x, y, z) - d * 0.3, Vector3(x, y, z) + d * 0.3, Vector3(x, y + h, z) + d * 1.4, Vector3(x, y + h, z) + d * 0.9, c.darkened(_r.randf() * 0.3))
+	if st > 0: for i in 13: for j in 24: var x := (-9.0 + j * 0.48) * k + _r.randf() * 0.1; var z := (-9.0 + i * 0.85) * k; var y := _y(s, x, z) + 0.1; for a in 6: var g := a * 1.05 + j * 1.7 + i; var d := Vector3(cos(g), 0, sin(g)); var n := Vector3(-d.z, 0, d.x) * 0.016; var o := Vector3(x, y, z) + d * 0.05; var m := o + Vector3.UP * h * 0.72 + d * 0.06; var e := o + Vector3.UP * h * (0.74 if st == 3 else 1.0) + d * (0.30 if st == 3 else 0.14) * minf(1.0, h * 2.0); var q := c.darkened(_r.randf() * 0.3); b.quad("cloth", o - n, o + n, m + n, m - n, q.darkened(0.12)); b.quad("cloth", m - n, m + n, e + n * (1.6 if st == 3 else 0.2), e - n * (1.6 if st == 3 else 0.2), q)
 	if st == 0: b.box("flat", Vector3(0, -3, 0), Vector3.ONE * 0.01, c)
 	_crop.mesh = b.commit(); _crop.visibility_range_end = 90
 func _farmer() -> void:

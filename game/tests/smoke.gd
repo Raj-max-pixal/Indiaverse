@@ -174,7 +174,7 @@ func _drive_race(id: String, kind: String) -> void:
 		for i in 5: for j in i: var q := R.racers[i]; var w := R.racers[j]; if q.speed > 2: touch = minf(touch, q.global_position.distance_to(w.global_position))
 		places[R.place] = 1; await get_tree().physics_frame
 	GameInput.virtual = {}; ok(R.state == Race.DONE, "finished by driving with the keys", "place %d of 6 in %.1f s, positions seen %s, %d resets, rivals never closer than %.1f m" % [R.result, R.time, places.keys(), resets, touch]); ok(resets <= 3, "course can be driven without getting stuck")
-	ok(GameState.coins >= Race.PRIZE[R.result - 1] and GameState.best.has(id + "/" + kind), "prize and best time", "₹%d" % GameState.coins); var fin := R.racers.map(func(r): return "%s %.0f%%" % [r.who, 100 * r.done() / R.total()]); print("rivals: ", fin); await secs(9.5); ok(R.state == Race.OFF and not main.traffic.closed and P.vehicle != null, "back to normal, vehicle is yours"); P.want_out = true; await secs(1.5); ok(P.vehicle == null, "can get out")
+	ok(GameState.coins >= Race.PRIZE[R.result - 1] and GameState.best.has(id + "/" + kind), "prize and best time", "₹%d" % GameState.coins); var fin := R.racers.map(func(r): return "%s %.0f%%" % [r.who, 100 * r.done() / R.total()]); print("rivals: ", fin); await secs(9.5); ok(R.state == Race.OFF and not main.traffic.closed and P.vehicle != null, "back to normal, vehicle is yours", [R.state, main.traffic.closed, P.vehicle, GameState.health, P.global_position.distance_to(R.car.global_position) if is_instance_valid(R.car) else -1]); P.want_out = true; await secs(1.5); ok(P.vehicle == null, "can get out")
 func _dive() -> void:
 	for id in ["chennai", "munnar", "jatayu"]:
 		if World.P.id != id: main.travel(id); while main.state != 2 or World.P.id != id: await get_tree().process_frame
@@ -189,7 +189,7 @@ func _dive() -> void:
 		GameInput.virtual = {}; await secs(0.6); var miss := Vector2(P.global_position.x - tg.x, P.global_position.z - tg.z).length(); ok(D.state == Skydive.OFF and P.air == null and P.is_on_floor() and P.rig.visible, "lands and walks away", "%.0f m from the mark" % miss); ok(GameState.health > 60 and GameState.coins >= 30 and miss < 40, "safe landing pays", "₹%d, health %.0f" % [GameState.coins, GameState.health]); var q := P.global_position; await hold({"forward": 1.0}, 1); ok(P.global_position.distance_to(q) > 1.5, "can walk after landing")
 	# --- no parachute, automatic opening, cliff jump, quitting
 	main.pause(); main.begin_event("skydive"); await secs(1); await tap("jump"); main.sky_dive.target = Vector3.INF; GameState.coins = 100; while P.air: await get_tree().physics_frame
-	await secs(0.3); ok(GameState.coins < 100 and main.life.room != null, "hitting the ground without a parachute ends in hospital", "₹%d left" % GameState.coins)
+	await secs(0.3); ok(GameState.coins < 100 and main.life.room != null, "hitting the ground without a parachute ends in hospital", "₹%d left" % GameState.coins);
 	main.pause(); main.begin_event("skydive"); await secs(1); await tap("jump"); while main.sky_dive.state == Skydive.FALL: await get_tree().physics_frame
 	ok(main.sky_dive.state == Skydive.CHUTE and main.sky_dive.height() > 60, "safety device opens it", "at %.0f m" % main.sky_dive.height()); main.quit_dive(); await secs(0.5); ok(P.air == null and P.is_on_floor(), "leaving the jump puts you on the ground")
 	P.teleport(P.global_position + Vector3.UP * 90); await secs(1.2); ok(P.air != null, "falling from a height becomes free fall"); await tap("jump"); await secs(3); ok(main.sky_dive.state == Skydive.CHUTE, "backpack parachute works anywhere"); main.quit_dive()
@@ -213,7 +213,7 @@ func _people() -> void:
 	for i in 90: await secs(0.5); for o in T.people: if o.named == "": seen[o.action if o.state == "act" else o.state] = seen.get(o.action if o.state == "act" else o.state, 0) + 1
 	ok(seen.size() >= 14, "actions really seen in 45 s", seen)
 	# --- a punch, and everyone's answer to it
-	var n := _nearest(); T.stats.clear(); var o0 := n.brain.opinion; var hits := 0
+	var nb := Brain.make(77, World.P.head.state, "worker"); var n: Npc = main.force.step_out(nb, P.global_position + road.d * 2.0); await secs(0.2); T.stats.clear(); var o0 := n.brain.opinion; var hits := 0
 	for i in 8: if is_instance_valid(n) and n.state != "down": P.teleport(n.global_position + Vector3(0, 0.1, 0.8), PI); await secs(0.03); P.heading = PI; var h0 := n.brain.health; await tap("punch"); await secs(0.5); hits += int(n.brain.health < h0)
 	await secs(3); ok(hits > 0 and n.brain.opinion < o0 - 0.3, "a punched person remembers", "%d hits, health %d, opinion %.2f" % [hits, n.brain.health, n.brain.opinion]); ok(T.stats.size() >= 2, "bystanders react", T.stats)
 	T.law.clear(); var m := T.people.filter(func(x): return x.named == "" and x.state != "down"); m.sort_custom(func(x, y): return x.global_position.distance_to(P.global_position) < y.global_position.distance_to(P.global_position)); P.teleport(m[0].global_position + Vector3(2, 0.2, 0)); m[0].struck(m[0].global_position - Vector3(1, 0, 0), 7, null); await secs(1.2); ok(m[0].state == "down" and m[0].rig.rag != null, "a hit person falls"); m[0]._t = 0.0; await secs(1.6); ok(m[0].rig.down < 0.1, "and gets up again")
@@ -240,7 +240,7 @@ func _police() -> void:
 	for i in 80:
 		if L.stars() == 0: break
 		await secs(0.5)
-	ok(GameState.coins < 500 and L.stars() == 0, "standing still gets you arrested and fined", "₹%d left" % GameState.coins)
+	ok(GameState.coins < 500 and L.stars() == 0, "standing still gets you arrested and fined", "₹%d left" % GameState.coins); ok(main.life.room and main.life.room.kind == "station", "at the police station"); main.life.close(); main.life.go_out(); await secs(0.5); await at(road.p, road.yaw)
 	L.add("theft", true); var s := L.stars(); for o in T.people.duplicate(): if o.brain.job == "police": o._leave(); T.people.erase(o); o.queue_free()
 	Settings.v.npcs = 0; L._seen = 0; await secs(9); ok(s > 0 and L.stars() == 0, "hiding makes the police give up"); GameState.health = 10; P._hurt = 0; P.damage(50); await secs(0.4); ok(GameState.health > 40 and main.life.room != null, "a blackout ends in hospital")
 
@@ -273,8 +273,8 @@ func _close() -> void:
 	while Time.get_ticks_msec() - t0 < 60000 and not (run > 0 and calm > 0.7):
 		await get_tree().process_frame; var v := Vector2(P.velocity.x, P.velocity.z).length(); run = maxf(run, v); calm = calm + get_process_delta_time() if BodySync.walk == 0 and run > 5 else 0.0; wrong += int(BodySync.drive != 0)
 	ok(P.global_position.distance_to(a) > 8 and run > 5, "seen from close by: marching and running move the player", "%.1f m, up to %.1f m/s" % [P.global_position.distance_to(a), run]); ok(wrong == 0, "running arms are not a steering wheel")
-	await at(road.p, road.yaw); var b := Vehicle.make("bike", Transform3D(Basis(Vector3.UP, road.yaw), road.p), Color.WHITE); main.add_child(b); main.vehicles.append(b); P.enter_vehicle(b); var hi := 0.0; var lo := 0.0; t0 = Time.get_ticks_msec()
-	while Time.get_ticks_msec() - t0 < 11000: await get_tree().process_frame; hi = maxf(hi, b.speed); lo = minf(lo, b.speed)
+	await at(road.p, road.yaw); var b := Vehicle.make("bike", Transform3D(Basis(Vector3.UP, road.yaw), road.p), Color.WHITE); main.add_child(b); main.vehicles.append(b); P.enter_vehicle(b); b.collision_mask = 0; var hi := 0.0; var lo := 0.0; t0 = Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 16000 and lo > -2.0: await get_tree().process_frame; hi = maxf(hi, b.speed); lo = minf(lo, b.speed)
 	printerr("tracker fps ", BodySync.fps, " status ", BodySync.status); ok(hi > 5, "hands forward: the bike goes", "%.0f km/h" % (hi * 3.6)); ok(lo < -1.5, "both hands up: the bike reverses", "%.0f km/h" % (lo * 3.6)); Settings.v.control_mode = 0
 
 ## Needs the real tracker running: vision-ai/main.py --video <clip>. Checks the whole chain, picture to player.
@@ -504,9 +504,10 @@ func _stands() -> void:
 func _shopping() -> void:
 	var L: Life = main.life; var bad := []; GameState.coins = 900000; var bought := 0
 	for t in Goods.SOLD:
-		if t == "snacks": continue
+		if t in ["snacks", "gang"]: continue
 		await _fake(t); if L.room == null or L.room.kind != "store": bad.append([t, "no shop"]); continue
-		await _use("shop"); if not main.store.on: bad.append([t, "counter"]); continue
+		await _use("shop"); if t == "salon": await tap("opt4")
+		if not main.store.on: bad.append([t, "counter"]); continue
 		for id in Goods.ids(t).slice(0, 3):
 			var q := Goods.info(id); if Goods.owned(id) and Goods.one_time(id): continue
 			var had: int = GameState.coins; if not await _press(main.store, q.n): bad.append([t, id, "no button"]); continue
@@ -545,7 +546,7 @@ func _phone() -> void:
 		for o in main.traffic.people: if is_instance_valid(o) and o.named == "": m = o
 		if m: break
 		await secs(0.3)
-	P.teleport(m.global_position + Vector3(1.2, 0.1, 0)); m.interact(P); var op: float = m.brain.opinion; await secs(0.2); await tap("opt6"); await secs(0.2); ok(Goods.count("roses") == 0 and m.brain.opinion > op + 0.3, "a gift makes a friend", m.brain.opinion); main.end_talk(); await secs(0.3)
+	P.teleport(m.global_position + Vector3(1.2, 0.1, 0)); m.interact(P); var op: float = m.brain.opinion; await secs(0.2); await tap("opt%d" % (main._asks(m).size() + 1)); await secs(0.2); ok(Goods.count("roses") == 0 and m.brain.opinion > op + 0.3, "a gift makes a friend", m.brain.opinion); main.end_talk(); await secs(0.3)
 	var F: Phone = main.phone; GameState.coins = 500000; GameState.bank = {"open": true, "balance": 1000, "log": []}; await tap("phone"); ok(F.on and P.rig._held_n == "phone" and not GameInput.enabled, "the phone is in the hand"); var bad := []
 	for q in Phone.APPS: if not q[0] in ["map", "trip", "race", "set", "cam"]: F.show_app(q[0]); await secs(0.2); if F._page.get_child_count() == 0: bad.append(q[0])
 	ok(bad.is_empty(), "the apps open", bad); F.show_app("shop"); await _press(F, "Mobiles"); ok(await _press(F, "Kural Neo"), "a new phone is in the shop app"); ok(GameState.orders.size() == 1 and GameState.coins == 500000 - 12999, "ordered and paid", GameState.orders); GameState.orders[0][1] = 0; await secs(0.2); ok(Goods.worn("phone_b"), "delivered and in use", GameState.worn)

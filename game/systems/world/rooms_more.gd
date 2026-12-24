@@ -65,7 +65,8 @@ func _games(S: Vector3) -> void:
 	_spot(Vector3(2.6, 0, z - 0.95), "carrom", "Play carrom"); _who(Vector3(3.6, 0, z - 2.0), -PI / 2, "man_shirt", "watch")
 func _shed(S: Vector3) -> void:
 	var x := S.x / 2; var z := S.z / 2; _counter(Vector3(-x + 1.9, 0, 1.4), 2.6, Color(0.30, 0.36, 0.42), "Service, repairs, insurance"); _who(Vector3(-x + 1.9, 0, 0.6), 0, "man_shirt", "", 0, {"top": Color(0.14, 0.22, 0.34), "bottom": Color(0.12, 0.18, 0.28)})
-	_box("paint", Vector3(2.0, 0.35, -1.4), Vector3(0.5, 0.7, 3.2), Color(0.85, 0.55, 0.05), true); _b.box("paint", Vector3(-x + 2.4, 1.6, -z + 0.05), Vector3(4.0, 1.5, 0.05), Color(0.40, 0.42, 0.44), "f"); for i in 14: _b.box("metal", Vector3(-x + 0.7 + (i % 7) * 0.55, 1.95 - int(i / 7) * 0.6, -z + 0.10), Vector3(0.05, 0.34, 0.03), Color(0.75, 0.76, 0.78), "flrt")
+	var car := Vehicle.model("hatch", Color(0.62, 0.64, 0.66), false); car.position = Vector3(2.3, 0.42, -1.2); add_child(car); for q in [-0.95, 0.95]: _box("paint", Vector3(2.3 + q, 0.24, -1.2), Vector3(0.36, 0.12, 3.6), Color(0.85, 0.55, 0.05), true)
+	_b.box("paint", Vector3(-x + 2.4, 1.6, -z + 0.05), Vector3(4.0, 1.5, 0.05), Color(0.40, 0.42, 0.44), "f"); for i in 14: _b.box("metal", Vector3(-x + 0.7 + (i % 7) * 0.55, 1.95 - int(i / 7) * 0.6, -z + 0.10), Vector3(0.05, 0.34, 0.03), Color(0.75, 0.76, 0.78), "flrt")
 	for i in 4: for k in 3: _b.lathe("cloth", Vector3(x - 0.6, 0.02 + k * 0.23, -z + 0.8 + i * 0.85), [Vector2(0.20, 0), Vector2(0.36, 0.02), Vector2(0.38, 0.10), Vector2(0.36, 0.20), Vector2(0.20, 0.22)], 18, Color(0.06, 0.06, 0.065))
 	_who(Vector3(1.0, 0, -1.4), PI / 2, "man_tee", "kneel"); _work(Vector3(-0.5, 0, 0.4)); _text(Life.title(f), Vector3(0, 3.3, -z + 0.06), 0, 6.0, 0.5, Color(0.12, 0.22, 0.36))
 func _den(S: Vector3) -> void:

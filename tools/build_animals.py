@@ -210,5 +210,126 @@ def parrot():
     a = Animal("parrot", B, S, .0021, .0024, colour, ((.0150, .1555, .0265), .0040, (.80, .66, .42)), kw=.003); a.fur = 9.; return a
 
 
-for f in (dog, cat, cow, goat, parrot):
+def quad(name, h, bl, rb, rc, neck, head, leg, tail, ear, eye, colour, step_, fur, hump=0., extra=lambda s, x: [], more=(), sx=.82, toe=.05):
+    """Any four-legged animal from a few measures: hip height, half length of the body, thickness behind and at the chest,
+    neck (rise, reach, radius at the bottom, radius at the head), head (length, radius, muzzle radius, drop), leg radii, tail (length, radius, droop), ear (out, up, radius)."""
+    c = h + rb * .28; zf, zh = bl * .62, -bl * .78; wx = rc * .50
+    J = {"f": [(wx * .95, h * .92, zf + .02), (wx, h * .60, zf - h * .05), (wx, h * .30, zf), (wx, h * .075, zf), (wx, h * .045, zf + toe)], "h": [(wx * .85, h * .94, zh), (wx * 1.15, h * .66, zh + h * .10), (wx * 1.08, h * .40, zh - h * .11), (wx * 1.08, h * .075, zh - h * .07), (wx * 1.08, h * .045, zh - h * .07 + toe)]}
+    r = leg; B, S = legs(J, {"f": (r * 2.1, r * 1.15, r * .74, r * .70, r * .86), "h": (r * 2.6, r * 1.35, r * .78, r * .72, r * .86)})
+    n0 = np.array([0, c + rc * .35, zf + rc * .45]); n1 = n0 + [0, neck[0], neck[1]]; m = n1 + [0, -head[3], head[0]]
+    t0 = np.array([0, c + rb * .45, zh - rb * .75]); td = np.array([0, -np.sin(tail[2]), -np.cos(tail[2])]) * tail[0] / 3; T = [t0 + td * i for i in range(4)]
+    B = [("body", None, (0, c, -bl * .2)), ("chest", "body", (0, c, bl * .25)), ("neck", "chest", tuple(n0)), ("head", "neck", tuple(n1)), ("earL", "head", (head[1] * .7, n1[1] + head[1] * .7, n1[2])), ("earR", "head", (-head[1] * .7, n1[1] + head[1] * .7, n1[2])),
+         ("tail1", "body", tuple(T[0])), ("tail2", "tail1", tuple(T[1])), ("tail3", "tail2", tuple(T[2]))] + B
+    S += [("body", (0, c, zh + rb * .4), (0, c - rb * .05, -bl * .02), rb, (rb + rc) / 2, sx), ("chest", (0, c - rc * .04, bl * .05), (0, c - rc * .06, zf), rc, rc * .92, sx), ("chest", (0, c + rc * .45 + hump, bl * .30), (0, c + rc * .40, bl * .55), rc * .55, rc * .5, .8),
+          ("neck", tuple(n0 - [0, rc * .25, rc * .4]), tuple(n1), neck[2], neck[3], .85), ("head", tuple(n1), tuple(n1 * .55 + m * .45), head[1], head[1] * .84, .95), ("head", tuple(n1 * .55 + m * .45), tuple(m), (head[1] + head[2]) * .46, head[2], .95),
+          ("tail1", tuple(T[0]), tuple(T[1]), tail[1], tail[1] * .85), ("tail2", tuple(T[1]), tuple(T[2]), tail[1] * .85, tail[1] * .75), ("tail3", tuple(T[2]), tuple(T[3]), tail[1] * .75, tail[1] * (.95 if tail[1] < .03 else .6))]
+    for s, x in (("L", 1), ("R", -1)):
+        a = np.array([x * head[1] * .72, n1[1] + head[1] * .62, n1[2] - head[1] * .1]); e = a + [x * ear[0], ear[1], -abs(ear[0]) * .15]; S += [("ear" + s, tuple(a), tuple(e), ear[2], ear[2] * .45, .5 if ear[2] > .1 else 1.)]; S += extra(n1, x)
+    S += list(more); ey = n1 * .62 + m * .38 + [head[1] * .62, head[1] * .30, 0]
+    def col(v, n, D, s): c_ = np.tile(rgb(1, 1, 1, 1), (len(v), 1)); return colour(c_, v, n, dict(c=c, h=h, n1=n1, m=m, zh=zh, zf=zf, rb=rb, eye=ey, head=head, tail=T[3]))
+    a = Animal(name, B, S, step_, step_ * 1.45, col, (tuple(ey), head[1] * eye[0], eye[1]), kw=step_ * 2.7); a.fur = fur; return a
+
+
+WHITE = lambda t=0: rgb(.94, .91, .84, t)
+def dark_nose(c, v, q, r=.55): return mix(c, rgb(.05, .04, .04, 0), step(q["m"][2] + q["head"][2] * (1 - r), q["m"][2] + q["head"][2], v[:, 2]) * step(q["m"][1] - .02, q["m"][1] + q["head"][2] * .4, v[:, 1]) * step(q["n1"][2], q["n1"][2] + .01, v[:, 2]))
+def belly(c, v, n, q, k=.95): return mix(c, WHITE(), np.maximum(step(.35, .85, -n[:, 1]) * step(q["h"] * .45, q["h"] * .6, v[:, 1]), step(q["c"] * .3, q["c"] * .15, v[:, 1]) * .5) * k)
+
+
+def tiger():
+    def colour(c, v, n, q):
+        x, y, z = v.T; c = belly(c, v, n, q); w = np.sin(z * 34 + noise(v, 7, 3) * 1.7 + np.abs(x) * 6); s = step(.62, .82, w) * step(-.55, .15, n[:, 1] + noise(v, 9, 5) * .3); c = mix(c, rgb(.05, .04, .03, 0), s * step(q["h"] * .25, q["h"] * .5, y))
+        c = mix(c, rgb(.05, .04, .03, 0), step(.5, .8, np.sin(y * 60 + z * 8)) * step(q["h"] * .8, q["h"] * .5, y) * .8 * step(-.2, .3, np.abs(n[:, 0]))); r = np.linalg.norm(v - q["m"], axis=1); c = mix(c, WHITE(), step(q["head"][2] * 1.9, q["head"][2] * 1.3, r) * step(.1, .5, -n[:, 1] + .35)); return dark_nose(c, v, q, .22)
+    return quad("tiger", .62, .72, .20, .235, (.20, .30, .165, .125), (.20, .135, .070, .05), .066, (.95, .030, .75), (.045, .06, .040), (.13, (.75, .50, .08)), colour, .0135, 1.6, toe=.06)
+
+
+def leopard():
+    def colour(c, v, n, q):
+        x, y, z = v.T; c = belly(c, v, n, q); p = np.stack([np.abs(x) * 1.0 + y * .2, y, z], 1) * 15.; g = np.floor(p); b = np.full(len(v), 9.)
+        for d in np.ndindex(2, 2, 2):
+            k = np.floor(p - .5) + d; o = np.modf(np.abs(np.sin(k @ np.array([[12.9, 39.3, 73.1], [78.2, 11.1, 52.2], [37.7, 83.1, 9.2]])) * 4375.85))[0]; b = np.minimum(b, np.linalg.norm(p - (k + .2 + .6 * o), axis=1))
+        ring = step(.40, .34, b) * step(.14, .20, b); c = mix(c, rgb(.05, .04, .03, 0), ring * step(-.7, -.2, n[:, 1])); return dark_nose(c, v, q, .22)
+    return quad("leopard", .50, .60, .145, .165, (.15, .24, .115, .090), (.155, .100, .052, .04), .046, (.85, .024, .7), (.035, .045, .030), (.14, (.70, .62, .15)), colour, .0105, 2.0, toe=.05)
+
+
+def deer():
+    def antler(n1, x):
+        a = n1 + [x * .035, .075, -.03]; b = a + [x * .07, .17, -.12]; d = b + [x * .02, .24, .06]; return [("head", tuple(a), tuple(b), .016, .013), ("head", tuple(b), tuple(d), .013, .006), ("head", tuple(a + [0, .05, -.02]), tuple(a + [x * .02, .13, .07]), .011, .005), ("head", tuple(b), tuple(b + [x * .05, .12, -.07]), .011, .005)]
+    def colour(c, v, n, q):
+        x, y, z = v.T; c = belly(c, v, n, q); g = np.stack([y * 13, z * 13], 1); g[:, 1] += np.floor(g[:, 0]) * .5; f = np.modf(np.abs(g))[0] - .5; d = np.linalg.norm(f, axis=1); c = mix(c, WHITE(), step(.24, .15, d) * step(q["c"] - .06, q["c"], y) * step(q["zf"] + .1, q["zf"], z) * step(-.2, .1, n[:, 1] + .2)); c = mix(c, rgb(.55, .43, .28, 0), step(q["n1"][1] + .075, q["n1"][1] + .10, y)); return dark_nose(c, v, q, .5)
+    return quad("deer", .74, .50, .150, .165, (.33, .20, .100, .060), (.19, .066, .032, .08), .034, (.20, .028, .9), (.085, .055, .030), (.17, (.10, .05, .03)), colour, .0100, 2.0, extra=antler)
+
+
+def horse():
+    def colour(c, v, n, q):
+        x, y, z = v.T; k = rgb(.05, .04, .035, 0); c = mix(c, k, step(q["h"] * .35, q["h"] * .18, y)); c = mix(c, k, step(.045, .02, np.abs(x)) * step(q["zf"] - .05, q["zf"] + .05, z) * step(q["c"] + .20, q["c"] + .28, y) * step(.35, -.05, n[:, 2]) * step(q["m"][2] - .22, q["m"][2] - .30, z)); c = mix(c, k, step(q["zh"] - .22, q["zh"] - .27, z)); c = mix(c, WHITE(), step(.03, .015, np.abs(x)) * step(.35, .6, n[:, 1] + n[:, 2] * .3) * step(q["n1"][2] + .05, q["n1"][2] + .12, z)); return dark_nose(c, v, q, .5)
+    return quad("horse", 1.05, .78, .260, .285, (.52, .42, .200, .110), (.44, .115, .062, .26), .062, (.85, .055, 1.15), (.02, .13, .030), (.17, (.10, .05, .03)), colour, .0175, 1.2)
+
+
+def camel():
+    more = [("body", (0, 1.62, -.10), (0, 2.02, -.05), .30, .13, .7), ("body", (0, 1.65, -.35), (0, 1.80, -.28), .24, .16, .7)]
+    def colour(c, v, n, q): x, y, z = v.T; c[:, :3] *= (1 - .12 * noise(v, 5) - .25 * step(1.8, 2.05, y) * step(.3, .1, z)).clip(.5, 1.1)[:, None]; return mix(c, rgb(.25, .18, .12, 0), step(.10, .06, y))
+    return quad("camel", 1.38, .78, .270, .290, (.62, .78, .170, .100), (.36, .110, .070, .10), .068, (.50, .030, 1.3), (.03, .06, .030), (.18, (.08, .05, .03)), colour, .0200, 1.0, more=more)
+
+
+def elephant():
+    def tusk(n1, x): a = n1 + [x * .16, -.22, .36]; return [("head", tuple(a), tuple(a + [x * .05, -.24, .22]), .050, .042), ("head", tuple(a + [x * .05, -.24, .22]), tuple(a + [x * .04, -.24, .48]), .042, .014), ("head", tuple(n1 + [x * .14, .20, -.02]), tuple(n1 + [x * .13, .24, .08]), .20, .16)]
+    c0 = 1.62 + .62 * .28; n1 = np.array([0, c0 + .66 * .35 + .24, .68 + .66 * .45 + .36]); t = n1 + [0, -.10, .42]; tr = [t, t + [0, -.42, .16], t + [0, -.92, .18], t + [0, -1.36, .16], t + [0, -1.62, .28]]
+    more = [("head", tuple(tr[i]), tuple(tr[i + 1]), [.20, .145, .115, .090][i], [.145, .115, .090, .070][i]) for i in range(4)]
+    def colour(c, v, n, q): x, y, z = v.T; c[:, :3] *= (1 - .10 * noise(v, 6) - .10 * step(.4, .9, np.sin(y * 70 + noise(v, 14) * 2)) * .7).clip(.5, 1.1)[:, None]; tk = step(.04, 0, np.abs(np.abs(x) - .20) - .03) * step(n1[1] - .52, n1[1] - .56, y) * step(n1[2] + .50, n1[2] + .56, z) * step(n1[1] - .80, n1[1] - .76, y); c = mix(c, rgb(.92, .87, .74, 0), tk); return mix(c, rgb(.62, .46, .40, 0), step(.10, .3, noise(v, 11, 3) - .2) * step(n1[2] + .30, n1[2] + .42, z) * (1 - tk) * .5)
+    return quad("elephant", 1.62, 1.10, .620, .660, (.24, .36, .46, .36), (.30, .34, .20, .10), .180, (1.05, .045, 1.35), (.42, -.48, .24), (.085, (.12, .07, .03)), colour, .0390, .6, extra=tusk, more=more, toe=.04)
+
+
+def buffalo():
+    def horn(n1, x): a = n1 + [x * .09, .08, -.04]; b = a + [x * .22, .02, -.12]; d = b + [x * .10, .12, -.20]; return [("head", tuple(a), tuple(b), .046, .036), ("head", tuple(b), tuple(d), .036, .022), ("head", tuple(d), tuple(d + [x * -.06, .14, -.06]), .022, .007)]
+    def colour(c, v, n, q): x, y, z = v.T; c[:, :3] *= (1 - .08 * noise(v, 9))[:, None]; c = mix(c, rgb(.30, .27, .24, 0), step(q["h"] * .22, q["h"] * .12, y) * .6); return dark_nose(c, v, q, .5)
+    return quad("buffalo", .92, .80, .320, .330, (.16, .40, .200, .135), (.36, .125, .076, .16), .064, (.70, .026, 1.4), (.15, -.03, .036), (.15, (.06, .04, .03)), colour, .0180, 1.1, extra=horn)
+
+
+def pig():
+    def colour(c, v, n, q): x, y, z = v.T; return mix(c, rgb(.70, .50, .46, 0), step(q["m"][2] + .005, q["m"][2] + .02, z) * .8)
+    return quad("pig", .36, .42, .175, .185, (.02, .16, .130, .105), (.20, .105, .044, .08), .034, (.16, .012, .9), (.045, .05, .032), (.10, (.10, .06, .04)), colour, .0100, 1.8)
+
+
+def monkey():
+    def colour(c, v, n, q):
+        x, y, z = v.T; c = belly(c, v, n, q, .6); f = step(.066, .050, np.linalg.norm((v - (q["n1"] * .5 + q["m"] * .5) - [0, .0, .02]) * [1, .9, 1], axis=1)) * step(.25, .5, n[:, 2]); return mix(c, rgb(.74, .50, .42, 0), f)
+    return quad("monkey", .30, .20, .080, .088, (.12, .06, .050, .046), (.050, .062, .034, .020), .022, (.52, .012, -.35), (.026, .004, .015), (.13, (.30, .17, .06)), colour, .0058, 3.0, toe=.035)
+
+
+def bird(name, k, neck_, tail, legl, colour, eye=(.03, .02, .01), comb=0., tail_r=.02, tail_up=.35):
+    """A walking bird: k = size of the body, neck_ = its length, tail = its length."""
+    h = legl + k; B = [("body", None, (0, h, 0)), ("head", "body", (0, h + k * .55, k * .85)), ("wingL", "body", (k * .62, h + k * .45, k * .3)), ("wingR", "body", (-k * .62, h + k * .45, k * .3)), ("tail1", "body", (0, h + k * .25, -k * 1.2))]
+    hd = np.array([0, h + k * .55 + neck_, k * 1.05 + neck_ * .25]); r = k * .34
+    S = [("body", (0, h, -k * .7), (0, h + k * .1, k * .55), k * .72, k * .78, .82), ("body", (0, h + k * .2, k * .5), (0, h + k * .55, k * .9), k * .55, k * .38), ("head", (0, h + k * .55, k * .85), tuple(hd - [0, r * .4, r * .3]), k * .32, r * .72), ("head", tuple(hd), tuple(hd + [0, 0, r * .3]), r, r * .85),
+         ("head", tuple(hd + [0, -r * .1, r * .9]), tuple(hd + [0, -r * .35, r * 2.0]), r * .42, r * .12, .7), ("tail1", (0, h + k * .1, -k * .9), (0, h + tail * tail_up, -k * .9 - tail), k * .42, tail_r, .9)]
+    if comb: S += [("head", tuple(hd + [0, r * .9, r * .5]), tuple(hd + [0, r * (1.0 + comb), -r * .5]), r * .28, r * .20, .4), ("head", tuple(hd + [0, -r * .8, r * .9]), tuple(hd + [0, -r * 1.5, r * .9]), r * .22, r * .18, .5)]
+    for s, x in (("L", 1), ("R", -1)):
+        S += [("wing" + s, (x * k * .62, h + k * .42, k * .35), (x * k * .60, h + k * .10, -k * .95), k * .42, k * .24, .36), ("body", (x * k * .30, h - k * .5, 0), (x * k * .30, legl * .50, -k * .12), k * .26, k * .10), ("body", (x * k * .30, legl * .50, -k * .12), (x * k * .30, .012, 0), k * .09, k * .08)]
+        S += [("body", (x * k * .30, .010, 0), (x * k * .30 + d * k * .28, .008, k * .52 * (1 if abs(d) < .9 else .9)), k * .075, k * .05) for d in (-1, 0, 1)]
+    def col(v, n, D, s): c = np.tile(rgb(1, 1, 1, 1), (len(v), 1)); w = np.array([q[0].startswith("wing") for q in s.prims])[D.argmin(1)]; return colour(c, v, n, dict(h=h, k=k, hd=hd, r=r, legl=legl, wing=w, tail=tail))
+    st = k * .085; a = Animal(name, B, S, st, st * 1.2, col, (tuple(hd + [r * .75, r * .15, r * .35]), r * .24, eye), kw=st * 1.6); a.fur = 5.; return a
+
+
+def beak(c, v, q, b=(.80, .60, .20), leg=(.78, .58, .22)): c = mix(c, rgb(*b, 0), step(q["hd"][2] + q["r"] * 1.05, q["hd"][2] + q["r"] * 1.2, v[:, 2]) * step(q["hd"][1] - q["r"], q["hd"][1] - q["r"] * .8, v[:, 1])); return mix(c, rgb(*leg, 0), step(q["legl"] * .62, q["legl"] * .5, v[:, 1]))
+
+
+def hen():
+    def colour(c, v, n, q): x, y, z = v.T; c[:, :3] *= (1 - .16 * noise(v, 60))[:, None]; c = mix(c, rgb(.08, .10, .07, 0), step(-q["k"] * 1.1, -q["k"] * 1.6, z)); red = step(q["hd"][1] + q["r"] * .75, q["hd"][1] + q["r"] * .95, y) + step(q["hd"][1] - q["r"] * .7, q["hd"][1] - q["r"] * .95, y) * step(q["hd"][2] + q["r"] * .55, q["hd"][2] + q["r"] * .7, z); return mix(beak(c, v, q), rgb(.80, .06, .05, 0), red.clip(0, 1))
+    return bird("hen", .105, .085, .16, .10, colour, (.75, .35, .05), 1.0, .030, .75)
+
+
+def crow():
+    def colour(c, v, n, q): x, y, z = v.T; c = np.tile(rgb(.035, .037, .045, 0), (len(v), 1)); c = mix(c, rgb(.34, .32, .32, 0), step(q["h"] + q["k"] * .2, q["h"] + q["k"] * .5, y) * step(q["hd"][1] - q["r"] * .2, q["hd"][1] - q["r"] * .9, y) * (1 - q["wing"])); return beak(c, v, q, (.03, .03, .03), (.03, .03, .03))
+    return bird("crow", .062, .030, .13, .055, colour, tail_r=.012, tail_up=-.15)
+
+
+def peacock():
+    def colour(c, v, n, q):
+        x, y, z = v.T; c = np.tile(rgb(.03, .16, .42, 0), (len(v), 1)); b = step(-q["k"] * .1, -q["k"] * .5, z); c = mix(c, rgb(.10, .36, .16, 0), b); c = mix(c, rgb(.45, .30, .18, 0), q["wing"] * .8); f = np.modf(np.abs(np.stack([x * 14 + np.floor(z * 11) * .5, z * 11], 1)))[0] - .5; d = np.linalg.norm(f, axis=1); t = step(-q["k"] * 1.4, -q["k"] * 1.8, z)
+        c = mix(c, rgb(.62, .42, .10, 0), t * step(.40, .34, d)); c = mix(c, rgb(.02, .40, .50, 0), t * step(.28, .23, d)); c = mix(c, rgb(.02, .04, .22, 0), t * step(.15, .10, d)); c = mix(c, WHITE(), step(q["r"] * .35, q["r"] * .2, np.abs(np.abs(y - q["hd"][1] - q["r"] * .15) - q["r"] * .45)) * step(q["hd"][2], q["hd"][2] + q["r"] * .3, z) * .8 * step(.4, .6, np.abs(n[:, 0]))); return beak(c, v, q, (.40, .36, .30), (.40, .34, .28))
+    a = bird("peacock", .17, .30, 1.15, .24, colour, tail_r=.17, tail_up=-.02)
+    return a
+
+
+for f in (dog, cat, cow, goat, parrot, tiger, leopard, deer, horse, camel, elephant, buffalo, pig, monkey, hen, crow, peacock):
     if len(sys.argv) < 3 or f.__name__ in sys.argv[2:]: f().build()

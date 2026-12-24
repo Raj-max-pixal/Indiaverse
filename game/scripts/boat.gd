@@ -42,7 +42,9 @@ func crew(seats: Array, sd: int) -> void:
 		var g := RandomNumberGenerator.new(); g.seed = sd + i * 77; var L: String = "man_shirt" if i == 0 or kind == "boat" else ["man_shirt", "woman_kurta", "woman_sari", "man_veshti", "man_tee", "woman_tee"][g.randi() % 6]; var c := {"skin": Npc.SKINS[g.randi() % 4]}
 		for k in Npc.LOOKS[L]: c[k] = Npc.LOOKS[L][k][g.randi() % Npc.LOOKS[L][k].size()]
 		var r := CharacterRig.make(L, c); _model.add_child(r); r.position = seats[i][0]; r.rotation.y = seats[i][1]; r.sit = seats[i][2]; r.mesh.visibility_range_end = 130; r.mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _crew.append(r); r.animate(0.1)
-func dismiss() -> void: route = PackedVector3Array(); for c in _crew: c.queue_free()
+func dismiss() -> void:
+	route = PackedVector3Array(); for c in _crew: c.queue_free()
+	_crew.clear()
 func boarded() -> void:                   # the player takes the helm
 	if route.size() > 0: dismiss()
 	riding = false; points = 0; ride_t = 0; ride_m = 0; top_v = 0; _v = Vector3.ZERO
