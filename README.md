@@ -177,6 +177,13 @@ Streets, building outlines, water, land use, railways, runways and hills come fr
 
 There is no online play. Cutscenes, moving faces and branching missions are not made yet. Speed has not been measured on a real graphics card. The [checklist](docs/CHECKLIST.md) and the [known issues](docs/KNOWN_ISSUES.md) list the rest.
 
+## Contributors
+
+<table><tr>
+<td align="center" width="180"><a href="https://github.com/Raj-max-pixal"><img src="https://github.com/Raj-max-pixal.png?size=160" width="110" alt="Raj-max-pixal"><br><b>Raj-max-pixal</b></a><br>Creator and owner: idea, design, direction, play testing</td>
+<td align="center" width="180"><a href="https://claude.com/claude-code"><b>Claude Code</b></a><br>Programming with AI</td>
+</tr></table>
+
 ## Credits
 
 Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors and [Overture Maps Foundation](https://overturemaps.org/) (ODbL). Other sources: [THIRD_PARTY.md](THIRD_PARTY.md). Licence: [LICENSE](LICENSE).
