@@ -76,7 +76,7 @@ var _lamp: SpotLight3D
 static var _paint := {}
 
 static func model(k: String, tint := Color.WHITE, glow := true) -> Node3D:
-	var m: Node3D = load("res://assets/vehicles/%s.glb" % k).instantiate()
+	var m: Node3D = load("res://assets/vehicles/%s.glb" % k).instantiate(); Livery.paint(m, k)
 	for mi: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false):
 		for i in mi.mesh.get_surface_count():
 			var n: String = mi.mesh.surface_get_material(i).resource_name

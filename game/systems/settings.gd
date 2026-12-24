@@ -15,7 +15,7 @@ var v := {
 	"preset": "LOW", "target_height": 900, "shadows": 1, "view_chunks": 1, "detail_range": 65.0, "npcs": 14, "traffic": 7, "texture": 1, "msaa": 1, "glow": true, "auto": true, "auto_top": 2,
 	"adaptive": true, "vsync": true, "show_fps": true, "fullscreen": true, "fov": 68.0, "mouse_sens": 1.0, "invert_y": false, "volume": 0.8, "music": 0.6,
 	"control_mode": 0, "cam_index": 0, "cam_enabled": false, "cam_preview": true, "cam_sensitivity": 1.0, "cam_confidence": 0.6, "cam_hands": true, "cam_face": false, "stealth_turn": false, "voices": true, "local_talk": true, "weather": 0,
-	"rides": true, "hours": true, "events": true, "attacks": true, "local_ai": true,
+	"opening": true, "dive": true, "rides": true, "hours": true, "events": true, "attacks": true, "local_ai": true,
 }
 var persist := true
 var premium_note := ""          # why Premium did not start last time
