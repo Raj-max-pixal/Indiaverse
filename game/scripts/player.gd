@@ -167,7 +167,7 @@ var _falling := false              # set by whatever hurts by falling or crashin
 func damage(n: float) -> void:
 	if DayNight.indoors: return
 	if _hurt > 4.4 or n <= 0: return
-	if arms: n = arms.absorb(n)
+	if arms: arms.from_front = not _falling and vehicle == null; n = arms.absorb(n)
 	if body: body.hurt(n)
 	_hurt = 5.0; GameState.health -= n; rig.flinch(); Sfx.play("hit", -4, 0.8)
 	if GameState.health <= 0:

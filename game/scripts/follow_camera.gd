@@ -23,6 +23,7 @@ func follow_player() -> void: side = 0.42; _veh = null; _want = 3.4; _height = 1
 func fly(dist: float, h: float) -> void: _veh = null; _want = dist; _height = h
 var _bs := 0.0
 var _n := 0.0
+var scope := 0.0                 # looking through a rifle scope
 func shake_fov() -> float: return _bs * 9.0 + clampf(((_veh.speed if _veh else (target as Player).velocity.length()) - 5) * 0.55, 0, 12)
 func _process(dt: float) -> void:
 	if not active or not target: return
@@ -39,4 +40,4 @@ func _process(dt: float) -> void:
 	_dist = d if d < _dist else lerpf(_dist, d, 1 - exp(-5 * dt))
 	if target is Player and not _veh: (target as Player).rig.visible = _dist > 0.95 and not ((target as Player).air and (target as Player).air.state == Skydive.PLANE)      # pressed against a wall: look past the character
 	_bs = move_toward(_bs, _veh.boost if _veh else 0.0, dt * 3.5); _n += dt; var sh := (clampf((absf(_veh.speed) - 18) / 30.0, 0, 1) * 0.010 + _bs * 0.014) if _veh and not _veh is Aeroplane else 0.0; var jig := Vector3(sin(_n * 47) + sin(_n * 31), cos(_n * 53) + sin(_n * 23), 0) * sh
-	cam.global_transform = Transform3D(b * Basis(Vector3.BACK, (_veh._slip * -0.10 if _veh else 0.0)), _pivot + back * (_dist / _want) + b * jig); cam.fov = lerpf(cam.fov, Settings.v.fov + shake_fov(), 1 - exp(-5 * dt))
+	cam.global_transform = Transform3D(b * Basis(Vector3.BACK, (_veh._slip * -0.10 if _veh else 0.0)), _pivot + back * (_dist / _want) + b * jig); cam.fov = lerpf(cam.fov, scope if scope > 0 else Settings.v.fov + shake_fov(), 1 - exp((-14 if scope > 0 else -5) * dt))

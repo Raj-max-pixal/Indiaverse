@@ -102,6 +102,7 @@ var wrecked := false           # does not drive on by itself
 func knock(v: Vector3, turn: float) -> void:
 	_kv += v * Vector3(1, 0, 1); _ks = clampf(_ks + turn, -2.6, 2.6); var hard := v.length(); if hard > 1.2: halted = maxf(halted, 5.0)
 	if hard > 6.5: wrecked = true; halted = 1e6
+	if hard > 4.0 and Life.current: Life.current.main.force.accident(global_position, hard)
 	if hard > 2.5: Garage.scar(_model, tint, clampf(hard / 11.0, 0.15, 1.0), hard > 6.0)
 func _knocked(dt: float) -> void:
 	speed = 0.0; var to := global_position + _kv * dt; if World.P and Nav.at(World.P, to + _kv.normalized() * size.z * 0.4) >= 0: _kv *= -0.1; to = global_position

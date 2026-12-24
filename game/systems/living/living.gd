@@ -189,6 +189,7 @@ func at_spot(q: Array) -> bool:
 		"micro": _micro()
 		"laundry": _laundry(q)
 		"toilet": main.life._do("", 3.0, func(): GameState.toast.emit("", "Wash your hands."), q[3], INF if q.size() < 5 else -PI / 2, "Give me a minute"); main.life.busy["sit"] = 1.0
+		"locker": main.arms.locker()
 		"mop": _mop(q)
 		"doctor": doctor()
 		"pharm": main.life._shop([q[0], "shop", "Pharmacy", ["pharmacy"], q[4]])

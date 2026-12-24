@@ -6,6 +6,7 @@ const GUNS := {
 	"smg": {"dmg": 19.0, "gap": 0.09, "mag": 30, "ammo": "ammo_9", "spread": 0.024, "reach": 70.0, "rays": 1, "auto": true, "two": true, "snd": "shot", "kick": 0.007},
 	"shotgun": {"dmg": 15.0, "gap": 0.95, "mag": 5, "ammo": "ammo_12", "spread": 0.055, "reach": 32.0, "rays": 8, "auto": false, "two": true, "snd": "shot_big", "kick": 0.05},
 	"rifle": {"dmg": 70.0, "gap": 1.1, "mag": 5, "ammo": "ammo_303", "spread": 0.003, "reach": 220.0, "rays": 1, "auto": false, "two": true, "snd": "shot_big", "kick": 0.035},
+	"sniper": {"dmg": 120.0, "gap": 1.9, "mag": 4, "ammo": "ammo_sn", "spread": 0.0008, "reach": 420.0, "rays": 1, "auto": false, "two": true, "snd": "shot_big", "kick": 0.05, "zoom": 22.0},
 	"country": {"dmg": 30.0, "gap": 1.3, "mag": 1, "ammo": "ammo_12", "spread": 0.03, "reach": 40.0, "rays": 1, "auto": false, "two": false, "snd": "shot_big", "kick": 0.03}}
 const CLUBS := {"lathi": 1.6, "bat": 1.8, "rod": 1.9}
 var main: Node
@@ -45,16 +46,49 @@ func pose() -> String:
 	if not drawn(): return ""
 	return ("aim2" if GUNS[id].two else "aim") if aiming or _show > 0 else ("ready" if reload <= 0 else "reload")
 func absorb(n: float) -> float:
+	if shield and from_front: n *= 0.25; Sfx.play("hit", -8, 0.6)
 	var B := book(); var a: float = B.armour; if a <= 0: return n
 	var took := minf(n * 0.65, a); B.armour = maxf(0, a - n * 0.8); if B.armour <= 0: GameState.toast.emit("Armour broken", "The vest is finished. Buy another one.")
 	return n - took
+# --- care, parts, shield, locker ----------------------------------------------------------------
+var shield := false
+var from_front := true
+const PARTS := ["part_sight", "part_mag", "part_grip"]
+func has_part(p: String) -> bool: return p in book().get("parts", {}).get(id, [])
+func size_() -> int: return int(GUNS[id].mag * (1.5 if has_part("part_mag") and int(GUNS[id].mag) > 1 else 1.0))
+func grime() -> float: return float(book().get("grime", {}).get(id, 0.0))
+func soil() -> void: var B := book(); var g: Dictionary = B.get("grime", {}); g[id] = minf(1.0, float(g.get(id, 0.0)) + 0.008); B["grime"] = g
+func _zoom(on: bool) -> void: player.cam.scope = GUNS[id].zoom if on and drawn() and GUNS[id].has("zoom") else 0.0
+## Shield, cleaning kit and parts out of the bag. Says what happened.
+func gear(what: String) -> String:
+	if Goods.count(what) <= 0: return ""
+	if what == "shield":
+		shield = not shield; if shield: take("")
+		player.rig.hold("shield" if shield else ""); return "Raised. It covers the front only." if shield else "On your back."
+	if not drawn(): return "Take the gun in your hand first."
+	var B := book()
+	if what == "cleankit":
+		if grime() < 0.05: return "It is clean."
+		Goods.take(what); B.grime[id] = 0.0; Sfx.play("reload", -8); return "Clean and oiled. It shoots straight again."
+	var Q: Dictionary = B.get("parts", {}); var l: Array = Q.get(id, []); if what in l: return "This gun has one already."
+	Goods.take(what); l.append(what); Q[id] = l; B["parts"] = Q; Sfx.play("reload", -6, 0.8); return "%s is fitted to the %s." % [Goods.info(what).n, str(Goods.info(id).n).to_lower()]
+## The steel cupboard at home: what lies in it, the police do not take from your pockets.
+func locker() -> void:
+	var L: Life = main.life; var B := book(); var K: Dictionary = B.get("locker", {}); B["locker"] = K; var o := []
+	for i in GameState.bag.keys(): if Goods.info(i).get("slot", "") in ["weapon", "ammo", "gear"]: o.append(["Put in: %s x%d" % [Goods.info(i).n, Goods.count(i)], _lock_in.bind(i)])
+	for i in K.keys(): o.append(["Take: %s x%d" % [Goods.info(i).n, int(K[i])], _lock_out.bind(i)])
+	o.append(["Close", L.close]); L._list("Steel cupboard", "Everything counted, everything locked.", o)
+func _lock_in(i: String) -> void:
+	if id == i: take("")
+	book().locker[i] = int(book().locker.get(i, 0)) + Goods.count(i); GameState.bag.erase(i); locker()
+func _lock_out(i: String) -> void: GameState.bag[i] = Goods.count(i) + int(book().locker[i]); book().locker.erase(i); locker()
 func start_reload() -> void:
 	if not drawn() or reload > 0: return
-	var G: Dictionary = GUNS[id]; if mag() >= G.mag: return
+	var G: Dictionary = GUNS[id]; if mag() >= size_(): return
 	if Goods.count(G.ammo) <= 0: GameState.toast.emit("No ammunition", "%s: buy more at a licensed counter." % Goods.info(G.ammo).n); Sfx.play("click", -6, 0.5); return
 	reload = 1.5 if not G.two else 2.0; Sfx.play("reload", -6)
 func _loaded() -> void:
-	var G: Dictionary = GUNS[id]; var n := mini(G.mag - mag(), Goods.count(G.ammo)); Goods.take(G.ammo, n); book().mag[id] = mag() + n
+	var G: Dictionary = GUNS[id]; var n := mini(size_() - mag(), Goods.count(G.ammo)); Goods.take(G.ammo, n); book().mag[id] = mag() + n
 func _process(dt: float) -> void:
 	_hud.visible = main.state == main.PLAY and drawn() and can_use(); if _hud.visible: _hud.queue_redraw()
 	_flash.light_energy = move_toward(_flash.light_energy, 0, dt * 60); _hitmark -= dt
@@ -63,12 +97,14 @@ func _physics_process(dt: float) -> void:
 	if main.state != main.PLAY or not World.P: return
 	if GameInput.just("weapon") and can_use(): next()
 	if id != "" and Goods.count(id) <= 0: take("")
-	if not can_use(): if aiming: aiming = false; player.cam.side = 0.42; player.cam._want = 3.4
+	if shield and (id != "" or Goods.count("shield") <= 0): shield = false
+	if shield and can_use() and player._emote == "" and player.rig._held_n != "shield": player.rig.hold("shield")
+	if not can_use(): if aiming: aiming = false; _zoom(false); player.cam.side = 0.42; player.cam._want = 3.4
 	if id == "" or not can_use(): return
 	if player._emote == "" and not player.rig.rag and player.rig._held_n != id: player.rig.hold(id)
 	if not drawn() or main.partner or main.bag.on or player.rig.rag: aiming = false; return
 	var G: Dictionary = GUNS[id]; var was := aiming; aiming = GameInput.held("aim") and reload <= 0
-	if aiming != was: player.cam._want = 1.9 if aiming else 3.4; player.cam.side = 0.55 if aiming else 0.42
+	if aiming != was: _zoom(aiming); player.cam._want = 1.9 if aiming else 3.4; player.cam.side = 0.55 if aiming else 0.42
 	player.rig.aim = player.cam.pitch
 	if aiming or _show > 0: player._stance = maxf(player._stance, 0.2)
 	if reload > 0: reload -= dt; if reload <= 0: _loaded()
@@ -82,12 +118,12 @@ func fire() -> bool:
 	if mag() <= 0: Sfx.play("click", -4, 0.5); start_reload(); _cd = 0.3; return false
 	book().mag[id] = mag() - 1; _cd = G.gap; _show = 0.7; shots += 1; player._stance = 0.8; player.heading = lerp_angle(player.heading, player.cam.yaw + PI, 0.8)
 	var c := player.cam.cam.global_transform; var o := c.origin; var f := -c.basis.z; var skip := maxf(0.0, (player.global_position + Vector3.UP * 1.4 - o).dot(f)) + 0.35; var from := muzzle(player.rig)
-	var spread: float = G.spread * (1.0 if aiming else 2.6) * (1.0 + player.pace() * 0.25)
+	var spread: float = G.spread * (1.0 if aiming else 2.6) * (1.0 + player.pace() * 0.25) * (0.6 if has_part("part_sight") else 1.0) * (1.0 + 1.4 * grime()); soil()
 	for i in G.rays:
 		var d := (f + c.basis.x * randfn(0, spread) + c.basis.y * randfn(0, spread)).normalized(); var r := ray(o + f * skip, d, G.reach); var hit: Vector3 = r.get("position", o + d * G.reach)
 		if r.is_empty() or not r.collider is Npc: var n := _assist(o + f * skip, d, G.reach); if n: r = {"collider": n, "position": n.global_position + Vector3.UP * 1.2}; hit = r.position
 		tracer(from, hit); if not r.is_empty(): _hit(r, d, G.dmg * (1.0 if hit.distance_to(from) < G.reach * 0.5 else 0.7))
-	flash(from); Sfx.play(G.snd, -3, randf_range(0.94, 1.06)); player.cam.pitch = minf(0.5, player.cam.pitch + G.kick); GameState.count("shot")
+	flash(from); Sfx.play(G.snd, -3, randf_range(0.94, 1.06)); player.cam.pitch = minf(0.5, player.cam.pitch + G.kick * (0.55 if has_part("part_grip") else 1.0)); GameState.count("shot")
 	main.traffic.event("shot", player.global_position, player); if _loud <= 0: _loud = 3.0; main.traffic.crime("shots", player, player.global_position)
 	return true
 static func ray(o: Vector3, d: Vector3, L: float, mask := 29) -> Dictionary: return Life.current.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(o, o + d * L, mask))
@@ -134,6 +170,7 @@ func _draw_hud() -> void:
 	var c := _hud.size / 2; var G: Dictionary = GUNS[id]; var g := 5.0 + 140.0 * float(G.spread) * (1.0 if aiming else 2.2) + player.pace() * 1.5; var col := Style.CREAM if _hitmark <= 0 else Style.VERM
 	for d in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]: _hud.draw_line(c + d * g, c + d * (g + 9), Color(0, 0, 0, 0.6), 4.0); _hud.draw_line(c + d * g, c + d * (g + 9), col, 2.0)
 	_hud.draw_circle(c, 1.6, col); var t := "%s   %s / %d" % [Goods.info(id).n, "loading" if reload > 0 else str(mag()), Goods.count(G.ammo)]; var a: float = book().armour; if a > 0: t += "    vest %d%%" % a
+	if grime() > 0.35: t += "    dirty"
 	var F := Style.font(false, 700); var w := F.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x; var p := Vector2(_hud.size.x - w - 26, _hud.size.y - 98); _hud.draw_string_outline(F, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 6, Style.INK); _hud.draw_string(F, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Style.MARI)
 ## Shapes for the hand: barrel along -Z, +Y is up when the arm points forward.
 static func shape(b: MeshBuilder, n: String) -> void:
@@ -143,7 +180,10 @@ static func shape(b: MeshBuilder, n: String) -> void:
 		"revolver": b.box("metal", Vector3(0, 0.055, -0.12), Vector3(0.018, 0.020, 0.17), S); b.lathe("metal", Vector3(0, 0.025, -0.03), [Vector2(0, 0), Vector2(0.021, 0), Vector2(0.021, 0.045), Vector2(0, 0.045)], 8, S); b.box("flat", Vector3(0, -0.005, 0.02), Vector3(0.027, 0.095, 0.042), W)
 		"country": b.box("metal", Vector3(0, 0.05, -0.13), Vector3(0.026, 0.026, 0.24), S.darkened(0.4)); b.box("flat", Vector3(0, 0.0, 0.01), Vector3(0.032, 0.09, 0.05), W)
 		"smg": b.box("metal", Vector3(0, 0.05, -0.12), Vector3(0.045, 0.065, 0.34), K); b.box("metal", Vector3(0, 0.055, -0.34), Vector3(0.018, 0.018, 0.12), K); b.box("flat", Vector3(0, -0.10, -0.10), Vector3(0.026, 0.22, 0.036), K); b.box("flat", Vector3(0, -0.005, 0.0), Vector3(0.030, 0.10, 0.045), K); b.box("metal", Vector3(0, 0.05, 0.13), Vector3(0.02, 0.03, 0.18), K)
-		"shotgun", "rifle": var L := 0.62 if n == "shotgun" else 0.78; b.box("metal", Vector3(0, 0.06, -0.10 - L / 2), Vector3(0.022, 0.026, L), K); b.box("flat", Vector3(0, 0.035, -0.32), Vector3(0.036, 0.036, 0.34), W); b.box("metal", Vector3(0, 0.05, -0.04), Vector3(0.036, 0.056, 0.22), K); b.box("flat", Vector3(0, 0.005, 0.20), Vector3(0.034, 0.09, 0.30), W); if n == "rifle": b.box("metal", Vector3(0, 0.115, -0.05), Vector3(0.030, 0.030, 0.20), K)
+		"shield": b.box("gloss", Vector3(0, 0.0, -0.10), Vector3(0.52, 0.95, 0.025), Color(0.08, 0.10, 0.14)); b.box("carglass", Vector3(0, 0.26, -0.115), Vector3(0.34, 0.20, 0.01), Color(0.5, 0.6, 0.7)); b.box("signpaint", Vector3(0, -0.08, -0.116), Vector3(0.36, 0.09, 0.004), Color(0.85, 0.85, 0.80))
+		"shotgun", "rifle", "sniper":
+			var L := {"shotgun": 0.62, "rifle": 0.78, "sniper": 1.0}[n] as float; b.box("metal", Vector3(0, 0.06, -0.10 - L / 2), Vector3(0.022, 0.026, L), K); b.box("flat", Vector3(0, 0.035, -0.32), Vector3(0.036, 0.036, 0.34), W); b.box("metal", Vector3(0, 0.05, -0.04), Vector3(0.036, 0.056, 0.22), K); b.box("flat", Vector3(0, 0.005, 0.20), Vector3(0.034, 0.09, 0.30), W); if n == "sniper": b.lathe("metal", Vector3(0, 0.105, -0.12), [Vector2(0.0, 0), Vector2(0.024, 0), Vector2(0.024, 0.02), Vector2(0, 0.02)], 10, K); b.box("metal", Vector3(0, 0.12, -0.08), Vector3(0.036, 0.036, 0.30), K); b.box("metal", Vector3(0.05, 0.0, -0.62), Vector3(0.012, 0.16, 0.012), S); b.box("metal", Vector3(-0.05, 0.0, -0.62), Vector3(0.012, 0.16, 0.012), S)
+			if n == "rifle": b.box("metal", Vector3(0, 0.115, -0.05), Vector3(0.030, 0.030, 0.20), K)
 		"bat": b.box("flat", Vector3(0, 0.12, 0), Vector3(0.030, 0.30, 0.030), Color(0.75, 0.10, 0.08)); b.box("flat", Vector3(0, 0.52, 0), Vector3(0.105, 0.54, 0.045), Color(0.82, 0.66, 0.42))
 		"rod": b.box("metal", Vector3(0, 0.22, 0), Vector3(0.022, 0.75, 0.022), S.darkened(0.3))
 		"book": b.box("flat", Vector3(0, 0.05, 0), Vector3(0.18, 0.24, 0.03), Color(0.15, 0.30, 0.50))

@@ -36,7 +36,7 @@ func _physics_process(dt: float) -> void:
 		for u in have: if u.global_position.distance_to(player.global_position) < 55 and Engine.get_physics_frames() % 30 == 0 and _sight(u.global_position + Vector3.UP * 1.6): var lost: bool = law().blind > 6.0; law().sees(true); if lost: main.traffic._dispatch()
 		if Engine.get_physics_frames() % 60 == 0 and law().disguised(player) and not watched(player.global_position, 26): law().heat = maxf(0.0, law().heat - 1.4); law().wears = -1; law()._seen = minf(law()._seen, 1.0); GameState.toast.emit("They lost your description", "Other clothes, and nobody saw you change.")
 	else:
-		for u in units: if is_police(u.kind) and not u.leaving and not u.job.has("case") and not u.job.has("nab"): u.gone_quiet()
+		for u in units: if is_police(u.kind) and not u.leaving and not u.job.has("case") and not u.job.has("nab") and not u.job.has("report"): u.gone_quiet()
 		if heli: heli.leaving = true
 	_amb -= dt; if _amb <= 0: _amb = 3.0; _care()
 	for i in range(units.size() - 1, -1, -1): if units[i].there: _on_site(units[i], dt)
@@ -80,10 +80,12 @@ func arrived(u: Responder) -> void:
 		if job == "police":
 			if u.kind == "special": n.brain.health = 180; n.brain.brave = 1.0; n.rig.wear_cap()
 			if u.job.has("nab") and is_instance_valid(u.job.nab): n._start("chase", u.job.nab, u.job.nab.global_position); n._t = 40
+			elif u.job.has("report"): n._start("watch", player, u.goal); n._t = 25; n.rig.hold("paper"); n.rig.act = "read"
 			elif u.job.has("case"): n._start("watch", player, u.goal); n._t = 25
 			elif law().stars() > 0: n._start("arrest", player, player.global_position)
 		else: n.state = "task"; n._task = [u.goal, "kneel" if job == "nurse" else "spray", "", "extinguisher" if job == "fireman" else "", 60.0, "", 0.0]; n.goal = u.goal + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * (0.8 if job == "nurse" else 2.6); n._t = 80; n.e = -1; n.speed = 3.0
-	u.job["t"] = 0.0; if u.job.has("case"): _investigate(u)
+	u.job["t"] = 0.0; if u.job.has("report"): _report(u)
+	if u.job.has("case"): _investigate(u)
 func _on_site(u: Responder, dt: float) -> void:
 	u.job.t = float(u.job.get("t", 0.0)) + dt; var done := false
 	match u.kind:
@@ -91,7 +93,7 @@ func _on_site(u: Responder, dt: float) -> void:
 			done = u.job.t > 9.0; if done and is_instance_valid(u.job.get("body")): var n: Npc = u.job.body; bodies.erase(n); stats.rescued += 1; if n.dead: main.traffic.people.erase(n); n.queue_free()
 			elif done and is_instance_valid(u.job.get("body")): u.job.body.brain.health = 90
 		"fire_engine": for f in fires: if f.global_position.distance_to(u.global_position) < 30: f.heat -= dt * 0.09
-		_: done = u.job.t > 26.0 and (u.job.has("case") or u.job.has("nab"))
+		_: done = u.job.t > 26.0 and (u.job.has("case") or u.job.has("nab") or u.job.has("report"))
 	if u.kind == "fire_engine": done = u.job.t > 4 and not fires.any(func(f): return f.global_position.distance_to(u.global_position) < 40)
 	if done:
 		for n in u.out: if is_instance_valid(n) and not n.dead: main.traffic.people.erase(n); n.queue_free()
@@ -106,6 +108,18 @@ func _care() -> void:
 # --- fires ------------------------------------------------------------------------------
 func burn(at: Vector3, big := 1.0) -> Fire:
 	var f := Fire.new(); f.force = self; f.big = big; add_child(f); f.global_position = at; fires.append(f); stats.fires += 1; main.traffic.event("fire", at, null); get_tree().create_timer(5.0, false).timeout.connect(func(): if is_instance_valid(f) and not units.any(func(u): return u.kind == "fire_engine"): send("fire_engine", at)); return f
+# --- traffic accidents -------------------------------------------------------------------------
+var _wrote := -999.0
+## Two vehicles met too hard: after some minutes a patrol drives up, looks at the marks and writes it down.
+func accident(at: Vector3, hard: float) -> void:
+	if hard < 4.0 or _t - _wrote < 100.0 or law().stars() > 0 or units.size() > 2: return
+	_wrote = _t; stats["accidents"] = int(stats.get("accidents", 0)) + 1
+	get_tree().create_timer(5.0, false).timeout.connect(func():
+		if law().stars() == 0 and World.P: var u := send("police_bike", at); if u: u.job["report"] = true)
+func _report(u: Responder) -> void:
+	for n in u.out: if is_instance_valid(n): n.bark(["Show me the papers of both vehicles.", "Who came from which side?", "I am writing it down. Drive slowly."][randi() % 3], 4.0)
+	stats["reports"] = int(stats.get("reports", 0)) + 1; if player.global_position.distance_to(u.goal) > 35.0 or main.life.room or main.life.asking(): return
+	main.life.ask("Traffic police", "Was that you? Nobody is dead, good. The other driver wants the dent paid.", [["Yes. I will pay · ₹800", func(): if main.life.pay(800, "Accident"): GameState.toast.emit("Settled", "The report is signed by both drivers.")], ["They drove into me", func(): GameState.toast.emit("Written down", "The insurance will decide. It usually does, some day.")], ["I saw nothing", main.life.close]])
 # --- complaints and cases ---------------------------------------------------------------
 func hit_by(n: Npc) -> void: attacker = n; attacked = _t
 func can_complain() -> bool: return is_instance_valid(attacker) and not attacker.dead and _t - attacked < 120 and attacker.brain.job != "police"
