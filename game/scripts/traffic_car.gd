@@ -1,9 +1,9 @@
 class_name TrafficCar extends AnimatableBody3D
 ## Drives the real street network on the left, slows for bends, queues, yields at junctions and has a driver with a mind.
-const CRUISE := {"auto": 9.0, "car": 13.0, "bus": 9.5, "scooter": 11.0, "bike": 13.0, "sport": 14.0}
+const CRUISE := {"auto": 9.0, "car": 13.0, "bus": 9.5, "scooter": 11.0, "bike": 13.0, "sport": 14.0, "hatch": 13.0, "suv": 13.5, "taxi": 12.0, "moped": 10.5, "lorry": 9.0, "pickup": 10.0, "tractor": 5.5, "digger": 5.0}
 const STREET := [16.0, 12.5, 11.0, 9.5, 8.0, 6.5, 5.0]
-const HALF := {"scooter": 1, "bike": 1}      # two-wheelers slip through gaps others cannot
-const NEED := {"auto": 4.0, "car": 5.0, "bus": 7.0, "scooter": 3.2, "bike": 3.2, "sport": 5.0}
+const HALF := {"scooter": 1, "bike": 1, "moped": 1}      # two-wheelers slip through gaps others cannot
+const NEED := {"auto": 4.0, "car": 5.0, "bus": 7.0, "scooter": 3.2, "bike": 3.2, "sport": 5.0, "hatch": 4.6, "suv": 5.0, "taxi": 5.0, "moped": 3.2, "lorry": 7.5, "pickup": 4.6, "tractor": 5.0, "digger": 6.0}
 var kind := "auto"
 var tint := Color.WHITE
 var brain: Brain
@@ -38,7 +38,7 @@ var line := {}                  # a bus: the route it drives, from end to end an
 var heading_to := 0
 static func make(k: String, b: Brain) -> TrafficCar:
 	var c := TrafficCar.new(); c.kind = k; c.brain = b; c._rng.seed = b.id * 7 + 1; c.size = Vehicle.SPECS[k].size; var paint := [Color(0.86, 0.86, 0.84), Color(0.45, 0.05, 0.06), Color(0.08, 0.14, 0.28), Color(0.50, 0.52, 0.55), Color(0.10, 0.10, 0.11), Color(0.30, 0.10, 0.06)]
-	c.tint = paint[c._rng.randi() % 6] if k in ["car", "scooter", "bike"] else Color.WHITE; c._model = Vehicle.model(k, c.tint); c.add_child(c._model); for w in c._model.find_children("wheel*", "", true, false): c._wheels.append(w)
+	c.tint = paint[c._rng.randi() % 6] if k in ["car", "scooter", "bike", "hatch", "suv", "moped", "pickup"] else Color.WHITE; c._model = Vehicle.model(k, c.tint); c.add_child(c._model); for w in c._model.find_children("wheel*", "", true, false): c._wheels.append(w)
 	var r := driver(k, b.id); if r: c.add_child(r)
 	return c
 ## Whoever sits at the wheel, dressed from a number so the same driver always looks the same.

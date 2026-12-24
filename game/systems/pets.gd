@@ -32,6 +32,8 @@ func _process(dt: float) -> void:
 func _add(p: Vector3) -> void:
 	var a := _rng.randf() * TAU; var r := _rng.randf_range(16, 60); var q := p + Vector3(cos(a), 0, sin(a)) * r; var P := World.P; var e := P.nearest(q, 10, 1); if e[0] < 0 or e[2] > 30 or P.ebridge(e[0]): return
 	var u := _rng.randf(); var hill: bool = P.head.kind in ["village", "hill", "ruins", "town"]; var k := "dog" if u < 0.42 else ("cow" if u < 0.62 else ("cat" if u < 0.80 else ("goat" if u < (0.95 if hill else 0.86) else "parrot")))
+	if _rng.randf() < 0.34: var v := _rng.randf(); k = "crow" if v < 0.36 else ("hen" if v < 0.62 else ("monkey" if v < 0.78 else ("pig" if v < 0.88 else ("buffalo" if v < 0.96 or not hill else "peacock"))))
+	if hill and World.night > 0.6 and _rng.randf() < 0.05 and strays.all(func(b): return b.kind != "leopard"): k = "leopard"
 	if k == "cow" and strays.filter(func(b): return b.kind == "cow").size() >= 3: return
 	var at := Npc.lane(P, e[0], e[1], 1, 1.0 if _rng.randf() < 0.5 else -1.0); if at.distance_to(p) < 12: return
 	add_stray(k, at)
@@ -82,12 +84,12 @@ class Beast extends Node3D:
 	var _n := 0
 	var _side := 1.0
 	static func make(m: Pets, k: String, c: int) -> Beast:
-		var b := Beast.new(); b.mgr = m; b.kind = k; b.coat = c; b.rig = Animal.make(k, c); b.add_child(b.rig); b.half = {"cow": 1.05, "goat": 0.45}.get(k, 0.35); if k == "cow": b.trust = 0.3
+		var b := Beast.new(); b.mgr = m; b.kind = k; b.coat = c; b.rig = Animal.make(k, c); b.add_child(b.rig); b.half = {"cow": 1.05, "goat": 0.45, "buffalo": 1.1, "horse": 1.2, "elephant": 1.7, "deer": 0.6, "tiger": 0.9, "leopard": 0.7}.get(k, 0.35); if k == "cow": b.trust = 0.3
 		return b
 	func _ready() -> void:
 		physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_to_group("interactable"); if kind != "parrot": add_to_group("animals")
 		if kind == "cow": var s := AnimatableBody3D.new(); s.sync_to_physics = false; s.collision_layer = 4; s.collision_mask = 0; var c := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = Vector3(0.55, 1.2, 1.9); c.shape = x; c.position = Vector3(0, 0.75, 0); s.add_child(c); add_child(s)
-	func title() -> String: return own.name if own.size() > 0 else {"dog": "Street dog", "cat": "Street cat", "goat": "Goat", "cow": "Cow", "parrot": "Wild parakeet"}[kind]
+	func title() -> String: return own.name if own.size() > 0 else {"dog": "Street dog", "cat": "Street cat", "goat": "Goat", "cow": "Cow", "parrot": "Wild parakeet"}.get(kind, String(rig.k.name).capitalize())
 	func prompt() -> String: return "" if not visible or mgr.player.vehicle or act == "fly" and own.is_empty() else title()
 	func interact(_p: Player) -> void: mgr.menu(self)
 	func voice() -> void: Sfx.at(rig.k.sound, global_position, -4, randf_range(0.92, 1.1)); rig.mouth = 1.0
@@ -105,7 +107,13 @@ class Beast extends Node3D:
 			if not visible or absf(pp.y - global_position.y) > 60: visible = true; beside(); d = 1.5
 		elif d > 60 and _n % 4 != 0: return
 		if kind == "parrot": _bird(dt, p, d); return
-		var want := 0.0; var top: float = {"cow": 1.0, "goat": 3.2}.get(kind, 7.6); _say -= dt
+		if angry > 0 and _attack(dt, p, d): return
+		if own.is_empty() and kind in MEAN and Engine.get_physics_frames() % 60 == 0: _temper(p, d)
+		var top: float = {"cow": 1.0, "goat": 3.2, "buffalo": 1.0, "hen": 2.2, "crow": 1.0, "peacock": 2.0, "pig": 3.0, "monkey": 4.2, "leopard": 7.4}.get(kind, 7.6)
+		if kind in ["crow", "hen", "monkey", "pig"] and own.is_empty() and d < 3.0 and p.pace() > 3.5 and wait <= 0: goal = global_position - gap.normalized() * 9.0; act = "fly" if kind == "crow" else ""; happy = 2.0; wait = 0.1; _scared = 2.2; voice()
+		if _scared > 0: _scared -= dt; _go(top, dt); global_position.y += (sin(minf(1.0, (2.2 - _scared) / 2.2) * PI) * 3.0) if kind == "crow" else 0.0; rig.speed = v; rig.animate(dt); if _scared <= 0: act = ""
+		if _scared > 0: return
+		var want := 0.0; _say -= dt
 		if own.size() > 0:
 			var thief: Npc = mgr.main.traffic.thief if kind == "dog" else null
 			if is_instance_valid(thief) and thief.state != "down" and thief.global_position.distance_to(global_position) < 40 and not stay:
@@ -127,13 +135,35 @@ class Beast extends Node3D:
 				if fond > 0 and d < 14: goal = pp; want = clampf((d - 1.3) * 1.6, 0, 5.0) if d > 1.5 else 0.0; act = "" if want > 0 else ("sit" if kind in ["dog", "cat"] else "")
 				elif goal == Vector3.INF or (goal - global_position).length() < 0.6 or _stuck > 1.5:
 					goal = Vector3.INF; _stuck = 0; var r := randf(); if r < 0.45: goal = home + Vector3(randf_range(-7, 7), 0, randf_range(-7, 7)); act = ""
-					else: act = ({"cow": ["lie", "graze", "", "lie"], "goat": ["graze", "graze", "", "lie"], "dog": ["lie", "sit", "", "lie"], "cat": ["sit", "lie", "sit", ""]}[kind] as Array)[randi() % 4]; wait = randf_range(5, 16)
+					else: act = ({"cow": ["lie", "graze", "", "lie"], "goat": ["graze", "graze", "", "lie"], "dog": ["lie", "sit", "", "lie"], "cat": ["sit", "lie", "sit", ""], "buffalo": ["graze", "lie", "", "graze"], "pig": ["graze", "graze", "lie", ""], "monkey": ["sit", "sit", "eat", ""], "hen": ["graze", "graze", "", "graze"], "crow": ["graze", "", "graze", ""], "peacock": ["graze", "", "graze", ""], "leopard": ["", "sit", "", "lie"]}.get(kind, ["graze", "", "graze", "lie"]) as Array)[randi() % 4]; wait = randf_range(5, 16)
 				else: want = {"cow": 0.75, "goat": 0.9, "cat": 0.8}.get(kind, 1.2)
 			if _say < 0: _say = randf_range(18, 60); if d < 30 and randf() < 0.5: voice()
 		rig.wag = move_toward(rig.wag, (1.0 if happy > 0 or own.size() > 0 and d < 4 else (0.4 if trust > 0.3 else 0.0)) * float(kind == "dog"), dt * 2)
 		_go(want, dt); var t := angle_difference(rotation.y, atan2(gap.x, gap.z)) if d < 6 and v < 1.0 else 0.0; _look = lerpf(_look, clampf(t, -1.1, 1.1) if absf(t) < 1.9 else 0.0, 1 - exp(-4 * dt)); rig.turn = _look; rig.nod = lerpf(rig.nod, clampf((global_position.y + rig.k.look - pp.y - 1.5) / maxf(d, 1.0), -0.6, 0.3) if d < 5 and v < 1.0 and act != "eat" and act != "graze" else 0.0, 0.08)
 		rig.act = act if v < 0.3 else ""; rig.speed = v; if d < 70: rig.animate(dt)
 	var _rest := 0.0
+	const MEAN := {"dog": 0.03, "monkey": 0.12, "buffalo": 0.05, "leopard": 0.8, "elephant": 0.05, "cow": 0.012}
+	const BITE := {"dog": 9.0, "monkey": 5.0, "buffalo": 24.0, "leopard": 22.0, "elephant": 45.0, "cow": 18.0}
+	var angry := 0.0; var _scared := 0.0; var _bite := 0.0; var hp := 60.0
+	## Sometimes an animal has had enough: running at it, holding food near a monkey, or a leopard at night.
+	func _temper(p: Player, d: float) -> void:
+		if d > (26.0 if kind == "leopard" else 7.0) or trust > 0.4 or fond > 0 or p.vehicle or p.air or mgr.main.life.room or not Settings.v.get("attacks", true): return
+		var c: float = MEAN[kind] * (4.0 if p.pace() > 4.5 else 1.0) * (3.0 if kind == "monkey" and GameState.bag.keys().any(func(q): return Goods.info(q).get("slot", "") == "food") else 1.0); if randf() < c: angry = 7.0; voice()
+	## Beaten or shot: small ones run, big ones turn on you.
+	func hurt(p: Player, dmg: float) -> void:
+		hp -= dmg; voice(); trust = 0.0; if own.size() > 0: own.love = maxf(0, own.love - 0.3)
+		if hp <= 0: act = "lie"; angry = 0; wait = 40.0; stay = true; return
+		if kind in ["buffalo", "leopard", "elephant", "cow"] or kind == "dog" and randf() < 0.4: angry = 9.0
+		else: goal = global_position + (global_position - p.global_position).normalized() * 20; _scared = 3.0
+	func _attack(dt: float, p: Player, d: float) -> bool:
+		angry -= dt; _bite -= dt; act = ""; if p.vehicle or p.air or d > 34 or mgr.main.life.room: angry = 0; return false
+		goal = p.global_position; _go({"leopard": 7.2, "dog": 5.6, "monkey": 4.4, "buffalo": 5.4, "elephant": 5.0, "cow": 3.4}[kind], dt); rig.speed = v; rig.wag = 0; rig.animate(dt)
+		if d < half + 0.75 and _bite <= 0:
+			_bite = 1.3; voice(); if kind == "monkey": for q in GameState.bag.keys(): if Goods.info(q).get("slot", "") == "food": Goods.take(q); GameState.toast.emit("Thief!", "The monkey took your %s." % String(Goods.info(q).n).to_lower()); angry = 0; goal = global_position * 2 - p.global_position; _scared = 3.0; return true
+			p.damage_quick(BITE[kind], global_position); GameState.toast.emit({"dog": "Bitten!", "leopard": "A leopard!", "buffalo": "Thrown by the horns", "elephant": "The elephant charges", "cow": "She did not like that"}.get(kind, "Ouch"), "Get into a vehicle, a house, or stand still with your arms up." if angry > 2 else "It lets go.")
+			if kind in ["buffalo", "elephant"]: p.tumble((p.global_position - global_position).normalized() * 5.0 + Vector3.UP * 3.0)
+			angry -= 2.5
+		return angry > 0
 	func _idle(dt: float) -> void: _rest += dt; act = "" if _rest < 1.5 else ("sit" if _rest < 14 or kind == "goat" else "lie"); if kind == "goat" and _rest > 4: act = "graze"
 	func _go(want: float, dt: float) -> void:
 		v = move_toward(v, want, dt * (9.0 if want < v else 6.0)); if want > 0.3: _rest = 0.0

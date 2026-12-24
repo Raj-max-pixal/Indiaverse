@@ -137,9 +137,13 @@ func bark(t: String, keep := 2.8) -> void:
 	_say.put(t, keep); Sfx.at("talk", global_position, -4, _rng.randf_range(0.85, 1.25)); var far := global_position.distance_to(player.global_position) if player else 99.0; Voice.say(t, brain.id, brain.look.begins_with("woman"), clampf(1.0 - far / 11.0, 0, 0.8))
 
 # --- the player and the world acting on this person ---------------------------
-func prompt() -> String: return "" if brain.job in ["goon", "clerk"] or state in ["flee", "down", "fight", "arrest", "steal", "cower"] else ("Help " + brain.name if named == "" and mgr and mgr.get_parent().tasks.asks(self) else "Talk" + (" to " + named if named != "" else ""))
+func prompt() -> String:
+	if (dead or state == "down") and purse != 0 and named == "": return "Search " + brain.name
+	if dead: return ""
+	return "" if brain.job in ["goon", "clerk"] or state in ["flee", "down", "fight", "arrest", "steal", "cower"] else ("Help " + brain.name if named == "" and mgr and mgr.get_parent().tasks.asks(self) else "Talk" + (" to " + named if named != "" else ""))
 func interact(p: Player) -> void:
-	player = p; if named != "": Missions.current.talk_to(self); return
+	player = p; if dead or state == "down" and named == "": mgr.search(self); return
+	if named != "": Missions.current.talk_to(self); return
 	if mgr.get_parent().tasks.asks(self): mgr.get_parent().tasks.hear(self); return
 	_leave(); state = "talk"; _t = 90.0; rig.act = "greet" if brain.opinion > 0.3 else "talk"; rig.hold(""); mgr.get_parent().converse(self); brain.opinion = minf(1.0, brain.opinion + 0.07); brain.needs.social = maxf(0, brain.needs.social - 0.3)
 func scare(p: Vector3, r: float) -> void: if named == "" and state == "act" and global_position.distance_to(p) < r * 0.6: rig.flinch()
@@ -165,7 +169,27 @@ func _flee_from(at: Vector3) -> void:
 	_away = ((global_position - at) * Vector3(1, 0, 1)).normalized(); if e < 0: _ahead(); return
 	var d := (global_position - at) * Vector3(1, 0, 1); var P := World.P; var t: Vector3 = P.along(e, s, dirn)[1]; if t.dot(d) < 0: dirn = -dirn; s = P.elen[e] - s
 	_ahead()
+var dead := false
+var purse := -1                 # rupees in the pocket; -1 = nobody looked yet
+## A bullet. Mission people are never hurt.
+func on_shot(by: Node3D, dmg: float, dir: Vector3) -> void:
+	if dead: return
+	if by is Player: player = by
+	if named != "": rig.flinch(); return
+	rig.flinch(); Sfx.at("hit", global_position, -2, 0.7); brain.health -= dmg; if by is Player: brain.opinion = -1.0; brain.set_meta("shot_by_you", true)
+	var cop := brain.job == "police"; mgr.crime("assault_police" if cop else "assault", by, global_position)
+	if brain.health <= 0: die(by, dir); return
+	if randf() < dmg / 90.0: _fall(dir * 2.0, 4.0)
+	elif cop or brain.job == "goon": _start("arrest" if cop else "fight", by, by.global_position)
+	else: _start("flee", by, by.global_position)
+func _show_aim() -> void: rig.hold("pistol"); rig.act = "aim"; if player: rig.aim = 0.0
+func die(by: Node3D, dir: Vector3) -> void:
+	if dead: return
+	dead = true; brain.gone = true; brain.health = 0; remove_from_group("npc"); if stolen: mgr.recovered(self, by)
+	_fall(dir * 3.0, 1e9); collision_layer = 0; mgr.killed(self, by)
 func on_punched(p: Node3D, power := 1.0, down_ := false) -> void:
+	if dead: return
+	if state == "down" and brain.health <= 0 and p is Player and named == "": brain.health -= 25 * power; if brain.health < -70: die(p, (global_position - p.global_position).normalized()); return
 	rig.flinch(); Sfx.at("hit", global_position, -4, 1.0); if p is Player: player = p
 	if named != "": GameState.toast.emit(named, "Aiyo! What was that for?"); return
 	if state == "down": return
@@ -182,7 +206,9 @@ func on_punched(p: Node3D, power := 1.0, down_ := false) -> void:
 	if state != "fight": var k := brain.react("punch", 0.5, true); _start("fight" if cop else (k if k in ["flee", "cower", "fight", "shout", "call_police"] else "flee"), p, p.global_position)
 func struck(from: Vector3, v: float, by: Node3D) -> void:      # hit by a vehicle
 	if state == "down": return
+	if dead: return
 	brain.health -= v * 6; brain.opinion = maxf(-1, brain.opinion - 0.5); Sfx.at("hit", global_position, 0, 0.7); var d := (global_position - from).normalized(); d.y = 0; _fall(d * minf(v, 16) * 0.85 + Vector3.UP * minf(v * 0.22, 3.4), 9 + v); mgr.event("hurt", global_position, by, self); if by is Player: mgr.crime("hit_and_run", by, global_position)
+	if brain.health < -45 and named == "": die(by, d)
 func _fall(push: Vector3, t: float) -> void:
 	_leave(); if player and global_position.distance_squared_to(player.global_position) < 3600 and not rig.rag and rig.is_inside_tree(): rig.rotation.x = 0; rig.top_level = true; rig.force_update_transform(); Ragdoll.start(rig, push * 0.55, push * 0.6, 1.25)
 	stolen = false; state = "down"; _t = t; _slide = push; rig.act = ""; rig.hold(""); acted.emit("down"); if push.length() > 0.1: _heading = atan2(-push.x, -push.z)
@@ -306,7 +332,8 @@ func _physics_process(dt: float) -> void:
 				else: _resume()
 		"down":
 			down = 1.0; global_position += _slide * dt; _slide = _slide.move_toward(Vector3.ZERO, dt * 8)
-			if _t <= 0: brain.health = maxf(brain.health, 45); state = "act"; action = "stand"; _t = 1.5; if brain.opinion < -0.2: _start("flee" if brain.brave < 0.7 else "call_police", player, pp)
+			if dead: _t = 1e9
+			elif _t <= 0: brain.health = maxf(brain.health, 45); state = "act"; action = "stand"; _t = 1.5; if brain.opinion < -0.2: _start("flee" if brain.brave < 0.7 else "call_police", player, pp)
 	rig.down = move_toward(rig.down, down, dt * (3.5 if down > 0 else 1.2)); rig.rotation.x = -rig.down * PI / 2; if rig.down > 0: rig.position.y = 0.12 * rig.down
 	_heading = lerp_angle(_heading, face, 1 - exp(-7 * dt)); rotation.y = _heading
 	if v != 0: global_position += Vector3(sin(_heading), 0, cos(_heading)) * v * dt
@@ -317,7 +344,7 @@ func _limp(dt: float) -> void:
 	var r := rig.rag; if r.still < 0.4 or r.time < 1.0: r.tick(dt)
 	if r.time < 0.7 and _lod % 6 == 0 and player.loose: player.loose.hit(r.pelvis(), 0.55, (r.p[0] - r.o[0]) * 40.0, 1, false)
 	if r.time > 1.0 and _lod % 30 == 0: var c0 := r.pelvis(); global_position = Vector3(c0.x, global_position.y, c0.z)      # helpers and the ambulance come to the body, not to where it stood
-	if _t > 0 and state == "down": return
+	if dead or _t > 0 and state == "down": return
 	var c := r.pelvis(); _heading = r.facing(); rig.rise(); rig.top_level = false; rig.transform = Transform3D(); rig.down = 0.85; global_position = Vector3(c.x, c.y - 0.1, c.z); rotation.y = _heading; global_position.y = _floor(); reset_physics_interpolation()
 func _floor() -> float:
 	if spot.size() > 0 and state == "act": var gt := World.surface(spot[1], 1.2, 6.0); return spot[1].y if gt == INF or absf(gt - spot[1].y) < 0.9 else gt + 0.02
@@ -332,18 +359,25 @@ func _avoid(pp: Vector3) -> float:   # side-step the player and each other inste
 		for q in mgr.people: if q != self and q != partner: var z: Vector3 = q.global_position - global_position; if z.length_squared() < 1.1 and z.dot(f) > 0.2: o = z; break
 	if o.length() > best or o.dot(f) < 0.2 or absf(o.y) > 1.5: return 0.0
 	return 0.9 if o.dot(f.cross(Vector3.UP)) > 0 else -0.9
+## An officer facing somebody dangerous keeps a distance, calls out and shoots now and then.
+func _gunfight(dt: float, L: float) -> float:
+	rig.hold("pistol"); rig.act = "aim" if L < 24 else ""; _hit -= dt; if _hit > 0: return 0.0 if L < 13 else 2.6
+	_hit = _rng.randf_range(1.3, 2.8); if not is_instance_valid(target): return 0.0
+	var a := global_position + Vector3.UP * 1.4; var b := target.global_position + Vector3.UP * 1.2; if not get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a, b, 17)).is_empty(): return 4.6
+	mgr.get_parent().arms.npc_fire(self, target, clampf(0.55 - L * 0.013 - target.pace() * 0.035, 0.06, 0.5), 9.0); return 0.0
 func _pursue(dt: float) -> float:
 	if not is_instance_valid(target) or _t <= 0 and state != "arrest": _resume(); return 0.0
 	var P := target as Player; var q := (target.global_position - global_position) * Vector3(1, 0, 1); var L := q.length(); var ride := P != null and P.vehicle != null
 	if state == "arrest":
 		if mgr.law.stars() == 0: _resume(); return 0.0
-		mgr.law.sees(L < 40)
+		mgr.law.sees(L < 40); if P and mgr.law.lethal() and L > 4.5 and L < 32: return _gunfight(dt, L)
 		if P and L < (2.6 if ride else 1.5) and P.pace() < 2.2:
 			_arrest += dt; rig.act = "point"; if _arrest > 1.1: _arrest = 0; mgr.law.bust(P)
 		else: _arrest = maxf(0, _arrest - dt); rig.act = ""
 		return 5.3 if L > 1.2 else 0.0
 	if ride and state == "fight" or L > 22: _resume(); return 0.0
 	if state == "chase" and L < 1.3:
+		if target is Npc and target.has_meta("wanted"): mgr.get_parent().force.nabbed(target, self); return 0.0
 		if target is Npc: target._fall(q.normalized(), 6); mgr.recovered(target, self); _resume(); return 0.0
 		state = "fight"; _t = 8
 	if L < 1.15 and state == "fight":

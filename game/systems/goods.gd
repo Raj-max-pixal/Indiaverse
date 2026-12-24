@@ -6,7 +6,9 @@ const OUTFITS := [
 	["Sky blue shirt, grey trousers", Color(0.52, 0.66, 0.86), Color(0.34, 0.35, 0.38), 950, "hero_formal"], ["Silk shirt and cream veshti", Color(0.74, 0.12, 0.28), Color(0.95, 0.90, 0.78), 1800, "hero_veshti"], ["Striped shirt, washed jeans", Color(1, 1, 1), Color(1, 1, 1), 1250, "hero_stripe"], ["Field jacket, striped shirt", Color(1, 1, 1), Color(1, 1, 1), 2900, "hero_jacket"],
 	["Grey suit and tie", Color(1, 1, 1), Color(1, 1, 1), 8500, "hero_suit"], ["White shirt and white veshti", Color(0.96, 0.96, 0.93), Color(0.96, 0.95, 0.91), 750, "hero_veshti"], ["Black T-shirt, grey jeans", Color(0.07, 0.07, 0.08), Color(0.40, 0.41, 0.44), 480, "hero"], ["Red T-shirt, black jeans", Color(0.66, 0.08, 0.07), Color(0.13, 0.13, 0.16), 480, "hero"], ["Midnight suit and tie", Color(0.42, 0.50, 0.78), Color(0.42, 0.50, 0.78), 11000, "hero_suit"], ["Olive shirt, brown trousers", Color(0.36, 0.40, 0.24), Color(0.30, 0.22, 0.16), 900, "hero_formal"]]
 ## id: n name, p price, slot where it is worn, m model, c colour, eat / heal / skill, d description
-const ITEMS := {
+static var ITEMS: Dictionary = GoodsMore.items(BASE)
+static var SOLD: Dictionary = GoodsMore.sold(SELLS)
+const BASE := {
 	"sandal": {"n": "Leather sandals", "p": 250, "slot": "shoes", "m": "sandals", "c": Color(0.95, 0.80, 0.65)}, "sneaker": {"n": "Running shoes", "p": 0, "slot": "shoes", "m": "shoes02", "c": Color.WHITE}, "sneaker_red": {"n": "Red sports shoes", "p": 1900, "slot": "shoes", "m": "shoes02", "c": Color(1.0, 0.30, 0.25)}, "sneaker_blue": {"n": "Blue sports shoes", "p": 1900, "slot": "shoes", "m": "shoes02", "c": Color(0.35, 0.55, 1.0)},
 	"brown": {"n": "Brown leather shoes", "p": 2200, "slot": "shoes", "m": "shoes01", "c": Color.WHITE}, "black": {"n": "Black office shoes", "p": 2400, "slot": "shoes", "m": "shoes03", "c": Color.WHITE}, "tan": {"n": "Tan loafers", "p": 1600, "slot": "shoes", "m": "shoes01", "c": Color(1.0, 0.86, 0.60)},
 	"cap_red": {"n": "Red cricket cap", "p": 180, "slot": "cap", "m": "cap", "c": Color(0.62, 0.06, 0.06)}, "cap_blue": {"n": "Blue cricket cap", "p": 180, "slot": "cap", "m": "cap", "c": Color(0.08, 0.20, 0.55)}, "cap_black": {"n": "Black cap", "p": 220, "slot": "cap", "m": "cap", "c": Color(0.05, 0.05, 0.06)}, "glasses": {"n": "Sunglasses", "p": 650, "slot": "eyes", "m": "glasses", "c": Color(0.03, 0.03, 0.035)}, "aviator": {"n": "Gold-rim glasses", "p": 1400, "slot": "eyes", "m": "glasses", "c": Color(0.75, 0.55, 0.20)},
@@ -22,16 +24,16 @@ const ITEMS := {
 	"puff": {"n": "Egg puff", "p": 25, "eat": 0.25, "slot": "food"}, "cake": {"n": "Black forest cake", "p": 90, "eat": 0.4, "slot": "food"}, "laddu": {"n": "Laddu, half a kilo", "p": 220, "slot": "gift", "love": 0.35}, "halwa": {"n": "Tirunelveli halwa", "p": 180, "eat": 0.4, "slot": "food"}, "ice": {"n": "Ice cream cone", "p": 60, "eat": 0.2, "heal": 15, "slot": "food"}, "popcorn": {"n": "Popcorn", "p": 120, "eat": 0.25, "slot": "food"}, "bun": {"n": "Tea and a bun", "p": 25, "eat": 0.25, "slot": "food"},
 	"firstaid": {"n": "First-aid kit", "p": 90, "heal": 100, "slot": "food", "d": "Use it from My things"}, "glucose": {"n": "Glucose drink", "p": 30, "eat": 0.12, "heal": 25, "slot": "food"},
 	"hair_black": {"n": "Haircut and natural black", "p": 150, "slot": "hair", "c": Color.WHITE}, "hair_brown": {"n": "Brown colour", "p": 700, "slot": "hair", "c": Color(3.4, 2.1, 1.3)}, "hair_red": {"n": "Henna red", "p": 500, "slot": "hair", "c": Color(4.2, 1.3, 0.7)}, "hair_blond": {"n": "Golden highlights", "p": 1500, "slot": "hair", "c": Color(6.5, 4.8, 2.6)}, "hair_grey": {"n": "Salt and pepper", "p": 900, "slot": "hair", "c": Color(4.0, 4.2, 4.6)}}
-const SOLD := {"clothes": ["outfits"], "shoes": ["sandal", "sneaker", "sneaker_red", "sneaker_blue", "brown", "tan", "black"], "access": ["cap_red", "cap_blue", "cap_black", "glasses", "aviator", "watch", "watch_gold", "bag", "bag_red"], "jewel": ["silver", "kada", "kada_gold", "chain", "watch_gold"], "mobile": ["phone_a", "phone_b", "phone_c", "phone_d", "headset", "headset_w"], "electric": ["tv", "speaker", "headset", "phone_b"],
+const SELLS := {"clothes": ["outfits"], "shoes": ["sandal", "sneaker", "sneaker_red", "sneaker_blue", "brown", "tan", "black"], "access": ["cap_red", "cap_blue", "cap_black", "glasses", "aviator", "watch", "watch_gold", "bag", "bag_red"], "jewel": ["silver", "kada", "kada_gold", "chain", "watch_gold"], "mobile": ["phone_a", "phone_b", "phone_c", "phone_d", "headset", "headset_w"], "electric": ["tv", "speaker", "headset", "phone_b"],
 	"flower": ["jasmine", "marigold", "lotus", "roses", "mixed"], "gift": ["teddy", "toycar", "frame", "ball"], "books": ["novel", "guide", "comics"], "sports": ["bat", "ball", "cap_blue", "cap_red", "sneaker_blue", "sneaker_red"], "bakery": ["puff", "cake", "ice", "halwa", "laddu"], "grocery": ["groceries", "banana", "bread", "fruit", "water", "cola"], "market": ["groceries", "fish", "fruit", "jasmine", "marigold"], "pharmacy": ["firstaid", "glucose", "water"], "fuel": ["bun", "water", "cola"], "snacks": ["popcorn", "ice", "cola", "puff", "water"], "salon": ["hair_black", "hair_brown", "hair_red", "hair_blond", "hair_grey"]}
-const LABEL := {"clothes": "Dress", "shoes": "Shoes", "access": "Accessories", "jewel": "Jewellery", "mobile": "Mobiles", "electric": "Electronics", "flower": "Flowers", "gift": "Gifts and toys", "books": "Books", "sports": "Sports", "bakery": "Bakery and sweets", "grocery": "Grocery", "market": "Market", "pharmacy": "Medicines", "fuel": "Snacks", "salon": "Salon", "snacks": "Snacks"}
+const LABEL := {"clothes": "Dress", "shoes": "Shoes", "access": "Accessories", "jewel": "Jewellery", "mobile": "Mobiles", "electric": "Electronics", "flower": "Flowers", "gift": "Gifts and toys", "books": "Books", "sports": "Sports", "bakery": "Bakery and sweets", "grocery": "Grocery", "market": "Market", "pharmacy": "Medicines", "fuel": "Snacks", "salon": "Salon", "snacks": "Snacks", "arms": "Licensed arms", "gang": "Under the table", "tiffin": "Tiffin", "rice": "Rice", "curry": "Curry", "street": "Street food", "sweet": "Sweets", "drink": "Drinks"}
 const HELLO := {"clothes": "New stock today. Try anything on.", "shoes": "Tell me your size, I will bring the pair.", "access": "Caps, glasses, watches, bags.", "jewel": "All pieces are hallmarked.", "mobile": "Have a look, all phones are switched on.", "electric": "Delivery to your house is free.", "flower": "Fresh this morning. For the temple or for somebody special?", "gift": "Shall I wrap it?", "books": "Read a page first if you like.", "sports": "Play today, boss?", "bakery": "Straight from the oven.", "grocery": "What do you need?", "market": "Fresh, fresh! Best price here!", "pharmacy": "Do you have a prescription?", "fuel": "Air check is free.", "snacks": "The show has begun, but the popcorn is hot.", "salon": "Sit, sit. What shall we do today?"}
 
 static func ids(t: String) -> Array: return range(OUTFITS.size()).map(func(i): return "o%d" % i) if t == "clothes" else SOLD.get(t, [])
 static func info(id: String) -> Dictionary:
 	if id.begins_with("o") and id.substr(1).is_valid_int(): var o: Array = OUTFITS[clampi(int(id.substr(1)), 0, OUTFITS.size() - 1)]; return {"n": o[0], "p": o[3], "slot": "outfit", "c": o[1], "c2": o[2], "m": o[4]}
 	return ITEMS.get(id, {})
-static func one_time(id: String) -> bool: return info(id).get("slot", "") in ["outfit", "shoes", "cap", "eyes", "wrist", "back", "neck", "ears", "phone", "home"]
+static func one_time(id: String) -> bool: return info(id).get("slot", "") in ["weapon", "hands", "swim", "paper", "outfit", "shoes", "cap", "eyes", "wrist", "back", "neck", "ears", "phone", "home"]
 static func owned(id: String) -> bool:
 	var q := info(id); if q.get("slot", "") == "outfit": return int(id.substr(1)) in GameState.wardrobe
 	return q.get("p", 1) == 0 or int(GameState.bag.get(id, 0)) > 0
@@ -42,7 +44,8 @@ static func count(id: String) -> int: return int(GameState.bag.get(id, 0))
 static func take(id: String, n := 1) -> void:
 	GameState.bag[id] = count(id) - n; if GameState.bag[id] <= 0: GameState.bag.erase(id)
 ## Puts something bought into the wardrobe or the bag. Food bought over the counter is eaten there.
-static func give(id: String) -> void:
+static func give(id: String, n := 1) -> void:
+	if n > 1: give(id, n - 1)
 	var q := info(id)
 	if q.slot == "outfit":
 		if not int(id.substr(1)) in GameState.wardrobe: GameState.wardrobe.append(int(id.substr(1)))
@@ -55,6 +58,16 @@ static func use(id: String, player: Player) -> String:
 		"shoes", "cap", "eyes", "wrist", "back", "neck", "ears", "hair", "phone":
 			if worn(id) and not q.slot in ["shoes", "hair", "phone"]: GameState.worn.erase(q.slot); dress(player); return "Taken off."
 			GameState.worn[q.slot] = id; dress(player); return "Your number and photos are on the new phone." if q.slot == "phone" else ("Looking good." if q.slot == "hair" else "You are wearing it.")
+		"armour":
+			if count(id) <= 0: return ""
+			take(id); Arms.book().armour = maxf(Arms.book().armour, q.arm); return "You are protected."
+		"hands":
+			if GameState.worn.get("hands", "") == id: GameState.worn.erase("hands"); return "Taken off."
+			GameState.worn["hands"] = id; return "Your fists are wrapped."
+		"weapon": Life.current.main.arms.take("" if Life.current.main.arms.id == id else id); return "Ready." if Life.current.main.arms.id == id else "Put away."
+		"ammo": return "It goes into the gun by itself. [R] loads."
+		"swim": return "You put it on by itself when you go into the water."
+		"tool", "farm", "paper": return Life.current.main.play.use_tool(id)
 		"food":
 			if count(id) <= 0: return ""
 			take(id); Life.current.eat(q.get("eat", 0.0), q.get("heal", 15)); return "That helps."

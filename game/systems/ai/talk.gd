@@ -28,7 +28,7 @@ const SMALL := {
 	"business": [["How is business today?", "Morning was dull. Now it's moving.", "Rain didn't come, that itself is good.", "Yes. Buy something also, don't only talk!"]],
 	"visit": [["First time in {place}?", "Yes! We came to see {spot}.", "Go close to sunset. The light is beautiful.", "And where do we eat after that?", "Any small place with a crowd. Ask for {food}."], ["Is it far to {spot}?", "Walkable. Don't pay for an auto.", "The auto driver said it is very far.", "Of course he said."]],
 }
-const NEWS_WORD := {"punch": "hit someone", "fight": "started a fight", "hurt": "left a person lying on the road", "crash": "crashed into people", "theft": "took a vehicle", "scream": "made everybody run"}
+const NEWS_WORD := {"punch": "hit someone", "fight": "started a fight", "hurt": "left a person lying on the road", "crash": "crashed into people", "theft": "took a vehicle", "scream": "made everybody run", "shot": "fired a gun", "fire": "started a fire"}
 
 static func fill(t: String, me: Brain, you: Brain, r: RandomNumberGenerator) -> String:
 	var P := World.P; var st := ""

@@ -14,6 +14,8 @@ var heading := 0.0
 var stamina := 1.0
 var respawn := Vector3.ZERO
 var carrying := false
+var arms: Arms = null                # what is drawn: a gun, a stick or nothing
+var body: Body = null                # hair, wet clothes, injuries: systems/body.gd
 var _shape := CapsuleShape3D.new()
 var _col := CollisionShape3D.new()
 var _dodge := 0.0
@@ -73,14 +75,17 @@ func _physics_process(dt: float) -> void:
 	_set_crouch(g.held("crouch") and _swim < 0.5); var sprinting := g.held("sprint") and mv.length() > 0.3 and not _crouch and not carrying and stamina > 0.02
 	stamina = clampf(stamina + (-0.09 if sprinting else 0.16) * dt, 0, 1)
 	var top := SPRINT if sprinting else (WALK if g.held("walk") or _crouch else RUN)
+	if body: top *= body.slow()
 	if g.held("stance"): _stance = 1.6
 	_stance = maxf(0, _stance - dt)
 	_combo_t -= dt; if _combo_t <= 0: _combo = 0
-	if g.just("kick") and not rig.kicking() and not rig.punching() and not carrying and _swim < 0.3: rig.kick(); _stance = 2.5; _kick_hit = false; Sfx.play("swing", -4, randf_range(0.7, 0.8))
+	var gun := arms != null and arms.drawn(); var bagging: bool = arms != null and arms.main.bag.on
+	if gun: _stance = maxf(_stance, 0.3) if arms.aiming else _stance
+	if g.just("kick") and not gun and not bagging and not rig.kicking() and not rig.punching() and not carrying and _swim < 0.3: rig.kick(); _stance = 2.5; _kick_hit = false; Sfx.play("swing", -4, randf_range(0.7, 0.8))
 	rig.guard = move_toward(rig.guard, 1.0 if g.held("stance") and not rig.punching() and not rig.kicking() and mv.length() < 0.5 else 0.0, dt * 7)
-	if g.just("punch") and not rig.punching() and not rig.kicking() and not carrying: rig.punch(); _stance = 2.5; _punch_hit = false; Sfx.play("swing", -6, randf_range(0.9, 1.15))
+	if g.just("punch") and not gun and not bagging and not rig.punching() and not rig.kicking() and not carrying: rig.punch(); _stance = 2.5; _punch_hit = false; Sfx.play("swing", -6, randf_range(0.9, 1.15))
 	for q in [["dodge_left", -1.0], ["dodge_right", 1.0]]:
-		if g.just(q[0]) and _dodge_cd <= 0 and is_on_floor(): _dodge = 0.28; _dodge_cd = 0.7; _dodge_dir = Vector3(q[1], 0, 0).rotated(Vector3.UP, cam.yaw); Sfx.play("jump", -8)
+		if not (gun and q[1] > 0) and g.just(q[0]) and _dodge_cd <= 0 and is_on_floor(): _dodge = 0.28; _dodge_cd = 0.7; _dodge_dir = Vector3(q[1], 0, 0).rotated(Vector3.UP, cam.yaw); Sfx.play("jump", -8)
 	var h := Vector3(velocity.x, 0, velocity.z)
 	if _dodge > 0: _dodge -= dt; h = _dodge_dir * 7.5
 	else: h = h.move_toward(dir * top, (22.0 if is_on_floor() else 6.0) * dt)
@@ -102,7 +107,8 @@ func _physics_process(dt: float) -> void:
 	elif dir.length() > 0.1: target = atan2(dir.x, dir.z)
 	heading = lerp_angle(heading, target, 1 - exp(-12 * dt)); rig.rotation.y = heading
 	rig.speed = fast if _dodge <= 0 else 0.0; rig.airborne = move_toward(rig.airborne, 0.0 if is_on_floor() else 1.0, dt * 6); rig.crouch = move_toward(rig.crouch, 1.0 if _crouch else 0.0, dt * 6)
-	rig.stance = move_toward(rig.stance, 1.0 if _stance > 0 else 0.0, dt * 6); rig.lean = lerpf(rig.lean, (signf(_dodge_dir.rotated(Vector3.UP, -heading).x) * -0.9) if _dodge > 0 else 0.0, 0.2); rig.act = "swim" if _swim > 0.5 else (_emote if fast < 0.3 and _stance <= 0 else ""); rig.sit = 0; rig.carry = move_toward(rig.carry, 1.0 if carrying else 0.0, dt * 5); _parcel.visible = carrying
+	rig.stance = move_toward(rig.stance, 1.0 if _stance > 0 else 0.0, dt * 6); rig.lean = lerpf(rig.lean, (signf(_dodge_dir.rotated(Vector3.UP, -heading).x) * -0.9) if _dodge > 0 else 0.0, 0.2); rig.act = "swim" if _swim > 0.5 else (_emote if fast < 0.3 and _stance <= 0 else ""); rig.sit = 0; if arms and rig.act == "": rig.act = arms.pose()
+	rig.carry = move_toward(rig.carry, 1.0 if carrying else 0.0, dt * 5); _parcel.visible = carrying
 	_flat = move_toward(_flat, 1.2 if _swim > 0.5 and (fast > 0.6 or dive) else (0.25 if _swim > 0.5 else 0.0), dt * 2.5); rig.basis = Basis(Vector3.UP, heading) * Basis(Vector3.RIGHT, _flat); rig.position = Vector3.UP * (1.25 - 1.25 * cos(_flat)) - Vector3(sin(heading), 0, cos(heading)) * 1.25 * sin(_flat)
 	_body(dt); rig.animate(dt); cam.crouch = rig.crouch
 	if velocity.y < -8 and not is_on_floor() and wet < -20 and sky: sky.drop()
@@ -124,7 +130,7 @@ func _strike() -> void:
 	for r in get_world_3d().direct_space_state.intersect_shape(q, 4):
 		if r.collider.has_method("on_punched"):
 			_combo += 1; _combo_t = 1.6; var last := _combo >= 4; if last: _combo = 0
-			r.collider.on_punched(self, 1.6 if last else 1.0, last); Sfx.play("hit", -3); hit_something.emit(r.collider); return
+			r.collider.on_punched(self, (1.6 if last else 1.0) * (arms.club() if arms else 1.0), last); Sfx.play("hit", -3); hit_something.emit(r.collider); return
 ## A kick: people fly back, loose things tumble away, a vehicle's door gets a dent in its driver's mood.
 func _boot() -> void:
 	_kick_hit = true; var f := Vector3(sin(heading), 0, cos(heading)); var s := SphereShape3D.new(); s.radius = 0.6; var q := PhysicsShapeQueryParameters3D.new(); q.shape = s; q.collision_mask = 4 | 8; q.transform.origin = global_position + f * 0.95 + Vector3.UP * 0.95
@@ -155,6 +161,8 @@ func damage_quick(n: float, from := Vector3.INF) -> void:     # punches in a fig
 func damage(n: float) -> void:
 	if DayNight.indoors: return
 	if _hurt > 4.4 or n <= 0: return
+	if arms: n = arms.absorb(n)
+	if body: body.hurt(n)
 	_hurt = 5.0; GameState.health -= n; rig.flinch(); Sfx.play("hit", -4, 0.8)
 	if GameState.health <= 0:
 		get_tree().call_group("life", "hospital", "You were badly hurt.")

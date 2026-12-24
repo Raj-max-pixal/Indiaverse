@@ -111,7 +111,25 @@ func _gesture(n: String) -> Dictionary:
 		"helm": return {"r": [Vector3(-0.22, -0.72, 0.60), Vector3(0.05, 0.05, 0.98), 0.9], "l": [Vector3(0.22, -0.72, 0.60), Vector3(-0.05, 0.05, 0.98), 0.9], "head": Vector2(a * 0.15, 0)}
 		"splash": return {"r": [Vector3(-0.45, -0.55 + 0.45 * maxf(0, b), 0.65), Vector3(-0.1, -0.1 + 0.8 * maxf(0, b), 0.75), 0.1], "l": [Vector3(0.45, -0.55 + 0.45 * maxf(0, -b), 0.65), Vector3(0.1, -0.1 + 0.8 * maxf(0, -b), 0.75), 0.1], "bend": 0.22, "head": Vector2(0.1 * b, 0.1)}
 		"swim": return {"r": [Vector3(-0.7, 0.2, 0.4 + 0.5 * a), Vector3(-0.35, 0.0, 0.8 * a), 0.0], "l": [Vector3(0.7, 0.2, 0.4 + 0.5 * a), Vector3(0.35, 0.0, 0.8 * a), 0.0], "bend": 0.15, "head": Vector2(0, -0.2)}
+		"aim": var y := sin(aim); return {"r": [Vector3(-0.14, y + 0.02, 1), Vector3(0.10, y + 0.04, 1), 0.9], "l": [Vector3(0.02, y - 0.25, 0.92), Vector3(-0.38, y + 0.14, 0.92), 0.7], "head": Vector2(0, -aim * 0.6), "bend": 0.04}
+		"aim2": var y := sin(aim); return {"r": [Vector3(-0.35, y - 0.55, 0.70), Vector3(0.12, y + 0.35, 0.90), 0.9], "l": [Vector3(-0.05, y - 0.22, 0.95), Vector3(-0.30, y + 0.20, 0.95), 0.8], "head": Vector2(0.08, -aim * 0.6), "bend": 0.06, "twist": -0.25}
+		"ready": return {"r": [Vector3(-0.14, -0.92, 0.25), Vector3(0.12, -0.50, 0.85), 0.9]}
+		"reload": return {"r": [Vector3(-0.15, -0.80, 0.45), Vector3(0.20, 0.10, 0.95), 0.9], "l": [Vector3(0.18, -0.80, 0.45), Vector3(-0.42, 0.05 + 0.20 * b, 0.85), 0.8], "head": Vector2(0, 0.35)}
+		"brush": return {"r": [Vector3(-0.55, -0.55, 0.45), Vector3(0.55 + 0.08 * c, 0.75, 0.30), 0.8], "head": Vector2(0.03 * c, 0.05)}
+		"type": return {"r": [Vector3(-0.15, -0.88, 0.40), Vector3(0.08, -0.05 + 0.05 * c, 0.98), 0.3], "l": [Vector3(0.15, -0.88, 0.40), Vector3(-0.08, -0.05 - 0.05 * c, 0.98), 0.3], "head": Vector2(a * 0.05, 0.12)}
+		"lift": return {"r": [Vector3(-0.12, -0.98, 0.10), Vector3(0.0, -0.9 + 1.7 * smoothstep(-0.6, 0.6, a), 0.55), 0.9], "l": [Vector3(0.12, -0.98, 0.10), Vector3(0.0, -0.9 + 1.7 * smoothstep(-0.6, 0.6, -a), 0.55), 0.9]}
+		"pushup": return {"r": [Vector3(-0.35, -0.1, 0.95), Vector3(0.0, -0.05, 1), 0.0], "l": [Vector3(0.35, -0.1, 0.95), Vector3(0.0, -0.05, 1), 0.0], "head": Vector2(0, -0.4)}
+		"batting": var k := smoothstep(0.2, 0.9, sin(_t * 1.4)); return {"r": [Vector3(-0.10 + 0.5 * k, -0.55 + 0.5 * k, 0.65), Vector3(0.20 + 0.5 * k, -0.75 + 1.2 * k, 0.55), 0.9], "l": [Vector3(0.05 + 0.3 * k, -0.6 + 0.5 * k, 0.65), Vector3(-0.15 + 0.7 * k, -0.7 + 1.1 * k, 0.55), 0.9], "twist": -0.35 + 0.9 * k, "bend": 0.20, "crouch": 0.20}
+		"bowl": var k := fposmod(_t * 0.9, 1.0) * TAU; return {"r": [Vector3(-0.15, cos(k), sin(k)), Vector3(-0.10, cos(k), sin(k)), 0.6], "bend": 0.12, "twist": 0.2 * sin(k)}
+		"cast": var k := smoothstep(0.5, 1.0, sin(_t * 0.7)); return {"r": [Vector3(-0.25, -0.35 + 0.6 * k, 0.75), Vector3(0.05, 0.30 + 0.7 * k, 0.85 - 0.7 * k), 0.9], "l": [Vector3(0.10, -0.55, 0.75), Vector3(-0.30, 0.10, 0.90), 0.8], "head": Vector2(0, 0.10)}
+		"drum": return {"r": [Vector3(-0.45, -0.62, 0.45), Vector3(0.35, -0.25 + 0.35 * maxf(0, c), 0.75), 0.6], "l": [Vector3(0.45, -0.62, 0.45), Vector3(-0.35, -0.25 + 0.35 * maxf(0, -c), 0.75), 0.6], "side": b * 0.08}
+		"mic": return {"r": [Vector3(-0.30, -0.70, 0.45), Vector3(0.30, 0.72, 0.42), 0.8], "l": [Vector3(0.55, -0.35 + 0.3 * a, 0.45), Vector3(0.25, 0.35 + 0.3 * b, 0.7), 0.1], "side": b * 0.08, "head": Vector2(a * 0.2, 0.0)}
+		"limp": return {"side": 0.10, "bend": 0.10}
+		"hands": return {"r": [Vector3(-0.42, -0.70, 0.35), Vector3(0.95, 0.10, 0.10), 0.1], "l": [Vector3(0.42, -0.70, 0.35), Vector3(-0.95, 0.10, 0.10), 0.1]}
+		"wipe": return {"r": [Vector3(-0.30, -0.10, 0.85), Vector3(0.0 + 0.4 * b, 0.35 + 0.2 * a, 0.9), 0.3]}
+		"spray": return {"r": [Vector3(-0.15, -0.65, 0.6), Vector3(0.05, -0.1, 0.98), 0.9], "l": [Vector3(0.10, -0.55, 0.75), Vector3(-0.25, 0.15 + 0.08 * b, 0.95), 0.8]}
 	return {}
+var aim := 0.0                   # how far a gun points up
 ## Puts something in the right hand (or on the head): phone, glass, plate, paper, broom, lathi, bag, load. "" empties it.
 static var _hm := {}
 var phone_col := Color(0.05, 0.05, 0.06)
@@ -131,6 +149,7 @@ func hold(n: String) -> void:
 			"bag": b.box("flat", Vector3(0, -0.30, 0), Vector3(0.34, 0.34, 0.14), Color(0.70, 0.55, 0.22)); b.box("flat", Vector3(0, -0.06, 0), Vector3(0.18, 0.14, 0.02), Color(0.55, 0.42, 0.16))
 			"load": b.lathe("flat", Vector3(0, 0.05, 0), [Vector2(0.10, 0), Vector2(0.30, 0.10), Vector2(0.33, 0.24), Vector2(0.24, 0.36), Vector2(0.0, 0.42)], 12, Color(0.62, 0.52, 0.36))
 			"cap": b.lathe("flat", Vector3(0, 0, 0), [Vector2(0.100, -0.03), Vector2(0.101, 0.018)], 18, Color(0.10, 0.075, 0.05)); b.lathe("flat", Vector3(0, 0, 0), [Vector2(0.102, 0.018), Vector2(0.128, 0.052), Vector2(0.122, 0.066), Vector2(0.0, 0.076)], 18, Color(0.36, 0.28, 0.16)); b.box("flat", Vector3(0, -0.026, 0.108), Vector3(0.15, 0.008, 0.07), Color(0.07, 0.055, 0.045)); b.box("flat", Vector3(0, 0.032, 0.112), Vector3(0.03, 0.034, 0.012), Color(0.72, 0.58, 0.25))
+			_: Arms.shape(b, n)
 		_hm[key] = b.commit()
 	var m := MeshInstance3D.new(); m.mesh = _hm[key]; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _held = BoneAttachment3D.new(); _held.bone_name = "head" if n == "load" else "hand_R"; skel.add_child(_held)
 	if n == "load": m.position = Vector3(0, 0.20, 0.0)

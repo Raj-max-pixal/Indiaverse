@@ -7,6 +7,18 @@ const SPECS := {
 	"bike": {"size": Vector3(0.7, 1.2, 2.1), "top": 31.0, "acc": 9.5, "brake": 16.0, "base": 1.44, "steer": 0.55, "seat": Vector3(0, 0.02, -0.38), "cam_dist": 4.4, "cam_height": 1.75, "engine": "engine_auto", "horn": "horn_auto", "name": "motorbike"},
 	"bus": {"size": Vector3(2.5, 2.6, 9.4), "top": 17.0, "acc": 2.6, "brake": 8.0, "base": 5.4, "steer": 0.68, "seat": null, "cam_dist": 11.5, "cam_height": 3.6, "engine": "engine_bus", "horn": "horn_bus", "name": "city bus"},
 	"scooter": {"size": Vector3(0.6, 1.2, 1.8), "top": 17.0, "acc": 5.5, "brake": 11.0, "base": 1.25, "steer": 0.6, "seat": Vector3(0, -0.12, -0.42), "cam_dist": 4.2, "cam_height": 1.7, "engine": "engine_car", "horn": "horn_auto", "name": "scooter"},
+	"hatch": {"size": Vector3(1.62, 1.4, 3.65), "top": 24.0, "acc": 7.0, "brake": 15.0, "base": 2.3, "steer": 0.6, "seat": Vector3(-0.35, 0.56, -0.17), "recline": 0.2, "fit": 0.93, "cam_dist": 5.8, "cam_height": 1.8, "engine": "engine_car", "horn": "horn_auto", "name": "hatchback Chittu"},
+	"suv": {"size": Vector3(1.8, 1.6, 4.1), "top": 27.0, "acc": 6.8, "brake": 15.0, "base": 2.5, "steer": 0.54, "seat": Vector3(-0.39, 0.68, -0.19), "recline": 0.18, "fit": 0.93, "cam_dist": 6.6, "cam_height": 2.1, "engine": "engine_car", "horn": "horn_auto", "name": "big jeep Yaanai"},
+	"taxi": {"size": Vector3(1.65, 1.4, 3.8), "top": 24.0, "acc": 6.3, "brake": 15.0, "base": 2.4, "steer": 0.56, "seat": Vector3(-0.36, 0.54, -0.18), "recline": 0.22, "fit": 0.93, "cam_dist": 6.0, "cam_height": 1.8, "engine": "engine_car", "horn": "horn_auto", "name": "taxi"},
+	"police": {"size": Vector3(1.78, 1.6, 4.1), "top": 29.0, "acc": 8.0, "brake": 17.0, "base": 2.5, "steer": 0.56, "seat": Vector3(-0.38, 0.65, -0.19), "recline": 0.18, "fit": 0.93, "cam_dist": 6.4, "cam_height": 2.0, "engine": "engine_car", "horn": "horn_auto", "name": "police car"},
+	"police_bike": {"size": Vector3(0.8, 1.2, 2.1), "top": 33.0, "acc": 10.0, "brake": 17.0, "base": 1.44, "steer": 0.55, "seat": Vector3(0, 0.02, -0.38), "cam_dist": 4.4, "cam_height": 1.75, "engine": "engine_auto", "horn": "horn_auto", "name": "police bike"},
+	"moped": {"size": Vector3(0.62, 1.2, 1.85), "top": 19.0, "acc": 6.0, "brake": 12.0, "base": 1.25, "steer": 0.6, "seat": Vector3(0, -0.12, -0.42), "cam_dist": 4.2, "cam_height": 1.7, "engine": "engine_auto", "horn": "horn_auto", "name": "family scooter Mallige"},
+	"ambulance": {"size": Vector3(1.85, 2.0, 4.9), "top": 25.0, "acc": 5.5, "brake": 14.0, "base": 3.0, "steer": 0.56, "seat": null, "cam_dist": 7.4, "cam_height": 2.5, "engine": "engine_bus", "horn": "horn_auto", "name": "ambulance"},
+	"lorry": {"size": Vector3(2.4, 2.7, 7.2), "top": 18.0, "acc": 2.6, "brake": 9.0, "base": 4.85, "steer": 0.6, "seat": null, "cam_dist": 10.5, "cam_height": 3.4, "engine": "engine_bus", "horn": "horn_bus", "name": "goods lorry"},
+	"fire_engine": {"size": Vector3(2.35, 2.4, 6.9), "top": 22.0, "acc": 3.6, "brake": 10.0, "base": 4.5, "steer": 0.6, "seat": null, "cam_dist": 10.0, "cam_height": 3.3, "engine": "engine_bus", "horn": "horn_bus", "name": "fire engine"},
+	"digger": {"size": Vector3(2.1, 2.6, 5.0), "top": 9.0, "acc": 2.2, "brake": 8.0, "base": 2.3, "steer": 0.7, "seat": Vector3(0, 0.42, -0.46), "cam_dist": 8.6, "cam_height": 3.0, "engine": "engine_bus", "horn": "horn_bus", "name": "digger", "open": true},
+	"tractor": {"size": Vector3(1.7, 1.6, 3.2), "top": 10.0, "acc": 2.6, "brake": 8.0, "base": 1.8, "steer": 0.75, "seat": Vector3(0, 0.22, -0.52), "cam_dist": 6.4, "cam_height": 2.4, "engine": "engine_bus", "horn": "horn_auto", "name": "tractor"},
+	"pickup": {"size": Vector3(1.55, 1.7, 3.7), "top": 20.0, "acc": 4.6, "brake": 12.0, "base": 2.15, "steer": 0.6, "seat": null, "cam_dist": 6.4, "cam_height": 2.1, "engine": "engine_auto", "horn": "horn_auto", "name": "mini lorry"},
 	"plane": {"fly": true, "size": Vector3(2.4, 2.9, 10.4), "top": 74.0, "acc": 4.0, "brake": 7.0, "base": 4.0, "steer": 0.5, "seat": null, "cam_dist": 15.0, "cam_height": 3.6, "engine": "engine_prop", "horn": "horn_auto", "name": "small plane"},
 	"airliner": {"fly": true, "size": Vector3(4.2, 5.2, 37.0), "top": 190.0, "acc": 3.0, "brake": 7.0, "base": 14.0, "steer": 0.5, "seat": null, "cam_dist": 42.0, "cam_height": 9.0, "engine": "engine_jet", "horn": "horn_bus", "name": "airliner"},
 	# things that float: draft = water needed to stay afloat, keel = how high the hull rests on sand
@@ -65,9 +77,11 @@ static func seat_xf(k: String) -> Transform3D:
 	var s: Dictionary = SPECS[k]; if not s.has("recline"): return Transform3D(Basis(), s.seat)
 	var b := Basis(Vector3.RIGHT, -s.recline).scaled(Vector3.ONE * s.fit); return Transform3D(b, s.seat - b * Vector3(0, 0.92, -0.06))
 static func make(k: String, xf: Transform3D, tint := Color.WHITE) -> Vehicle:
-	var v := Vehicle.new(); v.kind = k; v.spec = SPECS[k]; v.size = v.spec.size; v.transform = xf; v.home = xf; v._model = model(k, tint); v.add_child(v._model); return v
+	var v := Vehicle.new(); v.kind = k; v.spec = SPECS[k]; v.size = v.spec.size; v.transform = xf; v.home = xf; v.tint = tint; v._model = model(k, tint); v.add_child(v._model); return v
 
+var tint := Color.WHITE
 func repaint(c: Color) -> void:
+	tint = c; if has_meta("mats"): get_meta("mats")[0].set_shader_parameter("tint", c); return
 	for mi: MeshInstance3D in _model.find_children("*", "MeshInstance3D", true, false):
 		for i in mi.mesh.get_surface_count(): if mi.mesh.surface_get_material(i) and mi.mesh.surface_get_material(i).resource_name == "paint": mi.set_surface_override_material(i, Mats.car("paint", c))
 func _ready() -> void:
@@ -88,23 +102,26 @@ func _physics_process(dt: float) -> void:
 		if not _engine.playing: _engine.play()
 		_engine.pitch_scale = 0.75 + absf(speed) / spec.top * 1.25 + absf(th) * 0.12; _lamp.visible = World.night > 0.35
 		if GameInput.just("horn"): Sfx.play(spec.horn, -6); get_tree().call_group("npc", "scare", global_position, 9.0)
+	var gr := 1.0; if driver and not frozen and not water_() and get_parent().get("garage"):
+		var G: Garage = get_parent().garage; th *= G.strength(self); st = clampf(st + G.pull(self) * clampf(absf(speed) / 6.0, 0, 1), -1, 1); gr = G.grip(self)
 	var hand := driver != null and (GameInput.held("jump") or driver.want_out)
-	var drift := hand and not driver.want_out and absf(st) > 0.25 and speed > 7 and kind in ["car", "sport", "auto"]
+	var drift := hand and not driver.want_out and absf(st) > 0.25 and speed > 7 and kind in ["car", "sport", "auto", "hatch", "suv", "taxi", "police"]
 	if drift: speed = move_toward(speed, 0, spec.brake * 0.28 * dt)
-	elif hand: speed = move_toward(speed, 0, spec.brake * 1.2 * dt)
+	elif hand: speed = move_toward(speed, 0, spec.brake * 1.2 * gr * dt)
 	elif boost > 0 and th > -0.05: speed = move_toward(speed, spec.top * 1.22, spec.acc * 1.5 * dt)
 	elif th > 0.05: speed = move_toward(speed, spec.top * th * (1.0 + 0.07 * tune), (spec.acc * (1.0 + 0.16 * tune) * (1.15 - absf(speed) / spec.top) if speed >= 0 else spec.brake) * dt)
 	elif th < -0.05: speed = move_toward(speed, spec.top * 0.28 * maxf(th, -1.0), (spec.brake if speed > 0 else spec.acc) * dt)
 	else: speed = move_toward(speed, 0, (1.6 if driver else 6.0) * dt)
 	_steer = lerpf(_steer, -st * spec.steer / (1.0 + absf(speed) * 0.085), 1 - exp(-7 * dt))
-	rotation.y += speed / spec.base * tan(_steer) * dt * (1.35 if drift else 1.0); _slip = lerpf(_slip, clampf(_steer * speed * (0.13 if drift else (0.012 if size.x > 1 else 0.0)), -0.62, 0.62), 1 - exp(-(5.0 if drift else 3.5) * dt)); sliding = absf(_slip) > 0.16 and speed > 5
+	rotation.y += speed / spec.base * tan(_steer) * dt * (1.35 if drift else 1.0); _slip = lerpf(_slip, clampf(_steer * speed * (0.13 if drift else ((0.012 + 0.05 * (1.0 - gr)) if size.x > 1 else 0.0)), -0.62, 0.62), 1 - exp(-(5.0 if drift else 3.5) * dt)); sliding = absf(_slip) > 0.16 and speed > 5
 	if Sea.wade(global_position) > 0.45: speed = move_toward(speed, 0, 22 * dt)      # the sea stops an engine
 	var f := Vector3(sin(rotation.y - _slip), 0, cos(rotation.y - _slip)); velocity = f * speed; velocity.y = 0
 	var before := global_position; move_and_slide()
 	for i in get_slide_collision_count():
 		var k := get_slide_collision(i); var n := k.get_normal()
 		if absf(n.y) < 0.5 and absf(speed) > 3 and absf(n.dot(f)) > 0.45:
-			if driver and _hit_cd <= 0: Sfx.play("hit", -2, 0.6); _hit_cd = 0.6; bumped_ = true; if absf(speed) > 9 and not frozen and get_parent().race.state != Race.RUN: _crash(f); speed *= 0.2; break
+			if driver and _hit_cd <= 0: Sfx.play("hit", -2, 0.6); _hit_cd = 0.6; bumped_ = true; if not water_() and not frozen and get_parent().get("garage"): get_parent().garage.dent(self, absf(speed) * 0.9)
+			if driver and _hit_cd == 0.6 and absf(speed) > 3: if absf(speed) > 9 and not frozen and get_parent().race.state != Race.RUN: _crash(f); speed *= 0.2; break
 			if k.get_collider() is TrafficCar or k.get_collider() is Race.Racer: k.get_collider().bumped(driver if driver else self, absf(speed))
 			speed *= -0.18; break
 	if driver: _run_over(f)
@@ -130,6 +147,7 @@ static func spin(w: Node3D, moved: float, st: float) -> void:
 	var a: float = w.get_meta("a", 0.0) + moved / maxf(w.position.y, 0.2); w.set_meta("a", a); w.basis = Basis(Vector3.UP, st) * Basis(Vector3.RIGHT, a)
 
 ## A hard stop hurts; on two wheels the rider goes over the handlebar.
+func water_() -> bool: return spec.has("water") or spec.has("fly")
 func _crash(f: Vector3) -> void:
 	var d := driver; d.damage((absf(speed) - 9) * 2.2); if d.vehicle == self and GameState.health > 0 and kind in ["scooter", "bike"] and speed > 10: d.tumble(f * speed * 0.55 + Vector3.UP * 2.6)
 func _run_over(f: Vector3) -> void:

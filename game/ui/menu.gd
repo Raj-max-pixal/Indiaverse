@@ -37,6 +37,7 @@ func open(p: String) -> void:
 			_btn(v, "Save game", _save); _btn(v, "Settings", open.bind("settings")); _btn(v, "Controls", open.bind("controls")); if not Web.on(): _btn(v, "Webcam setup", open.bind("webcam"))
 			_btn(v, "Save and quit to menu", main.to_menu)
 		"settings": _settings(v)
+		"players": _players(v)
 		"travel": _travel(v)
 		"map": _map(v)
 		"events": _events(v)
@@ -53,7 +54,7 @@ func _save() -> void: main.hud.toast("Saved", "Your progress is safe.") if main.
 func _main(v: VBoxContainer) -> void:
 	var t := Style.label("INDIAVERSE", 92, Style.MARI, true, 800); t.add_theme_color_override("font_shadow_color", Style.VERM); t.add_theme_constant_override("shadow_offset_x", 4); t.add_theme_constant_override("shadow_offset_y", 4); v.add_child(t); v.add_child(Style.label("வணக்கம்  ·  നമസ്കാരം  ·  ನಮಸ್ಕಾರ  ·  నమస్కారం  ·  South India", 21, Style.CREAM, false, 600)); _gap(v, 14)
 	var has := GameState.has_save(); if has: _btn(v, "Continue", main.continue_game)
-	_btn(v, "Start game" if not has else "New game", main.new_game); _btn(v, "Travel to a place", open.bind("travel")); _btn(v, "Map of India", open.bind("map")); _btn(v, "Settings", open.bind("settings")); if not Web.on(): _btn(v, "Webcam setup", open.bind("webcam"))
+	_btn(v, "Start game" if not has else "New game", main.new_game); _btn(v, "Travel to a place", open.bind("travel")); _btn(v, "Map of India", open.bind("map")); _btn(v, "Player: " + (str(Profiles.current().name) if Profiles.current().size() > 0 else "guest"), open.bind("players")); _btn(v, "Settings", open.bind("settings")); if not Web.on(): _btn(v, "Webcam setup", open.bind("webcam"))
 	var h := HBoxContainer.new(); v.add_child(h); var two: Array[Button] = [_btn(h, "Controls", open.bind("controls")), _btn(h, "Credits", open.bind("credits"))]; if not Web.on(): two.append(_btn(h, "Exit", func(): get_tree().quit()))
 	for q in two: q.custom_minimum_size.x = 0      # one row: with a saved game the list must still fit the screen
 	var s := Control.new(); s.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(s); v.add_child(Style.label("v%s prototype   ·   %s" % [ProjectSettings.get_setting("application/config/version"), RenderingServer.get_video_adapter_name()], 14, Style.DIM))
@@ -85,6 +86,17 @@ func _events(v: VBoxContainer) -> void:
 	_gap(v, 6); v.add_child(Style.label("Street races: %s, %.1f km, five rivals. First place wins ₹%d." % ["%d laps" % (1 if co.len > 1900 else 2) if co.loop else "one sprint", co.len * (1 if not co.loop or co.len > 1900 else 2) / 1000.0, Race.PRIZE[0]] if not co.is_empty() else "The streets here are too narrow for a race.", 17, Style.DIM))
 	if not co.is_empty(): for k in Race.KINDS: var t: float = GameState.best.get("%s/%s" % [P.id, k], 0.0); _btn(v, Race.KINDS[k] + ("     best %d:%05.2f" % [int(t) / 60, fmod(t, 60)] if t > 0 else ""), main.begin_event.bind(k))
 	_gap(v, 6); _btn(v, "Back", _back if from == "main" else main.resume, 20)
+## Players on this computer. Google sign-in would need a registered server of the owner, so accounts are local.
+func _players(v: VBoxContainer) -> void:
+	_head(v, "Players", "Every player has an own saved game on this computer. A PIN is optional. Nothing is sent anywhere."); var now := Profiles.current(); var pin := LineEdit.new(); pin.secret = true; pin.placeholder_text = "PIN, if you set one"; pin.max_length = 12; pin.custom_minimum_size = Vector2(320, 40); var nm := LineEdit.new(); nm.placeholder_text = "New player's name"; nm.max_length = 20; nm.custom_minimum_size = Vector2(320, 40)
+	var after := func(e: String):
+		if e != "": main.hud.toast("Players", e); return
+		if GameState.has_save(): GameState.load_game()
+		else: GameState.reset()
+		main._load_then(main.open_menu)
+	if now.size() > 0: v.add_child(Style.label("Signed in: " + str(now.name), 20, Style.CREAM)); _btn(v, "Sign out", func(): Profiles.logout(); after.call(""), 20)
+	for q in Profiles.all().list: if q.id != now.get("id", ""): _btn(v, "Sign in: " + str(q.name), func(): after.call(Profiles.login(q.name, pin.text)), 20)
+	_gap(v, 6); v.add_child(pin); v.add_child(nm); _btn(v, "Create this player", func(): after.call(Profiles.create(nm.text, pin.text)), 20); _gap(v, 6); _btn(v, "Back", _back, 20)
 func _pets(v: VBoxContainer) -> void:
 	_head(v, "Pets", "Feed a street dog, a cat, a goat or a parakeet. When it trusts you, it can come home with you." if GameState.pets.is_empty() else "%d of 8. Press L in the street to whistle." % GameState.pets.size())
 	for i in GameState.pets.size():

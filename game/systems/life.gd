@@ -1,7 +1,7 @@
 class_name Life extends Node3D
 ## Daily life: going into buildings, jobs and salary, the bank, a home, food and rest, tickets, and waking up in hospital.
-const TITLE := {"hospital": "Hospital", "school": "School", "college": "College", "bank": "Bank", "atm": "ATM", "police": "Police station", "fire": "Fire station", "govt": "Government office", "fuel": "Fuel station", "food": "Restaurant", "cinema": "Cinema", "mall": "Shopping mall", "clothes": "Clothes shop", "grocery": "Grocery", "hotel": "Hotel", "pharmacy": "Pharmacy", "office": "Office", "library": "Library", "home": "House", "shoes": "Shoe shop", "jewel": "Jewellers", "mobile": "Mobile shop", "electric": "Electronics shop", "flower": "Flower shop", "gift": "Gift shop", "access": "Bags and watches", "books": "Book shop", "bakery": "Bakery", "sports": "Sports shop", "salon": "Salon", "market": "Market", "rail": "Railway station", "metro": "Metro station", "bus": "Bus stand", "airport": "Airport", "ferry": "Ferry jetty"}
-const SHOP := {"bank": ["Thamarai Bank", "Kaveri Savings Bank", "Bharatham Co-op Bank", "Neelam Bank"], "atm": ["Thamarai Bank", "Neelam Bank"], "food": ["Annai Mess", "Udhayam Tiffin", "Sea Breeze Meals", "Malligai Bhavan", "Star Biryani"], "clothes": ["Kavya Silks", "Pattu House", "Trendz Corner", "Raja Textiles"], "grocery": ["Lakshmi Stores", "Daily Fresh", "Murugan Provisions", "Nalam Mart"], "pharmacy": ["Krishna Medicals", "Nalam Pharmacy", "Care Chemists"], "fuel": ["Bharat Junction Fuels", "Highway Fuels", "Surya Fuels"], "hotel": ["Hotel Sangamam", "Sunrise Residency", "Coconut Grove Inn"], "cinema": ["Raja Talkies", "Vetri Cinemas"], "mall": ["City Centre", "Kumari Plaza"], "shoes": ["Nadai Shoes", "Paadam Footwear"], "jewel": ["Thanga Maligai", "Pon Jewellers"], "mobile": ["Pesi Mobiles", "Kural Phones"], "electric": ["Minnal Digital", "Oli Electronics"], "flower": ["Malli Flowers", "Poo Kadai"], "gift": ["Pattam Toys", "Parisu Gifts"], "access": ["Minuku", "Bag Corner"], "books": ["Ezhuthu Books", "Student Book House"], "bakery": ["Iyengar Corner Bakery", "Sweet Kadai"], "sports": ["Aattam Sports"], "salon": ["Azhagu Salon"], "market": ["Town Market"], "office": ["Sangam Services", "Blue Lotus Tech", "Vaigai Accounts"]}
+const TITLE := {"hospital": "Hospital", "school": "School", "college": "College", "bank": "Bank", "atm": "ATM", "police": "Police station", "fire": "Fire station", "govt": "Government office", "fuel": "Fuel station", "food": "Restaurant", "cinema": "Cinema", "mall": "Shopping mall", "clothes": "Clothes shop", "grocery": "Grocery", "hotel": "Hotel", "pharmacy": "Pharmacy", "office": "Office", "library": "Library", "home": "House", "gym": "Gym", "radio": "Radio station", "club": "Night club", "games": "Games hall", "workshop": "Vehicle workshop", "arms": "Licensed arms shop", "gang": "Shuttered godown",  "shoes": "Shoe shop", "jewel": "Jewellers", "mobile": "Mobile shop", "electric": "Electronics shop", "flower": "Flower shop", "gift": "Gift shop", "access": "Bags and watches", "books": "Book shop", "bakery": "Bakery", "sports": "Sports shop", "salon": "Salon", "market": "Market", "rail": "Railway station", "metro": "Metro station", "bus": "Bus stand", "airport": "Airport", "ferry": "Ferry jetty"}
+const SHOP := {"gym": ["Iron Temple Gym"], "bank": ["Thamarai Bank", "Kaveri Savings Bank", "Bharatham Co-op Bank", "Neelam Bank"], "atm": ["Thamarai Bank", "Neelam Bank"], "food": ["Annai Mess", "Udhayam Tiffin", "Sea Breeze Meals", "Malligai Bhavan", "Star Biryani"], "clothes": ["Kavya Silks", "Pattu House", "Trendz Corner", "Raja Textiles"], "grocery": ["Lakshmi Stores", "Daily Fresh", "Murugan Provisions", "Nalam Mart"], "pharmacy": ["Krishna Medicals", "Nalam Pharmacy", "Care Chemists"], "fuel": ["Bharat Junction Fuels", "Highway Fuels", "Surya Fuels"], "hotel": ["Hotel Sangamam", "Sunrise Residency", "Coconut Grove Inn"], "cinema": ["Raja Talkies", "Vetri Cinemas"], "mall": ["City Centre", "Kumari Plaza"], "shoes": ["Nadai Shoes", "Paadam Footwear"], "jewel": ["Thanga Maligai", "Pon Jewellers"], "mobile": ["Pesi Mobiles", "Kural Phones"], "electric": ["Minnal Digital", "Oli Electronics"], "flower": ["Malli Flowers", "Poo Kadai"], "gift": ["Pattam Toys", "Parisu Gifts"], "access": ["Minuku", "Bag Corner"], "books": ["Ezhuthu Books", "Student Book House"], "bakery": ["Iyengar Corner Bakery", "Sweet Kadai"], "sports": ["Aattam Sports"], "salon": ["Azhagu Salon"], "market": ["Town Market"], "office": ["Sangam Services", "Blue Lotus Tech", "Vaigai Accounts"]}
 const TRANSIT := {"rail": ["train", 0.6, 55.0, 30], "bus": ["bus", 0.9, 38.0, 10], "metro": ["metro", 2.0, 32.0, 10], "airport": ["flight", 4.2, 560.0, 1400], "ferry": ["ferry", 3.0, 14.0, 20]}   # word, rupees a km, km/h, least fare
 const MENU := [["Idli, 3 pieces", 30, 0.35], ["Masala dosa", 50, 0.5], ["Full meals", 80, 0.9], ["Biryani", 140, 1.0]]
 static var current: Life
@@ -28,6 +28,8 @@ func _ready() -> void:
 	var c := CylinderMesh.new(); c.top_radius = 1.6; c.bottom_radius = 1.6; c.height = 26; c.cap_top = false; c.cap_bottom = false; _beam.mesh = c; _beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _beam.material_override = Mats.shader("shader_type spatial; render_mode unshaded, cull_disabled, blend_add, shadows_disabled, depth_draw_never, fog_disabled; void fragment(){ float y=clamp(UV.y*2.0,0.0,1.0); ALBEDO=vec3(0.10,0.75,0.95); ALPHA=pow(y,3.0)*0.30; }"); add_child(_beam); _beam.hide()
 static func shop_name(f: Dictionary) -> String: var a: Array = SHOP.get(f.t, []); return a[absi(hash(Vector2i(int(f.p[0]), int(f.p[2])))) % a.size()] if a.size() > 0 else TITLE.get(f.t, "")
 static func title(f: Dictionary) -> String: return f.n if f.get("n", "") != "" else shop_name(f)
+const HOURS := {"clothes": [9, 22], "shoes": [9, 22], "jewel": [10, 21], "mobile": [9, 22], "electric": [9, 22], "books": [9, 21], "access": [10, 22], "gift": [9, 22], "sports": [9, 21], "salon": [8, 22], "bank": [9, 18], "govt": [9, 18], "library": [8, 20], "arms": [10, 19], "bakery": [6, 23], "flower": [5, 22], "mall": [9, 23], "gym": [5, 23]}
+static func open_now(f: Dictionary) -> bool: var h: Array = HOURS.get(f.t, []); return h.is_empty() or not Settings.v.get("hours", true) or GameState.hour >= h[0] and GameState.hour < h[1]
 static func at(f: Dictionary) -> Vector3: return Vector3(f.p[0], World.P.height(f.p[0], f.p[2]) + 0.15, f.p[2])
 static func front(f: Dictionary, d := 1.3) -> Vector3: var p := at(f) + Vector3(sin(f.yaw), 0, cos(f.yaw)) * d; p.y = World.P.height(p.x, p.z) + 0.25; return p
 func facilities(t := "") -> Array: return (World.P.head.get("facilities", []) as Array).filter(func(f): return t == "" or f.t == t)
@@ -48,6 +50,7 @@ func skip(hours: float) -> void:
 	GameState.hour += hours; while GameState.hour >= 24.0: GameState.hour -= 24.0; _new_day()
 	_last_h = GameState.hour; GameState.hunger = minf(1, GameState.hunger + hours * 0.045); main.sky.update()
 func _new_day() -> void:
+	main.new_day()
 	GameState.day += 1; GameState.shifts = 0; Tasks.morning(self)
 	if GameState.home.size() > 0 and not GameState.home.owned and GameState.day >= GameState.home.due:
 		if have() >= GameState.home.rent: var c := mini(int(GameState.home.rent), GameState.bank.balance); GameState.bank.balance -= c; GameState.coins -= int(GameState.home.rent) - c; note("House rent", -int(GameState.home.rent)); GameState.home.due = GameState.day + 7; GameState.toast.emit("Rent paid", "₹%d for the week." % GameState.home.rent)
@@ -70,6 +73,7 @@ func _list(who: String, text: String, items: Array, from := 0) -> void:     # it
 ## Returns true when it has taken over the prompt line.
 func tick() -> bool:
 	if _wake > 0: main.hud.set_prompt(""); return true
+	if main.play.on: main.play.tick(); return true
 	if asking(): _answer(); return true
 	if busy.size() > 0: _busy_line(); return true
 	if room: return _inside()
@@ -115,6 +119,7 @@ func _process(dt: float) -> void:
 # --- rooms -----------------------------------------------------------------------
 func go_in(f: Dictionary) -> void:
 	if main.missions.talking() or main.race.active(): return
+	if not Life.open_now(f): GameState.toast.emit("Closed", "%s opens at %d." % [title(f), HOURS[f.t][0]]); return
 	_stop_busy(); close(); _blink(); if room: room.queue_free()
 	var g := f.duplicate(); var st: Array = main.traffic.staff_of(f); if st.size() > 0: g["staff"] = st[0].name
 	room = Interior.make(g); add_child(room); for q in room.staff: q.player = player
@@ -134,6 +139,7 @@ func _inside() -> bool:
 	var jb := job_here(room.f.t); if best[1] == "work" and jb.is_empty(): main.hud.set_prompt(""); return true
 	if best[1] == "cook": best[2] = "Cook a meal" if Goods.count("groceries") + Goods.count("fish") > 0 else "Cook a meal · vegetables ₹30"
 	main.hud.set_prompt(best[2] if best[1] != "work" else "Work here: " + jobs.jobs[jb[0]].title); if not GameInput.just("interact"): return true
+	if main.journey.on: main.journey.use(best); return true
 	match best[1]:
 		"exit": go_out()
 		"counter": _counter(room.f)
@@ -147,6 +153,9 @@ func _inside() -> bool:
 		"shop": _shop(best)
 		"tv", "seat": _watch(best[1] == "seat")
 		"bath": _bath()
+		"complaint": _complaint()
+		"gym_run", "gym_lift", "gym_push", "pool", "golf", "carrom", "dance", "sing", "air": main.play.begin(best[1], best)
+		"boss": main.heist.boss()
 		"wash": _do("splash", 2.2, func(): GameState.toast.emit("Fresh", "Cold water wakes you up."); GameState.energy = minf(1, GameState.energy + 0.03), best[0], -PI / 2)
 		"fridge": _do("drink", 3.0, func(): player.rig.hold(""); eat(0.10, 20); GameState.toast.emit("Cold water", "That helps."), best[0], PI); player.rig.hold("glass")
 		"study": _do("read", 3.0, func(): player.rig.hold(""); skip(1.0); GameState.skill += 1; GameState.toast.emit("One hour of study", "Study level %d. Each level adds 2%% to every salary, up to 20%%." % GameState.skill), best[0], PI); player.rig.hold("paper")
@@ -156,12 +165,22 @@ func _counter(f: Dictionary) -> void:
 	if f.t in TRANSIT: tickets(f.t); return
 	match f.t:
 		"bank": _bank(n)
-		"food", "hotel", "mall":
+		"food", "hotel", "mall", "club", "games":
+			main.play.menu_card(f); return
+		"office": main.work.reception(f); return
+		"workshop", "fuel":
+			var v: Vehicle = null; for w in main.vehicles: if is_instance_valid(w) and main.garage.size_big(w) and w.global_position.distance_to(out_at) < 45 and main.garage.mine(w) and (v == null or w.global_position.distance_to(out_at) < v.global_position.distance_to(out_at)): v = w
+			if v: main.garage.service(v)
+			else: ask(n, "Bring the vehicle to the door, then we will see.", [["All right", close]])
+			return
+		"gym": ask(n, "First day? Slowly, slowly. Do ten good ones, not fifty bad ones.", [["Day pass and a protein drink · ₹80", func(): if pay(80, "Gym"): eat(0.15, 15)], ["I know what I am doing", close]]); return
+		"radio": ask(n, "We need voices. Sit at the desk when the red light is on.", [["Go to the desk", close], ["Ask for a job", _job_menu.bind(f)]]); return
+		"never":
 			var o: Array = MENU.map(func(q): return ["%s · ₹%d" % [q[0], q[1]], func(): if pay(q[1], q[0]): eat(q[2]); skip(0.4); GameState.toast.emit(q[0], "Served hot. You feel full." if q[2] > 0.6 else "That helps.")]); if f.t == "hotel": o.insert(0, ["Room for the night · ₹600", func(): if pay(600, "Hotel room"): _rest()]); o.pop_back()
 			ask(n, "What will you have?", o)
 		"hospital": ask(n, "How are you feeling? Consultation is ₹50.", [["Check-up and treatment · ₹50", func(): if pay(50, "Hospital"): GameState.health = 100; skip(0.5); GameState.toast.emit("All better", "Rest well and drink water.")], ["Just visiting", close]])
 		"school", "college", "library": ask(n, "Welcome! Sit in on a class? One hour, no fee.", [["Join the class", func(): skip(1.0); GameState.skill += 1; GameState.toast.emit("You learned something", "Study level %d. Each level adds 2%% to every salary, up to 20%%." % GameState.skill)], ["Another day", close]])
-		"police": ask(n, "Yes, tell me.", [["I came to say sorry and pay the fine · ₹100", func(): if main.traffic.law.stars() == 0: GameState.toast.emit("Police", "There is nothing against you.") elif pay(100, "Fine"): main.traffic.law.clear()], ["Nothing, sir", close]])
+		"police": _station_desk(n)
 		_: ask(n, "The officer will see you. Any certificate, any form?", [["Just looking around", close]])
 
 # --- bank -------------------------------------------------------------------------
@@ -197,6 +216,28 @@ func homes() -> Array:
 		var y := P.height(p.x, p.y); if absf(P.height(w.x, w.y) - y) > 0.6 or P.sea and y < 0.6: continue
 		_homes.append({"t": "home", "n": "", "p": [p.x, y, p.y], "yaw": atan2(best[2].x, best[2].y), "rent": int(roundf((140 + absf(area) * 1.6) / 10) * 10), "c": [mid.x, mid.y], "guess": 1})
 	return _homes
+## Doors of real buildings around the start: [{p, yaw, c, far, area}], well apart from each other.
+func doors(n_want: int, near_: float, far_: float, sd: int, big := 900.0) -> Array:
+	var P := World.P; if P == null: return []
+	var _out := []; var r := RandomNumberGenerator.new(); r.seed = hash(P.id) + sd; var c := Vector2(P.head.spawn[0], P.head.spawn[2]); var cand := []
+	for q in P.bi.size() / 6:
+		if P.bi[q * 6 + 3] != 0 or P.bi[q * 6 + 1] < 4: continue
+		var v := P.bv[P.bi[q * 6]]; var d := v.distance_to(c); if d > near_ and d < far_: cand.append([r.randf(), q])
+	cand.sort_custom(func(a, b): return a[0] < b[0])
+	for k in cand:
+		if _out.size() >= n_want: break
+		var q: int = k[1]; var o := P.bi[q * 6]; var n := P.bi[q * 6 + 1]; var mid := Vector2.ZERO; var area := 0.0; for i in n: mid += P.bv[o + i] / n; area += P.bv[o + i].cross(P.bv[o + (i + 1) % n]) / 2
+		if absf(area) < 45 or absf(area) > big: continue
+		var e := P.nearest(Vector3(mid.x, 0, mid.y), 9, 1); if e[0] < 0 or e[2] > 22: continue
+		var rd: Vector3 = P.along(e[0], e[1])[0]; var g := Vector2(rd.x, rd.z); var best := []; for i in n:
+			var a := P.bv[o + i]; var b := P.bv[o + (i + 1) % n]; if a.distance_to(b) < 2.6: continue
+			var m := (a + b) / 2; var nn := (b - a).orthogonal().normalized(); if nn.dot(m - mid) < 0: nn = -nn
+			var s := m.distance_to(g) - 4 * nn.dot((g - m).normalized()); if best.is_empty() or s < best[0]: best = [s, m, nn]
+		if best.is_empty() or best[2].dot(g - best[1]) < 0.5: continue
+		var p: Vector2 = best[1] + best[2] * 0.7; var w: Vector2 = best[1] + best[2] * 1.6; var ch := P.chunk_of(Vector3(w.x, 0, w.y)); if not P.has_chunk(ch) or P.corners_near(ch, w, 0.9) > 0 or P.on_road(Vector3(p.x, 0, p.y), 0.2) or _out.any(func(h): return Vector2(h.p[0], h.p[2]).distance_to(p) < 45) or P.head.get("facilities", []).any(func(h): return Vector2(h.p[0], h.p[2]).distance_to(p) < 9): continue
+		var y := P.height(p.x, p.y); if absf(P.height(w.x, w.y) - y) > 0.6 or P.sea and y < 0.6: continue
+		_out.append({"p": [p.x, y, p.y], "yaw": atan2(best[2].x, best[2].y), "c": [mid.x, mid.y], "far": mid.distance_to(c), "area": absf(area)})
+	return _out
 func is_mine(f: Dictionary) -> bool: var h: Dictionary = GameState.home; return h.size() > 0 and h.place == World.P.id and Vector2(h.x - f.p[0], h.z - f.p[2]).length() < 3
 func _offer_home(f: Dictionary) -> void:
 	var price: int = f.rent * 45; ask("House owner", "Hall with TV, kitchen, bathroom, bedroom and a study. ₹%d a week, first week in advance. Or buy it for ₹%d." % [f.rent, price], [["Rent it · ₹%d" % f.rent, _take_home.bind(f, false, f.rent)], ["Buy it · ₹%d" % price, _take_home.bind(f, true, price)], ["Not today", close]])
@@ -215,6 +256,7 @@ func _busy_line() -> void:
 		var t: TvSet = busy.tv; var film: bool = busy.film; main.hud.say_prompt("[F]  Leave the cinema seat" if film else "[E]  Next channel  (%s)        [F]  Stand up" % (TvSet.CHANNELS[t.channel] if t.channel >= 0 else "off"))
 		if not film and GameInput.just("interact"): t.show_channel(t.channel + 1); Sfx.play("click", -14)
 		elif GameInput.just("vehicle") or GameInput.just("jump"): busy.left = 0.0
+	elif busy.has("ride"): main.journey.seated()
 	elif busy.get("line", "") != "": main.hud.say_prompt(busy.line)
 func _busy(dt: float) -> void:
 	var r := player.rig; busy.left -= dt; r.act = busy.act; r.speed = 0; r.sit = busy.get("sit", 0.0); r.position = Vector3(0, -0.36 * r.sit, 0); r.rotation = Vector3(0, busy.yaw, 0); if busy.has("lie"): r.position = Vector3(0, 0.02, 0); r.down = 1.0; r.rotation.x = -PI / 2
@@ -251,6 +293,45 @@ func hospital(why: String) -> void:
 	var fee := mini(have(), 120); var c := mini(fee, GameState.coins); GameState.coins -= c; if fee > c: GameState.bank.balance -= fee - c; note("Hospital bill", c - fee)
 	skip(3.0); go_in(h); player.set_physics_process(false); player.global_position = room.position + room.bed + Vector3(0, 0, 0.92); player.velocity = Vector3.ZERO; player.heading = 0.0; player.reset_physics_interpolation(); player.cam.yaw = 0.55; player.cam.pitch = -0.35; player.cam.snap(); _wake = 3.6; Sfx.play("fail", -8)
 	GameState.toast.emit(title(h), "%s You were brought here and treated. Bill: ₹%d." % [why, fee])
+
+# --- the police station ---------------------------------------------------------------
+func _station_desk(n: String) -> void:
+	var o := []; var S: Dictionary = GameState.more.get("summons", {})
+	if S.size() > 0: o.append(["I got a letter about %s" % Law.WORDS.get(S.what, "a case"), _questioned.bind(S)])
+	if main.traffic.law.stars() > 0: o.append(["I give myself up", func(): main.traffic.law.bust(player)])
+	else: o.append(["I came to say sorry and pay the fine · ₹100", func(): if pay(100, "Fine"): main.traffic.law.clear()])
+	if Goods.count("licence") == 0: o.append(["Apply for an arms licence · ₹1500", func(): if GameState.more.get("record", 0) > 3: GameState.toast.emit("Refused", "With your record? No.") elif pay(1500, "Arms licence"): GameState.bag["licence"] = 1; GameState.toast.emit("Licence given", "Now the licensed counter will sell to you.")])
+	o.append(["Write a complaint", _complaint]); o.append(["Nothing, sir", close]); ask(n, "Yes, tell me.", o)
+func _complaint() -> void:
+	if main.force.can_complain(): var a: Npc = main.force.attacker; ask("Constable", "%s hit you? Where are they now? We will send a vehicle." % a.brain.full, [["Yes, arrest them", func(): if not main.force.complain(): GameState.toast.emit("Police", "They could not find that person.")], ["Leave it", close]])
+	else: ask("Constable", "Who did what, and when? Come within two minutes of a fight, or call 100 from the phone.", [["All right", close]])
+## Asked about an old case: the more they have, the harder it is to talk your way out.
+func _questioned(S: Dictionary) -> void:
+	var cam: String = S.get("cam", ""); ask("Inspector", ("The camera at %s shows somebody like you." % cam) if cam != "" else "Two people described you to us.", [
+		["It was me. I am sorry · ₹%d" % S.fine, func(): if pay(int(S.fine), "Fine"): GameState.more.erase("summons"); GameState.toast.emit("Case closed", "You told the truth. Go, and do not come back.")],
+		["It was not me", func(): GameState.more.erase("summons"); if randf() < (0.2 if cam != "" else 0.55): GameState.toast.emit("Case closed", "They have nothing more. You can go.") else: custody(1, 0, S.what)],
+		["Call my lawyer · ₹900", func(): if pay(900, "Lawyer"): GameState.more.erase("summons"); GameState.toast.emit("Case closed", "The lawyer talked for ten minutes and the inspector gave up.")]])
+## Caught: the station, a night or some hours in the lock-up, the fine, and guns stay with the police.
+func custody(stars: int, dead: int, why: String) -> void:
+	main.race.stop(); main.sky_dive.stop(); main.fly.stop(); main.end_talk(); main.tasks.leave(); main.missions._clear(); close(); flight = null; main.journey.stop(); if shift.size() > 0: _end_shift(false, "")
+	player.air = null; player.leave_vehicle(); main.force.clear(); GameState.health = maxf(40, GameState.health); var h := nearest("police", player.global_position)
+	if h.is_empty(): var s: Vector3 = main.spawn_point(); h = {"t": "police", "n": "Police outpost", "p": [s.x, s.y, s.z], "yaw": PI - deg_to_rad(World.P.head.look), "guess": 1}
+	var fine := mini(have(), 60 * maxi(1, stars) + 350 * mini(dead, 8)); var c := mini(fine, GameState.coins); GameState.coins -= c; if fine > c: GameState.bank.balance -= fine - c
+	if fine > 0: note("Police fine", -fine)
+	var took := []; for id in GameState.bag.keys(): if Goods.info(id).get("slot", "") in ["weapon", "ammo"] and (Goods.count("licence") == 0 or stars > 1 or id in ["smg", "country"]): took.append(Goods.info(id).n); GameState.bag.erase(id)
+	main.arms.take(""); GameState.more["record"] = int(GameState.more.get("record", 0)) + maxi(1, stars) + dead; go_in(h); var hours := 2.0 + 3.0 * stars + 4.0 * mini(dead, 4)
+	var R: RoomsMore = room as RoomsMore; if R and R.cell != Vector3.ZERO: player.teleport(room.position + R.cell, -PI / 2); player.cam.yaw = PI / 2 + 0.5; player.cam.snap()
+	Sfx.play("lock", 0, 0.5); GameState.toast.emit("Arrested", "%s for %s. Fine ₹%d.%s" % [title(h), Law.WORDS.get(why, "trouble"), fine, " They kept: " + ", ".join(took.slice(0, 3)) + "." if took.size() > 0 else ""]); jail = hours
+	ask("Constable", "Sit quietly. %d hours, then the inspector lets you go." % int(hours), [["Wait for %d hours" % int(hours), _released], ["Call a lawyer · ₹800, out in one hour", _lawyer], ["Ask nicely", _plead]])
+func _lawyer() -> void:
+	if pay(800, "Lawyer"): jail = 1.0
+	_released()
+func _plead() -> void:
+	if randf() < 0.3: jail = maxf(1.0, jail * 0.5); GameState.toast.emit("The constable", "All right, all right. I will talk to the inspector.")
+	_released()
+var jail := 0.0
+func _released() -> void:
+	_blink(); skip(jail); jail = 0.0; player.teleport(room.position + Vector3(-0.6, 0.05, 1.4), 0.0); player.cam.snap(); main.missions.begin(); GameState.toast.emit("Released", "The door is behind you. Behave."); main.save()
 
 # --- work ------------------------------------------------------------------------------
 func job_here(t: String) -> Array: return jobs.jobs.keys().filter(func(k): return t in jobs.jobs[k].at)
@@ -373,16 +454,22 @@ func routes(t: String) -> Array:
 func tickets(t: String) -> void:
 	var T: Array = TRANSIT[t]; var o := []; var P := World.P; var p := player.global_position if not room else out_at
 	if t in ["rail", "metro", "bus"]:
-		for f in facilities(t): if f.n != "" and Vector2(f.p[0] - p.x, f.p[2] - p.z).length() > 250: var km: float = Vector2(f.p[0] - p.x, f.p[2] - p.z).length() / 1000.0; o.append(["%s · %.1f km · ₹%d" % [f.n, km, T[3]], _ride_to.bind(f, T[3], 0.1 + km / T[2])])
+		for f in facilities(t): if f.n != "" and Vector2(f.p[0] - p.x, f.p[2] - p.z).length() > 250: var km: float = Vector2(f.p[0] - p.x, f.p[2] - p.z).length() / 1000.0; o.append(["%s · %.1f km · ₹%d" % [f.n, km, T[3]], _ride_to.bind(f, T[3], 0.1 + km / T[2], t)])
 	if t != "metro": for r in routes(t): var fare := maxi(T[3], int(roundf(r[2] * T[1] / 5) * 5)); var h: float = 0.3 + r[2] / T[2]; o.append(["%s · %d km · %dh %02dm · ₹%d" % [r[1], r[2], int(h), int(fmod(h, 1) * 60), fare], _go.bind(r[0], t, fare, h)])
 	if t == "airport": o.insert(0, ["Hire a small plane and fly it yourself · ₹300", func(): if pay(300, "Aircraft hire"): fly_from_here("plane")])
 	if o.is_empty(): ask(TITLE[t], "No services from here today.", [["All right", close]])
 	else: _list(TITLE[t] + " tickets", "Where to? You have ₹%d." % have(), o)
-func _ride_to(f: Dictionary, fare: int, h: float) -> void:
+func _ride_to(f: Dictionary, fare: int, h: float, k := "") -> void:
+	if main.journey.wants() and k != "metro": main.journey.town(f, fare, h, k); return
 	if not pay(fare, "Ticket"): return
+	_ride_done(f, h)
+func _ride_done(f: Dictionary, h: float) -> void:
 	GameState.count("ride"); var w := front(f); if room: go_out()
 	_blink(); skip(h); player.teleport(f.halt + Vector3.UP * 0.15 if f.has("halt") else w, f.yaw); main.traffic.fresh = 2.5; GameState.toast.emit(title(f), "You have arrived.")
 func _go(id: String, t: String, fare: int, h: float) -> void:
+	if main.journey.wants() and t in ["rail", "bus", "airport"]: main.journey.far(id, t, fare, h); return
+	_go_seen(id, t, fare, h)
+func _go_seen(id: String, t: String, fare: int, h: float) -> void:
 	if not pay(fare, "Ticket to " + Place.index()[id].name): return
 	GameState.count("ride")
 	var fin := func(): skip(h); GameState.arrive = t; main.travel(id)
@@ -400,7 +487,7 @@ func arrive() -> void:
 	var t: String = GameState.arrive; GameState.arrive = ""; if t == "": return
 	var f := nearest(t, main.spawn_point()); if f.is_empty(): return
 	GameState.position = front(f); GameState.yaw = f.yaw
-func leave_place() -> void: busy = {}; main.store.close(); main.phone.close(); close(); shift = {}; flight = null; _wake = 0; player.rig.down = 0; _homes_for = ""; DayNight.indoors = false; if room: room.queue_free(); room = null
+func leave_place() -> void: busy = {}; main.store.close(); main.phone.close(); main.bag.close(); main.journey.stop(); main.play.stop(); close(); shift = {}; flight = null; _wake = 0; player.rig.down = 0; _homes_for = ""; DayNight.indoors = false; if room: room.queue_free(); room = null
 
 # --- what the phone asks for -------------------------------------------------------------
 func cab(to: Vector3, hours: float, name_: String) -> void:

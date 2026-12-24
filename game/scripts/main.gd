@@ -20,6 +20,18 @@ var stands := BusStand.new()
 var maker := Maker.new()
 var pets := Pets.new()
 var robot := Playtester.new()
+var arms := Arms.new()
+var force := Force.new()
+var garage := Garage.new()
+var body := Body.new()
+var play := Play.new()
+var journey := Journey.new()
+var work := Career.new()
+var heist := Heist.new()
+var fair := Fair.new()
+var reply := Reply.new()
+var bag := BagUi.new()
+var typing := Typing.new()
 var way := PackedVector3Array()          # directions somebody gave you, drawn on the map
 var partner: Npc = null                  # who you are talking with
 var _ask: Array = []                     # the places on offer after "Which way to..."
@@ -42,6 +54,10 @@ func _ready() -> void:
 	missions.player = player; add_child(missions); tasks.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(tasks); tasks.setup(self); traffic.player = player; add_child(traffic); for n in [race, sky_dive, fly]: n.player = player; n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
 	life.main = self; life.player = player; stands.main = self; for n in [life, hubs, stands]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
 	pets.main = self; pets.player = player; pets.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(pets); robot.main = self; add_child(robot); robot.said.connect(func(t): hud.robot(t)); robot.done.connect(func(): hud.toast("Test robot", robot.line))
+	arms.main = self; arms.player = player; force.main = self; force.player = player; garage.main = self; garage.player = player; body.main = self; body.player = player
+	for n in [play, journey, work, heist, fair]: n.main = self
+	for n in [arms, force, garage, body, play, journey, work, heist, fair]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
+	add_child(reply); bag.main = self; typing.main = self; add_child(bag); add_child(typing); Profiles.use()
 	add_child(Picture.new()); add_child(maker); player.sky = sky_dive; var ls := Loose.new(self); ls.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(ls); player.loose = ls; weather.sky = sky; add_child(weather)
 	hud.main = self; menu.main = self; add_child(hud); add_child(menu); store.main = self; phone.main = self; add_child(store); add_child(phone); touch.main = self; add_child(touch)
 	Settings.picked.connect(func(p): hud.toast("Graphics: " + p.capitalize(), "Chosen by itself for this computer. Settings, Graphics can switch that off.")); missions.objective.connect(hud.set_objective); missions.dialogue.connect(hud.set_dialogue); missions.completed.connect(hud.mission_done); GameState.toast.connect(hud.toast)
@@ -64,7 +80,7 @@ func _load_then(f: Callable) -> void:
 			_load_then(open_menu); return
 	if not World.P or World.P.id != GameState.place:
 		for v in vehicles: if is_instance_valid(v): v.queue_free()
-		tasks.leave(); vehicles.clear(); traffic.clear(); world.open(GameState.place); hubs.open(World.P); stands.open(World.P); traffic.settle(World.P); _park(); missions.people_here()
+		tasks.leave(); vehicles.clear(); traffic.clear(); force.clear(); world.open(GameState.place); Venues.add(World.P, life); hubs.open(World.P); fair.open(World.P); stands.open(World.P); traffic.settle(World.P); _park(); missions.people_here()
 	life.arrive(); if go_to != Vector2.INF: _at_pin()
 	if GameState.position == Vector3.ZERO: GameState.position = spawn_point(); GameState.yaw = PI - deg_to_rad(World.P.head.look)
 	player.respawn = spawn_point(); player.teleport(GameState.position, GameState.yaw); focus.position = GameState.position; world.focus = focus; _t = 0; traffic.fresh = 2.5; _after_load = f
@@ -81,7 +97,7 @@ func spawn_point() -> Vector3: var q: Array = World.P.head.spawn; return Vector3
 ## Leaves an auto, a scooter, a car and a bus of yours beside real streets near the start.
 func _park() -> void:
 	var P := World.P; var c := spawn_point(); var used: Array[Vector3] = []
-	for q in [["auto", 10.0, Color.WHITE], ["scooter", 6.0, Color(0.55, 0.05, 0.05)], ["car", 26.0, Color(0.86, 0.86, 0.84)], ["auto", 45.0, Color.WHITE], ["bus", 70.0, Color.WHITE], ["scooter", 120.0, Color(0.08, 0.32, 0.30)], ["car", 160.0, Color(0.45, 0.05, 0.06)], ["bike", 14.0, Color(0.05, 0.05, 0.06)], ["sport", 34.0, Color(0.62, 0.02, 0.02)]]:
+	for q in [["hatch", 18.0, Color(0.70, 0.05, 0.05)], ["moped", 9.0, Color(0.10, 0.22, 0.45)], ["suv", 60.0, Color(0.10, 0.10, 0.11)], ["auto", 10.0, Color.WHITE], ["scooter", 6.0, Color(0.55, 0.05, 0.05)], ["car", 26.0, Color(0.86, 0.86, 0.84)], ["auto", 45.0, Color.WHITE], ["bus", 70.0, Color.WHITE], ["scooter", 120.0, Color(0.08, 0.32, 0.30)], ["car", 160.0, Color(0.45, 0.05, 0.06)], ["bike", 14.0, Color(0.05, 0.05, 0.06)], ["sport", 34.0, Color(0.62, 0.02, 0.02)]]:
 		for i in 72:
 			var wide := i < 24; var a: float = i * TAU / 24 + q[1]; var b := P.nearest(c + Vector3(cos(a), 0, sin(a)) * (q[1] + (0.0 if wide else 40.0 * (i / 24))), (5 if wide else 8) if q[0] != "bus" else 3, 3); if b[0] < 0 or P.ebridge(b[0]) or P.elen[b[0]] < 14 or P.ewidth(b[0]) < ((5.0 if wide else 3.9) if q[0] != "bus" else 7.0): continue
 			var at := P.along(b[0], clampf(b[1], 6, P.elen[b[0]] - 6)); var t: Vector3 = at[1]; var sz: Vector3 = Vehicle.SPECS[q[0]].size; var p: Vector3 = at[0] + Vector3.UP.cross(t).normalized() * (P.ewidth(b[0]) / 2 - sz.x / 2 - 0.35); p.y = P.height(p.x, p.z) + 0.05
@@ -159,7 +175,7 @@ func _process(dt: float) -> void:
 			if Web.on(): _web_mouse(); if state != PLAY: return
 			GameState.playtime += dt; _autosave += dt; if _autosave > 60 and player.is_on_floor() and not race.active() and not player.air and not fly.on: _autosave = 0; save()
 			var vv := player.vehicle; hud.rush(0.0 if not vv or vv is Aeroplane else clampf((absf(vv.speed) - 20) / 22.0, 0, 1) * 0.8 + vv.boost * 0.6, race.boost if race.state in [Race.RUN, Race.COUNT] else -1.0)
-			if store.on or phone.on: hud.set_prompt(""); return
+			if store.on or phone.on or bag.on or typing.on: hud.set_prompt(""); return
 			if Input.is_action_just_pressed("pause"): pause(); return
 			if GameInput.just("phone") and not (race.active() or fly.on or player.air or life.busy.size() > 0 or missions.talking() or partner or life.asking()): phone.open(); return
 			if Input.is_action_just_pressed("travel"): pause(); menu.open("travel"); return
@@ -167,6 +183,7 @@ func _process(dt: float) -> void:
 			if GameInput.just("map"): pause(); menu.open("map"); return
 			if GameInput.just("fly"): toggle_fly(); return
 			if GameInput.just("whistle"): pets.whistle()
+			if GameInput.just("watch"): body.watch()
 			if GameInput.just("radio") and player.vehicle: phone.radio()
 			if way.size() > 1 and Vector2(way[-1].x - player.global_position.x, way[-1].z - player.global_position.z).length() < 18: way = PackedVector3Array(); GameState.toast.emit("You have arrived", World.place_name(player.global_position))
 			_interact()
@@ -194,7 +211,7 @@ func _interact() -> void:
 		for v in vehicles: if is_instance_valid(v): var d := _gap(v, p); if d < vb: vb = d; veh = v
 		if not veh: for c in traffic.cars: if c.speed < 7: var d := _gap(c, p); if d < vb: vb = d; jack = c
 		var say := ""
-		if veh: say = ({"scooter": "Ride ", "surf": "Take the ", "jetski": "Ride "}.get(veh.kind, "Drive ")) + veh.spec.name
+		if veh: say = ({"scooter": "Ride ", "moped": "Ride ", "bike": "Ride ", "police_bike": "Ride ", "surf": "Take the ", "jetski": "Ride "}.get(veh.kind, "Drive ")) + veh.spec.name
 		elif jack: say = "Take the " + jack.prompt_name()
 		hud.set_prompt(_near.prompt() if _near else offer.get("label", ""), say); if player.resting.size() > 0: hud.set_prompt("")
 		if GameInput.just("vehicle") and (veh or jack):
@@ -246,9 +263,11 @@ func converse(n: Npc) -> void:
 	if partner and partner != n: end_talk()
 	partner = n; _ask = []; Sfx.play("talk", -6, 1.0); var b := n.brain; var hi: String = Brain.HELLO.get(World.P.head.state, "Namaste")
 	_said(b.line() if absf(b.opinion) > 0.5 else "%s! I'm %s." % [hi, b.name]); _choices()
+## Midnight has passed.
+func new_day() -> void: force.morning(); fair.new_day()
 func _said(t: String) -> void: hud.set_dialogue("%s, %s" % [partner.brain.full if partner.brain.full != "" else partner.brain.name, partner.brain.job], t); Voice.say(t, partner.brain.id, partner.brain.look.begins_with("woman"), 1.0, true)
 func _choices() -> void:
-	var o: Array[String] = []; for q in (_ask if not _ask.is_empty() else Talk.ASK): o.append(q[0] if not _ask.is_empty() else q[1])
+	var o: Array[String] = []; for q in (_ask if not _ask.is_empty() else _asks(partner)): o.append(q[0] if not _ask.is_empty() else q[1])
 	var g := _gift(); if _ask.is_empty() and g != "": o.append("Give: " + Goods.info(g).n)
 	hud.set_choices(o)
 func _gift() -> String:
@@ -262,22 +281,44 @@ func _talk() -> void:
 	if not is_instance_valid(n) or n.state != "talk" or n.global_position.distance_to(player.global_position) > 4.5 or player.vehicle: end_talk(); return
 	n._t = 20.0
 	if GameInput.just("interact"): end_talk(); return
-	var L := _ask if not _ask.is_empty() else Talk.ASK
-	if _ask.is_empty() and _gift() != "" and GameInput.just("opt%d" % (L.size() + 1)): _give(n); _choices(); return
+	var L := _ask if not _ask.is_empty() else _asks(n)
+	if _ask.is_empty() and _gift() != "" and GameInput.just("opt%d" % (L.size() + 1)): hud.you("This is for you."); _give(n); _choices(); return
 	for i in L.size():
 		if not GameInput.just("opt%d" % (i + 1)): continue
-		Sfx.play("click", -12)
+		Sfx.play("click", -12); if L[i][0] == "type": typing.open(func(t): tell(t)); return
+		if _ask.is_empty(): hud.you({"friend": "Shall we be friends? I am %s." % (Reply.my_name() if Reply.my_name() != "" else "new here"), "number": "Can I have your phone number?", "flirt": PRAISE[randi() % PRAISE.size()]}.get(L[i][0], L[i][1]))
+		else: hud.you("How do I get to %s?" % _ask[i][0])
 		if not _ask.is_empty(): var r := Talk.directions(player.global_position, _ask[i][1], _ask[i][0]); way = r[1]; n.rig.act = "point"; _ask = []; _said(r[0])
 		elif L[i][0] == "way":
 			if n.brain.opinion < -0.3: _said("Find it yourself.")
 			else: _ask = Talk.places_near(player.global_position); _said("Where do you want to go?" if not _ask.is_empty() else "I only know this street."); n.rig.act = "talk"
+		elif L[i][0] in ["friend", "number", "flirt"]: _reply(n, {"friend": Reply.befriend, "number": Reply.number, "flirt": Reply.flirt}[L[i][0]].call(n.brain)); return
 		else: _said(Talk.reply(n.brain, L[i][0])); n.rig.act = {"rude": "argue", "kind": "greet"}.get(L[i][0], "talk")
-		if n.brain.opinion < -0.6 and L[i][0] == "rude": n.say("fight" if n.brain.temper * n.brain.brave > 0.3 else "shout"); end_talk(); n._start("fight" if n.brain.temper * n.brain.brave > 0.3 else "shout", player, player.global_position); return
+		if L[i][0] == "rude" and _angry(n): return
 		_choices(); return
+const PRAISE := ["That colour looks made for you.", "You have a very nice smile.", "I took the long way round just to say hello.", "Is the whole street this bright, or only where you stand?"]
+func _asks(n: Npc) -> Array:
+	var m := Reply.memory(n.brain); var o: Array = Talk.ASK.duplicate(); o.append(["number", "Can I have your number?"] if m.get("friend", false) and not m.get("phone", false) else ["friend", "Let us be friends"]); o.append(["type", "Say something of my own..."]); if Reply.can_flirt(n.brain): o.append(["flirt", "Pay a compliment"])
+	return o
+func _angry(n: Npc) -> bool:
+	if n.brain.opinion >= -0.6: return false
+	var k := "fight" if n.brain.temper * n.brain.brave > 0.3 else "shout"; n.say(k); end_talk(); n._start(k, player, player.global_position); return true
+## You typed something. The answer comes from who this person is.
+func tell(t: String) -> void:
+	var n := partner; if not is_instance_valid(n): return
+	hud.you(t); Voice.say(t, 5, false, 1.0, true); n._t = 20.0; reply.ask(n.brain, t, func(a: Array): if partner == n and is_instance_valid(n): _reply(n, a))
+func _reply(n: Npc, a: Array) -> void:
+	var b := n.brain; b.opinion = clampf(b.opinion + a[1], -1, 1); GameState.people[str(b.id)] = b.opinion; _said(a[0]); var act: String = a[2]
+	match act:
+		"bye": n.rig.act = "greet"; get_tree().create_timer(1.6, false).timeout.connect(func(): if partner == n: end_talk()); return
+		"gift": GameState.coins += 20; GameState.more["gift_day"] = GameState.day; Sfx.play("coin", -8); act = "greet"
+		"threat": n.rig.act = "cower"; traffic.crime("assault", player, player.global_position); if b.brave < 0.75: end_talk(); n._start("flee", player, player.global_position); return
+	n.rig.act = act; if act == "argue" and _angry(n): return
+	_choices()
 func end_talk() -> void:
 	if partner == null: return
 	if is_instance_valid(partner) and partner.state == "talk": partner._t = 0
-	partner = null; _ask = []; hud.set_dialogue("", ""); hud.set_choices([])
+	partner = null; _ask = []; hud.set_dialogue("", ""); hud.set_choices([]); hud.you("")
 # --- from the air ----------------------------------------------------------------
 func toggle_fly(at := Vector3.INF) -> void:
 	if fly.on: land(); return

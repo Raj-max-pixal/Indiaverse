@@ -3,7 +3,7 @@ class_name Phone extends CanvasLayer
 const W := 330.0
 const H := 660.0
 const APPS := [["map", "Maps", Color(0.16, 0.55, 0.30)], ["shop", "Shop", Color(0.89, 0.26, 0.18)], ["food", "Food", Color(0.92, 0.45, 0.10)], ["cab", "Cab", Color(0.95, 0.72, 0.12)], ["bank", "Bank", Color(0.10, 0.35, 0.62)], ["mail", "Messages", Color(0.20, 0.62, 0.85)], ["call", "Phone", Color(0.18, 0.66, 0.32)], ["cam", "Camera", Color(0.28, 0.28, 0.32)], ["pics", "Photos", Color(0.72, 0.30, 0.62)],
-	["music", "Music", Color(0.85, 0.18, 0.42)], ["sky", "Weather", Color(0.28, 0.52, 0.86)], ["things", "My things", Color(0.55, 0.36, 0.20)], ["jobs", "Jobs", Color(0.36, 0.30, 0.68)], ["tasks", "Tasks", Color(0.85, 0.55, 0.08)], ["biz", "Business", Color(0.10, 0.42, 0.30)], ["garage", "Garage", Color(0.32, 0.34, 0.40)], ["home", "Homes", Color(0.12, 0.56, 0.54)], ["trip", "Travel", Color(0.20, 0.42, 0.72)], ["race", "Events", Color(0.14, 0.14, 0.17)], ["snake", "Snake", Color(0.40, 0.62, 0.14)], ["set", "Settings", Color(0.45, 0.46, 0.50)], ["folk", "People", Color(0.70, 0.28, 0.46)]]
+	["music", "Music", Color(0.85, 0.18, 0.42)], ["sky", "Weather", Color(0.28, 0.52, 0.86)], ["things", "My things", Color(0.55, 0.36, 0.20)], ["jobs", "Jobs", Color(0.36, 0.30, 0.68)], ["tasks", "Tasks", Color(0.85, 0.55, 0.08)], ["biz", "Business", Color(0.10, 0.42, 0.30)], ["garage", "Garage", Color(0.32, 0.34, 0.40)], ["home", "Homes", Color(0.12, 0.56, 0.54)], ["trip", "Travel", Color(0.20, 0.42, 0.72)], ["race", "Events", Color(0.14, 0.14, 0.17)], ["snake", "Snake", Color(0.40, 0.62, 0.14)], ["set", "Settings", Color(0.45, 0.46, 0.50)], ["folk", "People", Color(0.70, 0.28, 0.46)], ["wall", "Wall", Color(0.90, 0.36, 0.30)], ["news", "News", Color(0.62, 0.10, 0.12)], ["me", "Me", Color(0.16, 0.50, 0.60)]]
 const SONGS := [["Kumari Beat", "song_beat"], ["Monsoon Flute", "song_flute"], ["Highway Night", "song_night"], ["Indiaverse theme", "theme"], ["Sea waves", "waves"], ["Rain on the roof", "rain"]]
 const PHOTOS := "user://photos/"
 var main: Node
@@ -143,10 +143,72 @@ func _app_mail() -> void:
 	for q in GameState.mail: var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", Style.box(Color(0, 0, 0, 0.42), 10, 12)); v.add_child(p); var w := VBoxContainer.new(); p.add_child(w); w.add_child(Style.label("%s    day %d, %02d:%02d" % [q[0], int(q[2]) + 1, int(q[3]), int(fmod(q[3], 1) * 60)], 13, Style.MARI, false, 700)); _text(w, str(q[1]), 15)
 func _app_call() -> void:
 	var v := _title("Phone"); var L: Life = main.life; var law = main.traffic.law
-	_btn(v, "Police  100", func(): (func(): if law.stars() == 0: GameState.toast.emit("Police", "Noted. A patrol will pass by.") elif L.pay(150 * law.stars(), "Fine"): law.clear(); GameState.toast.emit("Police", "Fine paid. The case is closed.")).call(), "Pay a fine, or report" if law.stars() == 0 else "Settle this for ₹%d" % (150 * law.stars()))
+	_btn(v, "Police  100", func(): close(); _police(), "Report a person who hit you, or pay a fine" if law.stars() == 0 else "Settle this for ₹%d" % (150 * law.stars()))
+	_btn(v, "Fire  101", func(): close(); (func(): if main.force.fires.is_empty(): GameState.toast.emit("Fire service", "No fire near you. Do not call for fun.") else: main.force.send("fire_engine", main.force.fires[0].global_position); GameState.toast.emit("Fire service", "The engine is on its way.")).call(), "When something burns")
+	for q in Reply.contacts(): _btn(v, "%s" % q.name, _ring.bind(q), "%s, %s    %s" % [q.job, Place.index().get(q.place, {"name": ""}).name, q.num])
 	_btn(v, "Ambulance  108", func(): close(); L.hospital("The ambulance came in six minutes."), "Takes you to the nearest hospital")
 	for q in [["scooter", 150], ["bike", 300], ["car", 700], ["auto", 250], ["sport", 4000], ["bus", 1200]]: _btn(v, "Rent: " + Vehicle.SPECS[q[0]].name, func(): _bring(q[0], q[1]), "Brought beside you    ₹%d" % q[1])
 	_btn(v, "Ravi, your friend", func(): _friend(), "What should I do now?")
+func _police() -> void:
+	var law: Law = main.traffic.law
+	if law.stars() > 0: if main.life.pay(150 * law.stars(), "Fine"): law.clear(); GameState.toast.emit("Police", "Fine paid. The case is closed.")
+	elif main.force.can_complain():
+		var n: String = main.force.attacker.brain.full; if main.force.complain(): GameState.toast.emit("Police", "We are coming for %s. Stay in sight." % n)
+	else: GameState.toast.emit("Police", "They are gone already. We will ask around.")
+	else: GameState.toast.emit("Police", "Noted. A patrol will pass by.")
+## A call to somebody who gave you their number.
+func _ring(c: Dictionary) -> void:
+	var v := _call_page(c); var b := _brain(c); var h := GameState.hour; Sfx.play("ring", -6)
+	if h < 6 or h > 23 or b.r.randf() < 0.12: _text(v, "It rings... and rings. No answer."); _btn(v, "Back", show_app.bind("call")); return
+	_text(v, "\"%s\"" % Reply.pick(b, ["%s! Tell me." % Brain.HELLO.get(c.state, "Hello"), "Hello? Ah, it is you! I was just talking about you.", "Quickly, I am on the bus. Say!"])); GameState.count("call")
+	for q in [["How are you?", "how"], ["What are you doing now?", "today"], ["Any news?", "news"], ["Tell me a joke", "joke"]]: _btn(v, q[0], func(): _hear(c, Reply.answer(b, {"how": "how are you", "today": "what are you doing", "news": "news", "joke": "joke"}[q[1]])))
+	_btn(v, "Come and meet me", _invite.bind(c, b), "If they are in this town"); _btn(v, "Say something of my own", func(): close(); main.typing.open(func(t): open(); app = "call"; _hear(c, Reply.answer(b, t)), "Say it to %s" % c.name)); _btn(v, "Hang up", show_app.bind("call"))
+func _call_page(c: Dictionary) -> VBoxContainer:
+	app = "call"; for q in _page.get_children(): _page.remove_child(q); q.queue_free()
+	return _title(c.name, c.num)
+func _brain(c: Dictionary) -> Brain:
+	var b: Brain = main.traffic.citizens.by_id.get(int(c.id)); if b == null: for r in main.traffic.residents: if r.id == int(c.id): b = r
+	if b == null: b = Brain.make(int(c.id), c.state, c.job); b.name = String(c.name).get_slice(" ", 0); b.full = c.name; b.opinion = 0.6
+	return b
+func _hear(c: Dictionary, a: Array) -> void: var v := _call_page(c); _text(v, "\"%s\"" % a[0], 18); Voice.say(a[0], int(c.id), bool(c.woman), 1.0, true); _btn(v, "Say more", _ring.bind(c)); _btn(v, "Hang up", show_app.bind("call"))
+func _invite(c: Dictionary, b: Brain) -> void:
+	if c.place != World.P.id: _hear(c, ["I am in %s, da! Next holiday, surely." % Place.index()[c.place].name]); return
+	if main.life.room or is_instance_valid(b.npc) or main.player.vehicle: _hear(c, ["Go out to the street first, I will find you."]); return
+	_hear(c, ["Give me one minute. I am round the corner."]); get_tree().create_timer(7.0, false).timeout.connect(func():
+		if main.life.room or main.state != main.PLAY: return
+		var n: Npc = main.force.step_out(b, World.P.roadside(main.player.global_position + Vector3(randf_range(-9, 9), 0, randf_range(-9, 9)), 1.0)); b.npc = n; n.say("greet"); GameState.toast.emit(c.name, "is here. Press E beside them to talk."))
+# --- the wall, the news, and you -------------------------------------------------------
+const POSTS := ["First rain! Whole street smells like childhood.", "Whoever parked in front of my gate: I have your number plate and a lot of time.", "Filter coffee count today: 5. Regrets: 0.", "Lost: one brown slipper, left foot. Near the temple. Sentimental value.", "My son scored 91. I am not shouting. I AM NOT SHOUTING.", "Is there power in your house? Asking from the dark.", "The new flyover saves four minutes. I waited nine to get on it.", "Selling: treadmill. Used once. As a clothes stand, two years.", "Good morning friends. Have a blessed day. (forwarded many times)", "Today I said sorry first. Growth.", "The dosa at %s today. No words. Only butter."]
+func _app_wall() -> void:
+	var v := _title("Wall", "People of %s. Everything here is made up." % World.P.head.name); var W: Array = GameState.more.get("wall", [])
+	if DirAccess.dir_exists_absolute(PHOTOS): var fs := Array(DirAccess.get_files_at(PHOTOS)).filter(func(f): return f.ends_with(".jpg")); if fs.size() > 0: fs.sort(); _btn(v, "Post my last photo", func(): _post("pic", fs[-1]), "Only inside this game")
+	_btn(v, "Write something", func(): close(); main.typing.open(func(t): _post("text", t); open(); show_app("wall"), "What is on your mind?"))
+	for q in W.slice(0, 8):
+		var p := _card_(v); p.add_child(Style.label("You    day %d" % (int(q.day) + 1), 13, Style.MARI)); if q.k == "pic" and FileAccess.file_exists(PHOTOS + q.t): var t := TextureRect.new(); t.texture = ImageTexture.create_from_image(Image.load_from_file(PHOTOS + q.t)); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; t.custom_minimum_size = Vector2(W_ - 90, 150); p.add_child(t)
+		else: _text(p, str(q.t), 16)
+		var likes := mini(400, int((GameState.day - int(q.day)) * 9 + (int(q.seed) % 14) + Reply.contacts().size() * 6)); _text(p, "%d likes    %s" % [likes, ["\"Super da!\"", "\"Where is this?\"", "\"Next time call me also\"", "\"First comment!\""][int(q.seed) % 4]], 13, Style.DIM)
+	var r := RandomNumberGenerator.new(); r.seed = hash(World.P.id) + GameState.day * 7; var C: Array = main.traffic.citizens.all; for i in 9: var who: String = C[r.randi() % C.size()].full if C.size() > 0 else "Somebody"; var s: String = POSTS[(r.randi() + i) % POSTS.size()]; var p := _card_(v); p.add_child(Style.label("%s    %d h ago" % [who, i + 1], 13, Style.MARI)); _text(p, s % Life.title(main.life.nearest("food", main.player.global_position)) if s.contains("%s") else s, 16); _text(p, "%d likes" % (r.randi() % 90), 13, Style.DIM)
+const W_ := 330
+func _card_(v: Control) -> VBoxContainer: var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", Style.box(Color(0, 0, 0, 0.42), 10, 12)); v.add_child(p); var w := VBoxContainer.new(); p.add_child(w); return w
+func _post(k: String, t: String) -> void:
+	var W: Array = GameState.more.get("wall", []); W.push_front({"k": k, "t": t, "day": GameState.day, "seed": randi() % 1000}); while W.size() > 30: W.pop_back()
+	GameState.more["wall"] = W; GameState.count("post"); show_app("wall") if on else null
+func _app_news() -> void:
+	var v := _title("News", World.P.head.name + " today"); var L := []; var F: Fair = main.fair; if F.today() != "": L.append([F.today(), "%s The procession starts after half past four." % Fair.WISH[F.today()]])
+	else: for i in range(1, 4): if Fair.festival(GameState.day + i) != "": L.append(["%s in %d day%s" % [Fair.festival(GameState.day + i), i, "" if i == 1 else "s"], "Sweet shops are taking orders already."]); break
+	if Weather.rain > 0.3: L.append(["Heavy rain", "Low streets are under water. Ride slowly." if F.flood > 0.3 else "Carry an umbrella."])
+	if F.cut: L.append(["Power cut", "The board says one hour. The board always says one hour."])
+	if F.works: L.append(["Road works", "One lane near %s is closed." % World.place_name(F.works.global_position)])
+	var K: Dictionary = main.force.case_; if K.size() > 0: L.append(["Police looking for witnesses", "%s. Anybody who saw something may call 100." % String(Law.WORDS.get(K.what, "An incident")).capitalize()])
+	if main.traffic.law.stars() > 0: L.append(["One person wanted", "Police are searching for a person near %s." % World.place_name(main.player.global_position)])
+	for q in GameState.more.get("headlines", []).slice(0, 4): L.append(q)
+	var r := RandomNumberGenerator.new(); r.seed = hash(World.P.id) + GameState.day; var S := [["Mango prices fall", "\"Finally,\" says everybody."], ["School wins district quiz", "The last question was about the school itself."], ["Cat rescued from water tank", "The cat has declined to comment."], ["Bus 7 on time", "Passengers were not ready."], ["New tea shop opens", "The old tea shop says it is not worried."], ["Startup raises money for an app", "Nobody at the launch could say what it does."]]
+	for i in 3: L.append(S[(r.randi() + i) % S.size()])
+	for q in L: var p := _card_(v); p.add_child(Style.label(q[0], 17, Style.MARI)); _text(p, q[1], 15)
+func _app_me() -> void:
+	var P := Profiles.current(); var B := Body.book(); var v := _title(str(P.name) if P.size() > 0 else (Reply.my_name() if Reply.my_name() != "" else "Me"), "Day %d. You are %s." % [GameState.day + 1, main.body.state()])
+	for q in [["Strength", B.fit], ["Weight", B.fat], ["Beard", B.beard], ["Hair", B.hair], ["Clean", 1.0 - B.dirt], ["Teeth", B.teeth], ["Hunger", GameState.hunger], ["Energy", GameState.energy]]: _text(v, "%s   %s%s" % [q[0], "■".repeat(roundi(q[1] * 10)), "□".repeat(10 - roundi(q[1] * 10))], 15)
+	var J: Dictionary = main.work.post(); _text(v, "Job: %s at %s, day %d" % [Career.POSTS[J.k][0], J.firm, int(J.days)] if J.size() > 0 else "No office job. Go into any office and ask.", 15); _text(v, "Friends in contacts: %d    Police record: %d" % [Reply.contacts().size(), int(GameState.more.get("record", 0))], 15)
 func _friend() -> void: var m: Dictionary = main.missions.mission(); msg("Ravi", (main.hud._obj.text if not m.is_empty() and main.missions.here(main.missions.step()) else "Earn first: open Jobs. Then get a house, buy a good shirt at a real shop and see a film.")); show_app("mail")
 func _bring(k: String, fee: int) -> void:
 	var P := World.P; var L: Life = main.life; if L.room or main.player.vehicle: GameState.toast.emit("Go to the street", "The vehicle needs a road beside you."); return

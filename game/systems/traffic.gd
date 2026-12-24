@@ -83,6 +83,22 @@ func crime(kind: String, who: Node3D, at: Vector3) -> void:
 	var cop := false; for o in people: if o.brain.job == "police" and o.global_position.distance_to(at) < 35: cop = true
 	law.add(kind, cop)
 	if law.stars() > 0: _dispatch()
+## Somebody died. Everybody near sees it, the ambulance comes and the police count.
+func killed(n: Npc, by: Node3D) -> void:
+	event("hurt", n.global_position, by, n); crime("kill_police" if n.brain.job == "police" else "kill", by, n.global_position); residents.erase(n.brain)
+	var f: Force = get_parent().force; if f: f.fallen(n); if by is Player: f.open_case("kill", n.global_position); GameState.count("kill")
+const POCKET := {"police": 60, "driver": 45, "office worker": 90, "shopkeeper": 120, "street vendor": 70, "tourist": 140, "student": 25, "goon": 80, "retired": 40, "home maker": 40}
+## Going through the pockets of somebody who lies on the ground: a little money, once, and a crime if it is seen. After a few a day people carry nothing worth the trouble.
+func search(n: Npc) -> int:
+	if n.purse == 0: return 0
+	var cap := 600; var day: Array = GameState.more.get("loot", [GameState.day, 0]); if int(day[0]) != GameState.day: day = [GameState.day, 0]
+	var got := mini(int(POCKET.get(n.brain.job, 35) * n._rng.randf_range(0.5, 1.6)), maxi(0, cap - int(day[1]))); n.purse = 0; day[1] = int(day[1]) + got; GameState.more["loot"] = day; GameState.coins += got; player._emote = "kneel"
+	var extra := ""; if n.brain.job == "police" and Goods.count("ammo_9") < 48 and got > 0: GameState.bag["ammo_9"] = Goods.count("ammo_9") + 6; extra = " and six rounds"
+	elif n.brain.job == "goon" and n._rng.randf() < 0.3 and got > 0: GameState.bag["country"] = 1; extra = " and a country-made gun"
+	Sfx.play("coin", -8); GameState.toast.emit("Searched %s" % n.brain.name, "₹%d%s." % [got, extra] if got > 0 else "Empty pockets. Word is out: nobody carries cash here today."); GameState.count("loot")
+	if n.dead or n.brain.health < 60: crime("rob", player, player.global_position); get_parent().force.open_case("rob", player.global_position)
+	get_tree().create_timer(1.1, false).timeout.connect(func(): if player._emote == "kneel": player._emote = "")
+	return got
 func reported() -> void: if law.pending > 0.3 or law.stars() > 0: law.report(); GameState.toast.emit("Someone called the police", "Get out of sight, or face them."); _dispatch()
 func _dispatch() -> void:
 	for o in people: if o.brain.job == "police" and o.state != "arrest" and o.state != "down" and o.global_position.distance_to(player.global_position) < 70: o._start("arrest", player, player.global_position)
@@ -160,7 +176,9 @@ func _physics_process(dt: float) -> void:
 	_t -= dt; if _t > 0 or not player or not World.P or residents.is_empty(): return
 	_t = 0.15; var p := player.global_position; _event -= 0.15
 	for i in range(cars.size() - 1, -1, -1): var d := cars[i].global_position.distance_to(p); if d > 200 or (cars[i].stuck > 5 and d > 60) or cars.size() > Settings.v.traffic: cars[i].queue_free(); cars.remove_at(i)
-	for i in range(people.size() - 1, -1, -1): var o := people[i]; var away := o.global_position.distance_to(p); if away > 85 or people.size() > Settings.v.npcs + 3 * law.stars() and (away > 30 or Settings.v.npcs == 0): o._leave(); o.brain.npc = null; citizens.gone(o); o.queue_free(); people.remove_at(i)
+	for i in range(people.size() - 1, -1, -1):
+		var o := people[i]; var away := o.global_position.distance_to(p); if o.has_meta("wanted") and away < 140: continue
+		if away > 85 or people.size() > Settings.v.npcs + 3 * law.stars() and (away > 30 or Settings.v.npcs == 0): o._leave(); o.brain.npc = null; citizens.gone(o); o.queue_free(); people.remove_at(i)
 	for k in taken.keys(): if not is_instance_valid(taken[k]): taken.erase(k)
 	if closed: law.clear()
 	elif cars.size() < Settings.v.traffic: _add_car(p)
@@ -190,8 +208,9 @@ func _add_visitor(p: Vector3) -> void:
 	b.visitor = true; var n := Npc.make(b); n.mgr = self; n.player = player; add_child(n); people.append(n); n.e = -1; n.goal = q[1]; n.global_position = q[1]; n._heading = q[2]; n._think(); n.acted.connect(func(a): stats[a] = stats.get(a, 0) + 1)
 func _edge(p: Vector3, r: float) -> int:
 	var q := p + Vector3(_rng.randf_range(-r, r), 0, _rng.randf_range(-r, r)); var g: PackedInt32Array = World.P.grid.get(Vector2i(floori(q.x / 50), floori(q.z / 50)), PackedInt32Array()); return g[_rng.randi() % g.size()] if g.size() > 0 else -1
+const MIX := ["auto", "auto", "auto", "car", "hatch", "hatch", "suv", "taxi", "scooter", "moped", "moped", "bike", "bike", "bus", "bus", "lorry", "pickup", "tractor", "digger"]
 func _add_car(p: Vector3) -> void:
-	var P := World.P; var k: String = ["auto", "auto", "car", "car", "scooter", "scooter", "bike", "bus"][_rng.randi() % 8]; var e := _edge(p, 170); if e < 0 or P.elen[e] < 12: return
+	var P := World.P; var k: String = MIX[_rng.randi() % MIX.size()]; var e := _edge(p, 170); if e < 0 or P.elen[e] < 12: return
 	var d := 0 if P.eoneway(e) or _rng.randf() < 0.5 else 1; if not TrafficCar.usable(P, e * 2 + d, k): return
 	var f := _rng.randf(); var at := P.along(e, P.elen[e] * f, 1 if d == 0 else -1); var far: float = at[0].distance_to(p); if far < (30 if cars.size() < 4 else 65) or far > 185: return
 	for c in cars: if c.global_position.distance_to(at[0]) < 13: return

@@ -1,12 +1,15 @@
 class_name Interior extends Node3D
 ## Reusable rooms: one builder, many layouts (homes, shops, mall and cinema are in rooms.gd). A room stands far above the map, straight over its own door, and exists only while somebody is in it.
 const UP_AT := 3000.0
-const ROOM := {"hospital": "ward", "home": "home", "mall": "mall", "bank": "bank", "govt": "office", "office": "office", "police": "office", "fire": "office", "library": "class", "school": "class", "college": "class", "food": "food", "hotel": "food", "cinema": "cinema", "rail": "hall", "metro": "hall", "bus": "hall", "airport": "hall", "ferry": "hall"}
-const SIZE := {"ward": Vector3(11, 3.3, 9), "home": Vector3(13.4, 2.95, 10.4), "store": Vector3(8.4, 3.3, 7.8), "mall": Vector3(35, 5.4, 19), "cinema": Vector3(17, 6.6, 19), "bank": Vector3(10, 3.3, 8.5), "office": Vector3(10, 3.2, 8.5), "class": Vector3(9.5, 3.3, 9), "food": Vector3(9.5, 3.2, 9), "hall": Vector3(15, 4.4, 11)}
-const PAINT := {"ward": [Color(0.86, 0.92, 0.90), Color(0.45, 0.66, 0.62)], "home": [Color(0.95, 0.92, 0.85), Color(0.93, 0.89, 0.80)], "store": [Color(0.94, 0.93, 0.89), Color(0.88, 0.86, 0.81)], "mall": [Color(0.95, 0.94, 0.92), Color(0.86, 0.84, 0.80)], "cinema": [Color(0.20, 0.09, 0.12), Color(0.13, 0.06, 0.08)], "bank": [Color(0.92, 0.91, 0.86), Color(0.26, 0.46, 0.38)], "office": [Color(0.86, 0.87, 0.82), Color(0.44, 0.50, 0.56)], "class": [Color(0.90, 0.88, 0.74), Color(0.36, 0.54, 0.44)], "food": [Color(0.95, 0.84, 0.62), Color(0.66, 0.22, 0.12)], "hall": [Color(0.88, 0.86, 0.80), Color(0.60, 0.36, 0.18)]}
+static var ROOM := {"hospital": "ward", "home": "home", "mall": "mall", "bank": "bank", "govt": "office", "office": "office", "police": "station", "gym": "gym", "radio": "studio", "club": "club", "games": "games", "workshop": "shed", "gang": "den", "ride_bus": "bus", "ride_train": "coach", "ride_plane": "plane", "fire": "office", "library": "class", "school": "class", "college": "class", "food": "food", "hotel": "food", "cinema": "cinema", "rail": "hall", "metro": "hall", "bus": "hall", "airport": "hall", "ferry": "hall"}
+static var SIZE := {"station": Vector3(13, 3.2, 10), "gym": Vector3(12, 3.6, 10), "studio": Vector3(8, 3.0, 7), "club": Vector3(15, 4.6, 13), "games": Vector3(15, 3.6, 12), "shed": Vector3(11, 4.2, 9), "den": Vector3(9, 3.0, 8), "bus": Vector3(2.7, 2.35, 10.6), "coach": Vector3(3.3, 2.75, 15.0), "plane": Vector3(3.7, 2.35, 15.0), "ward": Vector3(11, 3.3, 9), "home": Vector3(13.4, 2.95, 10.4), "store": Vector3(8.4, 3.3, 7.8), "mall": Vector3(35, 5.4, 19), "cinema": Vector3(17, 6.6, 19), "bank": Vector3(10, 3.3, 8.5), "office": Vector3(10, 3.2, 8.5), "class": Vector3(9.5, 3.3, 9), "food": Vector3(9.5, 3.2, 9), "hall": Vector3(15, 4.4, 11)}
+static var PAINT := {"station": [Color(0.90, 0.88, 0.80), Color(0.55, 0.16, 0.12)], "gym": [Color(0.24, 0.26, 0.30), Color(0.75, 0.34, 0.06)], "studio": [Color(0.24, 0.20, 0.26), Color(0.16, 0.13, 0.18)], "club": [Color(0.10, 0.06, 0.16), Color(0.07, 0.04, 0.12)], "games": [Color(0.24, 0.32, 0.30), Color(0.15, 0.22, 0.20)], "shed": [Color(0.70, 0.70, 0.66), Color(0.30, 0.36, 0.42)], "den": [Color(0.45, 0.40, 0.34), Color(0.28, 0.24, 0.20)], "bus": [Color(0.80, 0.82, 0.78), Color(0.10, 0.32, 0.30)], "coach": [Color(0.72, 0.78, 0.80), Color(0.16, 0.24, 0.40)], "plane": [Color(0.94, 0.94, 0.95), Color(0.84, 0.85, 0.88)], "ward": [Color(0.86, 0.92, 0.90), Color(0.45, 0.66, 0.62)], "home": [Color(0.95, 0.92, 0.85), Color(0.93, 0.89, 0.80)], "store": [Color(0.94, 0.93, 0.89), Color(0.88, 0.86, 0.81)], "mall": [Color(0.95, 0.94, 0.92), Color(0.86, 0.84, 0.80)], "cinema": [Color(0.20, 0.09, 0.12), Color(0.13, 0.06, 0.08)], "bank": [Color(0.92, 0.91, 0.86), Color(0.26, 0.46, 0.38)], "office": [Color(0.86, 0.87, 0.82), Color(0.44, 0.50, 0.56)], "class": [Color(0.90, 0.88, 0.74), Color(0.36, 0.54, 0.44)], "food": [Color(0.95, 0.84, 0.62), Color(0.66, 0.22, 0.12)], "hall": [Color(0.88, 0.86, 0.80), Color(0.60, 0.36, 0.18)]}
 class Person extends Node3D:           # staff and customers: they stay at their place, and turn to whoever comes near
-	var rig: CharacterRig; var act := ""; var yaw := 0.0; var sit := 0.0; var who := ""; var _t := randf() * 6.0; var player: Player; var lie := false
+	var rig: CharacterRig; var act := ""; var yaw := 0.0; var sit := 0.0; var who := ""; var _t := randf() * 6.0; var player: Player; var lie := false; var go := Vector3.INF; var pace := 1.0
 	func _process(dt: float) -> void:
+		if go != Vector3.INF:
+			var w := go - position; w.y = 0; if w.length() < 0.08: go = Vector3.INF; rig.speed = 0
+			else: position += w.limit_length(pace * dt); rotation.y = lerp_angle(rotation.y, atan2(w.x, w.z), 1 - exp(-8 * dt)); rig.speed = pace; rig.act = act; rig.animate(dt); return
 		_t += dt; var d := player.global_position - global_position if player else Vector3.ZERO; var near := player != null and d.length() < 3.2 and sit == 0.0 and not lie; rotation.y = lerp_angle(rotation.y, atan2(d.x, d.z) if near else yaw, 1 - exp(-4 * dt)); rig.act = ("talk" if fmod(_t, 9.0) < 4.0 else "") if near else act; rig.sit = sit; rig.position.y = -0.36 * sit; rig.animate(dt)
 var f: Dictionary
 var kind := ""
@@ -20,10 +23,10 @@ var _fans: Array[Node3D] = []
 var _r := RandomNumberGenerator.new()
 var _at := Transform3D()              # where the part being built stands in the room
 var tvs: Array[TvSet] = []
-const OWN := ["home", "mall", "cinema", "store"]      # rooms that hang their own lamps
+static var OWN := ["home", "mall", "cinema", "store", "studio", "club", "games", "den", "bus", "coach", "plane"]      # rooms that hang their own lamps
 
 static func make(fac: Dictionary) -> Interior:
-	var i: Interior = Rooms.new(); i.f = fac; i.kind = ROOM.get(fac.t, "store" if Goods.SOLD.has(fac.t) else "office"); i._r.seed = hash("%s%d%d" % [fac.t, int(fac.p[0]), int(fac.p[2])]); i.position = Vector3(fac.p[0], UP_AT, fac.p[2]); i._build(); return i
+	var i: Interior = RoomsMore.new(); i.f = fac; i.kind = ROOM.get(fac.t, "store" if Goods.SOLD.has(fac.t) else "office"); i._r.seed = hash("%s%d%d" % [fac.t, int(fac.p[0]), int(fac.p[2])]); i.position = Vector3(fac.p[0], UP_AT, fac.p[2]); i._build(); return i
 func _ready() -> void: physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 func _process(dt: float) -> void: for q in _fans: q.rotate_y(dt * 9.0)
 func _solid(c: Vector3, s: Vector3) -> void: var q := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = s; q.shape = x; q.transform = _at * Transform3D(Basis(), c); _body.add_child(q)

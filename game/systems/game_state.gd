@@ -1,7 +1,7 @@
 extends Node
 ## Player progress and the save file.
 signal toast(title: String, body: String)
-const PATH := "user://save.json"
+var PATH := "user://save.json"      # each profile has its own file (systems/profiles.gd)
 var coins := 0
 var health := 100.0
 var hour := 9.0
@@ -43,7 +43,8 @@ var owned := {}                  # businesses: place/x/z -> {t, name, stock, day
 var garage: Array = []           # own vehicles: {kind, c, tune}
 var feathers := {}               # place -> numbers of the peacock feathers found
 var arrive := ""                 # not saved: the kind of station to arrive at
-const NEW := {"tally": {}, "owned": {}, "garage": [], "feathers": {}, "pets": [], "bank": {"open": false, "balance": 0, "log": []}, "jobs": {}, "home": {}, "wardrobe": [0], "people": {}, "bonds": {}, "bag": {}, "worn": {}, "mail": [], "orders": []}
+var more := {}                   # everything the newer systems keep, each under its own name
+const NEW := {"more": {}, "tally": {}, "owned": {}, "garage": [], "feathers": {}, "pets": [], "bank": {"open": false, "balance": 0, "log": []}, "jobs": {}, "home": {}, "wardrobe": [0], "people": {}, "bonds": {}, "bag": {}, "worn": {}, "mail": [], "orders": []}
 
 signal counted(what: String, n: float)
 func count(what: String, n := 1.0) -> void: tally[what] = float(tally.get(what, 0)) + n; counted.emit(what, n)
@@ -53,7 +54,7 @@ func reset() -> void:
 func save_game() -> bool:
 	var f := FileAccess.open(PATH + ".tmp", FileAccess.WRITE)
 	if f == null: return false
-	f.store_string(JSON.stringify({"version": 3, "tally": tally, "owned": owned, "garage": garage, "feathers": feathers, "pin": [pin.x, pin.y] if pin != Vector2.INF else [], "pin_name": pin_name, "bank": bank, "jobs": jobs, "shifts": shifts, "skill": skill, "home": home, "hunger": hunger, "energy": energy, "day": day, "wardrobe": wardrobe, "outfit": outfit, "people": people, "bonds": bonds, "bag": bag, "worn": worn, "mail": mail, "orders": orders, "pets": pets, "pet": pet, "place": place, "visited": visited, "coins": coins, "health": health, "hour": hour, "mission": mission, "step": step, "pos": [position.x, position.y, position.z], "yaw": yaw, "playtime": playtime, "best": best, "races": races, "wins": wins, "jumps": jumps, "best_jump": best_jump, "done": done}, "\t")); f.close()
+	f.store_string(JSON.stringify({"version": 3, "more": more, "tally": tally, "owned": owned, "garage": garage, "feathers": feathers, "pin": [pin.x, pin.y] if pin != Vector2.INF else [], "pin_name": pin_name, "bank": bank, "jobs": jobs, "shifts": shifts, "skill": skill, "home": home, "hunger": hunger, "energy": energy, "day": day, "wardrobe": wardrobe, "outfit": outfit, "people": people, "bonds": bonds, "bag": bag, "worn": worn, "mail": mail, "orders": orders, "pets": pets, "pet": pet, "place": place, "visited": visited, "coins": coins, "health": health, "hour": hour, "mission": mission, "step": step, "pos": [position.x, position.y, position.z], "yaw": yaw, "playtime": playtime, "best": best, "races": races, "wins": wins, "jumps": jumps, "best_jump": best_jump, "done": done}, "\t")); f.close()
 	return DirAccess.rename_absolute(PATH + ".tmp", PATH) == OK   # a crash mid-write never destroys the old save
 func load_game() -> bool:
 	var d = JSON.parse_string(FileAccess.get_file_as_string(PATH)) if has_save() else null

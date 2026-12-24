@@ -24,7 +24,8 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS; Settings.use_preset("LOW"); P = main.player; while main.state != 0: await get_tree().process_frame
 	main.new_game(); while main.state != 2: await get_tree().process_frame
 	_find_road(); await secs(0.5); ok(P.is_on_floor(), "player stands on the ground", P.global_position)
-	Settings.v.traffic = 0; Settings.v.npcs = 0; await secs(0.4)
+	Settings.v.traffic = 0; Settings.v.npcs = 0; for q in ["rides", "hours", "events", "attacks", "local_ai"]: Settings.v[q] = false
+	await secs(0.4)
 	var part := "all"
 	for q in OS.get_cmdline_user_args(): if q.begins_with("--part="): part = q.get_slice("=", 1)
 	if part in ["all", "move"]: await _move()
@@ -42,6 +43,7 @@ func _ready() -> void:
 	if part.begins_with("places"): await _places(int(part.trim_prefix("places")))
 	if part.begins_with("fleet"): await _fleet(int(part.trim_prefix("fleet")))
 	if part == "live": await _live()
+	for q in part.split(","): if has_method("v9_" + q): await call("v9_" + q)
 	printerr("RESULT %d/%d passed" % [total - fails, total]); get_tree().quit(1 if fails else 0)
 
 func _move() -> void:

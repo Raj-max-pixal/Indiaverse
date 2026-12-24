@@ -77,7 +77,8 @@ var haste := 1.4
 var pos := Vector3.ZERO              # where they are, body or not
 var seen_at := 0.0
 var cab = null                       # the auto they are sitting in
-func away() -> bool: return is_instance_valid(npc) or is_instance_valid(cab)      # somebody else moves them now
+var gone := false                    # dead, or locked up
+func away() -> bool: return gone or is_instance_valid(npc) or is_instance_valid(cab)      # somebody else moves them now
 var needs := {"hunger": 0.3, "thirst": 0.3, "tired": 0.2, "social": 0.3, "fun": 0.3, "faith": 0.2}
 var last: Array[String] = []
 var news: Array = []                 # what this person saw or was told: {what, text, you, bad, seen, t}
@@ -131,7 +132,7 @@ func satisfied(a: String) -> void: var d: Array = DO.get(a, []); if d.size() > 0
 
 ## What to do about something that just happened. ev: punch, crash, theft, scream, fight, horn, hurt
 func react(ev: String, dist: float, mine: bool) -> String:
-	var near := clampf(1.0 - dist / 30.0, 0.0, 1.0); var danger: float = {"punch": 0.55, "fight": 0.7, "crash": 0.6, "theft": 0.5, "scream": 0.45, "horn": 0.1, "hurt": 0.2}.get(ev, 0.3); var fear := danger * near * (1.35 - brave) * (1.6 if mine else 1.0); var s := {}
+	var near := clampf(1.0 - dist / 30.0, 0.0, 1.0); var danger: float = {"punch": 0.55, "fight": 0.7, "crash": 0.6, "theft": 0.5, "scream": 0.45, "horn": 0.1, "hurt": 0.2, "shot": 0.95, "fire": 0.35}.get(ev, 0.3); var fear := danger * near * (1.35 - brave) * (1.6 if mine else 1.0); var s := {}
 	if job == "police": return "arrest" if ev != "horn" else "ignore"
 	if ev == "horn": return "flinch" if near > 0.7 else "ignore"
 	s["flee"] = fear * 0.92; s["cower"] = fear * (1.0 - brave) * 0.9; s["ignore"] = 0.16 + 0.25 * (1.0 - near) - 0.1 * float(mine); s["film"] = curious * (1.0 - fear) * 0.62 * float(not mine); s["watch"] = curious * 0.45 * (1.0 - fear) * float(not mine); s["shout"] = temper * 0.62 * near; s["call_police"] = (0.55 * kind + 0.25 * brave) * danger * 1.1 * float(ev != "scream"); s["help"] = kind * brave * 1.0 * float(ev in ["hurt", "crash", "punch"] and not mine)
