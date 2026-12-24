@@ -1,8 +1,8 @@
 class_name Player extends CharacterBody3D
 signal hit_something(target: Node3D)
 const WALK := 1.7
-const RUN := 3.6
-const SPRINT := 6.6
+const RUN := 4.1
+const SPRINT := 7.8
 const GRAVITY := 18.0
 const SKIN := Color(0.80, 0.66, 0.56)
 var rig: CharacterRig
@@ -62,7 +62,7 @@ func _set_crouch(on: bool) -> void:
 
 func _physics_process(dt: float) -> void:
 	_hurt = maxf(0, _hurt - dt); _dodge_cd = maxf(0, _dodge_cd - dt)
-	if _hurt <= 0 and GameState.hunger < 0.95 and (living == null or GameState.health < living.cap()): GameState.health = minf(100, GameState.health + 4 * dt)
+	if _hurt <= 0 and GameState.hunger < 0.95 and (living == null or GameState.health < living.cap()): GameState.health = minf(100, GameState.health + 5.5 * dt)
 	if vehicle: resting = []; _ride(); return
 	if air: resting = []; air.tick(dt); return
 	if rig.rag: _tumbling(dt); return
@@ -72,9 +72,9 @@ func _physics_process(dt: float) -> void:
 	if GameInput.just("emote"): var em := ["dance", "wave", "greet", "clap", "selfie", ""]; _emote = em[(em.find(_emote) + 1) % 6]; rig.hold("phone" if _emote == "selfie" else "")
 	if GameInput.move_vector().length() > 0.2 and _emote != "": _emote = ""; rig.hold("")
 	var g := GameInput; var mv := g.move_vector(); var dir := Vector3(mv.x, 0, mv.y).rotated(Vector3.UP, cam.yaw)
-	_set_crouch(g.held("crouch") and _swim < 0.5); var sprinting := g.held("sprint") and mv.length() > 0.3 and not _crouch and not carrying and stamina > 0.02
-	stamina = clampf(stamina + (-0.09 if sprinting else 0.16) * dt, 0, 1)
-	var top := SPRINT if sprinting else (WALK if g.held("walk") or _crouch else RUN)
+	_set_crouch(g.held("crouch") and _swim < 0.5); var sprinting := g.running() and mv.length() > 0.3 and not _crouch and not carrying
+	stamina = clampf(stamina + (-0.02 if sprinting else 0.10) * dt, 0, 1)
+	var top := lerpf(RUN + 0.7, SPRINT, smoothstep(0.0, 0.45, stamina)) if sprinting else (WALK if g.held("walk") or _crouch else RUN)
 	if body: top *= body.slow()
 	if g.held("stance"): _stance = 1.6
 	_stance = maxf(0, _stance - dt)
@@ -168,6 +168,7 @@ func damage(n: float) -> void:
 	if DayNight.indoors: return
 	if _hurt > 4.4 or n <= 0: return
 	if arms: arms.from_front = not _falling and vehicle == null; n = arms.absorb(n)
+	n *= [0.55, 1.0, 1.35][Settings.v.life]
 	if body: body.hurt(n)
 	_hurt = 5.0; GameState.health -= n; rig.flinch(); Sfx.play("hit", -4, 0.8)
 	if GameState.health <= 0:
@@ -179,6 +180,7 @@ func enter_vehicle(v: Vehicle) -> void:
 	if v.tipped != 0.0: v.set_right(); v._roll_over = maxf(v._roll_over, 0.01); GameState.toast.emit("Heave!", "It is back on its wheels."); _emote = "kneel"; get_tree().create_timer(0.8, false).timeout.connect(func(): if _emote == "kneel": _emote = ""); return
 	if carrying and v.kind == "scooter": GameState.toast.emit("Hands full", "You can't ride the scooter with a parcel. Take the auto."); return
 	_prone = 1.0; _flat = 0; _swim = 0; if v is Boat: v.boarded()
+	if rig._held_n == "umbrella": rig.hold("")
 	vehicle = v; v.driver = self; want_out = false; velocity = Vector3.ZERO; _col.disabled = true; _set_crouch(false); _parcel.visible = false; cam.follow_vehicle(v); Sfx.play("click")
 func leave_vehicle() -> void:
 	if not vehicle: return

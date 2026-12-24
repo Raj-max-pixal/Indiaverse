@@ -27,7 +27,7 @@ func load_book() -> void:
 func text(k: String, lang: int, with := {}) -> String: load_book(); return keys(String(say_.say[k][lang]).format(with), lang)
 ## {k:phone} becomes the key that is set right now, the finger button or the gamepad button.
 func keys(t: String, lang := 0) -> String:
-	t = t.replace("{bagkey}", "SHIFT + CTRL"); var i := t.find("{k:")
+	t = t.replace("{bagkey}", "SHIFT + CTRL").replace("{deeds}", str(Deeds.ALL.size())); var i := t.find("{k:")
 	while i >= 0: var j := t.find("}", i); t = t.left(i) + key_name(t.substr(i + 3, j - i - 3), lang) + t.substr(j + 1); i = t.find("{k:")
 	return t
 const FINGER := {"jump": "JUMP", "sprint": "RUN", "punch": "HIT", "interact": "TALK / TAKE", "vehicle": "GET IN", "horn": "HORN", "phone": "PHONE", "map": "MAP", "travel": "GO TO", "events": "RACE", "pause": "II", "helper": "HELP"}
@@ -114,8 +114,8 @@ func _fill_names() -> void:
 func _named(R: Dictionary, strange: PackedStringArray, ideas: Dictionary) -> Dictionary:
 	var seek: bool = ideas.has("where") or ideas.has("go") or ideas.has("find") or ideas.has("near") or ideas.has("travel") or ideas.has("map") or R.bits.size() <= 3
 	if not seek: return {}
-	var whole := AskMatch.sound("".join(R.words)); var odd: Array = Array(strange).map(func(x): return AskMatch.sound(x)); var maybe: Array = []; for b in R.bits: if b.q < 1.0 and b.n == 1: maybe.append(b.w)
-	var town := _town(maybe); if town.size() > 0: return town
+	var whole := AskMatch.sound("".join(R.words)); var odd: Array = Array(strange).map(func(x): return AskMatch.sound(x)); var maybe: Array = []; var sure: Array = []; for b in R.bits: if b.q < 1.0 and b.n == 1: maybe.append(b.w); if b.q > 0.86: sure.append(AskMatch.sound(b.w))
+	var town := _town(maybe, sure); if town.size() > 0: return town
 	if not World.P: return {}
 	var P := main.missions.people as Dictionary
 	for n in P:
@@ -140,7 +140,7 @@ static func _hit(x: String, w: Array) -> float:
 	if x.length() < 6: return 0.0
 	for y in w: if y.length() > 5 and AskMatch.far(x, y, 1.0) <= 1.0: return 0.8
 	return 0.0
-func _town(raw_: Array) -> Dictionary:
+func _town(raw_: Array, sure: Array) -> Dictionary:
 	if raw_.is_empty(): return {}
 	var odd := raw_.map(func(x): return AskMatch.sound(x))
 	for x in odd.duplicate(): for e in ["iku", "uku", "ku", "la", "il", "le"]: if x.ends_with(e) and x.length() - e.length() > 3: odd.append(x.left(-e.length())); break
@@ -151,7 +151,7 @@ func _town(raw_: Array) -> Dictionary:
 		var w: Array = Array(AskMatch.words_of(I[id].name)).map(func(x): return AskMatch.sound(x)); if w.is_empty(): continue
 		for x in odd:
 			if x.length() < 3: continue
-			var y: String = w[0]; if x == y or x == AskMatch.sound(id) or x.length() > 4 and AskMatch.far(x, y, 1.0) <= (0.5 if x.length() < 7 else 1.0) or y.length() > 4 and x.begins_with(y) and x.length() - y.length() <= 4: return {"town": id, "n": I[id].name}
+			var y: String = w[0]; if x == y or x == AskMatch.sound(id) or x.length() > 4 and not x in sure and AskMatch.far(x, y, 1.0) <= (0.5 if x.length() < 7 else 1.0) or y.length() > 4 and x.begins_with(y) and x.length() - y.length() <= 4: return {"town": id, "n": I[id].name}
 	return {}
 func _to_name(n: Dictionary, lg: int) -> Dictionary:
 	if n.has("town"):
@@ -219,7 +219,7 @@ func _do_name(d: String, lg: int) -> String:
 	match a:
 		"place": return _b("b_place", lg, {"kind": book.kinds[b].n[lg]})
 		"phone": return _b("b_phone", lg) if b == "" else _b("b_app", lg, {"app": app_name(b)})
-		"menu": return _b("b_menu", lg, {"page": {"events": "Races", "robot": "Test robot", "webcam": "Webcam setup"}.get(b, b.get_slice("/", 0).capitalize())})
+		"menu": return _b("b_menu", lg, {"page": {"events": "Races", "robot": "Test robot", "webcam": "Webcam setup", "keys": "Change the keys", "photo": "Photo mode"}.get(b, b.get_slice("/", 0).capitalize())})
 	return _b("b_" + a, lg)
 static func app_name(b: String) -> String:
 	for q in Phone.APPS: if q[0] == b: return q[1]
@@ -233,6 +233,9 @@ func _live(k: String, r: Dictionary, lg: int) -> void:
 		"needs": L = [r.text, text("needs", lg, {"food": roundi(GameState.hunger * 100), "water": roundi(main.living.thirst() * 100), "rest": roundi(GameState.energy * 100), "health": roundi(GameState.health)})]
 		"money": var m := text("money", lg, {"cash": GameState.coins, "bank": int(GameState.bank.balance)}); L = [r.text, m] if r.text != "" else [m]
 		"police": var n: int = main.traffic.law.stars(); L = [text("stars", lg, {"n": n}) if n > 0 else text("nostars", lg), r.text]
+		"respect":
+			var w := String(say_.say.r_words[lg]).split("|"); var n := Deeds.respect(); var i := 0; for q in [-50, -20, 20, 50, 80]: i += int(n > q if q < 0 else n >= q)
+			L = [r.text, text("respect", lg, {"town": World.P.head.name, "word": w[i]})]
 		"where": L = [text("where", lg, {"town": World.P.head.name, "street": World.place_name(outside())})]; if main.life.room: L.append(text("inroom", lg))
 		"time": L = [text("time", lg, {"time": "%d:%02d" % [int(GameState.hour), int(fmod(GameState.hour, 1.0) * 60)], "day": GameState.day}), r.text]
 		"slow": L = [r.text, text("fps", lg, {"fps": roundi(Engine.get_frames_per_second()), "preset": String(Settings.v.preset).capitalize()})]
@@ -276,7 +279,7 @@ func act(d: String, lg: int) -> Dictionary:
 		"place": return place(b, lg)
 		"save": return note.call("done_save" if main.save() else "done_fail") if playing() else note.call("notplaying")
 		"lighter": Settings.use_preset("LOW"); return note.call("done_light")
-		"menu" when not playing() and b in ["pause", "events", "pets", "robot"]: return note.call("notplaying")
+		"menu" when not playing() and b in ["pause", "events", "pets", "robot", "photo"]: return note.call("notplaying")
 		"menu": ui.leave_to(func(): _menu(b)); return {}
 	if not playing(): return note.call("notplaying")
 	match a:
@@ -303,6 +306,7 @@ func _to_street() -> void:
 func _menu(p: String) -> void:
 	if main.state == main.PLAY: main.pause()
 	if p.begins_with("settings/"): main.menu.tab = p.get_slice("/", 1); p = "settings"
+	if p == "photo": main.photo.open(main); return
 	main.menu.open(p)
 func _phone(app: String) -> void:
 	if main.state == main.PAUSED: main.resume()

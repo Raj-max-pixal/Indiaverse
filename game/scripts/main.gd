@@ -73,7 +73,7 @@ func _ready() -> void:
 	arms.main = self; arms.player = player; force.main = self; force.player = player; garage.main = self; garage.player = player; body.main = self; body.player = player
 	for n in [play, journey, work, heist, fair, dwell, shows, trade, motors, mirror, learn, kin, kids, vault, town, identity, season, street, board]: n.main = self
 	for n in [dwell, shows, trade, motors, mirror, learn, kin, kids, vault, town, identity, season, street]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
-	add_child(board)
+	add_child(board); add_child(photo); dive.main = self; dive.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(dive)
 	living.main = self; living.process_mode = Node.PROCESS_MODE_PAUSABLE; player.living = living; add_child(living)
 	for n in [arms, force, garage, body, play, journey, work, heist, fair]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
 	arrive.main = self; guide.main = self; warm.main = self; arrive.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(arrive); add_child(guide); add_child(warm)
@@ -84,7 +84,7 @@ func _ready() -> void:
 	traffic.law.changed.connect(hud.set_stars); if GameState.has_save(): GameState.load_game()
 	maker.finished.connect(menu.built)
 	var link := Web.wish(); if link != "": (GameState.set("position", Vector3.ZERO) if GameState.has_save() else GameState.reset()); GameState.place = link; _load_then(_play)
-	else: _load_then(open_menu)
+	else: _load_then(_open_film if Settings.v.opening and Settings.persist and not Web.on() else open_menu)
 	var args := OS.get_cmdline_user_args()
 	for a in args: if a.begins_with("--script="): var s: Node = load("res://tests/%s.gd" % a.get_slice("=", 1)).new(); s.set("main", self); add_child(s)
 
@@ -132,8 +132,16 @@ func _park() -> void:
 	for q in Aeroplane.park(P): var v := Aeroplane.make_plane(q[0], q[1]); v.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(v); vehicles.append(v)
 	for b in Fleet.place(self): vehicles.append(b)
 func open_menu() -> void:
-	state = MENU; GameState.health = 100.0; cam.active = false; menu_cam.current = true; world.focus = focus; sky.running = false; GameState.hour = 16.6; sky.update(); GameInput.enabled = false; hud.hide(); menu.open("main"); Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; player.teleport(spawn_point()); player.rig.visible = false; player.set_physics_process(true); get_tree().paused = false
+	state = MENU; GameState.health = 100.0; cam.active = false; menu_cam.current = true; world.focus = focus; sky.running = false; GameState.hour = 0.55; sky.update(); GameInput.enabled = false; hud.hide(); menu.open("main"); Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; player.teleport(spawn_point()); player.rig.visible = false; player.set_physics_process(true); get_tree().paused = false
 	_eye = spawn_point() + Vector3(0, 2.6, 0); _look = -deg_to_rad(World.P.head.look)
+## The film each time the game starts, and again from the credits.
+func _open_film() -> void: open_menu(); show_film()
+func show_film() -> void:
+	if not World.P: return
+	menu.close(); var o := Opening.new(); add_child(o); o.finished.connect(func(): menu.open("main")); o.play(World.P); opening = o
+var opening: Opening
+var photo := PhotoMode.new()
+var dive := Dive.new()
 func to_menu() -> void: save(); _load_then(open_menu)
 func new_game(at := "chennai") -> void: GameState.reset(); GameState.place = at; _enter()
 func continue_game() -> void:
@@ -152,7 +160,8 @@ func _play() -> void:
 	state = PLAY; player.rig.visible = true; player.set_physics_process(true); world.focus = player; sky.running = true; cam.active = true; cam.cam.current = true; menu.close(); hud.show(); missions.begin(); player.teleport(GameState.position, GameState.yaw); arrive.soon(); life.wear(GameState.outfit); _resume_input(); var h: Dictionary = World.P.head; if not World.P.id in GameState.visited: GameState.visited.append(World.P.id); GameState.count("place")
 	if fly_in.size() > 0: _arrive_flying()
 	hud.arrive(h.name, "%s, %s" % [h.area, h.state])
-	living.back_in(); pets.arrive(); if GameInput.mode() != GameInput.Mode.KEYBOARD: BodySync.start()
+	living.back_in(); pets.arrive(); if Settings.v.dive and Settings.persist and not Web.on() and life.room == null and player.vehicle == null: dive.begin()
+	if GameInput.mode() != GameInput.Mode.KEYBOARD: BodySync.start()
 ## The end of a flight: on the approach to the runway, or 380 m above the mark where there is none.
 func _arrive_flying() -> void:
 	var k: String = fly_in.k; var s := Aeroplane.strip(World.P); fly_in = {}; var p := Aeroplane.make_plane(k, Transform3D()); life._add(p); var v: float = p.d.vr * 1.25
@@ -191,7 +200,7 @@ func _notification(w: int) -> void:
 
 func _process(dt: float) -> void:
 	_t += dt; var pl := state == PLAY; world.sea.want_big = pl and player.vehicle != null and player.vehicle.kind == "surf"
-	Sfx.bed("theme", 0.55 * Settings.v.music if state == MENU else 0.0); var sea := _sea_near(dt); Sfx.bed("city", (0.12 if life.room else 0.5 * (1 - sea * 0.6) * (1 - 0.5 * World.night)) if pl else (0.12 if state == MENU else 0.0)); Sfx.bed("waves", sea * (0.6 if not life.room else 0.05) if pl else 0.0); Sfx.bed("night", World.night * 0.22 * (1 - Weather.rain) if pl else 0.0); Sfx.bed("rain", Weather.rain * (0.7 if not DayNight.under and not life.room else 0.1) if pl else 0.0); Sfx.bed("under", 0.8 if pl and DayNight.under else 0.0)
+	Sfx.bed("theme", 0.55 * Settings.v.music if state == MENU else 0.0); var sea := _sea_near(dt); Sfx.bed("city", float(Settings.v.vol_city) * (0.12 if life.room else 0.5 * (1 - sea * 0.6) * (1 - 0.5 * World.night)) if pl else (0.12 if state == MENU else 0.0)); Sfx.bed("waves", sea * (0.6 if not life.room else 0.05) if pl else 0.0); Sfx.bed("night", World.night * 0.22 * (1 - Weather.rain) if pl else 0.0); Sfx.bed("rain", Weather.rain * (0.7 if not DayNight.under and not life.room else 0.1) if pl else 0.0); Sfx.bed("under", 0.8 if pl and DayNight.under else 0.0)
 	Sfx.bed("wind", clampf((player.velocity.length() - 4) / 45.0, 0.06, 1.0) if pl and player.air else 0.0)
 	match state:
 		LOADING:
@@ -203,7 +212,7 @@ func _process(dt: float) -> void:
 			if Web.on(): _web_mouse(); if state != PLAY: return
 			GameState.playtime += dt; _autosave += dt; if _autosave > 60 and player.is_on_floor() and not race.active() and not player.air and not fly.on: _autosave = 0; save()
 			var vv := player.vehicle; hud.rush(0.0 if not vv or vv is Aeroplane else clampf((absf(vv.speed) - 20) / 22.0, 0, 1) * 0.8 + vv.boost * 0.6, race.boost if race.state in [Race.RUN, Race.COUNT] else -1.0)
-			if store.on or phone.on or bag.on or typing.on or helper.ui.on: hud.set_prompt(""); return
+			if store.on or phone.on or bag.on or typing.on or helper.ui.on or dive.t >= 0: hud.set_prompt(""); return
 			if Engine.get_process_frames() - _handed < 2: return
 			if Input.is_action_just_pressed("pause"): pause(); return
 			if GameInput.just("phone"):
@@ -295,7 +304,7 @@ func converse(n: Npc) -> void:
 	player.cam.side = 1.15; player.cam._want = 2.7; partner = n; _ask = []; Sfx.play("talk", -6, 1.0); var b := n.brain; var hi: String = Brain.HELLO.get(World.P.head.state, "Namaste")
 	_said(b.line() if absf(b.opinion) > 0.5 else "%s! I'm %s." % [hi, b.name]); _choices()
 ## Midnight has passed.
-func new_day() -> void: force.morning(); fair.new_day(); dwell.morning(); trade.morning(); kin.morning(); vault.morning(); town.morning(); season.morning()
+func new_day() -> void: force.morning(); fair.new_day(); dwell.morning(); trade.morning(); kin.morning(); vault.morning(); town.morning(); season.morning(); Deeds.new_day()
 ## The story is spoken, each person with one voice, while two black bars close in.
 func _speak(who: String, t: String) -> void: hud.film(t != ""); if t != "": var n: Npc = missions.people.get(who); Voice.say(t, absi(hash(who.get_slice(",", 0))) % 97, n.brain.look.begins_with("woman") if n else who.begins_with("Lakshmi"), 1.0, true)
 func _said(t: String) -> void: hud.set_dialogue("%s, %s" % [partner.brain.full if partner.brain.full != "" else partner.brain.name, partner.brain.job], t); Voice.say(t, partner.brain.id, partner.brain.look.begins_with("woman"), 1.0, true)

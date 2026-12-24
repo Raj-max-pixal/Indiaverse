@@ -52,7 +52,7 @@ func _words() -> void:
 
 ## Opens over everything. With a topic it starts with that answer.
 func open(topic := "") -> void:
-	var m := help.main; if on or m.state == m.LOADING: return
+	var m := help.main; if on or m.state == m.LOADING or m.photo.on or m.dive.t >= 0 or is_instance_valid(m.opening) and m.opening.t >= 0: return
 	_was = {"mouse": Input.mouse_mode, "enabled": GameInput.enabled, "paused": get_tree().paused}
 	if m.state == m.PLAY:
 		if m.phone.on: m.phone.close(); _was.enabled = true
@@ -98,7 +98,7 @@ func _input(e: InputEvent) -> void:
 			elif e.keycode in [KEY_UP, KEY_DOWN] and edit.has_focus() and _old.size() > 0: _at = clampi(_at + (-1 if e.keycode == KEY_UP else 1), 0, _old.size()); edit.text = _old[_at] if _at < _old.size() else ""; edit.caret_column = edit.text.length(); get_viewport().set_input_as_handled()
 		elif e is InputEventJoypadButton and e.pressed and (e.is_action_pressed("pause") or e.button_index == JOY_BUTTON_B): close(); get_viewport().set_input_as_handled()
 		return
-	if not e.is_action_pressed("helper") or e.is_echo(): return
+	if not e.is_action_pressed("helper") or e.is_echo() or help.main.menu.page == "keys" and help.main.menu._wait != "": return      # there it is just a key to choose
 	var f := get_viewport().gui_get_focus_owner(); if f is LineEdit and e is InputEventKey and e.physical_keycode == KEY_QUOTELEFT: return
 	open(_card_id if card.visible else ""); get_viewport().set_input_as_handled()
 

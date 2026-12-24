@@ -1,16 +1,16 @@
 <div align="center">
 
-<a href="https://rajasaranya.me/Mazindi/"><img src="assets%202/banner.svg" alt="MAZINDI, an open-world game set in India" width="100%"></a>
+<a href="https://rajasaranya.me/MazIndi/"><img src="assets%202/banner.svg" alt="MAZINDI, an open-world game set in India" width="100%"></a>
 
 ### An original open-world game set in India
 
-<a href="https://rajasaranya.me/Mazindi/"><img src="assets%202/button-play.svg" height="52" alt="Play in the browser"></a>
+<a href="https://rajasaranya.me/MazIndi/"><img src="assets%202/button-play.svg" height="52" alt="Play in the browser"></a>
 <a href="CHANGELOG.md"><img src="assets%202/button-new.svg" height="52" alt="What is new"></a>
 <a href="docs/PLAY.txt"><img src="assets%202/button-keys.svg" height="52" alt="How to play"></a>
 
 Version 0.11.0 · Windows and browser · made with Godot 4.7.2
 
-**[Play now](https://rajasaranya.me/Mazindi/)** · [See it move](#see-it-move) · [What you can do](#what-you-can-do) · [Keys](#keys) · [Pictures](#pictures) · [Build it](#build-it-yourself) · [What is missing](#what-is-missing)
+**[Play now](https://rajasaranya.me/MazIndi/)** · [See it move](#see-it-move) · [What you can do](#what-you-can-do) · [Keys](#keys) · [Pictures](#pictures) · [Build it](#build-it-yourself) · [What is missing](#what-is-missing)
 
 </div>
 
@@ -63,7 +63,7 @@ These are recordings of the running game, not trailers.
 
 ## Play
 
-**In the browser:** open **[rajasaranya.me/Mazindi](https://rajasaranya.me/Mazindi/)** on a computer, or on a phone turned sideways. The first visit downloads about 85 MB.
+**In the browser:** open **[rajasaranya.me/MazIndi](https://rajasaranya.me/MazIndi/)** on a computer, or on a phone turned sideways. The first visit downloads about 85 MB.
 
 **On Windows:** build the package as shown [below](#build-it-yourself), then follow [docs/PLAY.txt](docs/PLAY.txt). This version adds webcam control and the World Maker, which builds other spots in India from the open map.
 
@@ -181,7 +181,6 @@ There is no online play. Cutscenes, moving faces and branching missions are not 
 
 <table><tr>
 <td align="center" width="180"><a href="https://github.com/Raj-max-pixal"><img src="https://github.com/Raj-max-pixal.png?size=160" width="110" alt="Raj-max-pixal"><br><b>Raj-max-pixal</b></a><br>Creator and owner: idea, design, direction, play testing</td>
-<td align="center" width="180"><a href="https://claude.com/claude-code"><b>Claude Code</b></a><br>Programming with AI</td>
 </tr></table>
 
 ## Credits
@@ -190,6 +189,6 @@ Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributor
 
 <div align="center">
 
-### [▶ Play MAZINDI](https://rajasaranya.me/Mazindi/)
+### [▶ Play MAZINDI](https://rajasaranya.me/MazIndi/)
 
 </div>

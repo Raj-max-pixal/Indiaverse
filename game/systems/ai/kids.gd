@@ -20,7 +20,7 @@ func clear() -> void:
 	for g in groups: g.queue_free()
 	groups.clear()
 func danger(p: Vector3) -> bool:
-	if main.traffic.law.stars() > 0: return true
+	if main.traffic.law.stars() > 0 or main.traffic.law.trouble > 0: return true
 	if main.arms.id != "" and main.arms.drawn() and main.player.global_position.distance_to(p) < 45: return true
 	var v: Vehicle = main.player.vehicle; if v and absf(v.speed) > 6 and v.global_position.distance_to(p) < 9: return true
 	return main.traffic.people.any(func(n): return n.state == "fight" and n.global_position.distance_to(p) < 30)

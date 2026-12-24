@@ -50,9 +50,10 @@ func v9_typing() -> void:
 	U.open(); U._press("save"); ok(U._say.text in ["Saved.", "Save aagiduchu."], "saves", U._say.text); U._press("lighter"); ok(Settings.v.preset == "LOW", "lighter picture"); U._press("mission"); ok(main.way.size() > 1 or main.missions.marker == Vector3.INF, "the way to the mission", U._say.text); U._press("vehicle"); ok(main.way.size() > 0, "the way to a vehicle", U._say.text); U._press("street"); ok(not U.on, "back on the street"); await secs(0.3); ok(GameInput.enabled and not get_tree().paused, "and playing")
 	for l in 3: ok(not "{" in H().keys("{k:phone} {k:helper} {k:punch}", l), "real keys", H().keys("{k:phone} {k:helper} {k:punch} {k:interact} {k:forward}", l))
 	H().pad = true; ok(H().key_name("phone") == "CROSS UP", "gamepad names", H().key_name("vehicle")); H().pad = false; Touch.on = true; ok(H().key_name("interact") == "TALK / TAKE", "finger names"); Touch.on = false
+	GameInput.rebind("phone", KEY_F7); ok("F7" in H().topic("phone", 0).text, "own keys: the new one is named", H().topic("phone", 2).text.left(20)); GameInput.keys_back(); ok("TAB" in H().topic("phone", 0).text, "and the old one after that")
 	var ev := InputEventKey.new(); ev.physical_keycode = KEY_9; var old := InputMap.action_get_events("phone"); InputMap.action_erase_events("phone"); InputMap.action_add_event("phone", ev); ok("9" in H().topic("phone", 0).text, "a changed key shows at once", H().topic("phone", 0).text.left(20)); InputMap.action_erase_events("phone"); for e in old: InputMap.action_add_event("phone", e)
 func v9_stuck() -> void:
-	Settings.v.helper = true; GameState.more["helper"] = 2; var N: HelpNotice = main.helper.ui.notice; var U: HelperUi = main.helper.ui; N.clock = 1000; N._quiet = 0; await at(road.p, road.yaw); GameState.more["helper"] = 2; U.card.hide()
+	Settings.v.helper = true; Settings.v.helper_lang = 1; GameState.more["helper"] = 2; var N: HelpNotice = main.helper.ui.notice; var U: HelperUi = main.helper.ui; N.clock = 1000; N._quiet = 0; await at(road.p, road.yaw); GameState.more["helper"] = 2; U.card.hide()
 	await hold({"forward": 1.0}, 5.0); await hold({"back": 1.0}, 3.0); ok(not U.card.visible, "walking freely: no card")
 	var box := StaticBody3D.new(); for a in 4: var s := CollisionShape3D.new(); s.shape = BoxShape3D.new(); s.shape.size = Vector3(3, 4, 0.4); s.position = Vector3(0, 1, 0.8).rotated(Vector3.UP, a * PI / 2); s.rotation.y = a * PI / 2; box.add_child(s)
 	box.collision_layer = 0xff; main.add_child(box); box.global_position = P.global_position; GameInput.virtual = {"forward": 1.0}; var t := 0.0; while t < 12 and not U.card.visible: await secs(0.25); t += 0.25
@@ -64,6 +65,8 @@ func v9_stuck() -> void:
 	ok(U.card.visible and U._card_id == "whatnow", "far from the mission for long", [U._card_id, N._away]); U.card.hide()
 	Settings.v.helper = false; N._quiet = 0; N._wait.clear(); for i in 4: GameState.toast.emit("Out of time", "Test"); await secs(0.1)
 	ok(not U.card.visible, "switched off in the settings: no card"); U.open(); ok(U.on, "the key still works"); U.close(); Settings.v.helper = true
-	GameState.more.erase("helper"); N._quiet = 0; N._bad.clear(); await secs(0.6); ok(U.card.visible and "petrol" in U._c1.text, "the first hint", U._c1.text); U.card.hide(); await secs(1.0); ok(not U.card.visible and GameState.more.has("helper"), "only once")
+	GameState.more.erase("helper"); N._quiet = 0; N._bad.clear(); await secs(0.6); ok(U.card.visible and "petrol" in U._c1.text, "the first hint", U._c1.text); U.card.hide(); await secs(1.0); ok(not U.card.visible and GameState.more.has("helper"), "only once"); Settings.v.helper_lang = 0
 func v9_ask3() -> void: _batch("helper_questions3")
 func v9_ask4() -> void: _batch("helper_questions4")
+func v9_ask5() -> void: _batch("helper_questions5")
+func v9_ask6() -> void: _batch("helper_questions6")

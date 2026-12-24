@@ -5,13 +5,13 @@ class_name Work
 ## n.job holds the routine's own notes: how many pieces are done, which house comes next, what is carried.
 
 # trade: [first hour, last hour] in the street
-const HOURS := {"sweeper": [5, 12], "postman": [9, 17], "milk seller": [4, 9], "newspaper boy": [4, 9], "electrician": [8, 18], "traffic police": [7, 21], "police": [6, 22], "gardener": [6, 17], "security guard": [6, 23], "delivery worker": [9, 22], "labourer": [7, 18], "mason": [8, 17], "waste collector": [6, 13], "water supplier": [6, 18], "plumber": [8, 18], "home maker": [5, 9], "driver": [6, 22], "fisher": [4, 19], "surveyor": [9, 17], "health worker": [9, 16], "painter": [8, 17], "cobbler": [8, 19], "flower seller": [5, 20], "tea boy": [6, 20]}
+const HOURS := {"sweeper": [5, 12], "postman": [9, 17], "milk seller": [4, 9], "newspaper boy": [4, 9], "electrician": [8, 18], "traffic police": [7, 24], "police": [6, 24], "gardener": [6, 17], "security guard": [6, 24], "delivery worker": [9, 24], "labourer": [7, 18], "mason": [8, 17], "waste collector": [6, 13], "water supplier": [6, 18], "plumber": [8, 18], "home maker": [5, 9], "driver": [6, 24], "fisher": [4, 19], "surveyor": [9, 17], "health worker": [9, 16], "painter": [8, 17], "cobbler": [8, 19], "flower seller": [5, 23], "tea boy": [6, 24]}
 const TRADES := ["postman", "electrician", "traffic police", "waste collector", "delivery worker", "gardener", "sweeper", "mason", "security guard", "water supplier", "milk seller", "plumber", "painter", "health worker", "newspaper boy", "surveyor", "cobbler", "flower seller", "tea boy"]
 const LOOK := {"postman": Color(0.55, 0.44, 0.26), "traffic police": Color(0.92, 0.93, 0.94), "electrician": Color(0.16, 0.30, 0.52), "security guard": Color(0.20, 0.27, 0.42), "waste collector": Color(0.86, 0.42, 0.10), "sweeper": Color(0.86, 0.42, 0.10), "delivery worker": Color(0.76, 0.12, 0.10), "health worker": Color(0.60, 0.78, 0.86), "gardener": Color(0.24, 0.42, 0.20), "tea boy": Color(0.80, 0.72, 0.50), "surveyor": Color(0.85, 0.78, 0.20)}
 
 static func ready_for(n: Npc) -> bool:
 	var h: Array = HOURS.get(n.brain.job, []); if h.is_empty() or n.named != "" or n.brain.visitor or not n.post.is_empty(): return false
-	if GameState.hour < h[0] or GameState.hour > h[1] or Weather.rain > 0.6 and not n.brain.job in ["traffic police", "police", "security guard", "delivery worker"]: return false
+	if (GameState.hour < h[0] or GameState.hour > h[1]) and not (h[1] == 24 and GameState.hour < DayNight.DUSK) or Weather.rain > 0.6 and not n.brain.job in ["traffic police", "police", "security guard", "delivery worker"]: return false
 	return n.e >= 0 and n.break_ <= 0 and World.P.ecls(n.e) <= 11
 
 ## The next piece of work, or [] when there is nothing to do here.

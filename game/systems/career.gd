@@ -53,7 +53,7 @@ func _case(f: Dictionary) -> void:
 func _paid(_f: Dictionary, s: float) -> void:
 	var P := post(); P.last = GameState.day; P.days = int(P.days) + (1 if s >= 0.5 else 0); P["mark"] = lerpf(float(P.get("mark", 0.7)), s, 0.3); var n := int(pay() * (0.4 + 0.6 * s)); var L: Life = main.life; L.close(); if not GameState.bank.open: GameState.bank.open = true
 	GameState.bank.balance += n; L.note("Salary, " + str(P.firm), n); GameState.count("shift"); if s >= 0.5 and int(P.days) % 5 == 0: var bo := int(pay() * 0.8); GameState.bank.balance += bo; L.note("Bonus", bo); Phone.msg(str(P.firm), "Five good days. A bonus of ₹%d is in your account." % bo); if int(P.days) == 10: Dwell.win("Employee of the month", "ten good days at %s" % P.firm)
-	GameState.energy = maxf(0, GameState.energy - 0.25); L.skip(maxf(0.5, 17.5 - GameState.hour)); GameState.toast.emit("A day at the office", "₹%d to your account. %s" % [n, "The team lead says well done." if s >= 0.5 else "The team lead wants to talk tomorrow."])
+	L.skip(maxf(0.5, 17.5 - GameState.hour)); main.living.restore("work"); GameState.toast.emit("A day at the office", "₹%d to your account. %s" % [n, "The team lead says well done." if s >= 0.5 else "The team lead wants to talk tomorrow."])
 func promote() -> void:
 	var P := post(); var L: Life = main.life; if int(P.days) >= 3 * (int(P.level) + 1) and int(P.level) < 3: P.level = int(P.level) + 1; L.ask("Your manager", "You earned it. %s now, ₹%d a day." % [["Senior", "Lead", "Principal"][int(P.level) - 1], pay()], [["Thank you", L.close]]); Sfx.play("complete", -8)
 	else: L.ask("Your manager", "Give me %d more good days first." % maxi(1, 3 * (int(P.level) + 1) - int(P.days)) if int(P.level) < 3 else "Above you there is only my chair.", [["All right", L.close]])

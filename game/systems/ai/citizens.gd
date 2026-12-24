@@ -99,10 +99,17 @@ func _joined(p: Place) -> void:
 
 # --- a plan for the day ----------------------------------------------------------
 # step: [hour it starts, kind, what they do there, where, name of the place]
+const LATE := ["shopkeeper", "street vendor", "driver", "security guard"]      # still at it after midnight
+const EARLY := ["milk seller", "newspaper boy", "fisher", "sweeper", "farmer", "flower seller"]
 func plan(b: Brain) -> void:
 	var r := RandomNumberGenerator.new(); r.seed = hash([b.id, GameState.day]); var J: Array = Brain.JOBS.get(b.job, Brain.JOBS["office worker"]); var o := []; var j := r.randf_range(-0.4, 0.4)
 	var h0: float = J[0] + j; var h1: float = J[1] + j; var free: bool = b.job in WEEK and GameState.day % 7 == 6; var add := func(h: float, k: String, what: String, at: Vector3, name_: String) -> void: o.append([h, k, what, at, name_])
-	add.call(0.0, "home", "is asleep", b.home, "home"); add.call(maxf(3.0, minf(h0 - 1.3, 7.5 + j)), "home", "is getting ready", b.home, "home")
+	var late: bool = b.job in LATE; var owl: bool = not late and r.randf() < 0.25 + 0.3 * b.social and not b.job in EARLY
+	if late and b.work.size() > 0: add.call(0.0, "work", DOING.get(b.job, "works"), Life.front(b.work, 0.6), Life.title(b.work)); add.call(1.6 + 0.3 * j, "home", "is asleep", b.home, "home")
+	elif late or owl: add.call(0.0, "street", "sells the last pieces" if b.job == "street vendor" else ("waits for passengers" if b.job == "driver" else "is out for a late walk"), _out(b.home, r, 220), "the street"); add.call(1.2 + 0.5 * j, "home", "is asleep", b.home, "home")
+	else: add.call(0.0, "home", "is asleep", b.home, "home")
+	h0 = maxf(h0, 6.4 + j) if not b.job in EARLY else h0; if late: h1 = 24.5
+	add.call(maxf(3.0, minf(h0 - 1.3, 7.5 + j)), "home", "is getting ready", b.home, "home")
 	if b.job == "police":
 		h1 = 21.0; if b.work.size() > 0: add.call(6.5 + j, "work", "reports for duty", Life.front(b.work, 0.6), Life.title(b.work))
 		for k in 5: add.call(7.5 + j + 2.6 * k, "street", "is on patrol", _out(b.home, r, 420), "the street")
@@ -122,7 +129,12 @@ func plan(b: Brain) -> void:
 		add.call(maxf(h, 12.4), "home", "eats lunch at home", b.home, "home"); if h1 > 14: add.call(15.5 + j, "street", "is out for a walk", _out(b.home, r, 300), "the street")
 	var back := maxf(o[-1][0] + 0.8, h1); if back < 20.0 and not (b.job in ["street vendor", "police"]): var q := _errand(b, r, maxf(back, 16.5)); add.call(maxf(back, 16.5), q[0], q[1], q[2], q[3])
 	if o[-1][0] < 18.6 and r.randf() < 0.3 + 0.5 * b.social and back < 19: var q := _friend(b, r); if q.size() > 0: add.call(maxf(18.3, o[-1][0] + 0.7), "visit", "visits " + q[0], q[1], "the home of " + q[0])
-	var din := maxf(20.0 + r.randf() * 0.8, back + 0.3); add.call(din, "home", "has dinner with the family" if b.family.size() > 0 else "cooks dinner", b.home, "home"); add.call(maxf(din + 0.8, 22.2 + j * 1.5), "home", "is asleep", b.home, "home"); b.plan = o
+	if late: b.plan = o; return
+	var din := maxf(20.0 + r.randf() * 0.8, back + 0.3); add.call(din, "home", "has dinner with the family" if b.family.size() > 0 else "cooks dinner", b.home, "home")
+	if owl: var q := _errand(b, r, 21.5); add.call(minf(din + 0.9, 23.2), q[0], q[1], q[2], q[3])
+	elif b.job in EARLY: add.call(maxf(din + 0.8, 22.2 + j * 1.5), "home", "is asleep", b.home, "home")
+	else: add.call(minf(din + 0.9, 23.4), "home", "watches TV", b.home, "home")
+	b.plan = o
 func _errand(b: Brain, r: RandomNumberGenerator, h: float) -> Array:
 	var w := {"walk": 0.6 + b.curious, "shop": 0.7, "tea": 0.7, "temple": 0.2 + b.needs.faith * (2.0 if h < 9 or h > 17 else 0.4), "sight": 0.4 + b.curious}
 	if b.job == "home maker": w.shop = 2.4

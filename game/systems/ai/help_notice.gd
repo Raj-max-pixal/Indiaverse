@@ -21,7 +21,7 @@ var _away := 0.0
 var _goal := Vector3.INF
 func _ready() -> void: process_mode = Node.PROCESS_MODE_PAUSABLE; GameState.toast.connect(heard)
 func _process(dt: float) -> void:
-	var m := ui.help.main; if m == null or m.state != m.PLAY or ui.on: return
+	var m := ui.help.main; if m == null or m.state != m.PLAY or ui.on or m.photo.on or m.dive.t >= 0: return
 	clock += dt; if not GameState.more.has("helper") and clock > 25 and _calm(m): GameState.more["helper"] = 1; ui.offer("o_first", "", 14.0); _quiet = clock + 120; return
 	if not Settings.v.get("helper", true): _push = 0; _away = 0; return
 	_moving(m, dt); _far_off(m, dt)

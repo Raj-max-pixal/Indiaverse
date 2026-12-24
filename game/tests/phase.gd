@@ -141,7 +141,7 @@ func v9_kin() -> void:
 	ok(ok_, "children walk to school", main.kids.stats); if not ok_: return
 	var g: Kids.Group = main.kids.groups[-1]; g.life = 99.0; var p0 := g.position; await secs(3.0); ok(is_instance_valid(g) and g.position.distance_to(p0) > 1.5, "they really walk", g.position.distance_to(p0) if is_instance_valid(g) else 0.0); var low := true; for w in g.folk: low = low and absf(w.global_position.y - World.ground(w.global_position + Vector3.UP * 0.6)) < 0.5
 	ok(low, "feet on the ground"); for i in 40: if main.kids.add("play"): break
-	await secs(0.5); P.teleport(main.kids.groups[-1].position + Vector3(8, 0.3, 0)); main.traffic.law.add("assault", true); main.traffic.law.report(); await secs(0.4); ok(not main.kids.groups.any(func(g_): return g_.position.distance_to(P.global_position) < 55), "with police and danger near they are indoors", main.kids.stats); main.traffic.law.clear()
+	await secs(0.5); P.teleport(main.kids.groups[-1].position + Vector3(8, 0.3, 0)); main.traffic.law.add("assault", true); await secs(0.4); ok(not main.kids.groups.any(func(g_): return g_.position.distance_to(P.global_position) < 55), "with police and danger near they are indoors", main.kids.stats); main.traffic.law.clear()
 
 ## Phase 11: deposit, loan, locker, robbery with alarm, money only when the police are gone; shops that change
 func v9_bank() -> void:
