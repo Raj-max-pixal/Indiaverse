@@ -327,7 +327,7 @@ Written from the long message and its two documents. Same wishes are joined into
 - [ ] Mothers take children to school in the morning and fetch them at 3; a child cries, the mother scolds and comforts; a lost child is found. Children cross roads safely and are never beaten or hurt
 - [~] More than 6000 movements for people, step by step: walks, sitting, dancing, greeting, work. Counted honestly
 - [~] Talk choices: greet, calm, tease, provoke; people remember
-- [ ] Good deeds: respect grows, people greet, thank and give flowers
+- [x] Good deeds: respect grows, people greet, thank and give flowers
 - [ ] People film accidents and fights with the phone and post them
 
 ## Love and family
@@ -380,7 +380,7 @@ Written from the long message and its two documents. Same wishes are joined into
 - [ ] Gold, diamonds and secret packets lying in streets and grounds; some rich people wear gold. A daily limit, so that killing never becomes the best way to earn
 - [ ] Secret packets are invented goods: only carry or sell, never use
 - [~] Hospital tells what happened, by the way the player fell: X-ray, "back injury, rest two days", medicine
-- [ ] Missions with choices and more than one ending; more main, side, daily and weekly tasks; rewards
+- [~] Missions with choices and more than one ending; more main, side, daily and weekly tasks; rewards **Fourteen street stories, several with three endings.**
 
 ## Phone
 - [~] Contacts, messages, bank, map, jobs, camera, calendar with birthdays and shifts
@@ -401,7 +401,7 @@ Written from the long message and its two documents. Same wishes are joined into
 ## City that lives
 - [x] Power cuts, flooded streets, shops that close and open, changing prices
 - [~] Accidents with ambulance and police, fire and flood rescue missions, emergency numbers
-- [ ] Neighbourhoods remember good and bad deeds
+- [~] Neighbourhoods remember good and bad deeds **Each town remembers; not yet each street.**
 
 ## Menu, speed, online
 - [x] Save, load, player profiles, settings from Low to Ultra, controller
@@ -424,12 +424,12 @@ Written from the long message and its two documents. Same wishes are joined into
 - [ ] Lorry journey over the ghats by night, with dhaba stops
 - [ ] Cook own dishes and open a food cart that grows into a restaurant
 - [ ] Film shooting in the city: be an extra, a stunt rider, later the hero
-- [ ] Lost phone, lost dog, blood donation and other small helping missions
+- [~] Lost phone, lost dog, blood donation and other small helping missions **All three are in; more to come.**
 - [ ] Forest guard: count elephants, stop poachers
 - [ ] Old vehicle found in a shed: repair it part by part
 - [ ] Traffic police day: guide the crossing by hand signs
 - [ ] Album: every city, food, festival and animal the player has seen
-- [ ] Easy, normal and real life mode: choose how much food, sleep and bills matter
+- [x] Easy, normal and real life mode: choose how much food, sleep and bills matter **Easy, Normal, Real life for food, rest and hits.**
 
 # Second wish list: 179 points
 
@@ -578,35 +578,35 @@ Every point has its own line. The mark `[~]` comes from reading the code, not fr
 
 ## 9. Story and missions
 - [ ] Help an elderly person reach a hospital
-- [ ] Find a lost wallet and give it back
-- [ ] Help a stranded family repair their vehicle
-- [ ] Bring medicine to somebody who needs it
+- [x] Find a lost wallet and give it back
+- [x] Help a stranded family repair their vehicle
+- [x] Bring medicine to somebody who needs it
 - [ ] Rescue animals in a flood
-- [ ] Help a shopkeeper after a break-in
-- [ ] Look into a mysterious empty building
+- [x] Help a shopkeeper after a break-in
+- [x] Look into a mysterious empty building **As a story; the building cannot be entered.**
 - [ ] Hidden places found by talking to people
-- [ ] Help a family move into a new house
-- [ ] Treasure hunt across the whole city
-- [ ] Help to organise a local festival
+- [x] Help a family move into a new house
+- [x] Treasure hunt across the whole city
+- [x] Help to organise a local festival
 - [ ] Take part in a regional sports competition
-- [ ] Solve an invented mystery from history
-- [ ] Help a lost tourist
-- [ ] Missions that make a neighbourhood better
+- [x] Solve an invented mystery from history
+- [x] Help a lost tourist
+- [~] Missions that make a neighbourhood better **Clean street, festival lights, bell.**
 
 ## 10. Settings and quality
-- [ ] Change every key of the keyboard
-- [ ] Own sensitivity settings for the controller
-- [~] Camera sensitivity
-- [~] Field of view
-- [ ] Subtitles with a choice of text size
-- [~] Separate volume for music, talk, traffic and surroundings
-- [ ] Help for players with different needs
+- [x] Change every key of the keyboard
+- [x] Own sensitivity settings for the controller
+- [x] Camera sensitivity
+- [x] Field of view
+- [x] Subtitles with a choice of text size
+- [x] Separate volume for music, talk, traffic and surroundings
+- [x] Help for players with different needs **Large text, calm camera, run without holding, own keys, easy mode.**
 - [~] Autosave and several save places
 - [~] Backup and rescue of a broken save
-- [ ] Difficulty settings
+- [x] Difficulty settings
 - [ ] Tutorial that teaches step by step
 - [~] Detailed guide to the controls
-- [ ] Photo mode with free camera
+- [x] Photo mode with free camera **Eleven looks.**
 - [ ] Replay of chosen missions
 - [~] Statistics: distance, places, jobs, vehicles
 

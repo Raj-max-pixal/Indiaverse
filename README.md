@@ -181,7 +181,6 @@ There is no online play. Cutscenes, moving faces and branching missions are not 
 
 <table><tr>
 <td align="center" width="180"><a href="https://github.com/Raj-max-pixal"><img src="https://github.com/Raj-max-pixal.png?size=160" width="110" alt="Raj-max-pixal"><br><b>Raj-max-pixal</b></a><br>Creator and owner: idea, design, direction, play testing</td>
-<td align="center" width="180"><a href="https://claude.com/claude-code"><b>Claude Code</b></a><br>Programming with AI</td>
 </tr></table>
 
 ## Credits
