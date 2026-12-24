@@ -4,6 +4,21 @@ The scenes are remade in our own style: no GTA logo, music, film stars or real b
 
     [ ] to make   [~] a simple version is in the game already, to be made better
 
+## Our goal
+Many people in India and all over the world cannot buy a PS5 or a strong computer. MAZINDI is for them: a beautiful open world that runs on a cheap laptop.
+- [ ] Every new thing must pass the weak-laptop test: Ryzen 5, no graphics card, goal 30 frames a second. What is too slow is made lighter or left out in Normal
+- [ ] Small download, works without internet, nothing to pay to start playing
+- [ ] Desktop first. Browser version: only the new name and address (rajasaranya.me/Mazindi), no other update. Phone version later
+
+## AI helper in the game
+- [ ] A helper to ask at any time, by typing: "how do I open the phone?", "where is the petrol bunk?", "what do I do now?". Answers in simple words, in Tamil and English first, shows the key and marks the place on the map
+- [ ] Notices when the player is stuck, does the same wrong thing again or cannot find the way, and offers help once, politely. Can be switched off
+- [ ] Works without internet and without a paid key, from the game's own knowledge: keys, missions, places, shops, rules
+- [ ] Later, as a choice: a real language model for free talk, only on computers strong enough for it
+- [~] Test robot plays the game by itself, finds faults and writes a report; the repair comes with the next version
+- [~] People with their own mind: job, mood, memory, plan for the day
+- [~] Picture and speed watcher: lowers or raises the quality by itself, so that the game stays smooth
+
 ## New name: MAZINDI, a game by MULTIMAX (decided; wait for "start")
 - [ ] In the game: start menu, loading, pause, phone, credits, window title, program file, icon and own logo
 - [ ] Opening film: "MULTIMAX presents", then "MAZINDI", own design and own music
