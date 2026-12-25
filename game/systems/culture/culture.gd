@@ -3,9 +3,10 @@ class_name Culture extends Node
 var main: Node
 var calls := PhoneCalls.new()
 var meet := Meet.new()
+var dating := Dating.new()
 var parts: Array[Node] = []
 func _ready() -> void:
-	process_mode = Node.PROCESS_MODE_PAUSABLE; calls.name = "Calls"; meet.name = "Meet"; parts.append_array([meet, calls])
+	process_mode = Node.PROCESS_MODE_PAUSABLE; calls.name = "Calls"; meet.name = "Meet"; parts.append_array([meet, calls, dating])
 	for n in parts: n.set("main", main); add_child(n)
 ## Another place is opened: people who waited are gone, a talk ends.
 func arrive() -> void:
