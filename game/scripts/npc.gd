@@ -149,6 +149,7 @@ func interact(p: Player) -> void:
 	player = p; if dead or state == "down" and named == "": mgr.search(self); return
 	if named != "": Missions.current.talk_to(self); return
 	if mgr.get_parent().tasks.asks(self): mgr.get_parent().tasks.hear(self); return
+	if mgr.get_parent().social.refuses(self): return
 	var pal: Npc = partner if action == "chat" and state == "act" and is_instance_valid(partner) else null
 	_leave(); mate = pal; state = "talk"; _t = 90.0; rig.act = "greet" if brain.opinion > 0.3 else "talk"; rig.hold(""); mgr.get_parent().converse(self); brain.opinion = minf(1.0, brain.opinion + 0.07); brain.needs.social = maxf(0, brain.needs.social - 0.3)
 func scare(p: Vector3, r: float) -> void: if named == "" and state == "act" and global_position.distance_to(p) < r * 0.6: rig.flinch()

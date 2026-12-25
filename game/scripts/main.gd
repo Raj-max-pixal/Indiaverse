@@ -74,7 +74,7 @@ func _ready() -> void:
 	arms.main = self; arms.player = player; force.main = self; force.player = player; garage.main = self; garage.player = player; cabin.main = self; cabin.player = player; body.main = self; body.player = player
 	for n in [play, journey, work, heist, fair, dwell, shows, trade, motors, mirror, learn, kin, kids, vault, town, identity, season, street, board]: n.main = self
 	for n in [dwell, shows, trade, motors, mirror, learn, kin, kids, vault, town, identity, season, street]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
-	add_child(board); add_child(photo); dive.main = self; dive.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(dive); firms.main = self; add_child(firms); tutor.main = self; add_child(tutor)
+	add_child(board); add_child(photo); dive.main = self; dive.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(dive); social.main = self; add_child(social); firms.main = self; add_child(firms); tutor.main = self; add_child(tutor)
 	living.main = self; living.process_mode = Node.PROCESS_MODE_PAUSABLE; player.living = living; add_child(living)
 	for n in [arms, force, garage, cabin, body, play, journey, work, heist, fair]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
 	arrive.main = self; guide.main = self; warm.main = self; arrive.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(arrive); add_child(guide); add_child(warm)
@@ -145,6 +145,7 @@ var photo := PhotoMode.new()
 var dive := Dive.new()
 var tutor := Tutor.new()
 var firms := Firms.new()
+var social := Social.new()
 var teach := false
 func to_menu() -> void: save(); _load_then(open_menu)
 func new_game(at := "chennai") -> void:
@@ -317,9 +318,9 @@ func converse(n: Npc) -> void:
 	GameState.count("talk")
 	if partner and partner != n: end_talk()
 	player.cam.side = 1.15; player.cam._want = 2.7; partner = n; _ask = []; Sfx.play("talk", -6, 1.0); var b := n.brain; var hi: String = Brain.HELLO.get(World.P.head.state, "Namaste")
-	_said(b.line() if absf(b.opinion) > 0.5 else "%s! I'm %s." % [hi, b.name]); _choices()
+	var first := social.opening(n); _said(first if first != "" else b.line() if absf(b.opinion) > 0.5 else "%s! I'm %s." % [hi, b.name]); _choices()
 ## Midnight has passed.
-func new_day() -> void: force.morning(); cabin.morning(); firms.morning(); fair.new_day(); dwell.morning(); trade.morning(); kin.morning(); vault.morning(); town.morning(); season.morning(); Deeds.new_day()
+func new_day() -> void: force.morning(); cabin.morning(); firms.morning(); social.morning(); fair.new_day(); dwell.morning(); trade.morning(); kin.morning(); vault.morning(); town.morning(); season.morning(); Deeds.new_day()
 ## The story is spoken, each person with one voice, while two black bars close in.
 func _speak(who: String, t: String) -> void: hud.film(t != ""); if t != "": var n: Npc = missions.people.get(who); Voice.say(t, absi(hash(who.get_slice(",", 0))) % 97, n.brain.look.begins_with("woman") if n else who.begins_with("Lakshmi"), 1.0, true)
 func _said(t: String) -> void: hud.set_dialogue("%s, %s" % [partner.brain.full if partner.brain.full != "" else partner.brain.name, partner.brain.job], t); Voice.say(t, partner.brain.id, partner.brain.look.begins_with("woman"), 1.0, true)
@@ -350,16 +351,19 @@ func _talk() -> void:
 			if n.brain.opinion < -0.3: _said("Find it yourself.")
 			else: _ask = Talk.places_near(player.global_position); _said("Where do you want to go?" if not _ask.is_empty() else "I only know this street."); n.rig.act = "talk"
 		elif L[i][0] == "pair": _comment(n); return
+		elif L[i][0] in ["sorry", "promise", "keep"]: _reply(n, social.said(n, L[i][0])); return
 		elif L[i][0] in ["friend", "number", "flirt"]:
 			_reply(n, {"friend": Reply.befriend, "number": Reply.number, "flirt": Reply.flirt}[L[i][0]].call(n.brain))
 			if int(Reply.memory(n.brain).get("fond", 0)) > 0: kin.fond(n.brain)
 			return
 		else: _said(Talk.reply(n.brain, L[i][0])); n.rig.act = {"rude": "argue", "kind": "greet"}.get(L[i][0], "talk")
+		if L[i][0] == "rude": Reply.memory(n.brain)["quarrel"] = GameState.day
 		if L[i][0] == "rude" and _angry(n): return
 		_choices(); return
 const PRAISE := ["That colour looks made for you.", "You have a very nice smile.", "I took the long way round just to say hello.", "Is the whole street this bright, or only where you stand?"]
 func _asks(n: Npc) -> Array:
 	var m := Reply.memory(n.brain); var o: Array = Talk.ASK.duplicate(); o.append(["number", "Can I have your number?"] if m.get("friend", false) and not m.get("phone", false) else ["friend", "Let us be friends"]); o.append(["type", "Say something of my own..."]); if Reply.can_flirt(n.brain): o.append(["flirt", "Pay a compliment"])
+	var x := social.option(n); if x.size() > 0: o[5] = x
 	if _pair(n): o[0] = ["pair", "You two look good together!" if Reply.woman(n.brain) != Reply.woman(n.mate.brain) else "What are you two talking about?"]
 	return o
 func _pair(n: Npc) -> bool: return is_instance_valid(n.mate) and not n.mate.dead and n.mate.global_position.distance_to(n.global_position) < 6.0

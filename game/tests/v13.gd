@@ -73,3 +73,36 @@ func v9_firm() -> void:
 	GameState.garage[0].st.engine = 35.0; ok(Firms.day_income("taxi", GameState.garage[0]) == 0, "a tired one stays home"); F.accounts(k); await secs(0.1); F.companies(); await secs(0.1); F.company("taxi"); await secs(0.1); ok(main.board.on, "pages open"); main.board.close(); for i in 20: GameState.day += 1; F.morning()
 	ok(int(GameState.bank.balance) >= 0 and GameState.day - int(Firms.book().tax_day) <= 14, "unpaid tax is collected"); main.save(); ok(GameState.load_game() and GameState.garage[1].firm == "delivery", "saved and loaded"); for q in ["taxi", "delivery"]: F.company(q); await secs(0.1)
 	main.board.close()
+func v9_folk() -> void:
+	await street(); Settings.v.npcs = 14; await secs(2); var T: Traffic = main.traffic; var C: Citizens = T.citizens; var So: Social = main.social; GameState.more["minds"] = {}; GameState.more.erase("moved"); GameState.more["name"] = "Raj"
+	var cir := C.all.filter(func(b): return b.circle.size() > 0); ok(cir.size() > 8, "circles of friends", cir.size()); ok(cir.all(func(b): return b.circle[0].has(b.id) and b.circle[0].size() >= 3), "three or more in each")
+	var met := 0; var ok_ := true; 
+	for b in C.all:
+		if b.plan.any(func(q): return str(q[2]).begins_with("sits with friends")): met += 1
+		for i in range(1, b.plan.size()): if b.plan[i][0] < b.plan[i - 1][0]: ok_ = false
+	ok(met > 4, "they sit together today", met); ok(ok_, "every plan is in order")
+	var d0 := GameState.day; GameState.day = 3; for b in C.all: C.plan(b)
+	ok(Fair.festival(3) != "" and C.all.filter(func(b): return b.plan.any(func(q): return "festival lights" in str(q[2]))).size() > 20, "a festival changes the day"); var ill := 0; var up := 0; for d in 20: for b in C.all: ill += int(Social.sick(b, d)); up += int(Social.proud(b, d))
+	ok(ill > 3 and ill < C.all.size() * 2, "some fall ill", ill); ok(up > 0, "some are promoted", up); var s: Brain = null; for d in range(1, 40): for b in C.all: if s == null and Social.dice(b, "ill", d, 45) and not b.job in ["tourist", "doctor", "nurse"]: s = b; GameState.day = d
+	C.plan(s); ok(s.plan.any(func(q): return "doctor" in str(q[2]) or "fever" in str(q[2])), "the ill one sees a doctor", s.plan.map(func(q): return q[2])); GameState.day = d0; for b in C.all: C.plan(b)
+	var n: Npc = null
+	for i in 40:
+		for q in T.people: if n == null and q.named == "" and q.state == "act" and q.brain.job not in ["police", "street vendor"] and not Social.proud(q.brain, GameState.day) and not Social.sick(q.brain, GameState.day): n = q
+		if n: break
+		await secs(0.25)
+	ok(n != null, "somebody is here"); if n == null: return
+	var b: Brain = n.brain; b.trail = PackedVector3Array(); b.opinion = 0.1; ok(not So.refuses(n), "the first time they stop"); Reply.memory(b).stops = [Talk.clock, Talk.clock, Talk.clock, Talk.clock]; ok(So.refuses(n) and b.opinion < 0.1, "the fifth time they do not"); Reply.memory(b).stops = [Talk.clock, Talk.clock, Talk.clock, Talk.clock, Talk.clock, Talk.clock]; ok(So.refuses(n) and Reply.memory(b).has("quarrel"), "then they shout", b.opinion)
+	b.opinion = -0.4; ok(So.option(n)[0] == "sorry", "you can say sorry"); var a := So.said(n, "sorry"); ok(a[1] > 0, "it helps", a); ok(So.said(n, "sorry")[1] == 0.0, "once a day"); b.opinion = 0.0; b.kind = 0.9; Reply.memory(b)["quarrel"] = GameState.day; GameState.day += 1; ok("Sorry" in So.opening(n) or Social.sick(b, GameState.day) or Social.proud(b, GameState.day), "next day they say sorry themselves")
+	var m := Reply.memory(b); m["friend"] = true; m["phone"] = true; b.opinion = 0.5; ok(So.option(n)[0] == "promise", "a promise can be made"); So.said(n, "promise"); var id: String = m.promise.what; ok(not Social.holding(b), "nothing in the bag yet"); Goods.give(id); ok(So.option(n)[0] == "keep", "now it can be kept", id); var g := Goods.count(id); ok(So.said(n, "keep")[1] > 0.3 and Goods.count(id) == g - 1, "given")
+	So.said(n, "promise"); GameState.day += 4; var was := b.opinion; ok("promised" in So.opening(n) and b.opinion < was, "a broken one hurts")
+	GameState.day = d0; main.player.teleport(n.global_position + Vector3(1.5, 0.3, 0)); n.state = "talk"; main.converse(n); await secs(0.2); ok(main.partner == n, "the talk opens"); main.end_talk(); var near := 0; for q in T.people: if q.global_position.distance_to(main.player.global_position) < 35: near += 1
+	main.fair.power(false); await secs(1.5); ok(main.fair.cut and (So._lamps.size() > 0 or near < 3), "phones light the dark", [So._lamps.size(), near]); main.fair.power(true); await secs(0.4); ok(So._lamps.is_empty(), "and go out")
+	var jobs := 0; for i in 14: GameState.day += 1; So.morning()
+	for q in Social.moved().values(): jobs += int(q.has("job"))
+	ok(jobs > 0 and Social.moved().values().any(func(q): return q.has("home")), "new jobs and new homes", Social.moved().size()); var mk: String = ""; for q in Social.moved(): if Social.moved()[q].has("job"): mk = q
+	var want: String = Social.moved()[mk].job; main.save(); GameState.load_game(); await street(); var nb: Brain = main.traffic.citizens.by_id.get(int(mk)); ok(nb != null and nb.job == want, "still so after loading", want)
+func v9_chats() -> void:
+	await street(); var T: Traffic = main.traffic; Settings.v.npcs = 20; T.fresh = 3
+	for h in [9.0, 18.0]:
+		GameState.hour = h; T.stats["talked"] = 0; T.stats["began"] = 0; var spoke := 0; for i in 100: await secs(0.5); spoke += T.people.filter(func(n): return n.mood != "").size()
+		print("CHATS at ", h, " finished ", T.stats.get("talked", 0), " speaking ", spoke, " people ", T.people.size(), " in talk ", T.people.filter(func(n): return n.action == "chat").size())

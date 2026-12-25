@@ -504,21 +504,21 @@ Every point has its own line. The mark `[~]` comes from reading the code, not fr
 - [x] Different driving on gravel, mud, sand and wet road **Done: different grip and speed.**
 
 ## 5. Clever people
-- [~] Recognise familiar faces
-- [ ] Remember promises the player made
+- [x] Recognise familiar faces **Done: friends call you by your name and wave first.**
+- [x] Remember promises the player made **Done.**
 - [~] Invite the player home
-- [ ] Refuse to talk when busy
-- [ ] Become angry when disturbed again and again
-- [ ] Say sorry after a quarrel
+- [x] Refuse to talk when busy **Done.**
+- [x] Become angry when disturbed again and again **Done.**
+- [x] Say sorry after a quarrel **Done: you to them and they to you.**
 - [~] Help strangers in an emergency
-- [ ] Form groups and circles of friends
-- [~] Change the day plan during festivals
-- [ ] React to a sudden power cut
+- [x] Form groups and circles of friends **Done: they sit together in the evening.**
+- [x] Change the day plan during festivals **Done.**
+- [x] React to a sudden power cut **Done: voices, phones as torches.**
 - [~] Look for shelter in heavy rain
 - [~] Carry umbrellas and raincoats
-- [ ] Go to hospital when sick
-- [ ] Celebrate promotions and personal success
-- [ ] Move house and change jobs over time
+- [x] Go to hospital when sick **Done.**
+- [x] Celebrate promotions and personal success **Done.**
+- [x] Move house and change jobs over time **Done.**
 
 ## 6. City
 - [ ] Public toilets and washrooms

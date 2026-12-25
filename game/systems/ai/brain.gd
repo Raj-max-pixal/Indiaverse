@@ -74,6 +74,7 @@ var step := 0                        # the part of the plan they have reached
 var trail := PackedVector3Array()    # the way they are on
 var run := 0.0                       # metres done of it
 var haste := 1.4
+var circle: Array = []              # the people they sit with: [ids, hour, where, name]
 var pos := Vector3.ZERO              # where they are, body or not
 var seen_at := 0.0
 var cab = null                       # the auto they are sitting in

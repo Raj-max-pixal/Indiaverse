@@ -236,7 +236,7 @@ func road_works() -> bool:
 	return false
 func power(on: bool) -> void:
 	if cut == not on: return
-	cut = not on; GameState.toast.emit("Power cut" if cut else "The lights are back", "The whole street goes dark. Somebody shouts for candles." if cut else "Everybody cheers a little."); if main.life.room: for l in main.life.room.find_children("*", "OmniLight3D", true, false): l.visible = on
+	cut = not on; main.social.dark(cut); GameState.toast.emit("Power cut" if cut else "The lights are back", "The whole street goes dark. Somebody shouts for candles." if cut else "Everybody cheers a little."); if main.life.room: for l in main.life.room.find_children("*", "OmniLight3D", true, false): l.visible = on
 func _process(dt: float) -> void:
 	if main.state != main.PLAY or not World.P: return
 	_t += dt; var p: Vector3 = main.player.global_position; var out: bool = main.life.room == null; if parade.size() > 0: _walk(dt)
