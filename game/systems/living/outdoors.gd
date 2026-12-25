@@ -161,15 +161,19 @@ static func holds() -> Array:      # [x, y, how good it is]
 		if good > 0.22 or i == 2: o.append([(i - 2) * 0.95 + r.randf_range(-0.2, 0.2), 1.7 + j * 0.82 + r.randf_range(-0.14, 0.14), good])
 	return o
 func _rock(s: Fair.Site, at: Vector3) -> void:
-	var y0: float = main.fair._y(s, at.x, at.z) - 0.3; var b := MeshBuilder.new(); var c := Color(0.62, 0.55, 0.47); var W := 6.4; var nx := 12; var ny := 14; var D := 3.4
-	var f := func(i: int, j: int) -> Vector3: var x := -W / 2 + W * i / nx; var y := (WALL_H + 0.3) * j / ny; var sh := 1.0 - 0.10 * float(j) / ny; return Vector3(at.x + x * sh, y0 + y, at.z + bulge(x, y))
-	for i in nx: for j in ny: var t := 0.90 + 0.16 * sin(i * 1.7 + j * 2.9); b.quad("ballast", f.call(i, j), f.call(i + 1, j), f.call(i + 1, j + 1), f.call(i, j + 1), Color(c.r * t, c.g * t, c.b * t))
-	var bk := Vector3(0, 0, -D); for j in ny: for q in [0, nx]:
-		var a: Vector3 = f.call(q, j); var e: Vector3 = f.call(q, j + 1)
-		if q == 0: b.quad("ballast", a + bk, a, e, e + bk, c.darkened(0.12))
-		else: b.quad("ballast", a, a + bk, e + bk, e, c.darkened(0.12))
-	for i in nx: b.quad("ballast", f.call(i, ny), f.call(i + 1, ny), f.call(i + 1, ny) + bk, f.call(i, ny) + bk, c.lightened(0.1)); b.quad("ballast", f.call(i + 1, 0) + bk, f.call(i, 0) + bk, f.call(i, ny) + bk, f.call(i + 1, ny) + bk, c.darkened(0.2))
-	for q in holds(): var z := bulge(q[0], q[1]); var r := 0.05 + 0.07 * float(q[2]); b.box("paint", Vector3(at.x + q[0] * 0.95, y0 + 0.3 + q[1], at.z + z + 0.05), Vector3(r * 2.2, r, 0.14), Color(0.10, 0.55, 0.28) if q[2] > 0.6 else (Color(0.95, 0.70, 0.10) if q[2] > 0.4 else Color(0.80, 0.14, 0.12)), "fblrtd")
+	var y0: float = main.fair._y(s, at.x, at.z) - 0.3; var b := MeshBuilder.new(); var W := 6.4; var D := 3.4
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); st.set_smooth_group(0); var N := 44; var M := 34      # one closed boulder: a flat face to climb, rough round the back
+	var f := func(i: int, j: int) -> Vector3:
+		var a := TAU * i / N; var h := float(j) / M; var y := (WALL_H + 0.3) * h; var ca := cos(a); var sa := sin(a); var e := 0.42; var x := signf(ca) * pow(absf(ca), e) * W / 2 * (1.0 - 0.10 * h); var d := signf(sa) * pow(absf(sa), e)      # a rounded box seen from above
+		var face := smoothstep(0.55, 0.95, d); var rough := 0.22 * sin(a * 5.0 + y * 1.1) + 0.14 * sin(a * 11.0 - y * 2.3); var top := smoothstep(0.93, 1.0, h) * 0.22 * (1.0 - face)
+		return Vector3(at.x + x * (1.0 - top) + rough * (1.0 - face) * ca, y0 + y + top * sin(x * 2.0) * 0.6, at.z - D / 2 + (d * D / 2) * (1.0 - top) + rough * (1.0 - face) * sa + bulge(x, y) * face)
+	for j in M: for i in N:
+		var p: Vector3 = f.call(i, j); var q: Vector3 = f.call(i + 1, j); var r: Vector3 = f.call(i + 1, j + 1); var u: Vector3 = f.call(i, j + 1)
+		for v: Vector3 in [p, q, r, p, r, u]: st.set_color(Color.WHITE.darkened(0.10 + 0.10 * sin(v.x * 0.9 + v.y * 0.5) + 0.22 * exp(-(v.y - y0) * 1.6))); st.add_vertex(v)
+	var mid := Vector3(at.x, y0 + WALL_H + 0.42, at.z - D / 2); for i in N: for v: Vector3 in [f.call(i, M), f.call(i + 1, M), mid]: st.set_color(Color.WHITE.darkened(0.06)); st.add_vertex(v)
+	st.index(); st.generate_normals(); var rm := StandardMaterial3D.new(); rm.albedo_texture = Mats.tex("rock.jpg"); rm.normal_enabled = true; rm.normal_texture = Mats.tex("rock_n.jpg"); rm.uv1_triplanar = true; rm.uv1_world_triplanar = true; rm.uv1_scale = Vector3.ONE * 0.33; rm.vertex_color_use_as_albedo = true; rm.albedo_color = Color(0.98, 1.06, 1.16); rm.roughness = 0.92; st.set_material(rm)
+	var rk := MeshInstance3D.new(); rk.mesh = st.commit(); rk.visibility_range_end = 220; s.add_child(rk)
+	for q in holds(): var z := bulge(q[0], q[1]); var r := 0.05 + 0.07 * float(q[2]); b.box("paint", Vector3(at.x + q[0] * 0.95, y0 + 0.3 + q[1], at.z + z + 0.09), Vector3(r * 2.2, r, 0.2), Color(0.10, 0.55, 0.28) if q[2] > 0.6 else (Color(0.95, 0.70, 0.10) if q[2] > 0.4 else Color(0.80, 0.14, 0.12)), "fblrtd")
 	b.box("rail", Vector3(at.x, y0 + WALL_H + 0.75, at.z - 0.2), Vector3(0.08, 1.0, 0.08), Color(0.7, 0.7, 0.72), "fblr"); b.lathe("metal", Vector3(at.x, y0 + WALL_H + 0.9, at.z + 0.15), [Vector2(0.14, 0), Vector2(0.11, 0.12), Vector2(0, 0.18)], 10, Color(0.85, 0.65, 0.2)); main.fair._mesh(s, b)
 	var bd := StaticBody3D.new(); bd.collision_layer = 16; bd.collision_mask = 0; var cs := CollisionShape3D.new(); var bx := BoxShape3D.new(); bx.size = Vector3(W, WALL_H, D); cs.shape = bx; cs.position = Vector3(at.x, y0 + WALL_H / 2, at.z - D / 2); bd.add_child(cs); s.add_child(bd); s.set_meta("wall", Vector3(at.x, y0 + 0.3, at.z))
 func start_climb(s: Fair.Site) -> void:

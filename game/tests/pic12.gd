@@ -49,7 +49,11 @@ func sport() -> void:      # the sports ground
 	main.player.teleport(s.position + Vector3(1.5, 0.5, 11)); main.cam.yaw = 0.35; main.player.heading = main.cam.yaw + PI; main.cam.pitch = -0.12; await w(2.5); _snap("sp_ground"); main.cam.yaw = -0.5; await w(1.0); _snap("sp_ground2")
 func outdoor() -> void:      # horse, camp, climbing
 	var O: Outdoors = main.outdoors; var P: Player = main.player; GameState.coins = 9000; var s: Fair.Site = main.fair.site("stable"); P.teleport(s.to_global(Vector3(0, 0.3, 6)), PI); await _ready_here(); await shot("stable", 0.3, -0.2); var h := O.hire(s); await w(0.5); await shot("horse_side", h.rotation.y + PI / 2 + PI, -0.05); GameInput.virtual = {"forward": 1.0}; await w(1.2); await shot("horse_front", h.rotation.y + 0.5, -0.02); GameInput.virtual = {}; P.leave_vehicle()
-	var c: Fair.Site = main.fair.site("camp"); P.teleport(c.to_global(Vector3(3.5, 0.3, 6.5)), PI); await _ready_here(); await shot("camp", 0.2, -0.2); O.start_climb(c); GameInput.virtual = {"forward": 1.0}; await w(4.0); GameInput.virtual = {}; await shot("climb", 0.5, 0.0); O._end_climb(); GameState.hour = 20.5; O.sit_fire(c, Vector3(1.5, 0, 1.75)); await w(0.5); await shot("campfire", 2.6, -0.15)
+	await outdoor2()
+func outdoor2() -> void:
+	var O: Outdoors = main.outdoors; var P: Player = main.player; GameState.coins = 9000
+	var c: Fair.Site = main.fair.site("camp"); P.teleport(c.to_global(Vector3(3.5, 0.3, 6.5)), PI); await _ready_here(); await shot("camp", 0.2, -0.2); O.start_climb(c); GameInput.virtual = {"forward": 1.0}; for i in 90: await get_tree().physics_frame
+	GameInput.virtual = {}; await shot("climb", 0.5, 0.0); O._end_climb(); GameState.hour = 23.0; O.sit_fire(c, Vector3(1.5, 0, 1.75)); await w(0.5); await shot("campfire", 2.6, -0.15)
 func _ready_here() -> void:
 	await w(0.5); while main.world.pending() > 0: await get_tree().process_frame
 	await w(0.5)

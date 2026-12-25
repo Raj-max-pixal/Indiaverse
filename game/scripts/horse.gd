@@ -12,7 +12,11 @@ var _phase := 0.0
 var _said := 0.0
 static func saddle(xf: Transform3D, coat := 0) -> Horse:
 	var v := Horse.new(); v.kind = "horse"; v.spec = SPECS.horse.duplicate(); v.size = v.spec.size; v.transform = xf; v.home = xf; v.stable = xf.origin; v._model = Node3D.new(); v.rig = Animal.make("horse", coat); v._model.add_child(v.rig); v.add_child(v._model)
-	var b := MeshBuilder.new(); b.lathe("cloth", Vector3(0, 0, 0), [Vector2(0.0, 0.0), Vector2(0.30, 0.0), Vector2(0.27, 0.07), Vector2(0.0, 0.09)], 12, Color(0.34, 0.16, 0.08)); var m := MeshInstance3D.new(); m.mesh = b.commit(); m.scale = Vector3(0.75, 1, 1.05); m.position = Vector3(0, BACK, -0.08); v._model.add_child(m); return v
+	var b := MeshBuilder.new(); b.lathe("cloth", Vector3(0, 0, 0), [Vector2(0.0, 0.0), Vector2(0.30, 0.0), Vector2(0.27, 0.07), Vector2(0.0, 0.09)], 12, Color(0.34, 0.16, 0.08)); var m := MeshInstance3D.new(); m.mesh = b.commit(); m.scale = Vector3(0.75, 1, 1.05); m.position = Vector3(0, BACK, 0.10); v._model.add_child(m)
+	var r := MeshBuilder.new(); for q in [-1.0, 1.0]: _strap(r, Vector3(q * 0.10, 1.72, 0.42), Vector3(q * 0.07, 1.80, 1.22))      # the reins, from the hands to the mouth
+	var mr := MeshInstance3D.new(); mr.mesh = r.commit(); v._model.add_child(mr); v.reins = mr; return v
+var reins: MeshInstance3D
+static func _strap(b: MeshBuilder, p: Vector3, q: Vector3) -> void: b.xf = Transform3D(Basis.looking_at(q - p, Vector3.UP), (p + q) / 2); b.box("cloth", Vector3.ZERO, Vector3(0.008, 0.014, p.distance_to(q)), Color(0.16, 0.09, 0.05), "fblrtd"); b.xf = Transform3D()
 const BACK := 1.36
 func water_() -> bool: return true      # none of the rules for tyres, fuel and dents
 func _ready() -> void: super(); _lamp.light_energy = 0.0
@@ -26,4 +30,4 @@ func _physics_process(dt: float) -> void:
 	super(dt); rig.speed = speed; rig.nod = move_toward(rig.nod, 0.0, dt); rig.turn = clampf(_steer * 0.6, -0.5, 0.5)
 	if driver == null: rig.act = "graze" if alone > 4.0 and fmod(alone, 14.0) < 8.0 else ""
 	else: rig.act = ""
-	rig.animate(dt); _phase = fmod(_phase + dt * (2.4 + speed * 0.9), TAU); bob = absf(sin(_phase)) * 0.055 * clampf(speed / 4.0, 0, 1.4); alone = 0.0 if driver else alone + dt
+	reins.visible = driver != null; rig.animate(dt); _phase = fmod(_phase + dt * (2.4 + speed * 0.9), TAU); bob = absf(sin(_phase)) * 0.055 * clampf(speed / 4.0, 0, 1.4); alone = 0.0 if driver else alone + dt

@@ -10,7 +10,7 @@ const KINDS := {
 	"tiger": {"leg": 0.62, "step": 1.0, "trot": 3.4, "name": "tiger", "coats": [Color(0.94, 0.67, 0.35)], "look": 0.85, "sound": "growl"},
 	"leopard": {"leg": 0.5, "step": 0.85, "trot": 3.6, "name": "leopard", "coats": [Color(0.94, 0.79, 0.53)], "look": 0.7, "sound": "growl"},
 	"deer": {"leg": 0.74, "step": 0.95, "trot": 3.8, "name": "deer", "coats": [Color(0.77, 0.57, 0.39)], "look": 1.05, "sound": "goat"},
-	"horse": {"leg": 1.05, "step": 1.5, "trot": 4.0, "name": "horse", "coats": [Color(0.58, 0.41, 0.30), Color(0.91, 0.90, 0.87), Color(0.32, 0.27, 0.24)], "look": 1.6, "sound": "neigh"},
+	"horse": {"leg": 1.05, "step": 1.5, "trot": 4.0, "name": "horse", "coats": [Color(0.50, 0.375, 0.30), Color(0.91, 0.90, 0.87), Color(0.32, 0.27, 0.24)], "look": 1.6, "sound": "neigh"},
 	"camel": {"leg": 1.38, "step": 1.7, "trot": 3.2, "name": "camel", "coats": [Color(0.87, 0.74, 0.57)], "look": 2.2, "sound": "moo"},
 	"elephant": {"leg": 1.62, "step": 1.5, "trot": 2.6, "name": "elephant", "coats": [Color(0.65, 0.63, 0.61)], "look": 2.2, "sound": "elephant"},
 	"buffalo": {"leg": 0.92, "step": 1.05, "trot": 2.4, "name": "buffalo", "coats": [Color(0.39, 0.37, 0.37), Color(0.30, 0.28, 0.28)], "look": 1.1, "sound": "moo"},
@@ -20,7 +20,7 @@ const KINDS := {
 	"crow": {"leg": 0.055, "step": 0.1, "trot": 1.0, "name": "crow", "coats": [Color(1.00, 1.00, 1.00)], "look": 0.2, "sound": "crow"},
 	"peacock": {"leg": 0.24, "step": 0.26, "trot": 1.2, "name": "peacock", "coats": [Color(1.00, 1.00, 1.00)], "look": 0.8, "sound": "peacock"},
 }
-const COAT := "shader_type spatial; render_mode diffuse_burley; uniform vec4 coat = vec4(1.0); uniform sampler2D fur : source_color, filter_linear_mipmap_anisotropic, repeat_enable; varying vec4 c; void vertex(){ c=COLOR; } void fragment(){ float k=texture(fur,UV).r; vec3 a=c.rgb*mix(vec3(1.0),coat.rgb,c.a); a=pow(a,vec3(2.0)); ALBEDO=a*(0.38+0.72*k); ROUGHNESS=mix(0.95,0.5,step(c.r+c.g+c.b,0.12)); SPECULAR=0.2; }"
+const COAT := "shader_type spatial; render_mode diffuse_burley; uniform vec4 coat = vec4(1.0); uniform float smooth_ = 0.0; uniform sampler2D fur : source_color, filter_linear_mipmap_anisotropic, repeat_enable; varying vec4 c; void vertex(){ c=COLOR; } void fragment(){ float k=mix(texture(fur,UV).r,0.72+0.14*texture(fur,UV*vec2(4.0,2.5)).r,smooth_); vec3 a=c.rgb*mix(vec3(1.0),coat.rgb,c.a); a=pow(a,vec3(2.0)); ALBEDO=a*(0.38+0.72*k); ROUGHNESS=mix(0.95,0.5,step(c.r+c.g+c.b,0.12)); SPECULAR=0.2; }"
 var kind := "dog"
 var k: Dictionary
 var skel: Skeleton3D
@@ -46,7 +46,7 @@ static func make(kind_: String, coat := 0) -> Animal:
 			if not _mats.has("eye"): var e: StandardMaterial3D = src.duplicate(); e.vertex_color_use_as_albedo = true; e.vertex_color_is_srgb = false; e.roughness = 0.06; e.metallic_specular = 0.8; _mats.eye = e
 			mi.set_surface_override_material(i, _mats.eye)
 		else:
-			var key := kind_ + c.to_html(); if not _mats.has(key): _mats[key] = Mats.shader(COAT, {"coat": Vector4(c.r, c.g, c.b, 1), "fur": src.albedo_texture})
+			var key := kind_ + c.to_html(); if not _mats.has(key): _mats[key] = Mats.shader(COAT, {"coat": Vector4(c.r, c.g, c.b, 1), "fur": src.albedo_texture, "smooth_": 1.0 if kind_ in ["horse", "cow", "buffalo"] else 0.0})
 			mi.set_surface_override_material(i, _mats[key])
 	for i in a.skel.get_bone_count(): a._b[a.skel.get_bone_name(i)] = i
 	a._h0 = a.skel.get_bone_rest(a._b.body).origin; mi.extra_cull_margin = 0.5; return a
