@@ -80,3 +80,20 @@ func v9_w_yard() -> void:
 	var Y: OwnYard = main.own.yard; var v := await _drive_in("sedan", s, 1.5); v.stolen = true; await secs(1.6); ok(main.board.on and not Y.offer.is_empty(), "inside the gate he makes an offer", Y.offer.get("sum")); var c: int = GameState.coins; var sum: int = Y.offer.get("sum", 0)
 	main.board.press("Ask for more"); await secs(0.2); sum = Y.offer.get("sum", 0); main.board.press("Sell it"); await secs(0.5); ok(GameState.coins == c + sum and sum > 0 and main.player.vehicle == null and not main.board.on, "sold for cash, you stand beside it", sum); await secs(9.5); ok(not is_instance_valid(v), "the vehicle is gone")
 	Y._done = false; var u := await _drive_in("auto", s, 1.5); await secs(1.2); main.board.press("Keep it"); await secs(0.2); ok(main.player.vehicle == u and not main.board.on, "keep it: you still sit in it")
+
+# --- flyovers ------------------------------------------------------------------------------------------------------
+func v9_w_fly() -> void:
+	main.traffic.process_mode = Node.PROCESS_MODE_DISABLED; main.process_mode = Node.PROCESS_MODE_DISABLED; process_mode = Node.PROCESS_MODE_ALWAYS; var worst := []; var hang := []
+	for id in ["chennai", "bengaluru", "nagercoil", "madurai", "hyderabad", "mumbai", "delhi", "kochi", "coimbatore"]:
+		if not Place.index().has(id): continue
+		var P := Place.load_place(id); var walls := 0; var piers := 0; var bare := 0.0; var far := 0.0; var all := 0.0; var t := Time.get_ticks_msec(); hang.append_array(Flyover.hanging(P).map(func(q): return [id] + q))
+		for e in P.elen.size():
+			if not P.ebridge(e) or P.ecls(e) >= 9: continue
+			var o := P.ei[e * 8 + 2]; var run := 0.0; var last := 0.0; var L := P.elen[e]
+			for i in range(o, o + P.ei[e * 8 + 3] - 1):
+				for q in Flyover.under(P, e, P.ep[i], P.ep[i + 1], run): if q[0] == "wall": walls += 1; last = run
+				else: piers += 1; far = maxf(far, 0.0); last = run
+				var l := Vector2(P.ep[i].x - P.ep[i + 1].x, P.ep[i].z - P.ep[i + 1].z).length(); run += l; var c := (P.ep[i] + P.ep[i + 1]) / 2; var gap := c.y - P.height(c.x, c.z); all += l
+				if gap > 1.0 and gap < Flyover.LOW and not Flyover.wet(P, c) and not Flyover.street(P, c, 0.6, e) and Flyover.under(P, e, P.ep[i], P.ep[i + 1], run - l).is_empty(): bare += l
+		print("NOTE ", id, " bridges ", int(all), " m, walls ", walls, " piers ", piers, " bare ramp ", int(bare), " ms ", Time.get_ticks_msec() - t); if bare > 1.0: worst.append([id, bare]); await get_tree().process_frame
+	print("NOTE hanging ", hang.size(), " ", hang.slice(0, 14)); ok(worst.is_empty(), "every low ramp stands on walls and earth", worst); ok(hang.is_empty(), "every ramp meets the street", hang.size())

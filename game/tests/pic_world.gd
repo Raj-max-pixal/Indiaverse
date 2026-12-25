@@ -23,3 +23,20 @@ func hall() -> void:
 	await snap("hall5"); G.close(); await w(1.0)
 func map() -> void:
 	await w(1.0); main.hud.visible = true; await snap("minimap"); main.pause(); main.menu.open("map"); await w(1.2); await snap("map1"); main.menu._search("shopping mall"); await w(0.6); await snap("map2"); main.menu._f_own.button_pressed = true; main.menu._f_city.select(5); main.menu._filter(); await w(0.6); await snap("map3")
+func fly() -> void: await _fly("chennai")
+func fly2() -> void: await _fly("delhi")
+func _fly(id: String) -> void:
+	if World.P.id != id: main.travel(id); await w(6.0); while main.state == main.LOADING: await w(1.0)
+	GameState.hour = 15.0; var P := World.P; var L := []
+	for e in P.elen.size():
+		if not P.ebridge(e) or P.ecls(e) >= 9: continue
+		var n := {"wall": 0, "pier": 0, "gate": 0}; var o := P.ei[e * 8 + 2]; var run := 0.0; var mid := Vector3.ZERO; var hi := 0.0
+		for i in range(o, o + P.ei[e * 8 + 3] - 1): for q in Flyover.under(P, e, P.ep[i], P.ep[i + 1], run): n[q[0]] += 1
+		for i in range(o, o + P.ei[e * 8 + 3]): var g := P.ep[i].y - P.height(P.ep[i].x, P.ep[i].z); if g > hi and g < 9: hi = g; mid = P.ep[i]
+		L.append([n.wall + n.pier * 4 + n.gate * 4, e, mid, hi, n])
+	L.sort_custom(func(a, b): return a[0] > b[0]); var used := []; var c := 0
+	for q in L:
+		if used.any(func(u): return u.distance_to(q[2]) < 120): continue
+		used.append(q[2]); var a: Array = P.along(q[1], P.elen[q[1]] * 0.5); var nn: Vector3 = (a[1] as Vector3).cross(Vector3.UP).normalized(); var ends: Array = P.along(q[1], 12.0); print("view fly ", q[3], q[4]); P_at(Vector3(q[2].x, 0, q[2].z) + nn * 14.0); await w(4.0)
+		for sd in [1.0, -1.0]: await look("%s_%d%s" % ["fly_" + id, c, "a" if sd > 0 else "b"], q[2] + nn * sd * 22.0 + (a[1] as Vector3) * 14.0 + Vector3.UP * 1.0, q[2] - Vector3.UP * 2.0, 62.0)
+		await look("fly_%s_%dc" % [id, c], ends[0] + nn * 13.0 - ends[1] * 16.0 + Vector3.UP * 3.0, ends[0] + ends[1] * 12.0 - Vector3.UP * 1.0, 62.0); c += 1; if c >= 3: return
