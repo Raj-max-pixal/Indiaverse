@@ -13,7 +13,7 @@ static func name_of(id: String, k: String) -> String: var a: Array = NAMES[k]; r
 
 # --- where they stand -----------------------------------------------------------------------------------------------
 static func plan(P: Place) -> void:
-	var out: Array = []; P.head["own"] = out; if P.head.kind == "ruins" or not P.head.has("spawn"): return
+	var out: Array = []; P.head["own"] = out; if not P.head.has("spawn"): return
 	var B := Doors.baked(P.id); if B.has("own") and int(B.get("n", -1)) == P.elen.size(): for b in B.own: out.append(b); _flat(P, b)
 	if B.has("own") and int(B.get("n", -1)) == P.elen.size(): return
 	var c := Vector2(P.head.spawn[0], P.head.spawn[2]); var r := RandomNumberGenerator.new(); r.seed = hash(P.id) + 977; var L: Array = []
@@ -26,7 +26,7 @@ static func plan(P: Place) -> void:
 	L.sort_custom(func(a, b): return a[0] < b[0]); var near: Array = [[c, 7.0]]
 	for f in P.head.get("facilities", []): near.append([Vector2(f.p[0] + sin(f.yaw) * 1.5, f.p[2] + cos(f.yaw) * 1.5), 3.0]); if f.has("bays"): near.append([Vector2(f.bays[1], f.bays[3]), 24.0])
 	for b in P.head.get("stops", []): near.append([Vector2(b[0], b[2]), 4.0])
-	for l in P.head.get("landmarks", []): near.append([Vector2(l.p[0], l.p[2]), 22.0])
+	for l in P.head.get("landmarks", []): near.append([Vector2(l.p[0], l.p[2]), 22.0 if P.head.kind != "ruins" else 60.0])      # old temples keep their quiet
 	var taken: Array = (P.head.get("civic", []) as Array).duplicate()
 	for kind: String in GROUND:
 		if kind == "lake" and P.sea and not beach_at(P).is_empty(): continue
@@ -90,7 +90,7 @@ static func list(P: Place) -> Array:
 ## Everything is built only when somebody comes near, one thing at a time.
 func open(P: Place) -> void:
 	for c in get_children(): c.queue_free()
-	at.clear(); _todo.clear(); drive = null; yard = null; if P.head.kind == "ruins": return
+	at.clear(); _todo.clear(); drive = null; yard = null
 	for b in P.head.get("own", []): _todo.append([Vector3(b[0], b[1], b[2]), b[4], b])
 	var s := beach_at(P); if s.size() > 0: _todo.append([s[0], "beach", [s[0].x, s[0].y, s[0].z, atan2(s[1].x, s[1].z), "beach", 9.0, 9.0]])
 	for f in P.head.get("facilities", []): if f.get("own", false): _todo.append([Vector3(f.p[0], f.p[1], f.p[2]), f.t, f])

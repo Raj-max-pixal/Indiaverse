@@ -25,6 +25,8 @@ func v9_w_bake1() -> void: await _bake(_all_places().slice(0, 18), "1")
 func v9_w_bake2() -> void: await _bake(_all_places().slice(18, 36), "2")
 func v9_w_bake3() -> void: await _bake(_all_places().slice(36, 52), "3")
 func v9_w_bake4() -> void: await _bake(_all_places().slice(52), "4")
+func v9_w_bake5() -> void: await _bake(["hampi"], "5")
+func v9_w_doors5() -> void: await _doors(["hampi"])
 func _bake(a: Array, n: String) -> void:
 	for q in [main.kerb, main.holes, main.petrol, main.own, main.stunts, main.arms_yellow]: q.process_mode = Node.PROCESS_MODE_DISABLED
 	main.traffic.process_mode = Node.PROCESS_MODE_DISABLED; main.process_mode = Node.PROCESS_MODE_DISABLED; process_mode = Node.PROCESS_MODE_ALWAYS
