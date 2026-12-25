@@ -43,7 +43,7 @@ func open(id: String) -> void:
 	_finish_jobs(); P = Place.load_place(id); Place.cur = P; Sea.load_for(P); spots.clear(); chunks.clear(); _far.clear(); _far_n = 0
 	if _root: _root.queue_free()
 	_root = Node3D.new(); _root.name = "Place"; add_child(_root); Mats.use_place(P); Props.reset()
-	for n in ["asphalt", "paving", "plaster", "concrete", "apron", "ballast", "rail", "blob", "tile", "cloth", "gloss", "wood", "signpaint", "trainwin", "beacon", "room_light", "daylight", "rooftile", "carving", "shutter", "signs", "glass", "flat", "paint", "metal", "wire", "interior", "bulb", "sandstone", "granite", "rock", "gold", "tin", "road", "leaf_a", "leaf_b", "leaf_palm"]: Mats.get_mat(n)
+	for n in ["asphalt", "paving", "plaster", "concrete", "apron", "ballast", "rail", "blob", "tile", "cloth", "gloss", "wood", "signpaint", "trainwin", "beacon", "room_light", "daylight", "rooftile", "carving", "shutter", "signs", "signs2", "goods", "jet", "drip", "pool", "glass", "flat", "paint", "metal", "wire", "interior", "bulb", "sandstone", "granite", "rock", "gold", "tin", "road", "leaf_a", "leaf_b", "leaf_palm"]: Mats.get_mat(n)
 	_root.add_child(Landmarks.build(P)); _outer(); cover.open(P)
 	sea.open(P)
 	var n := int(ceil(float(P.nc) / TILE)); _far_n = n * n
@@ -114,6 +114,8 @@ func _commit(k: Vector2i, b: ChunkBuilder) -> void:
 	for q in [["base", b.base], ["detail", b.detail]]:
 		if q[1].surfs.is_empty(): continue
 		var m := MeshInstance3D.new(); m.name = q[0]; m.mesh = q[1].commit(); m.set_meta("k", 1.0 if q[0] == "detail" else 3.2); n.add_child(m); if q[0] == "detail": m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.set_meta("shops", b._trades.map(func(q): return [q[0] + b.O, q[1]]))      # where which trade stands
+	for c in b.near: var g2 := MeshInstance3D.new(); g2.name = "goods"; g2.mesh = b.near[c].commit(); g2.set_meta("k", 0.3); g2.set_meta("close", true); g2.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.add_child(g2)
 	_props(n, b)
 	var ground_ := StaticBody3D.new(); var c := CollisionShape3D.new(); var cs := ConcavePolygonShape3D.new(); cs.set_faces(b.floor_); c.shape = cs; ground_.add_child(c); n.add_child(ground_)
 	var body := StaticBody3D.new(); body.collision_layer = 16; body.collision_mask = 0
@@ -173,7 +175,8 @@ func _range(n: Node3D) -> void:
 	for m in n.get_children():
 		if not m is GeometryInstance3D or not m.has_meta("k"): continue
 		var k: float = m.get_meta("k")
-		if m.has_meta("tree") and k == 0.0: m.visibility_range_end = d * 0.75 + 45; m.visibility_range_end_margin = 0
+		if m.has_meta("close"): m.visibility_range_end = 32 + d * 0.3; m.visibility_range_end_margin = 4      # small goods in front of the shops
+		elif m.has_meta("tree") and k == 0.0: m.visibility_range_end = d * 0.75 + 45; m.visibility_range_end_margin = 0
 		elif k < 0: m.visibility_range_begin = d * 0.75 + 45; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		elif k > 0: m.visibility_range_end = d * k + 60; m.visibility_range_end_margin = 8
 func _ranges() -> void: for k in chunks: _range(chunks[k])

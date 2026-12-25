@@ -22,6 +22,9 @@ var ground := {}                     # material -> PackedVector3Array (local), p
 var ter: Array
 var base := MeshBuilder.new()
 var detail := MeshBuilder.new()
+var near := {}                       # goods that are only drawn close by: 25 m square -> MeshBuilder
+var _fronts := {}                    # building -> the shops in it that you can enter
+var _trades: Array = []              # [position, trade] of the shops so far, so that neighbours differ
 var solids: Array = []               # [Transform3D, size]
 var hull := PackedVector3Array()     # wall collision
 var floor_ := PackedVector3Array()   # ground collision
@@ -123,6 +126,7 @@ func _area(p: PackedVector2Array) -> float:
 
 func _buildings(near: bool) -> void:
 	var s := P.span("bld", C); var pal: Array = PAL.get(P.head.state, NORTH); var hot: bool = P.head.kind == "city"
+	if near: for f in P.head.get("facilities", []): if f.has("front"): _fronts[f.front.q] = _fronts.get(f.front.q, []) + [f]
 	for q in range(s.x, s.x + s.y):
 		var o := q * 6; var v0 := P.bi[o]; var n := P.bi[o + 1]; var fl := P.bi[o + 2]; var style := P.bi[o + 3]; var sd := P.bi[o + 4]; var poly := PackedVector2Array(); var org := Vector2(O.x, O.z)
 		for i in n: poly.append(P.bv[v0 + i] - org)
@@ -135,11 +139,13 @@ func _buildings(near: bool) -> void:
 		for i in n:
 			var a := Vector3(poly[i].x, 0, poly[i].y); var b2 := poly[(i + 1) % n]; var b := Vector3(b2.x, 0, b2.y); var L := a.distance_to(b); if L < 0.05: continue
 			var shop := near and P.be[v0 + i] & 4 != 0 and L > 2.6 and style in [0, 7] and absf(P.height((a.x + b.x) / 2 + O.x, (a.z + b.z) / 2 + O.z) - ref) < 0.9
-			_wall(walls, a, b, (ref + FH) if shop else g0 - 0.5, top + par, ref, lin, ws, ctr)
+			var own: Array = _fronts[q].filter(func(f): return f.front.i == i) if _fronts.has(q) else []; var flag: bool = P.be[v0 + i] & 4 != 0 and L > 2.6 and style in [0, 7]
+			_wall(walls, a, b, (ref + FH) if shop or own.size() > 0 else g0 - 0.5, top + par, ref, lin, (7 if ws == 0 else 8) if flag and not near else ws, ctr)
+			if not shop and own.size() > 0: var bays := maxi(1, int(L / 3.1)); for y in bays: if not own.any(func(f): return f.front.k == y): _wall(walls, a.lerp(b, float(y) / bays), a.lerp(b, float(y + 1) / bays), g0 - 0.5, ref + FH, ref, lin, ws, ctr, L * y / bays, L)
 			if near:
 				hull.append_array([Vector3(a.x, g0 - 0.5, a.z), Vector3(b.x, top + par, b.z), Vector3(b.x, g0 - 0.5, b.z), Vector3(a.x, g0 - 0.5, a.z), Vector3(a.x, top + par, a.z), Vector3(b.x, top + par, b.z)])
 				if not pitched: _wall(walls, b, a, top, top + par, top - 40, lin.darkened(0.1), 1, ctr)
-				_front(a, b, L, ref, top, P.be[v0 + i], shop, style, col, sd + i * 31, ob[3])
+				_front(a, b, L, ref, top, P.be[v0 + i], shop, style, col, sd + i * 31, ob[3], own)
 		if pitched: _pitched(ob, top, style, sd, near, ctr)
 		else: _roof(poly, top if near else top + par * 0.7, Color(0.80, 0.77, 0.72) if style != 6 else Color(0.72, 0.62, 0.50), ctr)
 		if near:
@@ -172,24 +178,30 @@ func _shrine(ob: Array, y: float) -> void:     # small painted vimana over a str
 	base.xf = Transform3D(Basis(Vector3.UP, -atan2(ob[1].y, ob[1].x)), Vector3(ob[0].x, y, ob[0].y)); detail.xf = base.xf; Landmarks.gopuram(self, minf(ob[3] * 1.1, 6.0), minf(ob[3] * 0.9, 5.0), 2, minf(ob[3] * 1.3, 6.5), false); base.xf = Transform3D(); detail.xf = base.xf
 
 ## Modelled detail on one wall: sunshades, balconies, pipes, air conditioners, and shops at street level.
-func _front(a: Vector3, b: Vector3, L: float, ref: float, top: float, flags: int, shop: bool, style: int, col: Color, sd: int, depth: float) -> void:
+func _front(a: Vector3, b: Vector3, L: float, ref: float, top: float, flags: int, shop: bool, style: int, col: Color, sd: int, depth: float, own: Array) -> void:
 	if style >= 5 and style != 7 or L < 1.95: return
 	var d := (b - a) / L; var n := Vector3(-d.z, 0, d.x); base.xf = Transform3D(Basis(d, Vector3.UP, n), Vector3((a.x + b.x) / 2, ref, (a.z + b.z) / 2)); detail.xf = base.xf; var trim := col.lerp(Color(0.95, 0.94, 0.90), 0.6); var fl := int((top - ref + 0.1) / FH)
-	if shop:
-		var k := maxi(1, roundi(L / 4.6)); var w := L / k; var keep := base.xf
-		for i in k: base.xf = keep.translated_local(Vector3(-L / 2 + w * (i + 0.5), 0, 0)); detail.xf = base.xf; _shop(w, (sd / 3 + i * 5) % 16, col, minf(1.5, depth * 0.5)); if i == 0 or r.randf() < 0.4: var p := base.xf * Vector3(0, 0, 1.0); spots.append(["shop", O + Vector3(p.x, H(p.x, p.z) + 0.15, p.z), atan2(-n.x, -n.z)])
+	if shop or own.size() > 0:
+		var k := maxi(1, roundi(L / 4.6)) if shop else maxi(1, int(L / 3.1)); var w := L / k; var keep := base.xf
+		for i in k:
+			var mine: Dictionary = {}; for f in own: if f.front.k == i: mine = f
+			if not shop and mine.is_empty(): continue
+			base.xf = keep.translated_local(Vector3(-L / 2 + w * (i + 0.5), 0, 0)); detail.xf = base.xf; var t := _shop(w, sd + i * 5, col, minf(1.5, depth * 0.5), mine)
+			if i == 0 or not mine.is_empty() or r.randf() < 0.4: var p := base.xf * Vector3(0, 0, 1.0); spots.append(["shop", O + Vector3(p.x, H(p.x, p.z) + 0.15, p.z), atan2(-n.x, -n.z), t])
 		base.xf = keep; detail.xf = keep
+	if sd % 3 == 0: var g := _near_at(base.xf.origin); g.xf = base.xf; var sx := (L / 2 - 0.25) * (1 if sd % 2 else -1); var hy := minf(FH, top - ref) - 0.12 + (0.0 if not shop else 0.35); g.box("concrete", Vector3(sx, hy + 0.05, 0.16), Vector3(0.10, 0.07, 0.42), trim, "flrd"); WaterFx.jet(g, Vector3(sx, hy + 0.04, 0.36), Vector3(0, 0, 0.75), sqrt(2 * hy / 9.8), 0.035, 0.11, true); WaterFx.pool(g, Vector3(sx, 0.10, 0.36 + 0.75 * sqrt(2 * hy / 9.8)), 0.42, 0.9, false, true)      # rain runs off the roof through a spout
 	if flags & 3 == 0: base.xf = Transform3D(); detail.xf = base.xf; return
 	var bays := maxi(1, int(L / 3.1)); var bw := L / bays; var balc := sd % 4
 	for f in range(1 if shop else 0, fl):
 		for i in bays:
-			var q := Vector3(-L / 2 + (i + 0.5) * bw, f * FH, 0); if f == 0 and i == int(bays * 0.5): if not shop: detail.box("concrete", q + Vector3(0, 2.32, 0.45), Vector3(1.7, 0.09, 0.9), trim, "ftdlr"); base.box("concrete", q + Vector3(0, 0.04, 0.4), Vector3(1.6, 0.24, 0.8), trim.darkened(0.25), "ftlr"); continue
+			var q := Vector3(-L / 2 + (i + 0.5) * bw, f * FH, 0); if f == 0 and not shop and own.any(func(e): return e.front.k == i): continue
+			if f == 0 and i == int(bays * 0.5): if not shop: detail.box("concrete", q + Vector3(0, 2.32, 0.45), Vector3(1.7, 0.09, 0.9), trim, "ftdlr"); base.box("concrete", q + Vector3(0, 0.04, 0.4), Vector3(1.6, 0.24, 0.8), trim.darkened(0.25), "ftlr"); continue
 			if f == 0 and shop: continue
-			if f > 0 and balc < 2 and (i + balc) % 2 == 0 and bw > 2.3: _balcony(q, bw, trim, col, sd + i)
+			if (f > 1 or f == 1 and not shop and own.is_empty()) and balc < 2 and (i + balc) % 2 == 0 and bw > 2.3: _balcony(q, bw, trim, col, sd + i)
 			else:
 				detail.box("concrete", q + Vector3(0, 2.52, 0.24), Vector3(minf(1.9, bw - 0.2), 0.07, 0.5), trim, "ftdlr"); detail.box("concrete", q + Vector3(0, 0.90, 0.06), Vector3(minf(1.55, bw - 0.3), 0.07, 0.14), trim, "ftdlr")
-				if (sd + i * 7 + f * 13) % 6 == 0: detail.box("flat", q + Vector3(0.15, 0.52, 0.22), Vector3(0.82, 0.54, 0.34), Color(0.86, 0.86, 0.82), "ftdlr"); detail.box("flat", q + Vector3(0.05, 0.52, 0.40), Vector3(0.42, 0.42, 0.02), Color(0.22, 0.22, 0.24), "f")
-	_dress(L, ref, top, shop, bays, bw, balc, trim, col, sd, style in [0, 7])
+				if (sd + i * 7 + f * 13) % 6 == 0 and not (f == 1 and (shop or not own.is_empty())): detail.box("flat", q + Vector3(0.15, 0.52, 0.22), Vector3(0.82, 0.54, 0.34), Color(0.86, 0.86, 0.82), "ftdlr"); detail.box("flat", q + Vector3(0.05, 0.52, 0.40), Vector3(0.42, 0.42, 0.02), Color(0.22, 0.22, 0.24), "f")
+	_dress(L, ref, top, shop or own.size() > 0, bays, bw, balc, trim, col, sd, style in [0, 7])
 	if L > 5: detail.box("flat", Vector3(L / 2 - 0.3, (top - ref) / 2 + (1.6 if shop else 0.0), 0.06), Vector3(0.10, top - ref - (3.2 if shop else 0.0), 0.10), Color(0.52, 0.50, 0.47), "flr")
 	base.xf = Transform3D(); detail.xf = base.xf
 ## What makes a flat wall look built and lived in: floor edges, corner piers, window cages, cable bundles, meter boxes, posters, painted advertisements and dishes.
@@ -230,29 +242,19 @@ func _balcony(q: Vector3, w: float, trim: Color, col: Color, sd: int) -> void:
 		for k in int(w / 0.30): detail.quad("metal", q + Vector3(-w / 2 + 0.12 + k * 0.30, 0.07, 1.05), q + Vector3(-w / 2 + 0.145 + k * 0.30, 0.07, 1.05), q + Vector3(-w / 2 + 0.145 + k * 0.30, 0.97, 1.05), q + Vector3(-w / 2 + 0.12 + k * 0.30, 0.97, 1.05), m)
 	if sd % 4 == 0: for k in 3: detail.box("flat", q + Vector3(-0.8 + k * 0.42, 1.12, 1.03), Vector3(0.22, 0.22, 0.18), Color(0.56, 0.26, 0.15)); add("bougain", detail.xf * (q + Vector3(-0.8 + k * 0.42, 0.98, 1.03)), k, 0.24)
 	if sd % 7 == 0: for k in 3: detail.quad("wire", q + Vector3(-0.8 + k * 0.6, 0.35, 1.13), q + Vector3(-0.3 + k * 0.6, 0.35, 1.13), q + Vector3(-0.3 + k * 0.6, 1.0, 1.10), q + Vector3(-0.8 + k * 0.6, 1.0, 1.10), Color.from_hsv(fposmod(sd * 0.13 + k * 0.31, 1.0), 0.6, 0.72))
-func _shop(W: float, sign: int, col: Color, D: float) -> void:
-	var fh := FH; var ic := Color.from_hsv(r.randf(), 0.14, 0.88); var shut := r.randf() < 0.14
-	if shut: base.quad("shutter", Vector3(-W / 2, -0.4, -0.12), Vector3(W / 2, -0.4, -0.12), Vector3(W / 2, fh, -0.12), Vector3(-W / 2, fh, -0.12), [Color(0.45, 0.52, 0.56), Color(0.30, 0.45, 0.50), Color(0.55, 0.42, 0.34)][sign % 3])
-	else:
-		base.quad("interior", Vector3(-W / 2, 0, -D), Vector3(W / 2, 0, -D), Vector3(W / 2, fh, -D), Vector3(-W / 2, fh, -D), ic, ic.darkened(0.3)); base.quad("paving", Vector3(-W / 2, 0.06, 0), Vector3(W / 2, 0.06, 0), Vector3(W / 2, 0.06, -D), Vector3(-W / 2, 0.06, -D), Color(0.8, 0.72, 0.66)); base.quad("interior", Vector3(-W / 2, fh - 0.25, -D), Vector3(W / 2, fh - 0.25, -D), Vector3(W / 2, fh - 0.25, 0), Vector3(-W / 2, fh - 0.25, 0), ic.darkened(0.25))
-		var palh := r.randf(); var goods := sign % 5
-		for y in 4:
-			base.box("flat", Vector3(0, 0.5 + y * 0.55, -D + 0.18), Vector3(W - 0.5, 0.04, 0.34), Color(0.40, 0.28, 0.18), "ft"); var x := -W / 2 + 0.4
-			while x < W / 2 - 0.4: var w := r.randf_range(0.12, 0.30) if goods else r.randf_range(0.3, 0.5); detail.box("flat", Vector3(x + w / 2, 0.52 + y * 0.55 + 0.17, -D + 0.2), Vector3(w * 0.92, r.randf_range(0.18, 0.40), 0.22), Color.from_hsv(fposmod(palh + r.randf_range(-0.10, 0.18) + (0.0 if r.randf() < 0.75 else 0.45), 1), r.randf_range(0.15, 0.75), r.randf_range(0.35, 0.90)), "ftlr"); x += w + 0.02
-		var cw := W * 0.55; base.box("plaster", Vector3(-W / 2 + 0.3 + cw / 2, 0.52, -0.35), Vector3(cw, 1.0, 0.5), Color(0.56, 0.33, 0.19) if sign % 2 else Color(0.35, 0.52, 0.56), "fblrt")
-		for k in 4: detail.lathe("flat", Vector3(-W / 2 + 0.6 + k * 0.40, 1.03, -0.35), [Vector2(0.10, 0), Vector2(0.13, 0.1), Vector2(0.13, 0.26), Vector2(0.08, 0.30), Vector2(0.0, 0.35)], 8, [Color(0.9, 0.55, 0.2), Color(0.85, 0.2, 0.15), Color(0.95, 0.85, 0.5), Color(0.35, 0.55, 0.25)][(k + sign) % 4])
-		base.box("shutter", Vector3(0, fh - 0.40, -0.08), Vector3(W - 0.4, 0.42, 0.1), Color(0.50, 0.56, 0.60), "fbd")
-	for s in [-1, 1]: base.box("plaster", Vector3(s * (W / 2 - 0.13), fh / 2 - 0.2, -D / 2), Vector3(0.26, fh + 0.4, D), col, "flr", true)
-	base.box("concrete", Vector3(0, -0.17, 0.02), Vector3(W, 0.46, 0.08), Color(0.62, 0.58, 0.52), "ft")
-	var sw := minf(W - 0.2, 6.4); var sh := sw * 0.1875; base.box("flat", Vector3(0, fh + sh / 2 - 0.30, 0.10), Vector3(sw + 0.08, sh + 0.08, 0.2), Color(0.16, 0.16, 0.18), "tdlr")
-	base.quad("signs", Vector3(-sw / 2, fh - 0.30, 0.21), Vector3(sw / 2, fh - 0.30, 0.21), Vector3(sw / 2, fh - 0.30 + sh, 0.21), Vector3(-sw / 2, fh - 0.30 + sh, 0.21), Color.WHITE, Color(0, 0, 0, 0), Rect2((sign % 2) * 0.5, (sign / 2) * 0.09375, 0.5, 0.09375))
-	if r.randf() < 0.7:
-		var a := Color.from_hsv(r.randf(), 0.65, 0.62); var a2 := Color(0.88, 0.86, 0.78) if r.randf() < 0.6 else a.darkened(0.25); var n := 6; var aw := (W - 0.2) / n; var out := r.randf_range(0.9, 1.4)
-		for k in n: var c := a if k % 2 else a2; var x := -W / 2 + 0.1 + k * aw; base.quad("flat", Vector3(x, fh - 0.88, out), Vector3(x + aw, fh - 0.88, out), Vector3(x + aw, fh - 0.36, 0), Vector3(x, fh - 0.36, 0), c); base.quad("flat", Vector3(x + aw, fh - 0.89, out), Vector3(x, fh - 0.89, out), Vector3(x, fh - 0.37, 0), Vector3(x + aw, fh - 0.37, 0), c.darkened(0.35)); base.quad("flat", Vector3(x, fh - 1.06, out + 0.01), Vector3(x + aw, fh - 1.06, out + 0.01), Vector3(x + aw, fh - 0.88, out), Vector3(x, fh - 0.88, out), c.darkened(0.1))
-	if not shut and r.randf() < 0.55:
-		for k in 3: var bx := Vector3(W / 2 - 0.7 - k * 0.60, 0.20, 0.32); if bx.x < -W / 2 + 0.3:
+func _near_at(p: Vector3) -> MeshBuilder:
+	var c := Vector2i(floori(p.x / 25.0), floori(p.z / 25.0)); if not near.has(c): near[c] = MeshBuilder.new()
+	return near[c]
+## One shop: its trade follows from the map, and is never the one of the shop next door. f: the shop you can enter here, if any.
+func _shop(W: float, sd: int, col: Color, D: float, f: Dictionary) -> String:
+	var here := base.xf.origin; var t: String = Shops.trade_of(f) if not f.is_empty() else ""; var village: bool = P.head.kind in ["village", "hill", "ruins"]
+	if t == "":
+		var k := absi(hash(Vector2i(roundi(here.x + O.x), roundi(here.z + O.z)))) + sd
+		for i in 40:
+			t = Shops.STREET[(k + i) % Shops.STREET.size()]
+			if (village and t in ["computers", "electronics", "coffee", "fastfood", "jewel", "sports", "bags"]) or _trades.any(func(q): return q[1] == t and q[0].distance_squared_to(here) < 900.0): continue
 			break
-			detail.box("flat", bx, Vector3(0.52, 0.32, 0.42), Color(0.45, 0.31, 0.17)); for m in 6: detail.box("flat", bx + Vector3(-0.17 + (m % 3) * 0.17, 0.20 + (m % 2) * 0.03, -0.09 + (m / 3) * 0.17), Vector3(0.14, 0.13, 0.14), [Color(0.92, 0.48, 0.08), Color(0.32, 0.55, 0.16), Color(0.75, 0.13, 0.10), Color(0.90, 0.76, 0.20)][(k + sign) % 4].lightened(r.randf() * 0.12))
+	_trades.append([here, t]); var b := _near_at(here); b.xf = base.xf; Shops.build(base, b, W, D, FH, t, col, absi(sd) + absi(roundi(here.x * 3.0)), Hubs.SIGN.get(f.t, Color(0.2, 0.2, 0.25)) if not f.is_empty() else Shops.NONE); return t
 
 # --- streets ------------------------------------------------------------------
 func _free(x: float, z: float) -> bool:

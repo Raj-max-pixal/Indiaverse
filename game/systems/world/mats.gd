@@ -10,6 +10,9 @@ const GRASS := "shader_type spatial; render_mode cull_disabled, diffuse_burley; 
 const GLOW := "shader_type spatial; global uniform float night; uniform vec3 col : source_color = vec3(1.0,0.8,0.5); uniform float day = 0.0; uniform float power = 1.2; varying vec3 c; void vertex(){ c=COLOR.rgb; }
 void fragment(){ ALBEDO=c*0.85; ROUGHNESS=0.4; EMISSION=c*col*mix(day,power,night); }"
 const SIGN := "shader_type spatial; render_mode cull_back; global uniform float night; uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic; void fragment(){ vec3 t=texture(tex,UV).rgb; ALBEDO=t*0.92; ROUGHNESS=0.55; EMISSION=t*night*0.55; }"
+## Everything that shops sell. The alpha of a corner: 0..0.6 light of the shop on it, 0.75 polished steel, 1 a lamp.
+const GOODS := "shader_type spatial; render_mode diffuse_burley; " + Shaders.LAMP + "global uniform float night; uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic; varying vec4 c; varying vec2 g; void vertex(){ c=COLOR; g=(MODEL_MATRIX*vec4(VERTEX,1.0)).xz; }
+void fragment(){ vec3 t=texture(tex,UV).rgb*c.rgb; float steel=step(0.65,c.a)*step(c.a,0.85); float lamp=step(0.85,c.a); float l=(1.0-step(0.65,c.a))*c.a; ALBEDO=t; METALLIC=steel*0.75; ROUGHNESS=mix(0.62,0.28,steel); SPECULAR=0.4; EMISSION=t*(l*mix(vec3(0.42),vec3(1.75,1.55,1.22),night)+lamp*mix(0.9,2.6,night)+steel*mix(0.05,0.20,night)); if(night>0.02) EMISSION+=t*pool(g)*night*(1.0-l); }"
 const GROUND_TINT := [Vector3(0.62, 0.57, 0.50), Vector3(0.36, 0.47, 0.22), Vector3(0.55, 0.60, 0.38), Vector3(0.30, 0.54, 0.16), Vector3(0.80, 1.02, 0.58), Vector3(1.05, 1.0, 0.92), Vector3(1.30, 1.15, 1.2), Vector3(1.25, 1.18, 1.08), Vector3(0.52, 0.52, 0.48), Vector3(0.58, 0.76, 0.48)]
 const GROUND_TILE := [0.28, 0.40, 0.34, 0.45, 0.30, 0.30, 0.16, 0.34, 0.25, 0.22]
 const OUTER := {"city": 0, "town": 1, "hill": 2, "village": 2, "ruins": 1}
@@ -26,7 +29,7 @@ static func with(m: ShaderMaterial, p: Dictionary) -> ShaderMaterial:
 static func tex(n: String) -> Texture2D: return load(B + n)
 ## Materials that depend on the place: they read its height map, land classes and loaded-chunk mask.
 static func use_place(p: Place) -> void:
-	for n in ["terrain", "far_terrain", "road", "walk", "path", "water", "sea", "sea_far", "wall", "far_wall", "roof", "far_roof", "apron", "far_leaf_a", "far_leaf_b", "far_palm", "far_palmbark", "signs"]: _m.erase(n)
+	for n in ["terrain", "far_terrain", "road", "walk", "path", "water", "sea", "sea_far", "wall", "far_wall", "roof", "far_roof", "apron", "far_leaf_a", "far_leaf_b", "far_palm", "far_palmbark", "signs", "signs2"]: _m.erase(n)
 	var hm := ImageTexture.create_from_image(Image.create_from_data(p.N, p.N, false, Image.FORMAT_RF, p.h.to_byte_array())); var lm := ImageTexture.create_from_image(Image.create_from_data(p.N, p.N, false, Image.FORMAT_R8, p.land))
 	mask_img = Image.create(p.nc, p.nc, false, Image.FORMAT_R8); mask = ImageTexture.create_from_image(mask_img); var pl := Vector3(p.R, p.G, p.N); var noise := tex("noise.png"); var oi := Image.new(); var of := FileAccess.get_file_as_bytes(Place.path_of(p.id, ".occ")); if of.is_empty() or oi.load_webp_from_buffer(of) != OK: oi = Image.create(4, 4, false, Image.FORMAT_RGB8)
 	oi.convert(Image.FORMAT_RG8); oi.generate_mipmaps(); var oc := ImageTexture.create_from_image(oi); var ct := {"occ": oc, "hmap": hm, "place": pl, "noise": noise}; var far := {"is_far": true, "mask": mask, "half_size": p.R, "chunks": float(p.nc)}
@@ -41,7 +44,8 @@ static func use_place(p: Place) -> void:
 	if p.sea: var st := ct.merged({"shore": Sea.tex}); _m["sea"] = shader(Shaders.SEA.replace("//A", "ALPHA=FRONT_FACING?clamp(max(max(body,fr),foam),0.0,1.0):0.96;"), st); _m["sea_far"] = shader(Shaders.SEA, st.merged({"horizon": true}))
 	var wl := shader(Shaders.WALL, {"plaster": tex("plaster.jpg"), "pnrm": tex("plaster_n.jpg"), "stone": tex("sandstone.jpg"), "noise": noise, "stripes": p.head.state == "Tamil Nadu"}); _m["wall"] = wl; _m["far_wall"] = with(wl, far); var rf := shader(Shaders.ROOF, {"alb": tex("concrete.jpg"), "nrm": tex("concrete_n.jpg"), "noise": noise}); _m["roof"] = rf; _m["far_roof"] = with(rf, far)
 	for q in [["far_leaf_a", B + "tree_a.png"], ["far_leaf_b", B + "tree_b.png"], ["far_palm", T + "leaf_palm.png"], ["far_palmbark", ""]]: _m[q[0]] = with(shader(Shaders.LEAF, {"cut": 0.33, "sway": 0.02, "tint": Color(0.62, 0.66, 0.50) if q[0] == "far_palm" else Color(0.85, 0.88, 0.76)}), far.merged({"tex": load(q[1])} if q[1] != "" else {"tex": tex("palmbark.jpg")}))
-	_m["signs"] = shader(SIGN, {"tex": load(T + "signs_%s.jpg" % {"Tamil Nadu": "ta", "Puducherry": "ta", "Kerala": "ml", "Karnataka": "kn", "Telangana": "te", "Andhra Pradesh": "te"}.get(p.head.state, "hi"))})
+	var tongue: String = {"Tamil Nadu": "ta", "Puducherry": "ta", "Kerala": "ml", "Karnataka": "kn", "Telangana": "te", "Andhra Pradesh": "te"}.get(p.head.state, "hi")
+	for n in ["signs", "signs2"]: _m[n] = shader(SIGN, {"tex": load(T + "%s_%s.jpg" % [n, tongue])})
 static func set_loaded(c: Vector2i, on: bool) -> void: mask_img.set_pixel(c.x, c.y, Color(1, 0, 0) if on else Color(0, 0, 0)); mask.update(mask_img)
 
 ## Car body paint with a clear lacquer coat, and dark window glass you can see through.
@@ -54,9 +58,11 @@ static func get_mat(n: String) -> Material:
 	if _m.has(n): return _m[n]
 	var r: Material
 	match n:
+		"jet", "drip", "fall", "pool", "tap": return WaterFx.mat(n)
 		"leaf_a", "leaf_b": r = shader(Shaders.LEAF, {"tex": tex(n + ".png"), "sway": 0.04, "cut": 0.38, "tint": Color(0.80, 0.84, 0.72)})
 		"leaf_palm", "leaf_bougain": r = shader(Shaders.LEAF, {"tex": load(T + n + ".png"), "sway": 0.10 if n == "leaf_palm" else 0.03, "tint": Color(0.62, 0.66, 0.50) if n == "leaf_palm" else Color(1.35, 0.62, 1.05)})
 		"leaf_solid": r = shader(Shaders.LEAF.replace("ALPHA=t.a; ALPHA_SCISSOR_THRESHOLD=cut;", "").replace("depth_prepass_alpha, ", ""), {"tex": tex("leaf_a.png"), "sway": 0.0, "tint": Color(0.75, 0.95, 0.50)})
+		"goods": r = shader(GOODS, {"tex": load(T + "goods.jpg")})
 		"glass": r = shader(GLASS)
 		"grass": r = shader(GRASS)
 		"lamp": r = shader(GLOW, {"power": 2.6})
