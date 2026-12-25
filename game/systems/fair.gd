@@ -11,7 +11,7 @@ class Spot extends Node3D:
 class Site extends Node3D:
 	var kind := ""; var folk: Array = []; var beasts: Array = []; var r := 10.0; var name_ := ""; var call_ := ""; var _t := randf_range(3, 9); var bub: Bubble; var fair: Fair
 	func _process(dt: float) -> void:
-		var d: float = fair.main.player.global_position.distance_to(global_position); visible = d < 150 and not fair.main.life.room; if not visible: return
+		var d: float = fair.main.player.global_position.distance_to(global_position); visible = d < ({"palace": 700, "terminus": 320, "bazaar": 190}.get(kind, 150)) and not fair.main.life.room; if not visible: return
 		var near := d < 62; for q in folk: q.visible = near; q.set_process(near)
 		for b in beasts: b[0].visible = d < 110; if near: fair.roam(self, b, dt)
 		_t -= dt; if _t < 0 and near and call_ != "" and bub: _t = randf_range(7, 14); var l: PackedStringArray = call_.split("|"); var w := l[randi() % l.size()]; bub.put(w, 3.0); if d < 25: Voice.say(w, 40 + kind.length(), false, 1.0, true)
@@ -71,20 +71,22 @@ func free_land(r: float, near_: float, far_: float, slope := 0.10) -> Vector3:
 	return Vector3.INF
 func open(P: Place) -> void:
 	clear(); _r.seed = hash(P.id) + 31; if P.head.kind in ["ruins", "island"]: return
-	for q in [["farm", 13.0], ["fishmarket", 7.0], ["cricket", 14.0], ["zoo", 17.0], ["stage", 9.0], ["wedding", 8.0], ["club", 12.0], ["stable", 11.0], ["camp", 11.0], ["yard", 9.0], ["custom", 10.0], ["love", 8.0], ["court", 7.0], ["cart", 6.0], ["shed", 5.0], ["shoot", 7.0], ["auction", 7.0], ["colony", 15.0]]:
+	for q in [["farm", 13.0], ["fishmarket", 7.0], ["cricket", 14.0], ["zoo", 17.0], ["stage", 9.0], ["wedding", 8.0], ["club", 12.0], ["stable", 11.0], ["camp", 11.0], ["yard", 9.0], ["custom", 10.0], ["love", 8.0], ["court", 7.0], ["cart", 6.0], ["shed", 5.0], ["shoot", 7.0], ["broker", 6.0], ["auction", 7.0], ["colony", 15.0]]:
 		var at := free_land(q[1], 60, 900, 0.05 if q[0] == "colony" else 0.10); if at == Vector3.INF: at = free_land(q[1] * (1.0 if q[0] == "colony" else 0.75), 60, 1300)
 		if q[0] == "colony" and (at == Vector3.INF or P.head.kind == "village"): at = Vector3.INF; continue
 		if at == Vector3.INF and q[0] in ["stable", "camp"]: at = free_land(q[1], 60, 1300, 0.34)      # hill towns have no level ground, and a camp needs none
 		if at == Vector3.INF: continue
 		var s := Site.new(); s.kind = q[0]; s.r = q[1]; s.fair = self; s.position = at; s.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(s); sites.append(s); _level(s); call("_make_" + q[0], s)
+	Palace.place(self); Terminus.place(self); Bazaar.place(self)
 ## No tree stands in the middle of what we build, and where the floor is laid no grass comes through.
 func _level(s: Site) -> void:
 	var P := World.P; var o := s.position; var r := s.r - 0.5; for i in range(0, P.trees.size(), 5): if absf(P.trees[i] - o.x) < r and absf(P.trees[i + 2] - o.z) < r and Vector2(P.trees[i] - o.x, P.trees[i + 2] - o.z).length() < r: P.trees[i + 4] = 0.0
-	if not s.kind in ["love", "court", "custom", "shed", "colony", "auction"] and not (s.kind == "cart" and Ventures.level() >= 2): return
+	if not s.kind in ["love", "court", "custom", "shed", "colony", "auction", "palace", "broker", "bazaar", "terminus"] and not (s.kind == "cart" and Ventures.level() >= 2): return
 	var n := int(s.r / P.G) + 1; var cx := roundi((o.x + P.R) / P.G); var cz := roundi((o.z + P.R) / P.G); for x in range(-n, n + 1): for z in range(-n, n + 1): if Vector2(x, z).length() * P.G < s.r and cx + x >= 0 and cz + z >= 0 and cx + x < P.N and cz + z < P.N: P.hard[(cz + z) * P.N + cx + x] = 16
 func _make_love(s: Site) -> void: Around.make_love(self, s)
 func _make_colony(s: Site) -> void: Colony.make(self, s)
 func _make_shoot(s: Site) -> void: Shoot.make_set(self, s)
+func _make_broker(s: Site) -> void: Broker.make(self, s)
 func _make_auction(s: Site) -> void: Auction.make(self, s)
 func _make_cart(s: Site) -> void: Ventures.make_cart(self, s)
 func _make_shed(s: Site) -> void: Ventures.make_shed(self, s)

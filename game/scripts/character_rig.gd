@@ -173,6 +173,7 @@ func hold(n: String) -> void:
 			"plate": b.lathe("metal", Vector3(0, -0.01, 0), [Vector2(0.0, 0), Vector2(0.085, 0.0), Vector2(0.11, 0.02), Vector2(0.09, 0.012), Vector2(0.0, 0.03)], 14, Color(0.78, 0.76, 0.70))
 			"paper": for s in [-1, 1]: b.quad("wire", Vector3(minf(0, s * 0.30), -0.16, 0.06 * (1 if s < 0 else 0)), Vector3(maxf(0, s * 0.30), -0.16, 0.06 * (1 if s > 0 else 0)), Vector3(maxf(0, s * 0.30), 0.26, 0.06 * (1 if s > 0 else 0)), Vector3(minf(0, s * 0.30), 0.26, 0.06 * (1 if s < 0 else 0)), f)
 			"broom": b.lathe("flat", Vector3(0, -0.95, 0), [Vector2(0.10, 0), Vector2(0.05, 0.42), Vector2(0.016, 0.5), Vector2(0.016, 1.15)], 8, Color(0.66, 0.50, 0.25))
+			"flag": b.lathe("wood", Vector3(0, -0.12, 0), [Vector2(0.008, 0), Vector2(0.007, 0.62)], 6, Color(0.78, 0.60, 0.34)); for k in 3: b.box("cloth", Vector3(0.0, 0.46 - k * 0.075, 0.17), Vector3(0.006, 0.075, 0.34), FlagDay.TRI[k], "lr")
 			"lathi": b.lathe("flat", Vector3(0, -0.75, 0), [Vector2(0.016, 0), Vector2(0.018, 1.15)], 7, Color(0.45, 0.28, 0.14))
 			"bag": b.box("flat", Vector3(0, -0.30, 0), Vector3(0.34, 0.34, 0.14), Color(0.70, 0.55, 0.22)); b.box("flat", Vector3(0, -0.06, 0), Vector3(0.18, 0.14, 0.02), Color(0.55, 0.42, 0.16))
 			"load": b.lathe("flat", Vector3(0, 0.05, 0), [Vector2(0.10, 0), Vector2(0.30, 0.10), Vector2(0.33, 0.24), Vector2(0.24, 0.36), Vector2(0.0, 0.42)], 12, Color(0.62, 0.52, 0.36))

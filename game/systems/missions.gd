@@ -1,6 +1,7 @@
 class_name Missions extends Node3D
 ## Runs missions from data/missions.json. New missions need no code.
-## Step types: talk, say (a phone call), goto, drive, fight, chase, follow, collect, photo, escape.
+## Step types: talk, say (a phone call), goto, drive, fight, chase, follow, collect, photo, escape,
+## ride (somebody sits with you and talks on the way), tail (drive behind a car without being noticed), gate (police have closed the road), choose (you decide).
 ## A target is [x, z] or the name of a real kind of place: "bank#0" is the bank nearest to the start, "bank#1" the next one.
 signal objective(text: String, title: String)
 signal dialogue(who: String, line: String)
@@ -21,6 +22,13 @@ var _on := false                   # the step has been set going
 var _mark := 0                     # a count to compare with
 var _far_t := 0.0
 var _goal := Vector3.INF
+var _card := ""                    # the mission whose title has been shown
+var _rider: CharacterRig = null    # who sits in the vehicle with you
+var _lead: Node3D = null           # the car you drive behind
+var _way := PackedVector3Array()
+var _say_i := 0
+var _talk_t := 0.0
+var _v0 := 0.0
 
 func _ready() -> void:
 	current = self; data = JSON.parse_string(FileAccess.get_file_as_string("res://data/missions.json"))
@@ -69,12 +77,16 @@ func settle() -> void:
 			return
 	GameState.mission = data.missions.size(); GameState.step = 0
 func _clear() -> void:
+	if is_instance_valid(_rider): _rider.queue_free()
+	if is_instance_valid(_lead): _lead.queue_free()
+	_rider = null; _lead = null; _say_i = 0
 	for n in crew: if is_instance_valid(n): n._leave(); n.queue_free()
 	for q in items: if is_instance_valid(q): q.queue_free()
 	crew.clear(); items.clear(); _on = false; _far_t = 0.0
 func begin() -> void:
 	settle(); _clear(); _goal = Vector3.INF
 	time_left = -1; _arm = 0.5; var s := step(); marker = Vector3.INF; player.carrying = false
+	if GameState.step == 0 and not s.is_empty() and here(s) and _card != mission().id: _card = mission().id; get_parent().hud.title_card(Place.index()[World.P.id].name, "2026  ·  day %d  ·  %02d:%02d" % [GameState.day + 1, int(GameState.hour), int(fmod(GameState.hour, 1.0) * 60)], mission().title)
 	if s.is_empty(): _beam.hide(); objective.emit("Explore India. Press M for the map.", "Free roam"); return
 	for i in GameState.step:
 		var q: Dictionary = mission().steps[i]
@@ -85,6 +97,7 @@ func begin() -> void:
 		"say": _beam.hide(); objective.emit(s.objective, mission().title); return
 		"escape": _beam.hide(); objective.emit(s.objective, mission().title); return
 		"talk": marker = people[s.npc].global_position
+		"ride": marker = people[s.npc].global_position if people.has(s.npc) else spot(s.at)
 		"goto", "drive": marker = spot(s.to)
 		_: marker = spot(s.at)
 	_beam.global_position = marker + Vector3.UP * 13; _beam.show(); objective.emit(s.objective, mission().title)
@@ -218,3 +231,64 @@ func _do_escape(s: Dictionary, dt: float) -> void:
 	var L: Law = get_parent().traffic.law; if not _on: _on = true; _far_t = 0; L.heat = [0.0, 1.0, 2.4, 3.6][int(s.stars)]; L._seen = 16; _mark = L.busts; L._note(); get_parent().traffic._dispatch(); return
 	if L.busts > _mark: _toast("They got you", "They are looking for you again. Run this time.", true); begin(); _arm = 6.0; return
 	_far_t += dt; if _far_t > 2.0 and L.stars() == 0: _toast("Lost them", "Nobody is behind you any more."); finish_step()
+# --- riding, tailing, closed roads, choices ----------------------------------------------------
+func _line(who: String, t: String, secs_ := 4.6) -> void: dialogue.emit(who, t); _talk_t = secs_
+## Somebody gets in beside you, or behind you on a bike, and talks while you drive. Hard knocks get an answer.
+func _do_ride(s: Dictionary, dt: float) -> void:
+	var v := player.vehicle; if _talk_t > 0: _talk_t -= dt; if _talk_t <= 0: dialogue.emit("", "")
+	if not _on:
+		if v == null or v is Boat or v is Aeroplane or absf(v.speed) > 0.9 or _gap(marker) > 7.0: return
+		_on = true; var n: Npc = people.get(s.npc); _rider = CharacterRig.make(n.brain.look, n.rig.tints) if n else CharacterRig.make("woman_sari", {}); if n: n.hide()
+		Seats.put(v, _rider); _lead = null; marker = spot(s.to); _beam.global_position = marker + Vector3.UP * 13; get_parent().way = World.P.route(v.global_position, marker); _say_i = 0; _talk_t = 0; _far_t = 3.0; _v0 = absf(v.speed); Sfx.play("click", -4, 0.6); objective.emit(s.drive, mission().title); return
+	if not is_instance_valid(_rider): _toast("They got out", "Fetch them again.", true); if people.has(s.npc): people[s.npc].show()
+	if not is_instance_valid(_rider): begin(); return
+	if v == null or _rider.get_parent() != v: _far_t += dt; if _far_t > 25.0: if people.has(s.npc): people[s.npc].show()
+	if v == null or _rider.get_parent() != v: if _far_t > 25.0: begin()
+	if v == null or _rider.get_parent() != v: return
+	var sp := absf(v.speed); if _v0 - sp > 3.2: _rider.flinch(); _line(s.npc, ["Aiyo! My back! Is this a road or a boxing ring?", "Slowly, slowly! I want to arrive in one piece.", "Who taught you to drive, a goat?"][randi() % 3]); _far_t = -5.0
+	_v0 = sp; _far_t += dt; if _far_t > 7.5 and _say_i < s.lines.size() and sp > 2.0: _line(s.npc, s.lines[_say_i]); _say_i += 1; _far_t = 0.0
+	if _gap(marker) < 13.0 and sp < 1.0: dialogue.emit("", ""); if people.has(s.npc): var n: Npc = people[s.npc]; n.global_position = World.P.roadside(marker, 1.0, 0.8); n.global_position.y = World.ground(n.global_position) + 0.05; n.show()
+	if _gap(marker) < 13.0 and sp < 1.0: finish_step()
+## A car drives off when you are close enough. Stay behind it: not in its mirror, not out of sight.
+func _do_tail(s: Dictionary, dt: float) -> void:
+	if not _on:
+		if _gap(marker) > 45 or player.vehicle == null: return
+		_way = World.P.route(marker, spot(s.to)); if _way.size() < 3: finish_step(); return
+		_on = true; _lead = Vehicle.model(s.get("car", "sedan"), Color(s.get("colour", "#7a7f86"))); add_child(_lead); _goal = _way[_way.size() - 1]; _mark = 0; _v0 = 0.0; _say_i = 0; _far_t = 0.0; _beam.hide(); if s.get("rain", false): get_parent().weather.set_rain(true)
+		_toast("There it is!", "Stay between 14 and 80 metres behind it."); return
+	if not is_instance_valid(_lead): begin(); return
+	# where the car is on its way, and whether somebody stands before it
+	var p := _lead.global_position if _say_i > 0 else _way[0]; _say_i = 1; var a := Fair.at_way(_way, _v0); var d: Vector3 = a[1]; var keep := false
+	for k in get_parent().traffic.cars: var q: Vector3 = k.global_position - p; if q.length() < 9.5 and q.dot(d) > 2.0 and absf(q.cross(d).y) < 1.7: keep = true
+	_talk_t = _talk_t + dt if keep else 0.0; var g := _gap(p); var want := 0.0 if keep and _talk_t < 5.0 else (8.5 if g < 60 else 6.0); _lead.set_meta("v", move_toward(float(_lead.get_meta("v", 0.0)), want, dt * 4.0)); _v0 += float(_lead.get_meta("v")) * dt
+	a = Fair.at_way(_way, _v0); d = a[1]; var o: Vector3 = a[0] + Vector3.UP.cross(d).normalized() * -1.6; var y := World.surface(o + Vector3.UP, 2.0, 5.0); o.y = (y if y != INF else World.ground(o)); _lead.global_position = _lead.global_position.lerp(o, 1.0 - exp(-9.0 * dt)) if _say_i > 0 and _lead.global_position.distance_to(o) < 12.0 else o; _lead.rotation.y = lerp_angle(_lead.rotation.y, atan2(d.x, d.z), 1 - exp(-4 * dt)); marker = _lead.global_position
+	if marker.distance_to(_goal) < 12.0: _toast("It has stopped", "Remember this place."); var L := _lead; _lead = null; get_tree().create_timer(20.0, false).timeout.connect(L.queue_free); finish_step(); return
+	var bad := g < 9.0 or g > 85.0; _far_t = _far_t + dt if bad else maxf(0, _far_t - dt * 0.7); objective.emit("%s    %s" % [s.objective, "TOO CLOSE" if g < 9 else ("TOO FAR" if g > 85 else "%d m" % g)], mission().title)
+	if _far_t > 6.5: _toast("Noticed" if g < 30 else "Lost", "Go back to where it stood and try again.", true); begin()
+## Police have closed the road. Talking helps, shouting does not.
+func _do_gate(s: Dictionary, _dt: float) -> void:
+	var L: Life = get_parent().life
+	if not _on:
+		if _gap(marker) > 60: return
+		_on = true; _far_t = 0.0; var p := person("man_formal", marker, "police"); p.rig.stance = 0.0; var f := _thing_gate(marker); items.append(f); return
+	if _gap(marker) > 4.6 or player.vehicle or L.asking(): return
+	_far_t += _dt; if _far_t < 0.4: return
+	_far_t = -3.0; var o := []; for q in s.options: o.append([q.t, _gate_says.bind(q)])
+	L.ask("Constable", s.text, o)
+func _gate_says(q: Dictionary) -> void:
+	get_parent().life.close(); GameState.toast.emit("Constable", q.reply)
+	if q.get("ok", false): Sfx.play("whistle", -8); finish_step()
+	else: _far_t = -4.0
+func _thing_gate(c: Vector3) -> Node3D:
+	var b := MeshBuilder.new(); for x in [-1.5, 0.0, 1.5]: b.box("metal", Vector3(x, 0.55, 0), Vector3(1.4, 0.10, 0.06), Color(0.95, 0.78, 0.10), "fbtd"); b.box("metal", Vector3(x, 0.95, 0), Vector3(1.4, 0.22, 0.06), Color(0.86, 0.12, 0.10) if x == 0.0 else Color(0.95, 0.95, 0.94), "fbtd"); for q in [-0.62, 0.62]: b.box("metal", Vector3(x + q, 0.5, 0), Vector3(0.05, 1.0, 0.05), Color(0.4, 0.4, 0.42), "fblr")
+	var n := MeshInstance3D.new(); n.mesh = b.commit(); add_child(n); var e := World.P.nearest(c, 10, 4); if e[0] >= 0: var a := World.P.along(e[0], e[1]); n.global_position = Vector3(a[0].x, World.ground(a[0]), a[0].z); n.rotation.y = atan2(a[1].x, a[1].z)
+	return n
+## A decision of the player. It is remembered under its key, and some of them cost or bring something.
+func _do_choose(s: Dictionary, _dt: float) -> void:
+	var L: Life = get_parent().life; if _gap(marker) > 5.0 or L.asking() or player.vehicle: return
+	var o := []; for q in s.options: o.append([q.t, _chosen.bind(s, q)])
+	L.ask(s.npc, s.text, o)
+func _chosen(s: Dictionary, q: Dictionary) -> void:
+	get_parent().life.close(); GameState.more["choice_" + str(s.key)] = q.k; if q.has("pay"): GameState.coins += int(q.pay)
+	if q.has("deed"): Deeds.add(int(q.deed))
+	GameState.toast.emit(s.npc, q.reply); finish_step()

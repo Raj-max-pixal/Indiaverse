@@ -24,7 +24,7 @@ func _process(dt: float) -> void:
 	for f in main.life.homes():
 		var mine: bool = main.life.is_mine(f)
 		if mine: _put(_home, "MY HOME", Life.front(f, 0.0) + Vector3.UP * 4.3, p, 2000.0)
-		elif i < _lets.size(): _put(_lets[i], "HOUSE TO RENT", Life.front(f, 0.0) + Vector3.UP * 4.3, p, 90.0); i += 1
+		elif i < _lets.size() and not f.get("sale", false): _put(_lets[i], "HOUSE TO RENT", Life.front(f, 0.0) + Vector3.UP * 4.3, p, 90.0); i += 1
 	_pin.hide(); if GameState.pin == Vector2.INF or Place.at_latlon(GameState.pin) != World.P.id: return
 	var q := World.P.from_latlon(GameState.pin); q.y = World.ground(q) + 4.3; if _home.visible and _home.global_position.distance_to(q) < 12: return
 	_put(_pin, GameState.pin_name.get_slice(",", 0) if GameState.pin_name != "" else "Your mark", q, p, 5000.0)
@@ -34,7 +34,7 @@ func _put(l: Label3D, t: String, at: Vector3, p: Vector3, most: float) -> void:
 func _build() -> void:
 	if _root: _root.queue_free()
 	_root = Node3D.new(); add_child(_root)
-	for f in main.life.homes(): _board(f, main.life.is_mine(f))
+	for f in main.life.homes(): if not f.get("sale", false) or main.life.is_mine(f): _board(f, main.life.is_mine(f))
 func _text(t: String, w: float, h: float) -> Label3D: var l: Label3D = main.hubs._text(t, w, h, Color(1, 0.98, 0.90), 0.006); l.visibility_range_end = 160; return l
 func _board(f: Dictionary, mine: bool) -> void:
 	var P := World.P; var c := MINE if mine else RENT; var W := 3.2; var H := 1.05; var y := 3.05; var b := MeshBuilder.new()

@@ -203,6 +203,7 @@ func _front(a: Vector3, b: Vector3, L: float, ref: float, top: float, flags: int
 				detail.box("concrete", q + Vector3(0, 2.52, 0.24), Vector3(minf(1.9, bw - 0.2), 0.07, 0.5), trim, "ftdlr"); detail.box("concrete", q + Vector3(0, 0.90, 0.06), Vector3(minf(1.55, bw - 0.3), 0.07, 0.14), trim, "ftdlr")
 				if (sd + i * 7 + f * 13) % 6 == 0 and not (f == 1 and (shop or not own.is_empty())): detail.box("flat", q + Vector3(0.15, 0.52, 0.22), Vector3(0.82, 0.54, 0.34), Color(0.86, 0.86, 0.82), "ftdlr"); detail.box("flat", q + Vector3(0.05, 0.52, 0.40), Vector3(0.42, 0.42, 0.02), Color(0.22, 0.22, 0.24), "f")
 	_dress(L, ref, top, shop or own.size() > 0, bays, bw, balc, trim, col, sd, style in [0, 7])
+	if style in [0, 1, 7]: Regional.dress(self, L, top - ref, shop or own.size() > 0, bays, bw, sd, col, trim, style != 1)
 	if L > 5: detail.box("flat", Vector3(L / 2 - 0.3, (top - ref) / 2 + (1.6 if shop else 0.0), 0.06), Vector3(0.10, top - ref - (3.2 if shop else 0.0), 0.10), Color(0.52, 0.50, 0.47), "flr")
 	base.xf = Transform3D(); detail.xf = base.xf
 ## What makes a flat wall look built and lived in: floor edges, corner piers, window cages, cable bundles, meter boxes, posters, painted advertisements and dishes.

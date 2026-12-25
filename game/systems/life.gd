@@ -99,7 +99,7 @@ func tick() -> bool:
 			if Vector2(q[0] - p.x, q[2] - p.z).length() < 2.6 and main._near == null: main.hud.set_prompt("Take a town bus · ₹10"); if GameInput.just("interact"): _town_bus()
 			if Vector2(q[0] - p.x, q[2] - p.z).length() < 2.6 and main._near == null: return true
 		return false
-	var mine: bool = b.t == "home" and is_mine(b); main.hud.set_prompt("Go home" if mine else ("House to rent · ₹%d a week" % b.rent if b.t == "home" else ("Use the ATM" if b.t == "atm" else "Go in: " + title(b))))
+	var mine: bool = b.t == "home" and is_mine(b); main.hud.set_prompt("Go home" if mine else (("House for sale" if b.get("sale", false) else "House to rent · ₹%d a week" % b.rent) if b.t == "home" else ("Use the ATM" if b.t == "atm" else "Go in: " + title(b))))
 	if GameInput.just("interact"):
 		if b.t == "atm": _bank(shop_name(b))
 		elif b.t == "home" and not mine: _offer_home(b)
@@ -279,7 +279,7 @@ func _offer_home(f: Dictionary) -> void:
 	main.dwell.offer(f); return
 func _offer_old(f: Dictionary) -> void:
 	var price: int = f.rent * 45; ask("House owner", "Hall with TV, kitchen, bathroom, bedroom and a study. ₹%d a week, first week in advance. Or buy it for ₹%d." % [f.rent, price], [["Rent it · ₹%d" % f.rent, _take_home.bind(f, false, f.rent)], ["Buy it · ₹%d" % price, _take_home.bind(f, true, price)], ["Not today", close]])
-func _take_home(f: Dictionary, own: bool, cost: int) -> void: if pay(cost, "House"): main.dwell.keep_old(); GameState.home = {"place": World.P.id, "x": f.p[0], "z": f.p[2], "rent": f.rent, "owned": own, "due": GameState.day + 7}; GameState.toast.emit("Your house" if own else "Rented", "Press M to find it on the map."); go_in(f)
+func _take_home(f: Dictionary, own: bool, cost: int) -> void: if pay(cost, "House"): main.dwell.keep_old(); GameState.home = {"place": World.P.id, "x": f.p[0], "z": f.p[2], "rent": f.rent, "rk": f.get("rk", "home"), "owned": own, "due": GameState.day + 7}; GameState.toast.emit("Your house" if own else "Rented", "Press M to find it on the map."); go_in(f)
 func _sleep() -> void:
 	if room.kind == "hotelroom": main.dwell.sleep_here(); return
 	_lie(room.bed, func(): _rest(); main.living.new_morning(); main.save(); GameState.toast.emit("Good morning", "Day %d. Game saved." % (GameState.day + 1)))

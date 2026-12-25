@@ -97,3 +97,90 @@ func v9_level() -> void:
 	ok(Settings.v.preset == "VERY LOW", "and does not try the slow one again", Settings.v.preset); Settings.use_preset("MEDIUM"); Settings.v.auto = true; Settings.v.auto_most = 3; for i in 40: Settings._auto(1.0, 60.0)
 	ok(Settings.v.preset == "HIGH", "smooth: goes up", Settings.v.preset); Settings.put("steady", 1); ok(Settings.v.preset == "HIGH", "steady is no picture setting"); Settings.put("steady", 0)
 	main.menu.tab = "Graphics"; main.menu.open("settings"); await secs(0.3); ok(true, "settings page opens")
+## Every capital finds room for its People's Hall, the steps can be walked up, and the guide answers.
+func v9_palace() -> void:
+	Settings.v.npcs = 0; Settings.v.traffic = 0; var id := OS.get_environment("PLACE"); GameState.reset(); GameState.mission = 99; GameState.place = id if id else "chennai"; GameState.hour = 10; main._enter()
+	while main.state != 2: await get_tree().process_frame
+	await secs(1.0); var s: Fair.Site = main.fair.site("palace"); ok(s != null, World.P.id + " has a hall"); if s == null: return
+	var n: Palace; for c in s.get_children(): if c is Palace: n = c
+	var k := s.r / 36.0; var w := func(x: float, z: float) -> Vector3: return n.global_transform * Vector3(x * k, 0, z * k)
+	var g: Vector3 = w.call(0, 16); P.teleport(g + Vector3.UP * 2, n.global_rotation.y + PI); await secs(2.0); var y0 := P.global_position.y; ok(absf(y0 - World.ground(P.global_position)) < 1.0, "stands on the path", [y0, World.ground(P.global_position)])
+	var q := w.call(0, -0.4) as Vector3; q.y = 0; var t := 0.0
+	while t < 14.0 and Vector2(P.global_position.x - q.x, P.global_position.z - q.z).length() > 1.2: P.heading = atan2(q.x - P.global_position.x, q.z - P.global_position.z); main.cam.yaw = P.heading + PI; GameInput.virtual["forward"] = 1.0; await secs(0.1); t += 0.1
+	GameInput.virtual.erase("forward"); await secs(0.4); ok(P.global_position.y - y0 > 0.9, "walked up the steps", [y0, P.global_position.y, t]); print("HALL ", World.P.id, " r ", s.r, " d ", s.position.distance_to(main.spawn_point()))
+## The property dealer: cards with pictures, bargaining once, buying; the kind of house is remembered.
+func v9_broker() -> void:
+	Settings.v.npcs = 0; Settings.v.traffic = 0; await street(); var L: Life = main.life; var H: Array = L.homes(); var F := H.filter(func(h): return h.get("sale", false)); print("SALE ", F.map(func(h): return [h.rk, h.rent, Dwell.price(h)])); ok(F.size() >= 4, "houses for sale", F.size())
+	ok(main.fair.site("broker") != null, "the dealer has an office"); main.broker.desk(); await secs(0.2); main.broker.cards(); await secs(0.2); ok(main.board.on and main.board.cards.size() >= 4 and main.board.cards[0].has("pic"), "cards with pictures", main.board.cards.size())
+	var f: Dictionary = F[0]; var c := Dwell.price(f); main.board.press(Broker.called(f)); await secs(0.2); ok(L.asking(), "he tells about it"); main.broker.haggle(f); var c2 := Dwell.price(f); ok(c2 <= c and c2 > c * 0.9, "bargained", [c, c2]); L.close()
+	var p: Vector3 = Life.front(f, 1.0); P.teleport(p + Vector3.UP * 0.3, 0.0); await secs(1.2); ok(main.broker._signs.get_child_count() >= 3, "boards before the houses", main.broker._signs.get_child_count())
+	GameState.coins = 9999999; L._take_home(f, true, c2); await secs(1.0); ok(GameState.home.get("rk", "") == f.rk and L.is_mine(f), "bought", GameState.home); ok(L.room != null and L.room.f.rk == f.rk, "inside the right kind"); L.go_out(); await secs(0.6)
+	var again: Array = L.homes(); ok(again.any(func(h): return h.rk == f.rk and L.is_mine(h)), "still that kind")
+func _site(k: String) -> Fair.Site: var s: Fair.Site = main.fair.site(k); ok(s != null, k + " stands in " + World.P.id); return s
+func v9_bazaar() -> void:
+	Settings.v.npcs = 0; Settings.v.traffic = 0; await street(); var s := _site("bazaar"); if s == null: return
+	var n: Bazaar; for c in s.get_children(): if c is Bazaar: n = c
+	P.teleport(n.to_global(Vector3(0, 1.5, 14.5)), n.global_rotation.y + PI); await secs(1.2); await hold({"forward": 1.0}, 0.1); var a := P.global_position; for i in 90: P.heading = n.global_rotation.y + PI; main.cam.yaw = P.heading + PI; await hold({"forward": 1.0}, 0.1)
+	ok(P.global_position.distance_to(a) > 12.0, "the lane can be walked", P.global_position.distance_to(a)); var L := n.get_children().filter(func(q): return q is Fair.Spot); ok(L.size() >= 9, "sellers", L.size()); L[0].f.call(); await secs(0.3); ok(main.store.on, "a seller opens the shop"); main.store.close(); print("NOTE tris ", n.get_children().filter(func(q): return q is MeshInstance3D).map(func(m): return m.mesh.get_faces().size() / 3), " r ", s.r)
+func v9_terminus() -> void:
+	Settings.v.npcs = 0; Settings.v.traffic = 0; await street(); var s := _site("terminus"); if s == null: return
+	var n: Terminus; for c in s.get_children(): if c is Terminus: n = c
+	var y: float = n._folk[0].position.y; print("NOTE r ", s.r, " folk ", n._folk.size(), " d ", s.position.distance_to(main.spawn_point())); var X := 19.0 if s.r > 20 else 15.5; P.teleport(n.to_global(Vector3(-X + 11.2, y + 0.3, -8.0)), n.global_rotation.y - PI / 2); await secs(1.0); var a := P.global_position.y
+	for i in 70: P.heading = n.global_rotation.y - PI / 2; main.cam.yaw = P.heading + PI; await hold({"forward": 1.0}, 0.1); if P.global_position.y - a > 4.6: break
+	ok(P.global_position.y - a > 4.4, "up the stairs to the bridge", P.global_position.y - a); for i in 40: P.heading = n.global_rotation.y; main.cam.yaw = P.heading + PI; await hold({"forward": 1.0}, 0.1)
+	ok(P.global_position.y - a > 4.4, "and along the bridge", P.global_position.y - a); main.weather.set_rain(true, true); await secs(1.5); ok(n._drip.visible and n._walk[0][0].rig._held_n == "umbrella", "rain: water from the roof, umbrellas"); main.weather.set_rain(false, true)
+	n.get_children().filter(func(q): return q is Fair.Spot)[0].f.call(); await secs(0.2); ok(main.life.asking(), "tickets"); main.life.close()
+func v9_flagday() -> void:
+	Settings.v.npcs = 0; Settings.v.traffic = 10; await street(); var D := 0; for d in range(1, 90): if D == 0 and Fair.festival(d) == "Republic Day": D = d
+	main.sky.running = false; GameState.day = D; GameState.hour = 10.0; await secs(3.0); var g: FlagDay = main.flagday; ok(g.on(), "the street is ready", D); if not g.on(): return
+	P.teleport(g.at + g.way * 1.0 + Vector3.UP, 0.0); await secs(6.0); ok(g.shut, "closed for the march"); print("NOTE wide ", g.wide, " crowd ", g._crowd.size()); var n := g._march.filter(func(m): return m.visible).size(); await secs(10.0); ok(g._march.filter(func(m): return m.visible).size() >= 9, "they march", [n, g._s])
+	g._take(); await secs(3.0); ok(P.rig._held_n == "flag", "flag in the hand", P.rig._held_n); g._hoist(); await secs(6.0); ok(g.up > 0.99, "the flag is up", g.up); await secs(30.0); ok(not g.shut, "open again"); GameState.hour = 19.0; await secs(2.0); ok(not g.on(), "in the evening everything is gone")
+func _town(id: String, h := 10.0) -> void:
+	Settings.v.npcs = 0; Settings.v.traffic = 0; GameState.reset(); GameState.mission = 99; GameState.place = id; GameState.hour = h; main._enter()
+	while main.state != 2: await get_tree().process_frame
+	await secs(1.0)
+func _mission(id: String) -> Missions:
+	var M: Missions = main.missions; for i in M.data.missions.size(): if M.data.missions[i].id == id: M.again(i)
+	return M
+func _talk_over(M: Missions) -> void:
+	for i in 14: if M.talking(): M.advance(); await secs(0.1)
+func _there(M: Missions, up := 0.4) -> void: P.teleport(Vector3(M.marker.x, World.ground(M.marker) + up, M.marker.z), 0.0); await secs(0.8)
+func _car_at(p: Vector3) -> Vehicle:
+	if P.vehicle: P.leave_vehicle()
+	var e := World.P.nearest(p, 14, 6); var a := World.P.along(e[0], e[1]); var q: Vector3 = a[0]; q.y = World.ground(q) + 0.3; var v := Vehicle.make("sedan", Transform3D(Basis(Vector3.UP, atan2(a[1].x, a[1].z)), q), Color.WHITE); main.add_child(v); main.vehicles.append(v); P.teleport(q + Vector3(1.6, 0.3, 0), 0.0); await secs(0.4); P.enter_vehicle(v); await secs(0.4); return v
+## The three missions of Madurai, step by step.
+func v9_amma() -> void:
+	await _town("madurai"); var M := _mission("017"); await secs(1.0); ok(is_instance_valid(main.hud._card), "title card"); await secs(1.5); ok(M.talking(), "Amma calls"); await _talk_over(M); ok(M.step().type == "talk", "to the bus station", M.step()); await _there(M); M.talk_to(M.people["Amma"]); await _talk_over(M)
+	ok(M.step().type == "gate" and P.carrying, "with the suitcase", [M.step().type, P.carrying]); await _there(M); await secs(1.5); ok(main.life.asking(), "the constable asks"); M._gate_says(M.step().options[1]); await secs(0.3); ok(M.step().type == "gate", "a rude answer does not help"); M._gate_says(M.step().options[0]); await secs(0.6); ok(M.step().type == "ride", "through", M.step())
+	var am: Vector3 = M.marker; var v := await _car_at(am); if not M._on: v.global_position = Vector3(am.x, World.ground(am) + 0.4, am.z) + Vector3(3, 0, 0); await secs(1.2)
+	ok(is_instance_valid(M._rider) and M._rider.get_parent() == v, "Amma sits in the car", [M._gap(M.marker), v.speed, P.vehicle.kind, M._on, M._arm, M.talking(), main.tasks.busy(), main.life.room, P.air, main.life.shift, M.step().type, M.here(M.step())]); v.speed = 9; M._far_t = 8.0; await secs(0.3); ok(main.hud._line.text != "", "and talks", main.hud._line.text)
+	v.speed = 0; v.global_position = Vector3(M.marker.x, World.ground(M.marker) + 0.4, M.marker.z); await secs(1.0); ok(M.step().type == "choose", "arrived", M.step().type); P.leave_vehicle(); await secs(0.4); await _there(M); await secs(1.0); ok(main.life.asking(), "she asks"); M._chosen(M.step(), M.step().options[0]); await secs(0.4); ok(GameState.more.get("choice_amma") == "dinner" and "017" in GameState.done, "done and remembered", GameState.done)
+func v9_grey() -> void:
+	await _town("madurai", 11.0); var M := _mission("018"); await secs(3.0); await _talk_over(M); ok(M.step().type == "tail", "behind the car", M.step()); var v := await _car_at(M.marker); await secs(1.0); ok(is_instance_valid(M._lead), "it drives off"); var t := 0.0; var most := 0.0
+	while M.step().type == "tail" and t < 170.0:
+		if is_instance_valid(M._lead): var a := Fair.at_way(M._way, M._v0 - 28.0); most = maxf(most, M._lead.global_position.y - World.ground(M._lead.global_position)); v.global_position = Vector3(a[0].x, World.ground(a[0]) + 0.3, a[0].z); v.speed = 0
+		await secs(0.4); t += 0.4; if absf(t - 24.0) < 0.1: print("NOTE after 24 s ", M._v0); M._v0 += 1000.0
+	ok(M.step().type == "photo", "followed to the hotel", [M.step().type, t]); ok(most < 1.5, "on the road, not in the air", most); print("NOTE tail took ", t)
+	P.leave_vehicle(); await secs(0.3); await _there(M); GameState.count("photo"); await secs(0.4); ok(M.step().type == "follow", "photo", M.step().type); M.finish_step(); await secs(0.4); await _there(M); M.talk_to(M.people["Mercy"]); await _talk_over(M); ok("018" in GameState.done, "told Mercy")
+func v9_river() -> void:
+	await _town("madurai", 11.0); var M := _mission("019"); await secs(0.5); await _there(M); M.talk_to(M.people["Kathir"]); await _talk_over(M); ok(M.step().type == "collect", "sheets", M.step().type); await _there(M); await secs(0.6); ok(M.items.size() == 6, "six sheets lie about", M.items.size()); M.finish_step(); M.finish_step(); await _there(M); await secs(0.8); ok(main.life.asking(), "a decision"); M._chosen(M.step(), M.step().options[2]); await secs(0.3); ok(M.step().type == "ride", "last ride")
+func v9_chatter() -> void:
+	Settings.v.traffic = 0; Settings.v.npcs = 16; await street(); var v := await _car_at(near(road.p)); var C: Chatter = main.chatter; ok(C._rider(v) == null, "alone, nobody talks"); var g := CharacterRig.make("woman_sari", {}); Seats.put(v, g); ok(C._rider(v) == g, "a passenger")
+	C._quiet = 0; C._calm = -1; v.speed = 9.0; await secs(0.2); ok(C.said >= 1, "talks on the way", C.said); var a := C.said; C._quiet = 0; v.speed = 12.0; await get_tree().physics_frame; await get_tree().physics_frame; v.speed = 0.0; await secs(0.2); ok(C.said > a, "complains after a knock", C.said - a); a = C.said; await secs(8.0); C._street(v, C.STREET, 400.0); ok(C.said > a, "people by the road shout", C.said - a)
+## Street names, direction boards and signs around the player.
+func v9_signs() -> void:
+	await _town(OS.get_environment("PLACE") if OS.get_environment("PLACE") != "" else "madurai"); var G: Signposts = main.signposts; var P0: Place = World.P; var names := 0; var dirs := 0; var signs := 0; var bad := 0; var twice := 0
+	for i in 3:
+		var f: Dictionary = main.life.facilities()[i * 3]; P.teleport(Life.front(f, 2.0) + Vector3.UP, 0.0); await secs(4.0)
+		for n in G.up: for m in G.up[n].get_children():
+			if m.has_meta("lines"): dirs += 1; print("NOTE ", m.get_meta("lines"))
+			elif m.has_meta("sign"): signs += 1
+			else: names += 1
+			if P0.on_road(m.position, 0.0): bad += 1
+	ok(names > 8, "street names at the corners", names); ok(dirs > 0, "direction boards", dirs); ok(signs > 0, "road signs", signs); ok(bad == 0, "none stands on a road", bad); ok(Signposts.local("West Car Street", "Tamil Nadu") == "மேற்கு தேர் தெரு" and Signposts.local("Smith Road", "Tamil Nadu") == "", "Tamil only when every word is known")
+	for n in P0.nodes: if P0.nodes[n].size() >= 3: names += 1
+	print("NOTE junctions ", names, " standing now ", G.up.size())
+func v9_film() -> void:
+	await street(); var R: Recorder = main.recorder; R.start(); ok(R.on, "records"); var im := Image.create(320, 180, false, Image.FORMAT_RGB8)
+	for i in 40: im.fill(Color.from_hsv(i / 40.0, 0.8, 0.9)); await secs(0.1); if R._picture() == null: R.frames += 2; R._press(im.duplicate(), R.frames - 2, 2)
+	R.stop(); ok(FileAccess.file_exists(R.path) and FileAccess.get_file_as_bytes(R.path).size() > 20000, "file written", R.path); print("NOTE ", ProjectSettings.globalize_path(R.path), " ", R._next)

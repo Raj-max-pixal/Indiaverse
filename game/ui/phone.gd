@@ -370,6 +370,7 @@ func snap() -> String:
 var _pic := ""
 func _app_pics() -> void:
 	var v := _title("Photos"); var fs := DirAccess.get_files_at(PHOTOS) if DirAccess.dir_exists_absolute(PHOTOS) else PackedStringArray(); var l := Array(fs).filter(func(f): return f.ends_with(".jpg")); l.reverse()
+	if not Web.on() and DirAccess.dir_exists_absolute(Recorder.DIR): _btn(v, "Open the films (F9 makes one)", func(): OS.shell_open(ProjectSettings.globalize_path(Recorder.DIR)))
 	if _pic != "" and FileAccess.file_exists(PHOTOS + _pic):
 		var t := TextureRect.new(); t.texture = ImageTexture.create_from_image(Image.load_from_file(PHOTOS + _pic)); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; t.custom_minimum_size = Vector2(W - 60, 200); v.add_child(t); _text(v, Place.index().get(_pic.get_slice("_", 0), {"name": ""}).name, 15); if Album.of(_pic).size() > 0: _text(v, Album.text(_pic), 14)
 		_btn(v, "All photos", func(): _pic = ""; show_app("pics")); if not Web.on(): _btn(v, "Open the folder", func(): OS.shell_open(ProjectSettings.globalize_path(PHOTOS)))

@@ -30,9 +30,10 @@ func _card(q: Dictionary) -> Control:
 	if q.get("head", false): var l := Style.label(q.n, 20, Style.MARI, false, 700); _list.add_child(l); return l
 	var lines: int = str(q.get("d", "")).count("\n") + 1 + (1 if q.has("off") else 0); var b := Style.button("", 18, func(): if q.has("f"): q.f.call()); b.custom_minimum_size = Vector2(0, 40 + 20 * lines); b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.disabled = q.has("off") or not q.has("f")
 	b.add_theme_stylebox_override("normal", Style.box(Color(Style.PLUM, 0.75), 6, 12)); b.add_theme_stylebox_override("disabled", Style.box(Color(Style.PLUM, 0.35), 6, 12)); _list.add_child(b)
+	var at := 30.0; if q.has("pic"): b.custom_minimum_size.y = maxf(b.custom_minimum_size.y, 92); var pc := Broker.Pic.new(); pc.f = q.pic; pc.state = q.get("state", ""); pc.position = Vector2(26, 9); pc.size = Vector2(112, 74); pc.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(pc); at = 152.0
 	var sw := ColorRect.new(); sw.color = q.get("c", Style.TEAL); sw.position = Vector2(10, 10); sw.size = Vector2(8, 20 + 20 * lines); sw.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(sw)
-	var n := Style.label(q.n, 19, Style.CREAM, false, 700); n.position = Vector2(30, 5); n.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(n)
-	var d := Style.label(str(q.get("d", "")) + ("\n" + q.off if q.has("off") else ""), 14, Style.DIM); d.position = Vector2(30, 31); d.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(d)
+	var n := Style.label(q.n, 19, Style.CREAM, false, 700); n.position = Vector2(at, 5); n.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(n)
+	var d := Style.label(str(q.get("d", "")) + ("\n" + q.off if q.has("off") else ""), 14, Style.DIM); d.position = Vector2(at, 31); d.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(d)
 	var p := Style.label(str(q.get("p", "")), 18, Style.MARI, false, 700); p.anchor_left = 1; p.anchor_right = 1; p.offset_left = -190; p.offset_right = -14; p.offset_top = 6; p.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; p.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(p); return b
 func close() -> void:
 	if not on: return

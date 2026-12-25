@@ -99,6 +99,14 @@ func say_prompt(t: String) -> void: _prompt.visible = t != ""; _pl.text = Touch.
 func air_line(h: float, v: float, d: float) -> void: _pos.text = "%d m" % h; _rt.text = "falling %d km/h" % (v * 3.6) + ("    mark %d m away" % d if d >= 0 else "")
 func air_plane(p: Aeroplane) -> void: _pos.text = "%d m" % p.height(); _rt.text = "%s    %+.1f m/s    power %d%%%s" % [p.heading_text(), p.vy, p.thr * 100, "    STALL" if p.stalled else ""]
 func big_done(t: String, sub: String) -> void: mission_done("", 0); var c := _banner.get_children().filter(func(x): return not x.is_queued_for_deletion()); c[0].text = t; c[1].text = sub
+## Where and when a story begins: the place in very large letters, the time below, as at the start of a film.
+var _card: Control
+func title_card(place: String, when: String, title: String) -> void:
+	if is_instance_valid(_card): _card.queue_free()
+	var W := root.size.x if root.size.x > 10 else 1280.0; var big_ := minf(150.0, W * 0.92 / maxf(4.0, place.length() * 0.62)); _card = Control.new(); _card.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(_card); _card.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); var bar := ColorRect.new(); bar.color = Color(0, 0, 0, 0.0); bar.mouse_filter = Control.MOUSE_FILTER_IGNORE; _card.add_child(bar); bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", -int(big_ * 0.16)); v.mouse_filter = Control.MOUSE_FILTER_IGNORE; _card.add_child(v); v.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT); v.anchor_right = 1.0; v.offset_left = W * 0.04; v.offset_right = -W * 0.04; v.offset_top = -big_ * 0.9
+	for q in [[title.to_upper(), int(big_ * 0.20), Style.MARI], [place.to_upper(), int(big_), Color(1, 0.99, 0.95)], [when, int(big_ * 0.22), Style.CREAM]]: var l := Style.label(q[0], q[1], q[2], q[1] > 60, 800); l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.55)); l.add_theme_constant_override("outline_size", 10); v.add_child(l)
+	_card.modulate.a = 0; var tw := _card.create_tween(); tw.tween_interval(0.8); tw.tween_property(_card, "modulate:a", 1.0, 0.7); tw.tween_interval(3.4); tw.tween_property(_card, "modulate:a", 0.0, 0.9); tw.tween_callback(_card.queue_free)
 func arrive(t: String, sub: String) -> void:
 	for c in _banner.get_children(): c.queue_free()
 	for q in [[t, 62, Style.CREAM, true], [sub, 22, Style.MARI, false]]: var l := Style.label(q[0], q[1], q[2], q[3], 800); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.add_theme_color_override("font_outline_color", Style.INK); l.add_theme_constant_override("outline_size", 12); _banner.add_child(l)

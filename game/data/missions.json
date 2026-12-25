@@ -47,6 +47,24 @@
    "look": "man_veshti",
    "seed": 61,
    "near": "ferry#0"
+  },
+  "Amma": {
+   "place": "madurai",
+   "look": "woman_sari",
+   "seed": 71,
+   "near": "bus#0"
+  },
+  "Kathir": {
+   "place": "madurai",
+   "look": "man_shirt",
+   "seed": 83,
+   "near": "office#1"
+  },
+  "Mercy": {
+   "place": "madurai",
+   "look": "woman_kurta",
+   "seed": 97,
+   "near": "library#0"
   }
  },
  "missions": [
@@ -554,6 +572,224 @@
      "radius": 30,
      "objective": "Stand where the three seas meet",
      "place": "kanyakumari"
+    }
+   ]
+  },
+  {
+   "id": "017",
+   "title": "Amma Comes to Town",
+   "reward": 900,
+   "steps": [
+    {
+     "type": "say",
+     "npc": "Amma",
+     "objective": "Answer the phone",
+     "place": "madurai",
+     "lines": [
+      "It is me, Amma. I am at the bus station in Madurai. Yes, now. No, I did not tell you before, you would only have said no.",
+      "I have one suitcase, two bags of rice, and a jar of pickle that must stay upright. Come quickly."
+     ]
+    },
+    {
+     "type": "talk",
+     "npc": "Amma",
+     "objective": "Meet Amma at the bus station",
+     "place": "madurai",
+     "gives": "parcel",
+     "lines": [
+      "Look how thin you are! Do you eat at all?",
+      "Take the suitcase. Careful, the pickle! The road over there is closed, some minister is coming. You go ahead and talk to them."
+     ]
+    },
+    {
+     "type": "gate",
+     "at": "bank#0",
+     "objective": "Carry the suitcase to the closed road",
+     "place": "madurai",
+     "text": "Stop. The road is closed until the convoy has passed. What is in the suitcase?",
+     "options": [
+      {
+       "t": "Rice, a sari and lemon pickle. My mother is waiting.",
+       "reply": "Lemon pickle? My mother makes it too. Go, go, along the wall.",
+       "ok": true
+      },
+      {
+       "t": "Do you know who I am?",
+       "reply": "No. And now I want to know even less. Stand back."
+      },
+      {
+       "t": "I will wait here with you.",
+       "reply": "In this sun? Sit down in the shade. Ah, there is the convoy. You may pass.",
+       "ok": true
+      }
+     ]
+    },
+    {
+     "type": "ride",
+     "npc": "Amma",
+     "at": "bus#0",
+     "to": "hotel#1",
+     "objective": "Fetch Amma with a vehicle",
+     "drive": "Drive Amma to the hotel, gently",
+     "place": "madurai",
+     "takes": "parcel",
+     "lines": [
+      "So this is your vehicle. It makes a noise like your uncle.",
+      "When you were small you wanted to drive a bus. I said, first finish your rice.",
+      "That temple there! Your father and I met on those steps. He was late, of course.",
+      "Are you happy here? You do not have to answer while driving.",
+      "Left, left! No, the other left."
+     ]
+    },
+    {
+     "type": "choose",
+     "key": "amma",
+     "npc": "Amma",
+     "at": "hotel#1",
+     "objective": "Say goodbye to Amma for today",
+     "place": "madurai",
+     "text": "So. The room is clean, I have looked under the bed. Will you eat with me tonight, or do you have important business?",
+     "options": [
+      {
+       "t": "Dinner with you, Amma",
+       "k": "dinner",
+       "deed": 2,
+       "reply": "Seven o'clock. And wash your hands."
+      },
+      {
+       "t": "Work first. Tomorrow, I promise.",
+       "k": "work",
+       "pay": 200,
+       "reply": "Tomorrow, then. I will keep the pickle for you. Take this for petrol."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "018",
+   "title": "The Grey Car",
+   "reward": 1100,
+   "steps": [
+    {
+     "type": "say",
+     "npc": "Mercy",
+     "objective": "Answer the phone",
+     "place": "madurai",
+     "lines": [
+      "You do not know me. I am Mercy, I work at the library. Old maps of the river have been stolen from us, three in one month.",
+      "Every time a grey car stood outside. It is there now, and it is going to rain."
+     ]
+    },
+    {
+     "type": "tail",
+     "at": "library#0",
+     "to": "hotel#2",
+     "car": "sedan",
+     "colour": "#6f757d",
+     "rain": true,
+     "objective": "Drive behind the grey car",
+     "place": "madurai"
+    },
+    {
+     "type": "photo",
+     "at": "hotel#2",
+     "objective": "Take a photo of the hotel where it stopped",
+     "place": "madurai"
+    },
+    {
+     "type": "follow",
+     "at": "hotel#2",
+     "to": "bank~hotel#2",
+     "objective": "Follow the man with the bag on foot",
+     "place": "madurai"
+    },
+    {
+     "type": "talk",
+     "npc": "Mercy",
+     "objective": "Tell Mercy at the library",
+     "place": "madurai",
+     "lines": [
+      "The bank? Then somebody pays him for old maps. Somebody who wants to prove that the river was never there.",
+      "If there was no river, one may build on it. Do you see?"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "019",
+   "title": "Where the River Was",
+   "reward": 1400,
+   "steps": [
+    {
+     "type": "talk",
+     "npc": "Kathir",
+     "objective": "Meet Kathir, the surveyor, by his office",
+     "place": "madurai",
+     "lines": [
+      "Mercy sent you? I drew the new map. They told me to leave out the river. I was paid well, and I sleep badly.",
+      "I have hidden the old sheets. The wind has got at them, hurry."
+     ]
+    },
+    {
+     "type": "collect",
+     "at": "office#1",
+     "item": "page",
+     "count": 6,
+     "radius": 26,
+     "time": 150,
+     "objective": "Collect the old map sheets",
+     "place": "madurai"
+    },
+    {
+     "type": "chase",
+     "at": "food#1",
+     "objective": "A man has grabbed the last sheet. Catch him!",
+     "place": "madurai"
+    },
+    {
+     "type": "choose",
+     "key": "river",
+     "npc": "Kathir",
+     "at": "office#1",
+     "objective": "Go back to Kathir and decide",
+     "place": "madurai",
+     "text": "Now you hold it all. The newspaper would print it tomorrow. The company would pay a great deal, tonight.",
+     "options": [
+      {
+       "t": "To the newspaper",
+       "k": "paper",
+       "deed": 4,
+       "reply": "Then the river gets its name back. And I will lose my post. Good."
+      },
+      {
+       "t": "Sell it to the company",
+       "k": "sold",
+       "pay": 2500,
+       "reply": "I see. I hoped you were better than me."
+      },
+      {
+       "t": "Give it to the library, for everybody",
+       "k": "library",
+       "deed": 3,
+       "pay": 300,
+       "reply": "Mercy will put it behind glass. Children will see where the water was."
+      }
+     ]
+    },
+    {
+     "type": "ride",
+     "npc": "Kathir",
+     "at": "office#1",
+     "to": "rail#0",
+     "objective": "Take Kathir with you in a vehicle",
+     "drive": "Drive Kathir to the railway station",
+     "place": "madurai",
+     "lines": [
+      "I am leaving for a while. My sister has a farm.",
+      "Do you know that this road was a canal? Boats came up to that corner.",
+      "A map is a promise, you know. I broke one."
+     ]
     }
    ]
   },
