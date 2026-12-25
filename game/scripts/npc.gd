@@ -154,19 +154,30 @@ func bark(t: String, keep := 2.8) -> void:
 func prompt() -> String:
 	if (dead or state == "down") and purse != 0 and named == "": return "Search " + brain.name
 	if dead: return ""
-	return "" if brain.job in ["goon", "clerk"] or state in ["flee", "down", "fight", "arrest", "steal", "cower"] else ("Help " + brain.name if named == "" and mgr and mgr.get_parent().tasks.asks(self) else "Talk" + (" to " + named if named != "" else ""))
+	if state == "hurt": return "Help " + brain.name if not has_meta("aided") else ""
+	return "" if brain.job in ["goon", "clerk"] or state in ["held", "carried", "puppet", "flee", "down", "fight", "arrest", "steal", "cower"] else ("Help " + brain.name if named == "" and mgr and mgr.get_parent().tasks.asks(self) else "Talk" + (" to " + named if named != "" else ""))
 var mate: Npc = null                 # who this person was chatting with when you walked up
 func interact(p: Player) -> void:
 	player = p; if dead or state == "down" and named == "": mgr.search(self); return
+	if state == "hurt": mgr.get_parent().aid.help(self); return
 	if named != "": Missions.current.talk_to(self); return
 	if mgr.get_parent().tasks.asks(self): mgr.get_parent().tasks.hear(self); return
 	if mgr.get_parent().social.refuses(self): return
 	var pal: Npc = partner if action == "chat" and state == "act" and is_instance_valid(partner) else null
 	_leave(); mate = pal; state = "talk"; _t = 90.0; rig.act = "greet" if brain.opinion > 0.3 else "talk"; rig.hold(""); mgr.get_parent().converse(self); brain.opinion = minf(1.0, brain.opinion + 0.07); brain.needs.social = maxf(0, brain.needs.social - 0.3)
+func _after_fall() -> void:      # up again: what now?
+	var by = fi.get("by"); fi.erase("by"); fi["stun"] = 0.5
+	if wound > 0 and brain.job in ["police", "goon"] and brain.health > 40.0 and get_meta("foe", null) is Node3D: _start("arrest" if brain.job == "police" else "fight", get_meta("foe"), global_position); return
+	if wound > 0: _suffer(); return
+	if fi.get("quit", false) or brain.health <= 0: brain.health = maxf(brain.health, 45); fi = {}; rig.lame = 0.6; set_meta("sore", 20.0); _start("flee", player, player.global_position); return
+	brain.health = maxf(brain.health, 20)
+	if by is Node3D and is_instance_valid(by) and (brain.fights() or brain.job == "goon") and by.global_position.distance_to(global_position) < 9.0:
+		_start("fight", by, by.global_position); if _rng.randf() < 0.6: bark(["Now I am angry!", "Is that all?", "You will be sorry!"][_rng.randi() % 3])
+	else: brain.health = maxf(brain.health, 45); if brain.opinion < -0.2: _start("flee" if brain.brave < 0.7 else "call_police", player, player.global_position)
 func scare(p: Vector3, r: float) -> void: if named == "" and state == "act" and global_position.distance_to(p) < r * 0.6: rig.flinch()
 ## Something happened nearby. who caused it, victim is the person hurt.
 func perceive(ev: String, at: Vector3, who: Node3D, victim: Npc = null) -> void:
-	if named != "" or state in ["down", "arrest", "steal", "fight", "help"] or victim == self: return
+	if named != "" or state in ["down", "arrest", "steal", "fight", "help", "hurt", "held", "carried", "puppet"] or has_meta("aid") or victim == self: return
 	var d := global_position.distance_to(at); if d > 32: return
 	if ev != "horn":
 		var st := World.place_name(at); var word: String = Talk.NEWS_WORD.get(ev, "made trouble"); var you := who is Player
@@ -175,7 +186,9 @@ func perceive(ev: String, at: Vector3, who: Node3D, victim: Npc = null) -> void:
 	_start(brain.react(ev, d, false), who, at, victim)
 func _start(k: String, who: Node3D, at: Vector3, victim: Npc = null) -> void:
 	if k == "arrest" and who is Player and mgr.law.stars() == 0: k = "shout"      # officers near only tell you to stop
-	if k == "ignore": return
+	if k == "ignore" or state in ["carried", "puppet"]: return
+	if k != "fight": fi.erase("blow"); rig.wind = 0.0
+	if k == "call_police" and has_meta("aid"): remove_meta("aid")
 	if k == "flinch": rig.flinch(); Around.mood(self, "shock"); return
 	Around.mood(self, Around.of(k))
 	_leave(); target = who; _far = at; rig.hold(""); state = k; rig.act = {"shout": "shout", "cower": "cower", "call_police": "call", "film": "film", "watch": "look"}.get(k, ""); _t = {"flee": 8.0, "cower": 6.0, "shout": 3.5, "call_police": 5.0, "film": 10.0, "watch": 9.0, "help": 14.0, "fight": 16.0, "chase": 14.0, "arrest": 60.0}.get(k, 4.0) * _rng.randf_range(0.8, 1.2); acted.emit(k)
@@ -191,38 +204,64 @@ func _flee_from(at: Vector3) -> void:
 var dead := false
 var purse := -1                 # rupees in the pocket; -1 = nobody looked yet
 ## A bullet. Mission people are never hurt.
-func on_shot(by: Node3D, dmg: float, dir: Vector3) -> void:
+var fi := {}                     # what a fighter keeps in mind, see Fight.think
+var wound := 0                   # bullets that hit
+var crawl := false
+var _shot_at := -9999
+var _bleed := 0.0
+## Hurt too badly to go on: limps or crawls away from the danger, then sits down, holds the place and calls for help until the ambulance comes.
+func _suffer() -> void:
 	if dead: return
+	_leave(); state = "hurt"; _t = 260.0; _bleed = _rng.randf_range(4.0, 7.0); rig.hold(""); rig.act = "wounded"; crawl = brain.health < 36.0; e = -1; Around.mood(self, "sad"); acted.emit("hurt")
+	bark(["Aah... it hurts!", "I am hit! Help me!", "Somebody... please...", "Amma! My leg!"][_rng.randi() % 4], 3.5); if mgr and mgr.get_parent().get("aid"): mgr.get_parent().aid.hurt(self)
+func _shift(v: Vector3) -> void: var to := global_position + v; if Nav.at(World.P, to) < 0: global_position = to
+func on_shot(by: Node3D, dmg: float, dir: Vector3) -> void:
+	if dead or state == "carried": return
 	if by is Player: player = by
 	if named != "": rig.flinch(); return
-	rig.flinch(); Sfx.at("hit", global_position, -2, 0.7); brain.health -= dmg; if by is Player: brain.opinion = -1.0; brain.set_meta("shot_by_you", true)
-	var cop := brain.job == "police"; mgr.crime("assault_police" if cop else "assault", by, global_position)
+	if has_meta("child"): _start("flee", by, by.global_position); return
+	var same := Engine.get_physics_frames() - _shot_at < 4; _shot_at = Engine.get_physics_frames()
+	rig.flinch(); Sfx.at("hit", global_position, -2, 0.7); if not same: wound += 1
+	brain.health = brain.health - dmg if wound > 1 else maxf(brain.health - dmg, 14.0)      # the first bullet always injures, the next ones can kill
+	if by is Player: brain.opinion = -1.0; brain.set_meta("shot_by_you", true)
+	var cop := brain.job == "police"; if not same: mgr.crime("assault_police" if cop else "assault", by, global_position)
 	if brain.health <= 0: die(by, dir); return
-	if randf() < dmg / 90.0: _fall(dir * 2.0, 4.0)
-	elif cop or brain.job == "goon": _start("arrest" if cop else "fight", by, by.global_position)
-	else: _start("flee", by, by.global_position)
+	if same and state == "down": return
+	if brain.health > 100.0: rig.play("stagger", 0.6); _start("arrest", by, by.global_position); return      # a vest of the special unit
+	set_meta("foe", by); _far = by.global_position; if state == "hurt" or state == "down": crawl = true
+	_fall(dir * 2.0, 1.6 if cop or brain.job == "goon" else 2.4); mgr.event("hurt", global_position, by, self)
 func _show_aim() -> void: rig.hold("pistol"); rig.act = "aim"; if player: rig.aim = 0.0
 func die(by: Node3D, dir: Vector3) -> void:
 	if dead: return
 	dead = true; brain.gone = true; brain.health = 0; remove_from_group("npc"); if stolen: mgr.recovered(self, by)
 	_fall(dir * 3.0, 1e9); collision_layer = 0; mgr.killed(self, by)
 func on_punched(p: Node3D, power := 1.0, down_ := false) -> void:
-	if dead: return
+	if dead or state == "carried": return
+	if has_meta("child"): return
 	if state == "down" and brain.health <= 0 and p is Player and named == "": brain.health -= 25 * power; if brain.health < -70: die(p, (global_position - p.global_position).normalized()); return
 	rig.flinch(); Sfx.at("hit", global_position, -4, 1.0); if p is Player: player = p
 	if named != "": GameState.toast.emit(named, "Aiyo! What was that for?"); return
 	if state == "down": return
-	if state == "fight" and _rng.randf() < 0.22 * brain.brave and not down_: rig.guard = 1.0; Sfx.at("hit", global_position, -10, 1.3); return      # blocked
-	var thief := stolen; brain.health -= (30 + _rng.randf() * 12) * power; if p is Player and not thief: brain.opinion = maxf(-1, brain.opinion - 0.6)
+	if state == "held": return
+	if state == "fight" and rig.guard > 0.6 and power < 1.7: rig.guard = 1.0; Sfx.at("hit", global_position, -10, 1.3); brain.health -= 3.0 * power; return      # blocked
+	if state == "fight" and _rng.randf() < 0.22 * brain.brave and not down_: rig.guard = 1.0; Sfx.at("hit", global_position, -10, 1.3); return
+	var thief := stolen; brain.health -= (30 + _rng.randf() * 12) * power * (0.5 if state == "fight" and brain.health < 150 else 1.0); _reel(p, power); if p is Player and not thief: brain.opinion = maxf(-1, brain.opinion - 0.6)
 	if brain.job == "goon" and not thief:      # nobody calls the police for a bully
-		if brain.health <= 0 or down_: _fall((global_position - p.global_position).normalized() * (1.8 + 1.6 * power), 12.0 if brain.health <= 0 else 2.2)
+		if brain.health <= 0 or down_: fi["by"] = p; _fall((global_position - p.global_position).normalized() * (1.8 + 1.6 * power), 12.0 if brain.health <= 0 else 2.2)
 		elif state != "fight": _start("fight", p, p.global_position)
 		return
 	if thief: mgr.recovered(self, p); _fall((global_position - p.global_position).normalized() * 2.5, 12); return
 	var cop := brain.job == "police"; mgr.crime("assault_police" if cop else "assault", p, global_position); mgr.event("punch", global_position, p, self)
-	if brain.health <= 0: mgr.event("hurt", global_position, p, self); mgr.crime("knockout", p, global_position); _fall((global_position - p.global_position).normalized() * (2.2 + 1.8 * power), _rng.randf_range(10, 16)); return
-	if down_: _fall((global_position - p.global_position).normalized() * (1.8 + 1.4 * power), 2.6); return      # floored, but up again in a moment
-	if state != "fight": var k := brain.react("punch", 0.5, true); _start("fight" if cop else (k if k in ["flee", "cower", "fight", "shout", "call_police"] else "flee"), p, p.global_position)
+	if brain.health <= 0: mgr.event("hurt", global_position, p, self); mgr.crime("knockout", p, global_position); fi["by"] = p; if p is Player: mgr.get_parent().fight._won(self)
+	if brain.health <= 0: _fall((global_position - p.global_position).normalized() * (2.2 + 1.8 * power), _rng.randf_range(10, 16)); return
+	if down_:
+		if state != "fight" and brain.fights(): _start("fight", p, p.global_position)
+		fi["by"] = p; _fall((global_position - p.global_position).normalized() * (1.8 + 1.4 * power), 2.6); return      # floored, but up again in a moment
+	if state != "fight": var k := brain.react("punch", 0.5, true); _start("fight" if cop or brain.fights() else (k if k in ["flee", "cower", "fight", "shout", "call_police"] else "flee"), p, p.global_position)
+## The blow is felt: the head turns away or the body folds, and the feet take a step back.
+func _reel(p: Node3D, power: float) -> void:
+	if state == "down": return
+	var a := (global_position - p.global_position) * Vector3(1, 0, 1); a = a.normalized() if a.length() > 0.01 else Vector3.BACK; rig.play("stagger" if power > 1.25 else ("reel" if _rng.randf() < 0.65 else "doubled"), 0.75 if power > 1.25 else 0.5); _shift(a * 0.16 * power); fi["stun"] = maxf(float(fi.get("stun", 0.0)), 0.30 + 0.35 * maxf(0.0, power - 0.7)); fi.erase("blow"); rig.wind = 0.0; rig._punch = -1.0
 func struck(from: Vector3, v: float, by: Node3D) -> void:      # hit by a vehicle
 	if state == "down": return
 	if dead: return
@@ -232,7 +271,7 @@ func _fall(push: Vector3, t: float) -> void:
 	_leave(); if player and global_position.distance_squared_to(player.global_position) < 3600 and not rig.rag and rig.is_inside_tree(): rig.rotation.x = 0; rig.top_level = true; rig.force_update_transform(); Ragdoll.start(rig, push * 0.55, push * 0.6, 1.25)
 	stolen = false; state = "down"; _t = t; _slide = push; rig.act = ""; rig.hold(""); acted.emit("down"); if push.length() > 0.1: _heading = atan2(-push.x, -push.z)
 func jump_aside(from: Vector3, f: Vector3) -> void:
-	if state in ["aside", "down"] or named != "": return
+	if state in ["aside", "down", "hurt", "held", "carried", "puppet"] or named != "": return
 	_leave(); var q := f.cross(Vector3.UP).normalized(); if q.dot(global_position - from) < 0: q = -q
 	state = "aside"; _t = 0.55; goal = global_position + q * 2.6; rig.flinch(); rig.act = ""; if _rng.randf() < 0.6: say("near")
 func steal_run() -> void: _leave(); _away = Vector3(sin(_heading), 0, cos(_heading)); stolen = true; state = "steal"; _t = 32; rig.act = ""; rig.hold("bag"); s = maxf(0, s); _ahead()
@@ -240,7 +279,7 @@ func steal_run() -> void: _leave(); _away = Vector3(sin(_heading), 0, cos(_headi
 # --- every frame ---------------------------------------------------------------
 func _physics_process(dt: float) -> void:
 	if not player: player = get_tree().get_first_node_in_group("player"); if not player: return
-	var pp := player.global_position; var d := global_position.distance_squared_to(pp); _lod += 1; var every := 1 if d < 140 else (2 if d < 900 or state in ["fight", "arrest"] else (4 if d < 2500 else 6))      # far people think and move in bigger steps
+	var pp := player.global_position; var d := global_position.distance_squared_to(pp); _lod += 1; var every := 1 if d < 140 else (2 if d < 900 or state in ["fight", "arrest", "hurt"] else (4 if d < 2500 else 6))      # far people think and move in bigger steps
 	if rig.rag: _t -= dt; _limp(dt); return
 	if (_lod + brain.id) % every: return
 	dt *= every; _t -= dt; _hit -= dt; _greeted -= dt; var v := 0.0; var face := _heading; var to := (goal - global_position) * Vector3(1, 0, 1); var down := 0.0; var cr := 0.0
@@ -333,7 +372,8 @@ func _physics_process(dt: float) -> void:
 			if state == "watch" and q.length() > 6.5: v = 1.6
 			elif state != "shout" and q.length() < 3.0 and target is Player: v = -1.0
 			if _t <= 0:
-				if state == "call_police": mgr.reported()
+				if has_meta("aid"): remove_meta("aid")
+				elif state == "call_police": mgr.reported()
 				_resume()
 		"help":
 			if not is_instance_valid(target) or target.state != "down": brain.kind = minf(1, brain.kind + 0.02); _resume()
@@ -352,13 +392,29 @@ func _physics_process(dt: float) -> void:
 		"down":
 			down = 1.0; global_position += _slide * dt; _slide = _slide.move_toward(Vector3.ZERO, dt * 8)
 			if dead: _t = 1e9
-			elif _t <= 0: brain.health = maxf(brain.health, 45); state = "act"; action = "stand"; _t = 1.5; if brain.opinion < -0.2: _start("flee" if brain.brave < 0.7 else "call_police", player, pp)
+			elif _t <= 0: state = "act"; action = "stand"; _t = 1.5; _after_fall()
+		"held": rig.guard = 0.0; rig.animate(dt); return      # in somebody's grip, see Fight
+		"carried", "puppet": return      # Aid moves these
+		"hurt":
+			_bleed -= dt; if has_meta("oncall"): var oc := float(get_meta("oncall")) - dt; set_meta("oncall", oc); if oc <= 0: remove_meta("oncall"); rig.hold("")
+			if _bleed > 0 and wound > 0:      # away from there first, slowly
+				var q := (global_position - _far) * Vector3(1, 0, 1); face = atan2(q.x, q.z); v = 0.34 if crawl else 0.62; rig.act = "crawl" if crawl else "wounded"
+			else:
+				var sat := move_toward(rig.sit, 1.0, dt * 1.6); rig.sit = sat; rig.cross = 0.0; rig.position.y = -0.80 * sat; crawl = false
+				if not has_meta("oncall"): rig.act = "wounded_call" if fmod(_t, 9.0) < 3.0 else "wounded_sit"
+				if d < 900 and _rng.randf() < dt * 0.13: bark(["Ambulance... please...", "Help me... somebody...", "Don't leave me here.", "Water... a little water..."][_rng.randi() % 4], 3.0)
+			if _t <= 0: wound = 0; brain.health = 60.0; _resume()
 	rig.down = move_toward(rig.down, down, dt * (3.5 if down > 0 else 1.2)); rig.rotation.x = -rig.down * PI / 2; if rig.down > 0: rig.position.y = 0.12 * rig.down
+	_low = move_toward(_low, 1.0 if state == "hurt" and crawl else 0.0, dt * 1.8); if _low > 0: rig.rotation.x = _low * 1.42; rig.position = Vector3(0, 0.17 * _low, -0.75 * _low)
+	if has_meta("sore"): var so := float(get_meta("sore")) - dt; set_meta("sore", so); v *= 0.6; if so <= 0: remove_meta("sore")
+	rig.lame = move_toward(rig.lame, 1.0 if state == "hurt" else (0.6 if has_meta("sore") else 0.0), dt * 2)
 	if v != 0 and d < 8100: face = _round(face, signf(v), dt)
 	_heading = lerp_angle(_heading, face, 1 - exp(-7 * dt)); rotation.y = _heading
 	if v != 0: _walk(v, dt)
 	global_position.y = move_toward(global_position.y, _floor(), dt * 3.0)
-	rig.guard = move_toward(rig.guard, 0.0, dt * 1.6); rig.speed = lerpf(rig.speed, absf(v), 0.25); rig.stance = move_toward(rig.stance, 1.0 if state == "fight" else 0.0, dt * 4); if d < 6400: rig.animate(dt)
+	rig.guard = move_toward(rig.guard, 0.0, dt * 1.6); if state != "fight": rig.wind = move_toward(rig.wind, 0.0, dt * 4)
+	rig.speed = lerpf(rig.speed, absf(v), 0.25); rig.stance = move_toward(rig.stance, 1.0 if state == "fight" else 0.0, dt * 4); if d < 6400: rig.animate(dt)
+var _low := 0.0      # on hands and knees
 var _turn := 0.0      # which way round the house, while a wall is in the way
 var _hug := 0.0
 var _held := 0.0
@@ -430,14 +486,10 @@ func _pursue(dt: float) -> float:
 		if target is Npc and target.has_meta("wanted"): mgr.get_parent().force.nabbed(target, self); return 0.0
 		if target is Npc: target._fall(q.normalized(), 6); mgr.recovered(target, self); _resume(); return 0.0
 		state = "fight"; _t = 8
-	if L < 1.15 and state == "fight":
-		if _hit <= 0:
-			_hit = _rng.randf_range(0.8, 1.5); var kk := _rng.randf() < 0.3; if kk: rig.kick()
-			else: rig.punch()
-			Sfx.at("swing", global_position, -8, 0.8 if kk else 1.0)
-			if P: mgr.get_parent().force.hit_by(self)
-			if P: P.damage_quick(((9 if kk else 6) + 5 * brain.brave) * (0.55 if brain.job == "goon" else 1.0), global_position)
-			elif target.has_method("on_punched"): target.on_punched(self)
-		if brain.health < 38: _start("flee", target, target.global_position)
-		return 0.0
+	if state == "fight":
+		if _t < 6.0 and L < 6.0: _t = 10.0      # it is over when it is over
+		if brain.health < 26 and brain.job != "goon" and brain.brave < 0.72: bark(["Enough! Enough!", "Leave me, I am going!", "You win, okay?"][_rng.randi() % 3]); if P: mgr.get_parent().fight._won(self)
+		if brain.health < 26 and brain.job != "goon" and brain.brave < 0.72: set_meta("sore", 20.0); _start("flee", target, target.global_position); return 0.0
+		if target is Npc and (target.dead or target.state == "down"): _resume(); return 0.0
+		return Fight.think(self, dt, q, L)
 	return 4.6 if L > 3 else 2.2

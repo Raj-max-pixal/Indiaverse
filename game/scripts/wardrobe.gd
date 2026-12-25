@@ -230,6 +230,10 @@ const K := Color(0.075, 0.075, 0.085)
 const OVER := {"grow": 0.028, "len": 0.135, "sleeve": 0.075}
 const HOOD := {"grow": 0.022, "len": 0.10, "hood": 1, "plain": 1, "inner": "man_tee"}
 static func _r(a: Dictionary, b: Dictionary) -> Dictionary: var o := a.duplicate(); o.merge(b, true); return o
+static func kind(i: int) -> String: var o: Array = Goods.OUTFITS[i]; return o[5].get("k", "Everyday") if o.size() > 5 else "Everyday"
+static func kinds() -> Array:
+	var L := []; for i in Goods.OUTFITS.size(): if not kind(i) in L: L.append(kind(i))
+	return L
 static func more() -> Array:
 	var B := {"baggy": 1.0, "cuff": 1.15}; var J := {"baggy": 0.8, "cuff": 0.45, "bottom": "man_shirt", "patb": "denim"}; var KU := {"top": "man_kurta", "bottom": "man_kurta", "accent": "man_kurta"}
 	return [

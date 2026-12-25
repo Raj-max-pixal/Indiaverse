@@ -140,6 +140,10 @@ func choose(spots: Dictionary, partner: bool) -> String:
 func satisfied(a: String) -> void: var d: Array = DO.get(a, []); if d.size() > 0 and d[6] != "": needs[d[6]] = maxf(0.0, needs[d[6]] - d[7])
 
 ## What to do about something that just happened. ev: punch, crash, theft, scream, fight, horn, hurt
+## Not everybody runs: about half the men and a third of the women hit back when somebody hits them.
+func fights() -> bool:
+	if job in ["police", "goon", "security guard"]: return true
+	var g := absi(hash([id, "grit"])) % 100; return brave > 0.22 and g < (12 if look == "woman_elder" or job == "retired" else (32 if look.begins_with("woman") else 58))
 func react(ev: String, dist: float, mine: bool) -> String:
 	var near := clampf(1.0 - dist / 30.0, 0.0, 1.0); var danger: float = {"punch": 0.55, "fight": 0.7, "crash": 0.6, "theft": 0.5, "scream": 0.45, "horn": 0.1, "hurt": 0.2, "shot": 0.95, "fire": 0.35}.get(ev, 0.3); var fear := danger * near * (1.35 - brave) * (1.6 if mine else 1.0); var s := {}
 	if job == "police": return "arrest" if ev != "horn" else "ignore"

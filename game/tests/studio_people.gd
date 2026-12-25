@@ -35,3 +35,16 @@ func outfits() -> void:
 	var a := int(arg("from", "14")); var n := int(arg("n", "12")); for i in n:
 		GameState.outfit = a + i; if GameState.outfit < Goods.OUTFITS.size(): _hero(Vector3((i % 6 - 2.5) * 0.85, -(i / 6) * 2.0, 0), 0.3 if arg("back") == "" else 2.9)
 	await _snap(5.2, 4.1, -0.08, "outfits%d%s" % [a, arg("back")])
+
+## Blows, throws, dances: --show=moves --list=jab:0.38+heavy:0.13+...  a name with a number is a moment, a name alone runs for a second
+func moves() -> void:
+	GameState.outfit = int(arg("outfit", "15")); var L := arg("list", "").split("+"); var i := 0
+	for q in L:
+		var n := q.get_slice(":", 0); var u := float(q.get_slice(":", 1)) if ":" in q else -1.0; var r := _hero(Vector3((i % 7 - 3) * 1.05, -2.3 * (i / 7), 0), float(arg("yaw", "0.7"))); i += 1
+		if n in ["jab", "hook", "upper", "heavy", "swing", "knee"]:
+			if n == "swing": r.hold(arg("club", "bat"))
+			r.stance = 1.0; r.punch("L" if n in ["jab", "hook"] else "R", n); r._punch = u; r.animate(0.0001)
+		elif n in ["stagger", "doubled", "reel", "throw", "shove"]: r.play(n); r._mv_t = u; r.animate(0.0001)
+		elif n == "wind": r.stance = 1.0; r.wind = u; r.animate(0.0001)
+		else: r.act = n; r._t = maxf(u, 0.0); for k in 20: r.animate(1 / 60.0)
+	await _snap(float(arg("wide", "7.6")), 0.2 if arg("wide", "") != "" else 4.3, 1.2 if arg("wide", "") != "" else -0.15, "moves_" + arg("name", "a"))

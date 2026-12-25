@@ -86,7 +86,7 @@ func crime(kind: String, who: Node3D, at: Vector3) -> void:
 ## Somebody died. Everybody near sees it, the ambulance comes and the police count.
 func killed(n: Npc, by: Node3D) -> void:
 	event("hurt", n.global_position, by, n); crime("kill_police" if n.brain.job == "police" else "kill", by, n.global_position); residents.erase(n.brain)
-	var f: Force = get_parent().force; if f: f.fallen(n); if by is Player: GameState.count("kill"); if law.stars() > 0: f.open_case("kill", n.global_position)
+	var f: Force = get_parent().force; if f: get_parent().aid.hurt(n); if by is Player: GameState.count("kill"); if law.stars() > 0: f.open_case("kill", n.global_position)
 const POCKET := {"police": 60, "driver": 45, "office worker": 90, "shopkeeper": 120, "street vendor": 70, "tourist": 140, "student": 25, "goon": 80, "retired": 40, "home maker": 40}
 ## Going through the pockets of somebody who lies on the ground: a little money, once, and a crime if it is seen. After a few a day people carry nothing worth the trouble.
 func search(n: Npc) -> int:
@@ -100,7 +100,8 @@ func search(n: Npc) -> int:
 	if n.dead or n.brain.health < 60: crime("rob", player, player.global_position)
 	get_tree().create_timer(1.1, false).timeout.connect(func(): if player._emote == "kneel": player._emote = "")
 	return got
-func reported() -> void: if law.pending > 0.3 or law.stars() > 0: law.report(); GameState.toast.emit("Someone called the police", "Get out of sight, or face them."); _dispatch()
+func reported() -> void:
+	if law.pending > 0.3 or law.stars() > 0: law.report(); GameState.toast.emit("Someone called the police", "Get out of sight, or face them."); _dispatch()
 func _dispatch() -> void:
 	for o in people: if o.brain.job == "police" and o.state != "arrest" and o.state != "down" and o.global_position.distance_to(player.global_position) < 70: o._start("arrest", player, player.global_position)
 

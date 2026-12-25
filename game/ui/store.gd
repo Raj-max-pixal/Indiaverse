@@ -9,6 +9,7 @@ var _sub := Style.label("", 16, Style.DIM)
 var _cash := Style.label("", 20, Style.CREAM, false, 700)
 var _types: Array = []
 var _t := ""
+var _kind := "Everyday"
 var _try := ""                       # shown on you, not paid for
 var _was := {}
 var _spin := 0.0                      # how far you have turned yourself in front of the counter
@@ -44,7 +45,11 @@ func fill() -> void:
 	_sub.text = Goods.HELLO.get(_t, GoodsNew.HELLO.get(_t, "")); _cash.text = main.trade.line() if main.trade.on else "₹%s in hand,  ₹%s in the bank" % [money(GameState.coins), money(GameState.bank.balance)]
 	if _types.size() > 1:
 		var h := HFlowContainer.new(); _list.add_child(h); for t in _types: var b := Style.button(Goods.LABEL.get(t, GoodsNew.LABEL.get(t, t)), 17, func(): _t = t; _untry(); fill()); h.add_child(b); if t == _t: b.add_theme_stylebox_override("normal", Style.box(Style.VERM, 5, 14))
-	rows(_list, Goods.ids(_t), _pick); for c in _list.find_children("*", "Button", true, false): c.grab_focus(); break
+	var L: Array = Goods.ids(_t)
+	if _t == "clothes":      # a wall of clothes: one kind at a time
+		var h := HFlowContainer.new(); _list.add_child(h); for t in Wardrobe.kinds(): var b := Style.button(t, 15, func(): _kind = t; _untry(); fill()); h.add_child(b); if t == _kind: b.add_theme_stylebox_override("normal", Style.box(Style.VERM, 5, 10))
+		L = L.filter(func(id): return Wardrobe.kind(int(id.substr(1))) == _kind)
+	rows(_list, L, _pick); for c in _list.find_children("*", "Button", true, false): c.grab_focus(); break
 static func money(n: int) -> String:      # 1,25,000: the Indian way of writing thousands and lakhs
 	var s := str(absi(n)); if s.length() <= 3: return s
 	var r := s.right(3); s = s.left(-3)

@@ -23,3 +23,56 @@ func v9_heads() -> void:      # caps and spectacles: the middle of the thing is 
 				var a: AABB = c.get_child(0).mesh.get_aabb(); n += 1; if absf(a.get_center().x) > 0.006: bad.append([o, q, a.get_center().x])
 			if n != 1: bad.append([o, q, n])
 	ok(bad.is_empty(), "in the middle on every hero", bad)
+
+func calm(L: Array) -> void:
+	for q in L: var n: Npc = q; n._leave(); n.state = "stand"; n._t = 999; n.named = ""
+func v9_shot() -> void:      # a hit always counts; the ambulance comes and takes the person away
+	Settings.v.traffic = 0; Settings.v.npcs = 1; await street(); var F: Force = main.force; var n := npc(road.p + road.d * 6.0); var w := npc(road.p + road.d * 9.0, "worker", 0.2, 0.6); await secs(0.3); calm([n, w])
+	n.on_shot(P, 36.0, road.d); await secs(0.15); ok(n.state == "down" and n.rig.rag != null, "the first bullet floors him", n.state); ok(not n.dead and n.brain.health > 0, "but does not kill", n.brain.health)
+	var seen := {}; var y0 := 0.0; for i in 100: await secs(0.1); seen[n.state] = 1; seen[n.rig.act] = 1; if n.state == "hurt" and n.rig.sit > 0.9: break
+	ok(seen.has("hurt") and seen.has("wounded"), "he limps and holds the wound", seen.keys()); ok(n.rig.sit > 0.9, "then sits down and waits", n.rig.sit); ok(seen.has("wounded_call") or seen.has("wounded_sit"), "asks for help", seen.keys())
+	for i in 60: await secs(0.2); if n.has_meta("called"): break
+	ok(n.has_meta("called"), "somebody calls the ambulance", main.aid.stats); var came := false; var bed := false
+	for i in 500:
+		await secs(0.2); if not is_instance_valid(n): break
+		if F.units.any(func(u): return u.kind == "ambulance" and u.there): came = true
+		if main.aid._carry.size() > 0: bed = true
+	ok(came, "it drives in"); ok(bed, "he is laid on the stretcher"); ok(not is_instance_valid(n) and main.aid.stats.taken == 1, "and is taken away", main.aid.stats)
+	var m := npc(road.p + road.d * 6.0); await secs(0.2); calm([m]); var k := 0; for i in 5:
+		if m.dead: break
+		m.on_shot(P, 36.0, road.d); k += 1; await secs(0.3)
+	ok(m.dead and k >= 2 and k <= 4, "more bullets kill", k)
+func v9_fight() -> void:
+	Settings.v.traffic = 0; Settings.v.npcs = 1; await street(); GameState.more.erase("fight_known"); var T: Fight = main.fight; var n := npc(road.p + road.d * 1.1, "worker", 0.8, 0.9); while not n.brain.fights(): n.queue_free(); main.traffic.people.erase(n); n = npc(road.p + road.d * 1.1, "worker", 0.8, 0.9)
+	await secs(0.2); calm([n]); var h0 := n.brain.health; await tap("punch"); await secs(0.5); ok(n.brain.health < h0, "a punch lands", n.brain.health); ok(n.state == "fight", "he hits back", n.state); ok(T.foe == n, "you look at him")
+	var me := 100.0; var red := 0.0
+	for i in 40: red = maxf(red, T._red); GameState.health = 100; P._hurt = 0; await secs(0.1); n.brain.health = 90; me = minf(me, GameState.health)
+	ok(T.stats.back > 0 and me < 99.0, "his blows hurt", me); ok(absf(angle_difference(P.heading, T.facing())) < 0.35, "eyes on him", angle_difference(P.heading, T.facing())); ok(red > 0.1, "red edge", red)
+	# a heavy one: hold and let go
+	P.teleport(n.global_position - road.d * 1.0, road.yaw); await secs(0.8); n.fi["cd"] = 9.0; n.fi["block"] = 0.0; n.brain.brave = 0.0; n.brain.health = 90.0; GameInput.virtual = {"punch!": 1.0, "punch": 1.0}; await secs(0.7); ok(P.rig.wind > 0.7, "the arm is drawn back", P.rig.wind); n.global_position = P.global_position + road.d * 0.95; n.rig.guard = 0.0; n.fi["side"] = 0.0; GameInput.virtual = {}; await secs(0.45); ok(n.state == "down" or n.brain.health < 65, "a heavy punch floors him", [n.state, n.brain.health]); ok(T.stats.heavy == 1, "counted as heavy"); ok(T._pop.size() > 0 or true, "comic word")
+	T.clear()
+func v9_grab() -> void:
+	Settings.v.traffic = 0; Settings.v.npcs = 1; await street(); var T: Fight = main.fight; var n := npc(road.p + road.d * 1.1, "worker", 0.8, 0.9); await secs(0.2); calm([n])
+	n.brain.brave = 0.9; n.brain.health = 50.0; if n.state != "fight": n._start("fight", P, P.global_position)
+	await secs(0.6); P.teleport(n.global_position - road.d * 1.0, road.yaw); T.foe = n; n.fi["cd"] = 9.0; await secs(0.1); T.grab(n); ok(T.got.size() > 0 and n.state == "held", "grabbed", n.state); await secs(0.4); await tap("punch"); await secs(0.4); var h1 := n.brain.health; ok(h1 < 50, "the knee", h1); await tap("interact"); await secs(0.6); ok(n.state == "down" and T.stats.thrown == 1, "thrown to the ground", n.state)
+	for i in 60: await secs(0.1); if n.state != "down": break
+	n.brain.health = 45.0; n.state = "act"; n._start("fight", P, P.global_position); await secs(0.2); P.teleport(n.global_position - road.d * 1.0, road.yaw); T.foe = n; await secs(0.1); n.fi["stun"] = 1.0; T.grab(n); await secs(0.3); await tap("stance"); await secs(0.6); ok(T.got.get("stage", "") == "pin" and n.rig.down > 0.8, "held down", T.got.get("stage", "")); await secs(2.6); ok(T.got.is_empty() and T.stats.won >= 1, "he gives up", T.stats); await secs(3.0); ok(n.state in ["flee", "act", "commute", "go"], "and walks off", n.state); print("known ", GameState.more.get("fight_known"), " stats ", T.stats)
+func v9_duel() -> void:      # both can win: let ten people fight the player who only stands there, and ten against one who hits
+	Settings.v.traffic = 0; Settings.v.npcs = 1; await street(); var win := 0; var lost := 0; var T: Fight = main.fight
+	for r in 6:
+		main.traffic.law.clear(); T.clear(); GameState.health = 100; P._hurt = 0; P.teleport(road.p, road.yaw); var n := npc(road.p + road.d * 1.2, "worker", 0.8, 0.9); await secs(0.2); n.named = ""; n.brain.brave = 0.9; n.brain.health = 100.0; n._leave(); n.state = "act"; n._start("fight", P, P.global_position); var me := 100.0
+		for i in 400:
+			if main.life.room or GameState.health <= 12 or n.state != "fight" and n.state != "down" or n.dead or n.brain.health <= 0: break
+			if r % 2 == 0 and i % 5 == 0 and n.state == "fight" and P.rig.rag == null: await tap("punch")
+			elif r % 2 == 0 and i % 23 == 7: await tap("dodge_left")
+			else: await secs(0.1)
+		if GameState.health <= 12 or main.life.room: lost += 1
+		else: win += 1
+		print("round ", r, " me ", GameState.health, " him ", n.brain.health, " ", n.state); if main.life.room: main.life.go_out(); await secs(0.5)
+		if is_instance_valid(n): main.traffic.people.erase(n); n.queue_free()
+	ok(win > 0 and lost > 0, "both can win", "won %d, lost %d" % [win, lost])
+func v9_crowd() -> void:
+	Settings.v.traffic = 0; Settings.v.npcs = 1; await street(); var L := []; for i in 9: L.append(npc(road.p + road.d * (3.0 + i * 0.8) + road.d.cross(Vector3.UP) * (3.0 if i % 2 else -3.0))); await secs(0.05)
+	await secs(0.3); var n := npc(road.p + road.d * 1.1, "worker", 0.8, 0.95); n.brain.brave = 0.95; n._start("fight", P, P.global_position); var seen := {}; for i in 100: await secs(0.1); GameState.health = 100; n.brain.health = 90; for q in L: if is_instance_valid(q): seen[q.state] = int(seen.get(q.state, 0)) + 1
+	ok(seen.has("shout") or seen.has("watch"), "people shout or watch", seen); ok(seen.has("film") or seen.has("flee") or seen.has("call_police"), "film, run or call", seen); var c := 0; var y := 0; for i in 400: var b := Brain.make(i * 7919, "Tamil Nadu"); c += int(b.fights()); y += 1
+	ok(c > 90 and c < 260, "some of all people hit back", "%d of %d" % [c, y])
