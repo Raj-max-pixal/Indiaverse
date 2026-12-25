@@ -1,5 +1,11 @@
 extends "res://tests/pic12.gd"
 ## Pictures of the map, the own places, flyovers, the garage and what is new on the street. --script=pic_world --part=map --out=folder
+## Starts in the place of the saved game, so that a small village is enough for most pictures.
+func go() -> void:
+	Settings.use_preset(arg("preset", "LOW")); Settings.v.adaptive = false; Settings.v.show_fps = false; Settings.v.npcs = 0; Settings.v.traffic = 0; Settings.v.night_shut = false; Settings.apply(); get_viewport().disable_3d = true
+	while main.state != 2 or World.P == null or World.P.id != GameState.place: await get_tree().process_frame
+	var id: String = World.P.id; GameState.reset(); GameState.place = id; GameState.mission = 99; while main.world.pending() > 0: await get_tree().process_frame
+	await w(1.0); await call(arg("part", "map")); get_tree().quit()
 func snap(n: String) -> void:
 	get_viewport().disable_3d = false; for i in 5: await get_tree().process_frame
 	await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/nw_%s.png" % [arg("out", "user://"), n]); get_viewport().disable_3d = true; print("view ", n)
@@ -41,7 +47,7 @@ func _fly(id: String) -> void:
 		await look("%s_%da" % ["fly_" + id, c], q[2] + nn * 34.0 + (a[1] as Vector3) * 22.0 + Vector3.UP * 11.0, q[2] - Vector3.UP * 1.5, 62.0); await look("%s_%db" % ["fly_" + id, c], q[2] - nn * 13.0 + (a[1] as Vector3) * 12.0 - Vector3.UP * (float(q[3]) - 1.8), q[2] - Vector3.UP * 1.5, 70.0)
 		await look("fly_%s_%dc" % [id, c], ends[0] + nn * 11.0 - ends[1] * 22.0 + Vector3.UP * 6.0, ends[0] + ends[1] * 14.0, 62.0); c += 1; if c >= 3: return
 func metro() -> void:
-	main.travel("delhi"); await w(4.0); while main.state == main.LOADING: await w(1.0)
+	if World.P.id != "delhi": main.travel("delhi"); await w(4.0); while main.state == main.LOADING: await w(1.0)
 	GameState.hour = 15.0; main.sky.update(); GameState.coins = 900; var M: Metro = main.journey.metro; var F: Array = main.life.facilities("metro").filter(func(f): return f.n != ""); var a: Dictionary = F[0]; var b: Dictionary = {}; for f in F: if f.n == "Seva Teerth": b = f
 	M.token = {"from": a, "to": b, "fare": 30}; M.board(); main.hud.visible = true; M._came = true; await w(1.0); main.cam.yaw = 0.35; main.cam.snap(); await w(0.2); await snap("metro_in"); main.cam.yaw = 0.0; main.player.teleport(main.life.room.position + Vector3(0.7, 0.05, 2.0), PI / 2); main.cam.yaw = PI / 2; main.cam._want = 2.0; main.cam.snap(); await w(0.2); await snap("metro_door")
 	main.player.teleport(main.life.room.position + Vector3(0.0, 0.05, 3.0), PI); var seat: Array = main.life.room.spots.filter(func(q): return q[1] == "metro_seat" and q[3][0].x > 0)[0]; M.use(seat); M.u = Metro.HOLD - 1.0; await w(8.5); await snap("metro_sit"); M.order(); await w(3.0); await snap("metro_order"); main.life.close(); M._ask_for(Metro.MENU[0]); await w(5.0); await snap("metro_coffee")
@@ -50,7 +56,8 @@ func road() -> void:
 	GameState.hour = 16.0; main.sky.update(); GameState.coins = 900; var T: Petrol = main.petrol; if T.stands.is_empty(): main.travel("nagercoil"); await w(4.0); while main.state == main.LOADING: await w(1.0)
 	var s: Dictionary = T.stands[0]; var f := Vector3(sin(s.yaw), 0, cos(s.yaw)); var t := Vector3.UP.cross(f); P_at(s.p + f * 1.6); await w(3.0); while main.world.pending() > 0: await w(0.2)
 	var v := Vehicle.make("rani", Transform3D(Basis(Vector3.UP, atan2(t.x, t.z)), s.p + f * 3.4 + Vector3.UP * 0.3), Color(0.70, 0.05, 0.06)); main.add_child(v); main.vehicles.append(v); await w(1.5); Cabin.st(v).fuel = 0.4; T.start(s, v); await w(2.5); main.hud.visible = true; await look("petrol", s.p + f * 5.2 + t * 3.4 + Vector3.UP * 1.9, s.p + Vector3.UP * 1.1 + f * 1.4, 55.0, true); await look("petrol2", s.p + f * 2.3 + t * 0.9 + Vector3.UP * 1.6, s.p + Vector3.UP * 1.2, 55.0); T.stop()
-	main.travel("ethamozhi"); await w(4.0); while main.state == main.LOADING: await w(1.0)
+func hole() -> void:
+	GameState.hour = 16.0; main.sky.update()
 	var P := World.P; var hole: Array = []; for e in P.elen.size(): for q in Potholes.of(P, e): if q[3] and hole.is_empty() and P.ewidth(e) > 4.0: hole = [q, e]
 	print("view hole ", hole); if hole.size() > 0: var c: Vector3 = hole[0][0]; P_at(c + Vector3(3, 0, 3)); await w(3.0); while main.world.pending() > 0: await w(0.2)
 	if hole.size() > 0: var c: Vector3 = hole[0][0]; await look("hole", c + Vector3(2.6, 1.7, 2.6), c, 60.0)

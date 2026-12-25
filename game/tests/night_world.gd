@@ -213,7 +213,7 @@ func v9_w_petrol() -> void:
 func v9_w_metro() -> void:
 	Settings.v.npcs = 0; Settings.v.traffic = 0; Settings.v.rides = true; await _open(OS.get_environment("CITY") if OS.get_environment("CITY") != "" else "chennai"); var L: Life = main.life; var J: Journey = main.journey; var M: Metro = J.metro; var P: Player = main.player
 	var F: Array = L.facilities("metro").filter(func(f): return f.n != ""); var most: Dictionary = {}; var from: Dictionary = {}; var to: Dictionary = {}
-	for a in F: for b in F: if a.n != b.n and Vector2(a.p[0] - b.p[0], a.p[2] - b.p[2]).length() > 200: var q: Dictionary = Metro.route(main.hubs, F, a, b); if q.stops.size() > most.get("stops", []).size() or q.stops.size() == most.get("stops", []).size() and q.goal > most.goal and a.has("halt"): most = q; from = a; to = b
+	for a in F: for b in F: if a.n != b.n and Vector2(a.p[0] - b.p[0], a.p[2] - b.p[2]).length() > 200: var q: Dictionary = Metro.route(main.hubs, F, a, b); if most.is_empty() or q.stops.size() + 20 * int(a.has("halt")) > most.stops.size() + 20 * int(from.has("halt")): most = q; from = a; to = b
 	print("NOTE stations ", F.map(func(f): return [f.n, f.has("halt")]), " route ", from.get("n"), " to ", to.get("n"), " by ", most.get("stops", []).map(func(f): return f.n), " goal ", most.get("goal")); ok(most.get("stops", []).size() >= 1, "a way between stations"); if most.is_empty(): return
 	GameState.coins = 500; L.go_in(from); await secs(0.4); L.tickets("metro"); await secs(0.3); ok(L.asking(), "the counter sells tokens"); var n0 := GameState.coins; var got := false
 	for k in 6: for o in L._dlg.duplicate(): if String(o[0]).begins_with(to.n) and not got: got = true; o[1].call(); break
