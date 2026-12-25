@@ -40,12 +40,13 @@ func _put(n: String, q: Vector3, yaw: float, up := 0.0, box := Vector3.ZERO) -> 
 	if not _in(q) or not _free(q.x, q.z) or P.on_road(O + q, 0.35): return
 	q.y = H(q.x, q.z) + (0.14 if _paved else 0.0) + up; add(n, q, yaw, 1, Color.WHITE, box)
 var _paved := false
+var _kept: Array = []                # ground of the town's own things, see Civic
 func solid(c: Vector3, s: Vector3) -> void: solids.append([Transform3D(base.xf.basis, base.xf * c), s])
 func H(x: float, z: float) -> float: return P.height(x + O.x, z + O.z)
 
 func build(p: Place, c: Vector2i) -> ChunkBuilder:
 	P = p; C = c; O = Vector3((c.x + 0.5) * P.CH - P.R, 0, (c.y + 0.5) * P.CH - P.R); r.seed = hash("%s/%d/%d" % [P.id, c.x, c.y])
-	_ground(); _buildings(true); _streets(); _plants(); return self
+	_kept = Civic.near_chunk(P, O); _ground(); _buildings(true); _streets(); _plants(); return self
 ## Low-detail version for the skyline: n x n chunks starting at c0.
 func build_far(p: Place, c0: Vector2i, n: int) -> ChunkBuilder:
 	P = p; O = Vector3((c0.x + n * 0.5) * P.CH - P.R, 0, (c0.y + n * 0.5) * P.CH - P.R); var step := 5
@@ -256,6 +257,7 @@ func _shop(W: float, sign: int, col: Color, D: float) -> void:
 
 # --- streets ------------------------------------------------------------------
 func _free(x: float, z: float) -> bool:
+	if _kept.size() > 0 and Civic.keep(_kept, x + O.x, z + O.z): return false
 	var p := Vector2(x, z); for q in _poly: if Geometry2D.is_point_in_polygon(p, q): return false
 	return true
 func _in(p: Vector3) -> bool: return absf(p.x) <= P.CH / 2 and absf(p.z) <= P.CH / 2
@@ -275,6 +277,7 @@ func _streets() -> void:
 				var a := P.along(e, 7.0, 1 if end == 0 else -1); var p: Vector3 = a[0] - O; if not _in(p): continue
 				var n := int(w / 0.95); for k in n: _dash(e, (5.6 if end == 0 else L - 8.2), 2.6, -w / 2 + (k + 0.5) * w / n, 0.23, Color(0.80, 0.79, 0.74), detail)
 		if P.ebridge(e) or cls > 6: continue
+		if city: Civic.drains(self, e, L, w, cls, paved)
 		var lamp := cls <= 5 and (paved or city); var s0 := rr.randf_range(3, 16); var k := 0
 		while s0 < L - 3 and (lamp or cls <= 5):         # lamps on one side, power poles with sagging wires on the other
 			var a := P.along(e, s0); var t: Vector3 = a[1]; var n := t.cross(Vector3.UP).normalized(); var q: Vector3 = a[0] + n * (w / 2 + 0.55) - O; k += 1
