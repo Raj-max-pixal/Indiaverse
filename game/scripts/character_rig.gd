@@ -95,6 +95,7 @@ func _gesture(n: String) -> Dictionary:
 	var a := sin(_t * 2.0); var b := sin(_t * 5.0); var c := sin(_t * 9.0); var sip := smoothstep(0.35, 0.8, sin(_t * 1.1)); var rest := [Vector3(0.2, -1, 0.05), Vector3(0.1, -1, 0.25), 0.25]
 	match n:
 		"call": return {"r": [Vector3(-0.42, -0.62, 0.42), Vector3(0.20, 0.95, -0.12), 0.8], "l": [Vector3(0.45, -0.85, -0.05 + a * 0.05), Vector3(-0.45, -0.55, 0.6 + a * 0.1), 0.2] if a > -0.4 else rest, "head": Vector2(-0.12 + a * 0.08, 0.05)}
+		"haul": return {"r": [Vector3(-0.10, -0.55, 0.85 + a * 0.05), Vector3(0.25, 0.05, 0.95), 1.0], "l": [Vector3(0.10, -0.65, 0.72 + a * 0.05), Vector3(-0.28, 0.02, 0.92), 1.0], "bend": 0.30 + 0.05 * a, "head": Vector2(0, -0.12)}
 		"scroll": return {"r": [Vector3(-0.12, -0.92, 0.22), Vector3(0.18, 0.30, 0.90), 0.7], "head": Vector2(-0.05, 0.50), "bend": 0.08}
 		"film": return {"r": [Vector3(-0.05, -0.18, 0.95), Vector3(0.10, 0.32, 0.92), 0.8], "l": [Vector3(0.05, -0.22, 0.92), Vector3(-0.12, 0.32, 0.92), 0.6]}
 		"selfie": return {"r": [Vector3(-0.42, 0.18, 0.85), Vector3(-0.10, 0.45, 0.88), 0.8], "l": [Vector3(0.55, -0.6, 0.2), Vector3(-0.2, 0.9, 0.3), 0.3], "head": Vector2(-0.22, -0.10), "bend": -0.05}

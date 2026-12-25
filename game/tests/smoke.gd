@@ -460,6 +460,7 @@ func _fly_test(k: String, id: String) -> void:
 	while main.life.room == null and t < 20: await get_tree().physics_frame; t += 1 / 60.0
 	GameInput.virtual = {}; ok(main.life.room != null and P.vehicle == null, k + ": a crash ends in hospital")
 func _hospital() -> void:
+	Seen.book()["got"] = {"city": 99, "food": 99, "feast": 99, "animal": 99}      # the prizes of the collection would change the sums
 	for id in ["nagercoil", "chennai", "hampi"]:
 		await _open(id); P.teleport(main.spawn_point()); await secs(0.3); GameState.coins = 500; P._hurt = 0; P.damage(500); await secs(1.0); var L: Life = main.life
 		ok(L.room != null and L._wake > 0, id + ": waking up in hospital", L.room.fac if L.room and "fac" in L.room else ""); await secs(4.0); ok(L._wake == 0 and P.is_on_floor() and P.global_position.y > 2900 and GameState.health > 40, id + ": standing beside the bed", P.global_position); ok(GameState.coins < 500, id + ": the bill was paid", GameState.coins)
@@ -503,6 +504,7 @@ func _stands() -> void:
 			var b: Array = main.vehicles.filter(func(v): return is_instance_valid(v) and v.kind == "bus" and Vector2(v.global_position.x - c.x, v.global_position.z - c.z).length() < 16); ok(b.size() >= mini(2, int(q[0])) and b.all(func(v): return absf(v.global_position.y - World.P.height(v.global_position.x, v.global_position.z)) < 0.7 and absf(v.rotation.x) < 0.2), "%s has buses" % (f.n if f.n != "" else "stand"), b.size())
 		var v: Vehicle = main.vehicles.filter(func(z): return is_instance_valid(z) and z.kind == "bus" and z.get_child_count() > 3)[-1]; var a := v.global_position; P.enter_vehicle(v); GameInput.virtual = {"forward": 1.0}; await secs(4.0); GameInput.virtual = {}; ok(v.global_position.distance_to(a) > 4.0, "a parked bus can be driven out of its bay", v.global_position.distance_to(a)); P.leave_vehicle(); await secs(0.3)
 func _shopping() -> void:
+	Seen.book()["got"] = {"city": 99, "food": 99, "feast": 99, "animal": 99}
 	var L: Life = main.life; var bad := []; GameState.coins = 900000; var bought := 0
 	for t in Goods.SOLD:
 		if t in ["snacks", "gang"]: continue

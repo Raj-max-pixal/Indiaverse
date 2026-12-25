@@ -46,6 +46,13 @@ func _lake(p: Vector3, r: float) -> bool:
 		var t := PackedVector2Array([Vector2(a.x, a.z), Vector2(W[i + 1].x, W[i + 1].z), Vector2(W[i + 2].x, W[i + 2].z)]); if Geometry2D.is_point_in_polygon(c, t): return true
 		for k in 3: if Geometry2D.get_closest_point_to_segment(c, t[k], t[(k + 1) % 3]).distance_to(c) < r: return true
 	return false
+## Bus yards, railway lines and runways are not in the list of buildings, and still nobody may build there.
+func _busy_ground(p: Vector3, r: float) -> bool:
+	var c := Vector2(p.x, p.z); for f in World.P.head.get("facilities", []): if f.has("bays") and Vector2(f.bays[1], f.bays[3]).distance_to(c) < r + Vector2(f.bays[0] * BusStand.BAY / 2, 8.0).length() + 2.0: return true
+	for l in main.hubs.lines:
+		for i in range(1, l.pts.size()): if Geometry2D.get_closest_point_to_segment(c, Vector2(l.pts[i - 1].x, l.pts[i - 1].z), Vector2(l.pts[i].x, l.pts[i].z)).distance_to(c) < r + 7.0: return true
+	for w in World.P.head.get("runways", []): if Geometry2D.get_closest_point_to_segment(c, Vector2(w.a[0], w.a[2]), Vector2(w.b[0], w.b[2])).distance_to(c) < r + float(w.w) / 2 + 12.0: return true
+	return false
 func free_land(r: float, near_: float, far_: float, slope := 0.10) -> Vector3:
 	var P := World.P; var c: Vector3 = main.spawn_point()
 	for i in 260:
@@ -53,7 +60,7 @@ func free_land(r: float, near_: float, far_: float, slope := 0.10) -> Vector3:
 		p.y = P.height(p.x, p.z); if p.y < 0.8 and P.sea or sites.any(func(s): return s.position.distance_to(p) < s.r + r + 8) or taken.any(func(q): return q[0].distance_to(p) < q[1] + r + 8): continue
 		var lo := p.y; var hi := p.y; var bad := false
 		for k in 12: var q := p + Vector3(cos(k * TAU / 12), 0, sin(k * TAU / 12)) * r * (1.0 if k % 2 else 0.6); var y := P.height(q.x, q.z); lo = minf(lo, y); hi = maxf(hi, y); if P.on_road(q, 2.5) or Sea.height(Vector3(q.x, y, q.z)) > y - 0.15: bad = true; break
-		if bad or hi - lo > r * slope or P.on_road(p, 3.0): continue
+		if bad or hi - lo > r * slope or P.on_road(p, 3.0) or _busy_ground(p, r): continue
 		var ok := true; for x in [-1, 0, 1]: for z in [-1, 0, 1]: var ck := P.chunk_of(p + Vector3(x, 0, z) * (r + 14.0)); if ok and P.has_chunk(ck) and P.corners_near(ck, Vector2(p.x, p.z), r + 10.0) > 0: ok = false
 		if not ok or P.head.facilities.any(func(f): return Vector2(f.p[0] - p.x, f.p[2] - p.z).length() < r + 12): continue
 		if P.head.get("landmarks", []).any(func(l): return Vector2(l.p[0] - p.x, l.p[2] - p.z).length() < r + 45): continue
@@ -64,11 +71,18 @@ func free_land(r: float, near_: float, far_: float, slope := 0.10) -> Vector3:
 	return Vector3.INF
 func open(P: Place) -> void:
 	clear(); _r.seed = hash(P.id) + 31; if P.head.kind in ["ruins", "island"]: return
-	for q in [["farm", 13.0], ["fishmarket", 7.0], ["cricket", 14.0], ["zoo", 17.0], ["stage", 9.0], ["wedding", 8.0], ["club", 12.0], ["stable", 11.0], ["camp", 11.0], ["yard", 9.0], ["custom", 10.0]]:
+	for q in [["farm", 13.0], ["fishmarket", 7.0], ["cricket", 14.0], ["zoo", 17.0], ["stage", 9.0], ["wedding", 8.0], ["club", 12.0], ["stable", 11.0], ["camp", 11.0], ["yard", 9.0], ["custom", 10.0], ["love", 8.0], ["court", 7.0]]:
 		var at := free_land(q[1], 60, 900); if at == Vector3.INF: at = free_land(q[1] * 0.75, 60, 1300)
 		if at == Vector3.INF and q[0] in ["stable", "camp"]: at = free_land(q[1], 60, 1300, 0.34)      # hill towns have no level ground, and a camp needs none
 		if at == Vector3.INF: continue
-		var s := Site.new(); s.kind = q[0]; s.r = q[1]; s.fair = self; s.position = at; s.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(s); sites.append(s); call("_make_" + q[0], s)
+		var s := Site.new(); s.kind = q[0]; s.r = q[1]; s.fair = self; s.position = at; s.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(s); sites.append(s); _level(s); call("_make_" + q[0], s)
+## No tree stands in the middle of what we build, and where the floor is laid no grass comes through.
+func _level(s: Site) -> void:
+	var P := World.P; var o := s.position; var r := s.r - 0.5; for i in range(0, P.trees.size(), 5): if absf(P.trees[i] - o.x) < r and absf(P.trees[i + 2] - o.z) < r and Vector2(P.trees[i] - o.x, P.trees[i + 2] - o.z).length() < r: P.trees[i + 4] = 0.0
+	if not s.kind in ["love", "court", "custom"]: return
+	var n := int(s.r / P.G) + 1; var cx := roundi((o.x + P.R) / P.G); var cz := roundi((o.z + P.R) / P.G); for x in range(-n, n + 1): for z in range(-n, n + 1): if Vector2(x, z).length() * P.G < s.r and cx + x >= 0 and cz + z >= 0 and cx + x < P.N and cz + z < P.N: P.hard[(cz + z) * P.N + cx + x] = 16
+func _make_love(s: Site) -> void: Around.make_love(self, s)
+func _make_court(s: Site) -> void: Around.make_court(self, s)
 func _make_custom(_s: Site) -> void: pass      # filled by Customs with what this state is known for
 func site(k: String) -> Site:
 	for s in sites: if s.kind == k: return s
@@ -225,6 +239,7 @@ func start_parade() -> bool:
 	_stop_parade(); var p: Vector3 = main.player.global_position; var P := World.P; var e := P.nearest(p, 6, 3); if e[0] < 0 or P.ebridge(e[0]): return false
 	var a := P.along(e[0], e[1]); var far := World.clamp_pos(a[0] + a[1] * 260.0); var way := P.route(World.clamp_pos(a[0] - a[1] * 60.0), far); if way.size() < 3: way = P.route(a[0], World.clamp_pos(a[0] - a[1] * 260.0))
 	if way.size() < 3: return false
+	if today() == "Temple car festival": var tc := Chariot.new(); tc.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(tc); parade = tc.start(self, way); _drum.stream = Sfx.stream("procession"); _drum.play(); _parade_day = GameState.day; GameState.toast.emit("The temple car is coming", "Hundreds of hands on two ropes. There is still room for yours."); return true
 	var n := Node3D.new(); n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n); parade = {"node": n, "way": way, "s": 6.0, "folk": [], "car": null, "len": 0.0}; for i in range(1, way.size()): parade.len += way[i].distance_to(way[i - 1])
 	var c := AnimatableBody3D.new(); c.sync_to_physics = false; c.collision_layer = 16; c.collision_mask = 0; var cs := CollisionShape3D.new(); var bx := BoxShape3D.new(); bx.size = Vector3(1.8, 3, 2.2); cs.shape = bx; cs.position.y = 1.5; c.add_child(cs); var b := MeshBuilder.new(); b.box("wood", Vector3(0, 0.65, 0), Vector3(1.8, 0.5, 2.2), Color(0.42, 0.20, 0.10), "fblrtd")
 	for sx in [-1, 1]: for sz in [-0.75, 0.75]: b.xf = Transform3D(Basis(Vector3.BACK, PI / 2), Vector3(sx * 0.95 + 0.06, 0.42, sz)); b.lathe("wood", Vector3.ZERO, [Vector2(0, 0), Vector2(0.42, 0), Vector2(0.42, 0.12), Vector2(0, 0.12)], 18, Color(0.55, 0.30, 0.14)); b.xf = Transform3D()
@@ -242,10 +257,12 @@ static func at_way(w: PackedVector3Array, s: float) -> Array:
 		else: s -= L
 	return [w[0], Vector3.BACK]
 func _walk(dt: float) -> void:
-	parade.s += dt * 0.75; if parade.s > parade.len - 8: _stop_parade(); return
+	parade.s += dt * float(parade.get("v", 0.75)); if parade.s > parade.len - 8: _stop_parade(); return
 	var a := at_way(parade.way, parade.s); var c: Node3D = parade.car; var y := World.surface(a[0], 2, 5); c.global_position = Vector3(a[0].x, y if y != INF else World.ground(a[0]), a[0].z); c.rotation.y = lerp_angle(c.rotation.y, atan2(a[1].x, a[1].z), 1 - exp(-2 * dt)); _drum.global_position = c.global_position
 	for q in parade.folk: var b := at_way(parade.way, parade.s + q[1]); var g: CharacterRig = q[0]; var p: Vector3 = b[0] + Vector3.UP.cross(b[1]) * q[2]; y = World.surface(p, 2, 5); g.global_position = Vector3(p.x, y if y != INF else World.ground(p), p.z); g.rotation.y = atan2(b[1].x, b[1].z); g.speed = 0.75; g.visible = c.global_position.distance_to(main.player.global_position) < 90; if g.visible: g.animate(dt)
-	# traffic waits behind the crowd
+	var head := Vector3.INF; if parade.has("big"): parade.big.walk(parade, dt); head = at_way(parade.way, parade.s + parade.big.front())[0]
+	# traffic waits behind the crowd, and in front of it
+	if head != Vector3.INF: for k in main.traffic.cars: var h: Vector3 = head - k.global_position; if h.length() < 15 and h.dot(Vector3(sin(k.rotation.y), 0, cos(k.rotation.y))) > 0: k.halted = maxf(k.halted, 1.5)
 	for k in main.traffic.cars: var d: Vector3 = c.global_position - k.global_position; if d.length() < 17 and d.dot(Vector3(sin(k.rotation.y), 0, cos(k.rotation.y))) > 0: k.halted = maxf(k.halted, 1.5)
 func fireworks(at: Vector3) -> void:
 	var col := Color.from_hsv(randf(), 0.75, 1.0); var up := at + Vector3(randf_range(-6, 6), randf_range(26, 42), randf_range(-6, 6)); var p := CPUParticles3D.new(); p.one_shot = true; p.explosiveness = 0.98; p.amount = 70; p.lifetime = 1.9; p.spread = 180; p.initial_velocity_min = 9; p.initial_velocity_max = 13; p.damping_min = 5; p.damping_max = 7; p.gravity = Vector3(0, -3.5, 0); var q := SphereMesh.new(); q.radius = 0.13; q.height = 0.26; q.radial_segments = 6; q.rings = 3; var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = col * 2.0; q.material = m; p.mesh = q; var cv := Curve.new(); cv.add_point(Vector2(0, 1)); cv.add_point(Vector2(1, 0)); p.scale_amount_curve = cv
