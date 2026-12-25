@@ -74,7 +74,7 @@ func _ready() -> void:
 	arms.main = self; arms.player = player; force.main = self; force.player = player; garage.main = self; garage.player = player; cabin.main = self; cabin.player = player; body.main = self; body.player = player
 	for n in [play, journey, work, heist, fair, dwell, shows, trade, motors, mirror, learn, kin, kids, vault, town, identity, season, street, board]: n.main = self
 	for n in [dwell, shows, trade, motors, mirror, learn, kin, kids, vault, town, identity, season, street]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
-	add_child(board); add_child(photo); dive.main = self; dive.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(dive)
+	add_child(board); add_child(photo); dive.main = self; dive.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(dive); tutor.main = self; add_child(tutor)
 	living.main = self; living.process_mode = Node.PROCESS_MODE_PAUSABLE; player.living = living; add_child(living)
 	for n in [arms, force, garage, cabin, body, play, journey, work, heist, fair]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
 	arrive.main = self; guide.main = self; warm.main = self; arrive.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(arrive); add_child(guide); add_child(warm)
@@ -143,9 +143,15 @@ func show_film() -> void:
 var opening: Opening
 var photo := PhotoMode.new()
 var dive := Dive.new()
+var tutor := Tutor.new()
+var teach := false
 func to_menu() -> void: save(); _load_then(open_menu)
-func new_game(at := "chennai") -> void: GameState.reset(); GameState.place = at; _enter()
+func new_game(at := "chennai") -> void:
+	if Saves.ok(GameState.PATH): DirAccess.copy_absolute(GameState.PATH, GameState.PATH + ".bak2")
+	if not Settings.v.taught and Settings.persist: teach = true
+	GameState.reset(); GameState.place = at; _enter()
 func continue_game() -> void:
+	if Saves.rescue(): hud.toast("Your saved game was broken", "The game went back to its own copy from a little earlier.")
 	if GameState.load_game(): _enter()
 	else: hud.toast("Save file unreadable", "Starting a new game instead."); new_game()
 ## To any mark on the map: into the built place that holds it, exactly there.
@@ -161,6 +167,7 @@ func _play() -> void:
 	state = PLAY; player.rig.visible = true; player.set_physics_process(true); world.focus = player; sky.running = true; cam.active = true; cam.cam.current = true; menu.close(); hud.show(); missions.begin(); player.teleport(GameState.position, GameState.yaw); arrive.soon(); life.wear(GameState.outfit); _resume_input(); var h: Dictionary = World.P.head; if not World.P.id in GameState.visited: GameState.visited.append(World.P.id); GameState.count("place")
 	if fly_in.size() > 0: _arrive_flying()
 	hud.arrive(h.name, "%s, %s" % [h.area, h.state])
+	if teach: teach = false; tutor.start()
 	living.back_in(); pets.arrive(); if Settings.v.dive and Settings.persist and not Web.on() and life.room == null and player.vehicle == null: dive.begin()
 	if GameInput.mode() != GameInput.Mode.KEYBOARD: BodySync.start()
 ## The end of a flight: on the approach to the runway, or 380 m above the mark where there is none.
@@ -194,13 +201,19 @@ func pause() -> void: state = PAUSED; get_tree().paused = true; GameInput.enable
 ## A shop or the phone takes the keys and shows the mouse; the street goes on.
 func busy(yes: bool) -> void: _handed = Engine.get_process_frames(); GameInput.enabled = not yes; if not Touch.on: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if yes else Input.MOUSE_MODE_CAPTURED
 func resume() -> void: _handed = Engine.get_process_frames(); menu.close(); _resume_input()
-func save() -> bool: return missions.save()
+func save() -> bool: _kept = 0.0; return missions.save()
+var _kept := 0.0
+## Every five minutes, when nothing is going on.
+func _keep(dt: float) -> void:
+	var d := player.pace() * dt if player.vehicle == null else absf(player.vehicle.speed) * dt; if life.room == null and d < 5.0 and d > 0.001: var k := "wheels" if player.vehicle else "foot"; GameState.tally[k] = float(GameState.tally.get(k, 0.0)) + d
+	_kept += dt; if _kept > 300.0 and Settings.persist and player.air == null and not race.active() and GameState.health > 20 and traffic.law.stars() == 0 and not life.asking() and not player.vehicle: save()
 func _notification(w: int) -> void:
 	if w == NOTIFICATION_WM_CLOSE_REQUEST and state in [PLAY, PAUSED]: save()
 	if w == NOTIFICATION_APPLICATION_FOCUS_OUT and state == PLAY and Settings.persist and not (store.on or phone.on or bag.on or typing.on or helper.ui.on): pause()
 
 func _process(dt: float) -> void:
-	_t += dt; var pl := state == PLAY; world.sea.want_big = pl and player.vehicle != null and player.vehicle.kind == "surf"
+	_t += dt; var pl := state == PLAY; if pl: _keep(dt)
+	world.sea.want_big = pl and player.vehicle != null and player.vehicle.kind == "surf"
 	Sfx.bed("theme", 0.55 * Settings.v.music if state == MENU else 0.0); var sea := _sea_near(dt); Sfx.bed("city", float(Settings.v.vol_city) * (0.12 if life.room else 0.5 * (1 - sea * 0.6) * (1 - 0.5 * World.night)) if pl else (0.12 if state == MENU else 0.0)); Sfx.bed("waves", sea * (0.6 if not life.room else 0.05) if pl else 0.0); Sfx.bed("night", World.night * 0.22 * (1 - Weather.rain) if pl else 0.0); Sfx.bed("rain", Weather.rain * (0.7 if not DayNight.under and not life.room else 0.1) if pl else 0.0); Sfx.bed("under", 0.8 if pl and DayNight.under else 0.0)
 	Sfx.bed("wind", clampf((player.velocity.length() - 4) / 45.0, 0.06, 1.0) if pl and player.air else 0.0)
 	match state:

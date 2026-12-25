@@ -33,7 +33,7 @@ func open(p: String) -> void:
 		"main": _main(v)
 		"pause":
 			_head(v, "Paused", World.place_name(main.player.global_position)); _btn(v, "Resume", main.resume); _btn(v, "Travel", open.bind("travel")); _btn(v, "Races, flying, sea", open.bind("events")); if main.race.active() or main.player.air: _btn(v, "Leave this event", func(): main.resume(); main.race.stop(); main.quit_dive())
-			var h1 := HBoxContainer.new(); h1.add_theme_constant_override("separation", 14); v.add_child(h1); for q in [["Map", "map"], ["Pets", "pets"], ["Test robot", "robot"]]: h1.add_child(Style.button(q[0], 23, open.bind(q[1])))
+			var h1 := HBoxContainer.new(); h1.add_theme_constant_override("separation", 14); v.add_child(h1); for q in [["Map", "map"], ["Pets", "pets"], ["Test robot", "robot"], ["Saves", "saves"], ["Play a mission again", "again"], ["Numbers", "numbers"]]: h1.add_child(Style.button(q[0], 23, open.bind(q[1])))
 			h1.add_child(Style.button("Ask the helper", 23, func(): main.helper.ui.open()))
 			if not Touch.on: h1.add_child(Style.button("Photo mode", 23, func(): main.photo.open(main)))
 			_btn(v, "Save game", _save); _btn(v, "Settings", open.bind("settings")); _btn(v, "Controls", open.bind("controls")); if not Web.on(): _btn(v, "Webcam setup", open.bind("webcam"))
@@ -48,6 +48,9 @@ func open(p: String) -> void:
 		"controls": _controls(v)
 		"webcam": _webcam(v)
 		"keys": _keys(v)
+		"saves": _saves(v)
+		"again": _again(v)
+		"numbers": _numbers(v)
 		"credits": _credits(v)
 		"premium": _premium_page(v)
 	for c in v.get_children(): if c is Button and not c.disabled: c.grab_focus(); break
@@ -74,8 +77,9 @@ func _main(v: VBoxContainer) -> void:
 	var t := Style.label("MAZINDI", 92, Style.MARI, true, 800); t.add_theme_color_override("font_shadow_color", Style.VERM); t.add_theme_constant_override("shadow_offset_x", 4); t.add_theme_constant_override("shadow_offset_y", 4); v.add_child(t); v.add_child(Style.label("a game by  MULTIMAX", 20, Style.MARI, true, 600)); v.add_child(Style.label("வணக்கம்  ·  നമസ്കാരം  ·  ನಮಸ್ಕಾರ  ·  నమస్కారం  ·  South India", 21, Style.CREAM, false, 600)); _gap(v, 14)
 	if not Web.on(): _quality(v)
 	var has := GameState.has_save(); if has: _btn(v, "Continue", main.continue_game)
+	if not has and Saves.has_any(): _btn(v, "Continue", main.continue_game)
 	_btn(v, "Start game" if not has else "New game", main.new_game); _btn(v, "Travel to a place", open.bind("travel")); _btn(v, "Map of India", open.bind("map")); _btn(v, "Player: " + (str(Profiles.current().name) if Profiles.current().size() > 0 else "guest"), open.bind("players")); _btn(v, "Settings", open.bind("settings")); if not Web.on(): _btn(v, "Webcam setup", open.bind("webcam"))
-	var h := HBoxContainer.new(); v.add_child(h); var two: Array[Button] = [_btn(h, "Controls", open.bind("controls")), _btn(h, "Credits", open.bind("credits"))]; if not Web.on(): two.append(_btn(h, "Exit", func(): get_tree().quit()))
+	var h := HBoxContainer.new(); v.add_child(h); var two: Array[Button] = [_btn(h, "Controls", open.bind("controls")), _btn(h, "Saves", open.bind("saves")), _btn(h, "Credits", open.bind("credits"))]; if not Web.on(): two.append(_btn(h, "Exit", func(): get_tree().quit()))
 	for q in two: q.custom_minimum_size.x = 0      # one row: with a saved game the list must still fit the screen
 	var s := Control.new(); s.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(s); v.add_child(Style.label("v%s prototype   ·   %s" % [ProjectSettings.get_setting("application/config/version"), RenderingServer.get_video_adapter_name()], 14, Style.DIM))
 func _row(v: Control, name_: String, w: Control, note := "") -> void:
@@ -276,7 +280,35 @@ func _scrolled(v: Control) -> ScrollContainer: var c := ScrollContainer.new(); c
 func _controls(v: VBoxContainer) -> void:
 	_head(v, "Controls"); _pick(v, "Control mode", ["Keyboard", "Webcam", "Hybrid"], GameInput.mode(), func(i): GameInput.set_mode(i), "press F2 in game to switch"); _gap(v, 8); var g := GridContainer.new(); g.columns = 4; g.add_theme_constant_override("h_separation", 30); g.add_theme_constant_override("v_separation", 1); _scrolled(v).add_child(g)
 	for q in [["W A S D", "Move, or steer when driving"], ["Raise right arm", "Raise right arm"], ["Mouse", "Look around"], ["Raise left arm", "Raise left arm"], ["Shift", "Sprint"], ["Punch forward", "Punch"], ["Alt", "Walk slowly"], ["Lean left or right", "Dodge"], ["Space", "Jump, handbrake, parachute"], ["Squat", "Crouch"], ["Ctrl or C", "Crouch, dive under water"], ["Jump", "Jump"], ["E", "Talk, buy, continue"], ["Both fists up", "Combat stance"], ["F", "Get in or out of vehicles and boats"], ["Hold right palm above head", "Interact"], ["Left click", "Punch, three in a row for a combo"], ["March on the spot", "Walk. Faster steps: run"], ["Shift in a race", "Boost. Slide or follow closely to refill"], ["Hands forward, like on a wheel", "Drive and steer"], ["L", "Whistle for your pet"], ["Both hands up, wide apart", "Brake, then reverse"], ["Q and R", "Dodge; in a race R: back on the road"], ["Hold left palm above head", "Auto-walk on or off"], ["X", "Combat stance; hold it to block"], ["Turn your head", "Turn the camera (webcam mode)"], ["K or right click", "Kick"], [GameInput.key_name(GameInput.key_of("helper")), "Ask the helper anything"], ["J", "Races, skydiving, surfing, boats"], ["1 to 9", "Choose what to say"], ["H", "Horn"], ["Hold an invisible wheel", "Steer a vehicle"], ["V", "View: near, far, through the eyes"], ["G", "Sky view, like a globe"], ["Esc", "Pause"], ["Z", "In a vehicle: passengers on or off"], ["M", "Map: click a spot and travel"], ["Y", "Radio in a vehicle"], ["T", "List of places"], ["Shift, C", "In a plane: more or less power"], ["B", "Dance, wave, greet"], ["Shift + Ctrl", "Your bag"], ["Right click held", "Aim a gun; left click fires"], ["U", "Vehicle menu: doors, boot, key, repairs"], ["I  ,  .  /", "Lights, indicators, hazard lights"], ["Tab or O", "Phone"], ["F3", "Look at your watch"], ["S and W", "In a plane: nose up, nose down"]]: g.add_child(Style.label(q[0], 17, Style.MARI, false, 700)); g.add_child(Style.label(q[1], 17))
+	_gap(v, 12); var hb := HBoxContainer.new(); v.add_child(hb); _btn(hb, "Back", _back, 20); if from == "pause": _btn(hb, "Stop the lessons" if main.tutor.on else "Teach me step by step", _lessons, 20)
+func _saves(v: VBoxContainer) -> void:
+	_head(v, "Saved games", "The game saves by itself. Here you keep five more, for example before a hard decision."); var play: bool = from == "pause"; v.add_child(Style.label("Now:  " + Saves.about(GameState.PATH), 17, Style.CREAM)); _gap(v, 8)
+	for i in range(1, Saves.N + 1):
+		var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 14); v.add_child(h); var l := Style.label("%d   %s" % [i, Saves.about(Saves.slot(i))], 18); l.custom_minimum_size.x = 720; h.add_child(l)
+		h.add_child(Style.button("Keep here", 18, _keep_in.bind(i, play)))
+		if Saves.ok(Saves.slot(i)): h.add_child(Style.button("Play this", 18, func(): if Saves.take(i): main.continue_game()))
+	_gap(v, 8); v.add_child(Style.label("If the file is ever broken, the game takes its own copy from a few minutes earlier.", 15, Style.DIM)); _gap(v, 12); _btn(v, "Back", _back, 20)
+func _keep_in(i: int, play: bool) -> void:
+	if play: main.save()
+	if Saves.keep(i): main.hud.toast("Kept", "Place %d" % i)
+	else: main.hud.toast("Nothing to keep", "Start a game first.")
+	open("saves")
+func _lessons() -> void:
+	if main.tutor.on: main.tutor.stop()
+	else: main.tutor.start()
+	main.resume()
+func _again(v: VBoxContainer) -> void:
+	var M: Missions = main.missions; _head(v, "Play a mission again", "A fifth of the reward. Your own story waits where it is.")
+	if GameState.more.has("again"): _btn(v, "Stop and go back to the story", func(): M.enough(); main.resume())
+	var box := VBoxContainer.new(); _scrolled(v).add_child(box); var n := 0
+	for i in M.data.missions.size(): if M.data.missions[i].id in GameState.done: n += 1; _btn(box, "%s   ₹%d" % [M.data.missions[i].title, int(M.data.missions[i].reward) / 5], func(): M.again(i); main.resume(), 20)
+	if n == 0: box.add_child(Style.label("Finish a mission first.", 19, Style.DIM))
 	_gap(v, 12); _btn(v, "Back", _back, 20)
+const COUNTED := [["foot", "Kilometres on foot", 1000.0], ["wheels", "Kilometres driven", 1000.0], ["mission", "Missions", 1.0], ["shift", "Shifts worked", 1.0], ["talk", "Talks", 1.0], ["place", "Places seen", 1.0], ["photo", "Photos", 1.0], ["buy", "Things bought", 1.0], ["eat", "Meals", 1.0], ["vehicle", "Vehicles bought", 1.0], ["ride", "Journeys by bus and train", 1.0], ["race", "Races", 1.0], ["fish", "Fish caught", 1.0], ["friend", "Friends made", 1.0], ["kind", "People helped", 1.0], ["film", "Films seen", 1.0]]
+func _numbers(v: VBoxContainer) -> void:
+	var t := int(GameState.playtime); _head(v, "Numbers", "Day %d.  Played %d hours %02d minutes.  %d towns visited." % [GameState.day + 1, t / 3600, t / 60 % 60, GameState.visited.size()]); var g := GridContainer.new(); g.columns = 4; g.add_theme_constant_override("h_separation", 36); g.add_theme_constant_override("v_separation", 6); v.add_child(g)
+	for q in COUNTED: var x: float = float(GameState.tally.get(q[0], 0)) / q[2]; g.add_child(Style.label(q[1], 19, Style.DIM)); g.add_child(Style.label("%.1f" % x if q[2] > 1.0 else str(int(x)), 21, Style.CREAM, false, 700))
+	_gap(v, 16); _btn(v, "Back", _back, 20)
 func _webcam(v: VBoxContainer) -> void:
 	_head(v, "Webcam setup", "Your camera is processed on this PC only. No picture is saved or sent anywhere."); var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 32); v.add_child(h); var L := VBoxContainer.new(); h.add_child(L); var cfg := BodySync.push_config
 	_pick(L, "Webcam", ["Off", "On"], int(Settings.v.cam_enabled), func(i): GameInput.use_camera(i == 1); open.call_deferred("webcam")); _pick(L, "Camera", ["1", "2", "3", "4"], Settings.v.cam_index, func(i): Settings.put("cam_index", i); BodySync.push_config()); _pick(L, "Control mode", ["Keyboard", "Webcam", "Hybrid"], GameInput.mode(), func(i): GameInput.set_mode(i)); _toggle(L, "Show preview", "cam_preview", "", cfg); _toggle(L, "Finger tracking", "cam_hands", "fists; slower", cfg); _toggle(L, "Turn away for stealth", "stealth_turn", "crouch-walk", cfg); _slide(L, "Gesture sensitivity", "cam_sensitivity", 0.5, 1.6, 0.05, "%.2f", 1, cfg); _slide(L, "Tracking confidence", "cam_confidence", 0.3, 0.9, 0.05, "%d%%", 100, cfg)

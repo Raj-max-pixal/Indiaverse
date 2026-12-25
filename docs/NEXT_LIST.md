@@ -364,9 +364,9 @@ Written from the long message and its two documents. Same wishes are joined into
 ## Vehicles and travel
 - [~] Bus, train and plane: buy a ticket, sit, stand if full, or drive it as the driver
 - [ ] Timetable on the phone and announcements
-- [~] Panel: fuel, vehicle, engine and tyre condition, speed, gear, indicators; beside food and water. Red means it will not start
-- [~] Petrol bunk: fill up or work there
-- [ ] Side mirrors, opening doors, windows, boot and sunroof
+- [x] Panel: fuel, vehicle, engine and tyre condition, speed, gear, indicators; beside food and water. Red means it will not start **Done.**
+- [x] Petrol bunk: fill up or work there **Done: fuel runs out now, about 60 km a tank.**
+- [~] Side mirrors, opening doors, windows, boot and sunroof **Doors, windows, bonnet, boot and sunroof open; side mirrors do not show a picture yet.**
 - [ ] Trail bikes, off-road buggies; upgrades can be seen on the engine
 - [~] Lock the car: asked when getting out
 - [~] Long jams, marked parking, breakdowns, road works that widen a road
@@ -482,26 +482,26 @@ Every point has its own line. The mark `[~]` comes from reading the code, not fr
 - [ ] Maintenance workers and plumbers come home
 
 ## 4. Vehicles
-- [ ] Key and ignition movements
-- [ ] Engine start and stop sounds
-- [ ] Working dashboard displays
-- [~] Rear-view camera in vehicles that have one
-- [ ] Inside of the vehicle with seats that can be moved
-- [ ] Seatbelts
-- [ ] Different horns
+- [~] Key and ignition movements **Key ' starts and stops the engine and the starter turns first; the hand does not move to the key yet.**
+- [x] Engine start and stop sounds **Done.**
+- [x] Working dashboard displays **Done: speed, turns, gear, fuel, engine, tyres, lamps, battery, heat, belt; two round clocks when you look through the driver's eyes.**
+- [x] Rear-view camera in vehicles that have one **Done: it switches on by itself in reverse gear.**
+- [~] Inside of the vehicle with seats that can be moved **The driver's seat moves; the other seats do not.**
+- [x] Seatbelts **Done: key ; and a crash hurts less than half.**
+- [x] Different horns **Done: six horns to choose from.**
 - [ ] Doors locked from inside
-- [ ] Windows open and close
-- [ ] Wipers with several speeds
-- [ ] Low and high beam
-- [~] Parking brake
-- [ ] Battery and starting problems
-- [ ] Towing and roadside help
-- [~] Registration and ownership papers
-- [~] Insurance renewal
-- [ ] Vehicle inspection and pollution test
-- [ ] Theft report and getting the vehicle back
+- [x] Windows open and close **Done.**
+- [x] Wipers with several speeds **Done: key ], three speeds, they wipe the drops off the glass.**
+- [x] Low and high beam **Done: key I.**
+- [x] Parking brake **Done.**
+- [x] Battery and starting problems **Done.**
+- [x] Towing and roadside help **Done: a pickup drives to you, or it is towed to the workshop.**
+- [x] Registration and ownership papers **Done.**
+- [x] Insurance renewal **Done.**
+- [x] Vehicle inspection and pollution test **Done.**
+- [x] Theft report and getting the vehicle back **Done: lock it, or it may be gone one morning.**
 - [~] Garage where all own vehicles can be seen
-- [~] Different driving on gravel, mud, sand and wet road
+- [x] Different driving on gravel, mud, sand and wet road **Done: different grip and speed.**
 
 ## 5. Clever people
 - [~] Recognise familiar faces
@@ -601,14 +601,14 @@ Every point has its own line. The mark `[~]` comes from reading the code, not fr
 - [x] Subtitles with a choice of text size
 - [x] Separate volume for music, talk, traffic and surroundings
 - [x] Help for players with different needs **Large text, calm camera, run without holding, own keys, easy mode.**
-- [~] Autosave and several save places
-- [~] Backup and rescue of a broken save
+- [x] Autosave and several save places **Done: every five minutes and five places.**
+- [x] Backup and rescue of a broken save **Done.**
 - [x] Difficulty settings
-- [ ] Tutorial that teaches step by step
-- [~] Detailed guide to the controls
+- [x] Tutorial that teaches step by step **Done: thirteen small lessons; also in the pause menu, under Controls.**
+- [x] Detailed guide to the controls **Done.**
 - [x] Photo mode with free camera **Eleven looks.**
-- [ ] Replay of chosen missions
-- [~] Statistics: distance, places, jobs, vehicles
+- [x] Replay of chosen missions **Done.**
+- [x] Statistics: distance, places, jobs, vehicles **Done: pause menu, Numbers.**
 
 ## 11. Film feeling
 - [ ] Smooth change between play and film camera
