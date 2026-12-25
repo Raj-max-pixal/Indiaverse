@@ -3,7 +3,7 @@
 | Part | Used for | Licence |
 |---|---|---|
 | Godot Engine 4.7.2 | game engine | MIT, https://godotengine.org/license |
-| MakeHuman base mesh and targets | starting shape of the characters | CC0 |
+| MakeHuman base mesh, targets, hair, clothes and skin pictures | starting shape of the characters; the ten faces, hairstyles, clothes and skins of the townspeople are mixed from them by tools/build_characters.py and tools/build_people.py. Brows, beards, bindis, turban, cap, veil and all cloth patterns are drawn by our own tools | CC0 |
 | OpenStreetMap through Overture Maps, release 2026-12-16.0 | streets, buildings, water, land use | ODbL, © OpenStreetMap contributors, Overture Maps Foundation |
 | Mapzen terrain tiles (AWS open data) | hills | public elevation sources such as SRTM; see https://github.com/tilezen/joerd/blob/master/docs/attribution.md |
 | Poly Haven | ground, wall, road, sky, rock, leaf, wood, linen and leather photographs and models; street props such as chairs, crates and utility boxes | CC0 |

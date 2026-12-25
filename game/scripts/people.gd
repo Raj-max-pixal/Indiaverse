@@ -8,7 +8,7 @@ const FACES := 10
 const TONES := [Color(0.92, 0.76, 0.64), Color(0.85, 0.69, 0.57), Color(0.88, 0.70, 0.54), Color(0.78, 0.62, 0.51), Color(0.75, 0.57, 0.43), Color(0.70, 0.54, 0.44), Color(0.64, 0.49, 0.40), Color(0.60, 0.44, 0.33), Color(0.55, 0.42, 0.34), Color(0.49, 0.37, 0.30)]
 const BLACK := Color(0.21, 0.17, 0.15)
 const HAIR := [BLACK, BLACK, BLACK, Color(0.17, 0.15, 0.15), Color(0.28, 0.20, 0.15), Color(0.34, 0.23, 0.16)]
-const GREY := [Color(0.46, 0.44, 0.42), Color(0.66, 0.64, 0.62), Color(0.95, 0.93, 0.90), Color(0.80, 0.78, 0.76)]
+const GREY := [Color(0.31, 0.28, 0.27), Color(0.66, 0.64, 0.62), Color(0.95, 0.93, 0.90), Color(0.80, 0.78, 0.76)]
 const FULL := ["full", "full_g"]            # beards that stand off the face
 const TURBAN := [Color(0.86, 0.30, 0.10), Color(0.95, 0.72, 0.15), Color(0.72, 0.10, 0.14), Color(0.90, 0.42, 0.52), Color(0.94, 0.92, 0.86), Color(0.12, 0.22, 0.48), Color(0.16, 0.44, 0.30)]
 const RIM := [Color(0.05, 0.05, 0.06), Color(0.05, 0.05, 0.06), Color(0.28, 0.16, 0.08), Color(0.55, 0.50, 0.42)]
@@ -49,7 +49,7 @@ static func who(kind: String, seed_: int, age := -1, opt := {}) -> Dictionary:
 	w["p"] = ("fo%d" % (r.randi() % 2) if f else "mo%d" % (r.randi() % 2)) if old else (("f" if f else "m") + str(([0, 1, 2] if age < 34 else [3, 4, 2, 3])[r.randi() % (3 if age < 34 else 4)] if f else ([0, 1, 2, 5] if age < 34 else [3, 4, 3, 2])[r.randi() % 4]))
 	var dark := 2.4 if reg in ["south", "kerala"] else (0.6 if reg == "punjab" else 1.4); w["t"] = clampi(int(r.randfn(2.2 + dark, 2.1)), 0, TONES.size() - 1)
 	w["c"] = HAIR[r.randi() % HAIR.size()] if g == 0 else (GREY[0] if g == 1 else GREY[1 + r.randi() % 3])
-	if g == 2 and r.randf() < 0.18: w["c"] = BLACK if r.randf() < 0.7 else Color(0.46, 0.22, 0.12)      # dyed, or henna
+	if g == 2 and r.randf() < 0.18: w["c"] = BLACK if r.randf() < 0.7 else Color(0.40, 0.20, 0.12); w["p"] = "f3" if f else "m3"      # dyed, or henna
 	var job: String = opt.get("job", ""); var h := ""; var m := ""
 	if kid: h = _pick(r, [["plait", 4], ["ponytail01", 3], ["bob02", 3], ["bob01", 1], ["braid01", 1]] if f else [["short01", 3], ["short02", 3], ["short04", 3], ["afro01", 1], ["short03", 1]]); w["c"] = BLACK
 	elif f:
@@ -199,7 +199,7 @@ static func _glasses(r: CharacterRig, kind: String, w: Dictionary) -> void:
 	if not _mats.has(k):
 		var b := MeshBuilder.new(); var y := Vector3(0, 0, 0.016)
 		for s in [-1, 1]:
-			var m := y + Vector3(s * 0.033, -0.003, 0); for q in [[0, 0.020, 0.054, 0.0035], [0, -0.020, 0.050, 0.0025], [-0.026, 0, 0.0025, 0.040], [0.026, 0, 0.0025, 0.040]]: b.box("gloss", m + Vector3(q[0], q[1], 0), Vector3(q[2], q[3], 0.005), c)
+			var m := y + Vector3(s * 0.033, -0.003, 0); for q in [[0, 0.015, 0.050, 0.003], [0, -0.015, 0.044, 0.002], [-0.024, 0, 0.002, 0.030], [0.024, 0, 0.002, 0.030]]: b.box("gloss", m + Vector3(q[0], q[1], 0), Vector3(q[2], q[3], 0.005), c)
 			b.box("gloss", y + Vector3(s * 0.0665, 0.008, -0.052), Vector3(0.003, 0.005, 0.108), c)
 		b.box("gloss", y + Vector3(0, 0.006, 0), Vector3(0.016, 0.0035, 0.005), c); _mats[k] = b.commit()
 	var a := BoneAttachment3D.new(); a.bone_name = "head"; r.skel.add_child(a); var o := MeshInstance3D.new(); o.mesh = _mats[k]; o.position = _eyes[kind + str(w.f)] - r.skel.get_bone_global_rest(r.skel.find_bone("head")).origin; o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; o.visibility_range_end = Lite.near(true); a.add_child(o); r.rims = o
