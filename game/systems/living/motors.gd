@@ -61,6 +61,7 @@ static func dress(v: Vehicle, g: Dictionary) -> void:
 	var id := of(g); if id != "":
 		var t: int = int(g.get("trim", 0)); v.spec = Vehicle.SPECS[g.kind].duplicate(); v.spec.top *= CAT[id][5] * TRIM[t][2]; v.spec.acc *= CAT[id][6] * TRIM[t][2]; v.spec.name = name_of(g)
 	if not fresh and v.is_inside_tree(): (v.get_parent().garage as Garage).look(v)
+	Tuning.fit(v)
 
 # --- the pages -----------------------------------------------------------------
 func page(group := 0) -> void:

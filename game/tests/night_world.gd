@@ -43,3 +43,40 @@ func _bake(a: Array, n: String) -> void:
 		d["k"] = K; out[id] = d; await get_tree().process_frame
 	var fn := "res://data/own.json"; var old = JSON.parse_string(FileAccess.get_file_as_string(fn)) if FileAccess.file_exists(fn) else {}; if not old is Dictionary: old = {}
 	old.merge(out, true); var w := FileAccess.open(fn, FileAccess.WRITE); w.store_string(JSON.stringify(old, "", true)); w.close(); World.P = keep; Doors.raw = false; ok(none.is_empty(), "baked %d places" % out.size(), none)
+
+# --- the drive-in garage and the yard ------------------------------------------------------------------------------
+func _near_own(k: String) -> Node3D:
+	var q: Array = OwnPlaces.list(World.P).filter(func(x): return x.t == k); if q.is_empty(): return null
+	main.player.teleport(Vector3(q[0].p[0], q[0].p[1] + 0.3, q[0].p[2]) + Vector3(sin(q[0].yaw), 0, cos(q[0].yaw)) * 6.0, 0.0); for i in 40: await secs(0.25); if main.own.at.has(k): break
+	await secs(0.6); return main.own.at.get(k)
+func _drive_in(kind: String, s: Node3D, stop: float) -> Vehicle:
+	var v := Vehicle.make(kind, Transform3D(Basis(Vector3.UP, s.global_rotation.y + PI), s.to_global(Vector3(0, 0.2, main_half(s) + 3.2))), Color(0.5, 0.05, 0.05)); v.process_mode = Node.PROCESS_MODE_PAUSABLE; main.add_child(v); main.vehicles.append(v); Garage.state(v).on = true; Cabin.st(v).fuel = 1.0; await secs(0.3); main.player.enter_vehicle(v); await secs(0.2)
+	var t := 0.0; while t < 9.0 and s.to_local(v.global_position).z > stop:
+		v.speed = minf(4.0, v.speed + 0.5); await get_tree().physics_frame; t += 1.0 / 60.0
+	v.speed = 0.0; return v
+func main_half(s: Node3D) -> float: return (main.own.drive.half.y if s == main.own.at.get("garage") else main.own.yard.half.y)
+func v9_w_garage() -> void:
+	var s: Node3D = await _near_own("garage"); ok(s != null, "the garage hall is built beside a street", World.P.id); if s == null: return
+	var G: GaragePage = main.garage_page; GameState.coins = 900000
+	for kind in ["hatch", "bike", "auto"]:
+		var v := await _drive_in(kind, s, -0.2); var got := s.to_local(v.global_position); await secs(1.2)
+		ok(G.on and G.car() == v, "%s drives through the gate and stands on the plate" % kind, "page %s at %s" % [G.on, got])
+		if not G.on: main.player.leave_vehicle(); main.vehicles.erase(v); v.queue_free(); await secs(0.3); continue
+		for c in ["paint", "wheel", "lamp", "bumper", "spoiler", "tint", "seat", "horn", "engine", "brake", "plate"]:
+			if Tuning.KIT.has(c) and not Tuning.fits(v, c): continue
+			G.go(0, c); G.pick(3 if c != "horn" else 2); if G.sel == G._now(): G.pick(2)
+			var was: int = GameState.coins; var want := G.sel; G.buy(); await secs(2.4); if G._now() != want or GameState.coins >= was: ok(false, "%s: %s is fitted and paid" % [kind, c], [G._now(), want, was - GameState.coins])
+		ok(v.get_meta("kit_nodes", []).size() > 0 and v.tune == 3 and Cabin.st(v).horn != "", "%s: colour, wheels, lamps and all others are on it" % kind, [Tuning.of(v), v.tune])
+		var st := Garage.state(v); st.engine = 20.0; st.body = 30.0; st.glass = false; st.tyres = [0.0, 100.0, 0.0, 100.0]; var a := GaragePage.condition(v); G.go(2); G.pick(0); G.buy(); await secs(2.4); ok(a < 45 and GaragePage.condition(v) == 100, "%s: repaired from %d%% to 100%%" % [kind, a], GaragePage.condition(v))
+		G.close(); await secs(0.4); var y0 := s.to_local(v.global_position).z; ok(main.player.vehicle == v and not G.on, "%s: you sit in it again" % kind)
+		var t := 0.0; while t < 8.0 and s.to_local(v.global_position).z < main_half(s) + 1.5: v.speed = 4.0; await get_tree().physics_frame; t += 1.0 / 60.0
+		ok(s.to_local(v.global_position).z > main_half(s) + 1.0, "%s drives out through the gate" % kind, [y0, s.to_local(v.global_position).z]); main.player.leave_vehicle(); main.vehicles.erase(v); v.queue_free(); await secs(0.2)
+	main.player.teleport(s.to_global(Vector3(-3.6, 0.2, 5.6)), 0.0); await secs(0.4); main.own.drive.open(null); G.go(1, "2"); G.pick(1); G.tone = 2; var n: int = GameState.garage.size(); G.buy(); await secs(0.6)
+	ok(GameState.garage.size() == n + 1 and G.car() != null and int(G.car().get_meta("own", -1)) == n, "showroom: bought and standing on the plate", G._hello.text); G.go(0, "wheel"); G.pick(2); G.buy(); await secs(2.4)
+	var g: Dictionary = JSON.parse_string(JSON.stringify(GameState.garage[n])); ok(int(g.st.kit.wheel) == 2, "the new wheels are kept in the saved vehicle", g.st.get("kit")); G.close(); await secs(0.3); main.player.leave_vehicle()
+	GameState.garage[n] = g; var w := Vehicle.make(g.kind, s.global_transform); main.add_child(w); Tasks.dress(w, g); ok(w._model.find_child("rim", true, false) != null, "after loading the wheels are on it again"); w.queue_free()
+func v9_w_yard() -> void:
+	var s: Node3D = await _near_own("vyard"); ok(s != null, "the yard is built beside a street"); if s == null: return
+	var Y: OwnYard = main.own.yard; var v := await _drive_in("sedan", s, 1.5); v.stolen = true; await secs(1.6); ok(main.board.on and not Y.offer.is_empty(), "inside the gate he makes an offer", Y.offer.get("sum")); var c: int = GameState.coins; var sum: int = Y.offer.get("sum", 0)
+	main.board.press("Ask for more"); await secs(0.2); sum = Y.offer.get("sum", 0); main.board.press("Sell it"); await secs(0.5); ok(GameState.coins == c + sum and sum > 0 and main.player.vehicle == null and not main.board.on, "sold for cash, you stand beside it", sum); await secs(9.5); ok(not is_instance_valid(v), "the vehicle is gone")
+	Y._done = false; var u := await _drive_in("auto", s, 1.5); await secs(1.2); main.board.press("Keep it"); await secs(0.2); ok(main.player.vehicle == u and not main.board.on, "keep it: you still sit in it")

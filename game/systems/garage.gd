@@ -80,7 +80,7 @@ func look(v: Vehicle) -> void:
 	q[1].set_shader_parameter("crack", 0.0 if s.glass else 1.0)
 ## The same dents and cracked glass for the vehicles of other people.
 static func scar(model: Node3D, tint: Color, d: float, broken: bool) -> void:
-	var p: ShaderMaterial = model.get_meta("scar", null); if p: p.set_shader_parameter("dent", maxf(d, p.get_shader_parameter("dent"))); if broken: model.get_meta("pane").set_shader_parameter("crack", 1.0)
+	var p: ShaderMaterial = model.get_meta("scar") if model.has_meta("scar") else null; if p: p.set_shader_parameter("dent", maxf(d, p.get_shader_parameter("dent"))); if broken: model.get_meta("pane").set_shader_parameter("crack", 1.0)
 	if p: return
 	p = Mats.shader(PAINT, {"tint": tint, "dent": d, "dirt": 0.2}); var g := Mats.shader(PANE); g.set_shader_parameter("crack", 1.0 if broken else 0.0); model.set_meta("scar", p); model.set_meta("pane", g)
 	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
