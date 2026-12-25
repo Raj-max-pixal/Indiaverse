@@ -117,12 +117,14 @@ func _people() -> void:
 ## Nobody is left between the doors when they close.
 func _settle() -> void:
 	for w in _r.walkers: w.way = []; w.p.go = Vector3.INF; w.p.rig.speed = 0; w.p.position = Vector3(minf(w.p.position.x, -2.6), 0, w.z) if w.out else w["in"]; w.p.yaw = 0.0 if not w.out else PI / 2
+## The trolley goes in front, so it stops one step before you.
+func _roll() -> void: J._walk_to_me(); J.staff_.go.z = maxf(J.staff_.go.z - 0.7, -8.0)
 func order(line := "Yes, please? Coffee is hot, sandwich is fresh.") -> void:
 	var L: Life = main.life; if L.asking() or _serve.size() > 0: return
-	J._walk_to_me(); J._say(line); L.ask("Snack trolley", line, MENU.map(func(q): return ["%s · ₹%d" % [q[0], q[1]], _ask_for.bind(q)]) + [["Nothing, thank you", L.close]])
+	_roll(); J._say(line); L.ask("Snack trolley", line, MENU.map(func(q): return ["%s · ₹%d" % [q[0], q[1]], _ask_for.bind(q)]) + [["Nothing, thank you", L.close]])
 func _ask_for(q: Array) -> void:
 	main.life.close(); if main.life.have() < q[1]: J._say("Next time, no problem."); return
-	_serve = [q, 6.0]; J._walk_to_me(); J.log_.append("ordered " + q[0])
+	_serve = [q, 6.0]; _roll(); J.log_.append("ordered " + q[0])
 func use(q: Array) -> bool:
 	match q[1]:
 		"metro_door":
@@ -154,7 +156,7 @@ static func build(R: RoomsMore, S: Vector3) -> void:
 	for k in 4: R._lamp(Vector3(0, S.y, -6.6 + k * 4.4), 0.75, 5.0, 0.34)
 	for s: float in [-1.0, 1.0]:
 		for q in [[-z, -6.75], [-5.25, -0.75], [0.75, 5.25], [6.75, z]]:
-			var c: float = (q[0] + q[1]) / 2; var l: float = q[1] - q[0]; b.box("paint", Vector3(s * x, 0.44, c), Vector3(0.08, 0.88, l), W, "lrt"); b.box("paint", Vector3(s * x, 2.08, c), Vector3(0.08, 0.60, l), W, "lrd"); b.box("paint", Vector3(s * (x - 0.045), 0.84, c), Vector3(0.012, 0.05, l), B, "lrtd"); b.box("glass", Vector3(s * (x + 0.02), 1.33, c), Vector3(0.01, 0.9, l), Color(0.55, 0.68, 0.72, 0.16), "l" if s > 0 else "r")
+			var c: float = (q[0] + q[1]) / 2; var l: float = q[1] - q[0]; b.box("paint", Vector3(s * x, 0.44, c), Vector3(0.08, 0.88, l), W, "lrt"); b.box("paint", Vector3(s * x, 2.08, c), Vector3(0.08, 0.60, l), W, "lrd"); b.box("paint", Vector3(s * (x - 0.045), 0.84, c), Vector3(0.012, 0.05, l), B, "lrtd")
 			for e in ([q[0] + 0.09, q[1] - 0.09] if l < 3 else [q[0] + 0.09, c, q[1] - 0.09]): b.box("paint", Vector3(s * x, 1.33, e), Vector3(0.09, 0.92, 0.18 if e != c else 0.09), W, "lrfb")
 			if l > 3:
 				b.box("gloss", Vector3(s * (x - 0.27), 0.42, c), Vector3(0.44, 0.07, 3.9), B, "lrfbtd"); b.box("gloss", Vector3(s * (x - 0.075), 0.66, c), Vector3(0.05, 0.46, 3.9), B.lightened(0.1), "lrfbt"); b.box("paint", Vector3(s * (x - 0.16), 0.19, c), Vector3(0.20, 0.38, 3.7), Color(0.35, 0.36, 0.38), "lrfb"); R._solid(Vector3(s * (x - 0.25), 0.25, c), Vector3(0.42, 0.5, 3.9)); for e in [-1.98, 1.98]: b.box("rail", Vector3(s * (x - 0.48), 1.2, c + e), Vector3(0.032, 2.3, 0.032), G, "lrfb")
@@ -181,12 +183,13 @@ static func build(R: RoomsMore, S: Vector3) -> void:
 	t.box("paving", Vector3(-3.95, Y - 0.05, 0), Vector3(4.7, 0.10, 44), Color(0.80, 0.78, 0.74), "trfb"); t.box("flat", Vector3(-2.05, Y + 0.004, 0), Vector3(0.28, 0.008, 44), Color(0.93, 0.72, 0.10), "t"); t.box("gloss", Vector3(-6.2, 1.5, 0), Vector3(0.12, 3.2, 44), Color(0.86, 0.87, 0.86), "r"); t.box("signpaint", Vector3(-6.13, 2.25, 0), Vector3(0.03, 0.62, 44), B, "r"); t.box("tin", Vector3(-3.9, 3.15, 0), Vector3(4.8, 0.08, 44), Color(0.80, 0.82, 0.84), "drfb")
 	for k in 8: var kz := -19.6 + k * 5.6; t.box("room_light", Vector3(-3.4, 3.09, kz), Vector3(0.22, 0.03, 1.8), Color(1, 0.98, 0.92), "d"); t.box("paint", Vector3(-4.9, 1.55, kz + 2.8), Vector3(0.24, 3.1, 0.24), Color(0.20, 0.32, 0.42), "lrfb"); t.box("rail", Vector3(-5.6, 0.44, kz), Vector3(0.46, 0.05, 1.9), Color(0.62, 0.64, 0.66), "lrfbtd"); t.box("rail", Vector3(-5.82, 0.74, kz), Vector3(0.04, 0.46, 1.9), Color(0.62, 0.64, 0.66), "lrfbt"); for e in [-0.8, 0.8]: t.box("rail", Vector3(-5.6, 0.2, kz + e), Vector3(0.4, 0.4, 0.05), Color(0.3, 0.3, 0.32), "lrfb")
 	for k in 7: var ad: Color = [Color(0.92, 0.55, 0.12), Color(0.20, 0.50, 0.30), Color(0.60, 0.16, 0.22)][k % 3]; t.box("signpaint", Vector3(-6.12, 1.15, -16.8 + k * 5.6), Vector3(0.03, 1.1, 1.7), ad, "r"); _label(T, ["Kadalai Soap\nfor soft hands", "Vandi Tyres\nhold the road", "Read a book.\nThe town library"][k % 3], Vector3(-6.09, 1.15, -16.8 + k * 5.6), PI / 2, 60, 0.0030, Color.WHITE)
+	for k in 3: var li := OmniLight3D.new(); li.position = Vector3(-3.6, 2.6, -9.0 + k * 9.0); li.light_energy = 1.3; li.omni_range = 8.5; li.light_color = Color(1, 0.97, 0.90); li.shadow_enabled = false; T.add_child(li)
 	_add(T, t); for k in 5: o.names.append(_label(T, "", Vector3(-6.10, 2.25, -16.8 + k * 8.4), PI / 2, 90, 0.0050, Color.WHITE))
 	for k in 5: var d: float = DOORS[k % 3]; var pl := Vector3(0.95 if k < 3 else 0.45, 0, d + (0.35 if k < 3 else 1.1)); var w := R._who(pl, -PI / 2, ["man_shirt", "woman_kurta", "man_tee", "woman_sari", "man_shirt"][k], "" if k % 2 else "scroll"); w.pace = 1.25; o.walkers.append({"p": w, "in": pl, "door": d, "out": k % 2 == 1, "z": d + 0.8 - k * 0.4, "way": []}); if k % 2 == 1: w.position = Vector3(-3.4, 0, d + 0.8 - k * 0.4); w.yaw = PI / 2
 	R.set_meta("metro", o)
 static func _leaf(b: MeshBuilder, c: Vector3) -> void:
 	var W := Color(0.78, 0.80, 0.83); b.box("paint", c + Vector3(0, 0.46, 0), Vector3(0.05, 0.92, 0.745), W, "lrt"); b.box("paint", c + Vector3(0, 1.90, 0), Vector3(0.05, 0.20, 0.745), W, "lrd"); for e in [-0.31, 0.31]: b.box("paint", c + Vector3(0, 1.36, e), Vector3(0.05, 0.90, 0.125), W, "lrfb")
-	b.box("glass", c + Vector3(0, 1.36, 0), Vector3(0.01, 0.90, 0.5), Color(0.55, 0.68, 0.72, 0.16), "lr"); b.box("flat", c + Vector3(0, 1.0, 0.368), Vector3(0.056, 2.0, 0.012), Color(0.1, 0.1, 0.1), "lr")
+	b.box("flat", c + Vector3(0, 1.0, 0.368), Vector3(0.056, 2.0, 0.012), Color(0.1, 0.1, 0.1), "lr")
 static func _add(n: Node3D, b: MeshBuilder) -> void: var m := MeshInstance3D.new(); m.mesh = b.commit(); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.add_child(m)
 static func _label(n: Node3D, t: String, p: Vector3, yaw: float, size: int, px: float, c: Color) -> Label3D:
 	var l := Label3D.new(); l.text = t; l.font = Style.font(false, 700); l.font_size = size; l.pixel_size = px; l.outline_size = 0; l.modulate = c; l.double_sided = false; l.position = p; l.rotation.y = yaw; n.add_child(l); return l
