@@ -236,7 +236,7 @@ func homes() -> Array:
 		var p: Vector2 = best[1] + best[2] * 0.7; var w: Vector2 = best[1] + best[2] * 1.6; var ch := P.chunk_of(Vector3(w.x, 0, w.y)); if not P.has_chunk(ch) or P.corners_near(ch, w, 0.9) > 0 or P.on_road(Vector3(p.x, 0, p.y), 0.2) or _homes.any(func(h): return Vector2(h.p[0], h.p[2]).distance_to(p) < 40): continue
 		var y := P.height(p.x, p.y); if absf(P.height(w.x, w.y) - y) > 0.6 or P.sea and y < 0.6: continue
 		_homes.append({"t": "home", "n": "", "p": [p.x, y, p.y], "yaw": atan2(best[2].x, best[2].y), "rent": int(roundf((140 + absf(area) * 1.6) / 10) * 10), "c": [mid.x, mid.y], "guess": 1})
-	main.dwell.more_homes(_homes); _keep_bought(); return _homes
+	main.dwell.more_homes(_homes); MyPlace.more(_homes); _keep_bought(); return _homes
 ## The houses in this town that are yours: the one you live in and those you own besides.
 func _bought() -> Array:
 	var o: Array = main.dwell.book().props.filter(func(h): return h.place == World.P.id); if GameState.home.size() > 0 and GameState.home.place == World.P.id: o.append(GameState.home)

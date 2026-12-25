@@ -37,6 +37,7 @@ var helper := Helper.new()              # answers questions about the game
 var dwell := Dwell.new()                # homes and hotels
 var flagday := FlagDay.new()            # Independence Day and Republic Day in the street
 var signposts := Signposts.new()        # street names, direction boards, road signs
+var myplace := MyPlace.new()            # your real house or shop
 var recorder := Recorder.new()          # films with sound, F9
 var chatter := Chatter.new()            # passengers and people by the road talk
 var broker := Broker.new()              # houses for sale
@@ -103,8 +104,8 @@ func _ready() -> void:
 	life.main = self; life.player = player; stands.main = self; for n in [life, hubs, stands]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
 	pets.main = self; pets.player = player; pets.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(pets); robot.main = self; add_child(robot); robot.said.connect(func(t): hud.robot(t)); robot.done.connect(func(): hud.toast("Test robot", robot.line))
 	arms.main = self; arms.player = player; force.main = self; force.player = player; garage.main = self; garage.player = player; cabin.main = self; cabin.player = player; body.main = self; body.player = player
-	for n in [play, journey, work, heist, fair, civic, dwell, shows, trade, motors, mirror, learn, kin, kids, vault, town, identity, season, street, broker, flagday, chatter, signposts, recorder, board]: n.main = self
-	for n in [civic, dwell, shows, trade, motors, mirror, learn, kin, kids, vault, town, identity, season, street, broker, flagday, chatter, signposts]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
+	for n in [play, journey, work, heist, fair, civic, dwell, shows, trade, motors, mirror, learn, kin, kids, vault, town, identity, season, street, broker, flagday, chatter, signposts, myplace, recorder, board]: n.main = self
+	for n in [civic, dwell, shows, trade, motors, mirror, learn, kin, kids, vault, town, identity, season, street, broker, flagday, chatter, signposts, myplace]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
 	add_child(board); add_child(photo); add_child(recorder); dive.main = self; dive.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(dive)
 	for n in [feed, times, herald, seen, shade, pairs, buddy, rounds, politics, whispers, customs, around, ventures, wild, monsoon, shoot, forest, haul]: n.main = self; n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
 	outdoors.main = self; outdoors.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(outdoors); sport.main = self; add_child(sport); contest.main = self; add_child(contest); social.main = self; add_child(social); firms.main = self; add_child(firms); tutor.main = self; add_child(tutor); film.main = self; add_child(film); growth.main = self; add_child(growth)
@@ -112,7 +113,7 @@ func _ready() -> void:
 	for n in [arms, force, garage, cabin, body, play, journey, work, heist, fair]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
 	arrive.main = self; guide.main = self; warm.main = self; arrive.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(arrive); add_child(guide); add_child(warm)
 	add_child(reply); bag.main = self; typing.main = self; add_child(bag); add_child(typing); Profiles.use()
-	add_child(Picture.new()); add_child(maker); player.sky = sky_dive; var ls := Loose.new(self); ls.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(ls); player.loose = ls; wreck = Wreck.new(self); wreck.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(wreck); weather.sky = sky; add_child(weather)
+	var pict := Picture.new(); pict.main = self; add_child(pict); var air_ := Air.new(); air_.main = self; air_.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(air_); add_child(maker); player.sky = sky_dive; var ls := Loose.new(self); ls.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(ls); player.loose = ls; wreck = Wreck.new(self); wreck.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(wreck); weather.sky = sky; add_child(weather)
 	hud.main = self; menu.main = self; add_child(hud); add_child(menu); for n in [rate, petcare, sealife, morning, feast, busrun]: n.main = self; n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
 	nav.main = self; nav.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(nav); store.main = self; phone.main = self; add_child(store); add_child(phone); touch.main = self; add_child(touch); helper.main = self; add_child(helper); helper.ui = HelperUi.new(helper); add_child(helper.ui)
 	Settings.picked.connect(func(p): hud.toast("Graphics: " + p.capitalize(), "Chosen by itself for this computer. Settings, Graphics can switch that off.")); missions.objective.connect(hud.set_objective); missions.dialogue.connect(hud.set_dialogue); missions.dialogue.connect(_speak); missions.completed.connect(hud.mission_done); GameState.toast.connect(hud.toast)

@@ -274,9 +274,9 @@ func _do_gate(s: Dictionary, _dt: float) -> void:
 	if _gap(marker) > 4.6 or player.vehicle or L.asking(): return
 	_far_t += _dt; if _far_t < 0.4: return
 	_far_t = -3.0; var o := []; for q in s.options: o.append([q.t, _gate_says.bind(q)])
-	L.ask("Constable", s.text, o)
+	Voice.say(s.text, 12, false, 1.0, true); L.ask("Constable", s.text, o)
 func _gate_says(q: Dictionary) -> void:
-	get_parent().life.close(); GameState.toast.emit("Constable", q.reply)
+	get_parent().life.close(); GameState.toast.emit("Constable", q.reply); Voice.say(q.reply, 12, false, 1.0, true)
 	if q.get("ok", false): Sfx.play("whistle", -8); finish_step()
 	else: _far_t = -4.0
 func _thing_gate(c: Vector3) -> Node3D:
@@ -287,8 +287,9 @@ func _thing_gate(c: Vector3) -> Node3D:
 func _do_choose(s: Dictionary, _dt: float) -> void:
 	var L: Life = get_parent().life; if _gap(marker) > 5.0 or L.asking() or player.vehicle: return
 	var o := []; for q in s.options: o.append([q.t, _chosen.bind(s, q)])
-	L.ask(s.npc, s.text, o)
+	_talk(s.npc, s.text); L.ask(s.npc, s.text, o)
 func _chosen(s: Dictionary, q: Dictionary) -> void:
 	get_parent().life.close(); GameState.more["choice_" + str(s.key)] = q.k; if q.has("pay"): GameState.coins += int(q.pay)
 	if q.has("deed"): Deeds.add(int(q.deed))
-	GameState.toast.emit(s.npc, q.reply); finish_step()
+	GameState.toast.emit(s.npc, q.reply); _talk(s.npc, q.reply); finish_step()
+func _talk(who: String, t: String) -> void: Voice.say(t, absi(hash(who)) % 97, people.has(who) and String(people[who].brain.look).begins_with("woman"), 1.0, true)

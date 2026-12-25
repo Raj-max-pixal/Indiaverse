@@ -40,8 +40,9 @@ SONGS = {
  "radio_pa": ("Sarson de Khet", 104, 164.8, [0, 2, 4, 5, 7, 9, 10], 12, ["g..g..o..g.g", "k.kk.kk.kk.k", "......c....."], "fiddle", "pluck", [0, 6, 3, 0], 73),
  "radio_en": ("Windows Down", 108, 130.8, [0, 2, 4, 5, 7, 9, 11], 16, ["o.....o.o.......", "....s.......s..s", "h.h.h.h.h.h.h.h."], "pluck", "pad", [0, 4, 5, 3], 83),
  "radio_en2": ("Coast Road", 92, 146.8, [0, 2, 4, 5, 7, 9, 11], 16, ["o...o...o...o...", "....c.......c...", "..h...h...h...h."], "flute", "pluck", [5, 3, 0, 4], 97)}
+VOICE = {}      # song -> folder with six spoken lines <song>_<0..5>.wav: they are sung (tools/voice/sing.py)
 def compose(name):
-    title, bpm, key, sc, steps, lines, lead, second, chords, seed = SONGS[name]; B = Band(seed); r = B.r; st = 60 / bpm / (steps / 4); bar = steps * st; form = "IAABACBSABCBO"; bars = 4 * len(form); L = int((bars * bar + 2.5) * SR); dry = np.zeros((L, 2)); wet = np.zeros(L)
+    sung = {}; title, bpm, key, sc, steps, lines, lead, second, chords, seed = SONGS[name]; B = Band(seed); r = B.r; st = 60 / bpm / (steps / 4); bar = steps * st; form = "IAABACBSABCBO"; bars = 4 * len(form); L = int((bars * bar + 2.5) * SR); dry = np.zeros((L, 2)); wet = np.zeros(L)
     def f(k, o=0): return key * 2 ** ((sc[k % len(sc)] + 12 * (k // len(sc) + o)) / 12)
     def put(at, y, g, pan=0., w=.15):
         i = int((at + r.normal(0, .003)) * SR); i = max(0, i); y = y[:L - i]; dry[i:i + len(y), 0] += y * g * (1 - max(0, pan)); dry[i:i + len(y), 1] += y * g * (1 + min(0, pan)); wet[i:i + len(y)] += y * g * w
@@ -79,15 +80,24 @@ def compose(name):
                 for j in range(6): put(at + (steps - 6 + j) * st, B.skin(240 + 34 * j, 16), .22 + .05 * j, .2, .15)      # the drums announce the next part
             for s0 in range(0, steps, 2 if steps == 16 else 3):
                 if part != "I" or b % 2: put(at + s0 * st, B.pluck(f(ch + [0, 2, 4, 2][(s0 // 2) % 4], 1), .5, .4), .11, -.35, .2)
-        t0 = q * 4 * bar
-        if part == "A": play(lead, A, t0, .34, 0); q > 2 and play(second if second != "pad" else "flute", [[a, d, k + 2] for a, d, k in A[::2]], t0, .10, -.4)
-        elif part == "B": play(lead, Bp, t0, .36, 0); play(second if second != "pad" else "flute", Bp, t0, .15, .35, -1 if lead != "pluck" else 0)
-        elif part == "C": play(lead, C, t0, .32, 0)
+        t0 = q * 4 * bar; quiet = 1.0
+        if name in VOICE and part in "ABC" and q != 1:
+            from voice.sing import sing, LYRICS
+            tune = {"A": A, "B": Bp, "C": C}[part]; o = VOICE[name][1]; quiet = .30
+            for h in (0, 1):
+                k = "ABC".index(part) * 2 + h; L2 = [[(a - h * 2 * steps) * st, d * st * .98, f(n2, o)] for a, d, n2 in tune if h * 2 * steps <= a < (h + 1) * 2 * steps]
+                if (k, 0) not in sung: sung[(k, 0)] = sing(f"{VOICE[name][0]}/{name}_{k}.wav", LYRICS[name][k], L2, 2 * bar, SR)
+                i = int((t0 + h * 2 * bar) * SR); y = sung[(k, 0)]; dry[i:i + len(y)] += y[:, None] * .80; wet[i:i + len(y)] += y * .20
+        if part == "A": play(lead, A, t0, .34 * quiet, 0); q > 2 and play(second if second != "pad" else "flute", [[a, d, k + 2] for a, d, k in A[::2]], t0, .10, -.4)
+        elif part == "B": play(lead, Bp, t0, .36 * quiet, 0); play(second if second != "pad" else "flute", Bp, t0, .15, .35, -1 if lead != "pluck" else 0)
+        elif part == "C": play(lead, C, t0, .32 * quiet, 0)
         elif part == "S": play(second if second != "pad" else "fiddle", solo, t0, .36, .1)
     ir = r.standard_normal(int(1.5 * SR)) * np.exp(-T(1.5) * 4.2); ir2 = r.standard_normal(int(1.5 * SR)) * np.exp(-T(1.5) * 4.2); w = np.stack([fftconvolve(wet, filt(ir, 300, 6000))[:L], fftconvolve(wet, filt(ir2, 300, 6000))[:L]], 1); w *= .5 * np.sqrt((dry ** 2).mean() / max(1e-9, (w ** 2).mean()))
     y = dry + w; y = np.stack([filt(y[:, i], 38, 14500, 2) for i in (0, 1)], 1); y /= np.percentile(np.abs(y), 99.7); y = np.tanh(y * 1.15); y *= .86 / np.abs(y).max(); e = int(2.2 * SR); y[-e:] *= np.linspace(1, 0, e)[:, None]; return title, y
 if __name__ == "__main__":
-    out = sys.argv[1]; names = sys.argv[2:] or list(SONGS)
+    out = sys.argv[1]; names = [a for a in sys.argv[2:] if "=" not in a] or list(SONGS)
+    for a in sys.argv[2:]:      # sing=<folder>: Tamil songs with words
+        if a.startswith("sing="): VOICE.update({"radio_ta": (a[5:], 0), "radio_ta2": (a[5:], 0)})
     for n in names:
         title, y = compose(n); p = os.path.join(tempfile.mkdtemp(), "a.wav"); w = wave.open(p, "wb"); w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((y * 32767).astype("<i2").tobytes()); w.close()
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", p, "-c:a", "libvorbis", "-q:a", "2", "-metadata", "title=" + title, f"{out}/{n}.ogg"], check=True); print(n, title, round(len(y) / SR, 1), "s rms", round(float(np.sqrt((y ** 2).mean())), 3), os.path.getsize(f"{out}/{n}.ogg") // 1024, "KB", flush=True)

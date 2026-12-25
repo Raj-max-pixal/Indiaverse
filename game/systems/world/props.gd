@@ -44,7 +44,7 @@ static func mesh(n: String) -> Mesh:
 	var b := MeshBuilder.new(); var r := RandomNumberGenerator.new(); r.seed = hash(n)
 	match n:
 		"neem", "rain", "jack", "oak", "bougain":     # photographed leaf clusters on cards around a real branching trunk
-			var q: Array = {"neem": [3.0, 2.6, 0.80, 34, "leaf_a", 1.0], "rain": [3.4, 4.4, 0.55, 48, "leaf_b", 1.0], "jack": [2.2, 1.9, 1.05, 26, "leaf_a", 0.80], "oak": [7.0, 1.7, 3.1, 34, "leaf_b", 0.85], "bougain": [0.7, 1.0, 0.8, 22, "leaf_bougain", 1.0]}[n]
+			var q: Array = {"neem": [3.0, 2.6, 0.80, 60, "leaf_a", 1.0], "rain": [3.4, 4.4, 0.55, 84, "leaf_b", 1.05], "jack": [2.2, 1.9, 1.05, 44, "leaf_c", 0.85], "oak": [7.0, 1.7, 3.1, 60, "leaf_a", 0.92], "bougain": [0.7, 1.0, 0.8, 22, "leaf_bougain", 1.0]}[n]
 			var h: float = q[0]; var R: float = q[1]; var flat: float = q[2]; var N: int = q[3]; var col := Color(0.95, 0.88, 0.80); var top := h + R * flat * (0.75 if n != "oak" else 0.55); var bg := n == "bougain"; var th := 1.0 if not bg else 0.3
 			var bend := [Vector3.ZERO, Vector3(0.10, h * 0.45, 0.05), Vector3(0.02, h, -0.06)]; b.lathe("bark", bend[0], [Vector2(0.42, -0.4) * th, Vector2(0.30, 0.25) * th, Vector2(0.21, h * 0.5), Vector2(0.17, h)] if not bg else [Vector2(0.05, 0), Vector2(0.03, h)], 9, col)
 			if not bg:
@@ -55,10 +55,10 @@ static func mesh(n: String) -> Mesh:
 			var ctr := Vector3(0, top, 0)
 			for i in N:
 				var y := 1.0 - 1.72 * (i + 0.5) / N; var a := i * 2.39996; var w := sqrt(maxf(0, 1 - y * y)); var dir := Vector3(cos(a) * w, y, sin(a) * w); var rad := r.randf_range(0.55, 0.95) * (1.0 + 0.16 * sin(a * 3.0)); var p := ctr + dir * Vector3(R, R * flat, R) * rad
-				var s := R * r.randf_range(0.40, 0.56) * (1.0 if n != "oak" else 1.15); var nb := Basis(Quaternion(Vector3.BACK, (dir + Vector3(r.randf() - 0.5, 0.35 + r.randf() * 0.5, r.randf() - 0.5) * 1.1).normalized())) * Basis(Vector3.BACK, r.randf() * TAU); var ao := lerpf(0.42, 1.05, clampf(dir.y * 0.5 + 0.5, 0, 1)) * lerpf(0.62, 1.0, rad) * float(q[5])
+				var s := R * (r.randf_range(0.36, 0.48) if not bg else r.randf_range(0.40, 0.56)) * (1.0 if n != "oak" else 1.15); var nb := Basis(Quaternion(Vector3.BACK, (dir + Vector3(r.randf() - 0.5, 0.35 + r.randf() * 0.5, r.randf() - 0.5) * 1.1).normalized())) * Basis(Vector3.BACK, r.randf() * TAU); var ao := lerpf(0.42, 1.05, clampf(dir.y * 0.5 + 0.5, 0, 1)) * lerpf(0.62, 1.0, rad) * float(q[5])
 				var uv := Rect2((i % 2) * 0.5, (i / 2 % 2) * 0.5, 0.5, 0.5) if not bg else Rect2(0, 0, 1, 1); b.card(q[4], p + nb * Vector3(-s, -s, 0), p + nb * Vector3(s, -s, 0), p + nb * Vector3(s, s, 0), p + nb * Vector3(-s, s, 0), dir + Vector3.UP * 0.45, Color(ao, ao, ao), uv)
 		"far_neem", "far_rain", "far_oak":     # two crossed photographs of the whole tree
-			var q: Array = {"far_neem": ["far_leaf_a", 3.2, 6.4, 0.103], "far_rain": ["far_leaf_b", 5.4, 8.6, 0.11], "far_oak": ["far_leaf_b", 2.6, 14.5, 0.11]}[n]; var w: float = q[1]; var H: float = q[2]; var y0: float = -H * q[3]
+			var q: Array = {"far_neem": ["far_leaf_a", 3.2, 6.4, 0.103], "far_rain": ["far_leaf_b", 5.4, 8.6, 0.11], "far_oak": ["far_leaf_c", 2.6, 14.5, 0.11]}[n]; var w: float = q[1]; var H: float = q[2]; var y0: float = -H * q[3]
 			for i in 2: var d := Vector3(w, 0, 0).rotated(Vector3.UP, i * PI / 2 + 0.4); b.card(q[0], -d + Vector3.UP * y0, d + Vector3.UP * y0, d + Vector3.UP * (H + y0), -d + Vector3.UP * (H + y0), Vector3(0, 1, 0.2), Color(0.82, 0.82, 0.82), Rect2(i * 0.5, 0, 0.5, 1))
 		"far_palm":
 			b.quad("far_palmbark", Vector3(-0.16, 0, 0), Vector3(0.16, 0, 0), Vector3(1.0, 8.6, 0), Vector3(0.75, 8.6, 0), Color(0.6, 0.55, 0.5)); b.quad("far_palmbark", Vector3(0, 0, -0.16), Vector3(0, 0, 0.16), Vector3(0.87, 8.6, 0.12), Vector3(0.87, 8.6, -0.12), Color(0.6, 0.55, 0.5)); var top := Vector3(0.87, 8.6, 0)

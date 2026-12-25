@@ -356,7 +356,7 @@ func _near_stop(p: Vector3, stops: Array, d: float) -> bool: return stops.any(fu
 func _dash(e: int, s: float, len: float, off: float, hw: float, c: Color, to: MeshBuilder = null) -> void:
 	var a := P.along(e, s); var b := P.along(e, s + len); var na: Vector3 = a[1].cross(Vector3.UP).normalized(); var nb: Vector3 = b[1].cross(Vector3.UP).normalized(); var pts := [a[0] + na * (off + hw), b[0] + nb * (off + hw), b[0] + nb * (off - hw), a[0] + na * (off - hw)]
 	for i in 4: pts[i] -= O; pts[i].y = H(pts[i].x, pts[i].z) + 0.062
-	(to if to else base).quad("paint", pts[0], pts[3], pts[2], pts[1], c)
+	(to if to else base).quad("lines", pts[3], pts[0], pts[1], pts[2], c)      # seen from above
 func _wires(a: Vector3, b: Vector3, n: Vector3) -> void:
 	for h in [[7.98, -0.75], [7.98, 0.75], [7.38, 0.0], [6.6, 0.15]]:
 		var p: Vector3 = a + Vector3.UP * h[0] + n * h[1]; var q: Vector3 = b + Vector3.UP * h[0] + n * h[1]

@@ -29,7 +29,7 @@ static func with(m: ShaderMaterial, p: Dictionary) -> ShaderMaterial:
 static func tex(n: String) -> Texture2D: return load(B + n)
 ## Materials that depend on the place: they read its height map, land classes and loaded-chunk mask.
 static func use_place(p: Place) -> void:
-	for n in ["terrain", "far_terrain", "road", "walk", "path", "water", "sea", "sea_far", "wall", "far_wall", "roof", "far_roof", "apron", "far_leaf_a", "far_leaf_b", "far_palm", "far_palmbark", "signs", "signs2"]: _m.erase(n)
+	for n in ["terrain", "far_terrain", "road", "walk", "path", "water", "sea", "sea_far", "wall", "far_wall", "roof", "far_roof", "apron", "far_leaf_a", "far_leaf_b", "far_leaf_c", "far_palm", "far_palmbark", "signs", "signs2"]: _m.erase(n)
 	var hm := ImageTexture.create_from_image(Image.create_from_data(p.N, p.N, false, Image.FORMAT_RF, p.h.to_byte_array())); var lm := ImageTexture.create_from_image(Image.create_from_data(p.N, p.N, false, Image.FORMAT_R8, p.land))
 	mask_img = Image.create(p.nc, p.nc, false, Image.FORMAT_R8); mask = ImageTexture.create_from_image(mask_img); var pl := Vector3(p.R, p.G, p.N); var noise := tex("noise.png"); var oi := Image.new(); var of := FileAccess.get_file_as_bytes(Place.path_of(p.id, ".occ")); if of.is_empty() or oi.load_webp_from_buffer(of) != OK: oi = Image.create(4, 4, false, Image.FORMAT_RGB8)
 	oi.convert(Image.FORMAT_RG8); oi.generate_mipmaps(); var oc := ImageTexture.create_from_image(oi); var ct := {"occ": oc, "hmap": hm, "place": pl, "noise": noise}; var far := {"is_far": true, "mask": mask, "half_size": p.R, "chunks": float(p.nc)}
@@ -43,7 +43,7 @@ static func use_place(p: Place) -> void:
 	_m["water"] = shader(Shaders.WATER, ct.merged({"ocean": false, "deep": Color(0.03, 0.10, 0.08), "shallow": Color(0.13, 0.20, 0.13)}))
 	if p.sea: var st := ct.merged({"shore": Sea.tex}); _m["sea"] = shader(Shaders.SEA.replace("//A", "ALPHA=FRONT_FACING?clamp(max(max(body,fr),foam),0.0,1.0):0.96;"), st); _m["sea_far"] = shader(Shaders.SEA, st.merged({"horizon": true}))
 	var wl := shader(Shaders.WALL, {"plaster": tex("plaster.jpg"), "pnrm": tex("plaster_n.jpg"), "stone": tex("sandstone.jpg"), "noise": noise, "stripes": p.head.state == "Tamil Nadu"}); _m["wall"] = wl; _m["far_wall"] = with(wl, far); var rf := shader(Shaders.ROOF, {"alb": tex("concrete.jpg"), "nrm": tex("concrete_n.jpg"), "noise": noise}); _m["roof"] = rf; _m["far_roof"] = with(rf, far)
-	for q in [["far_leaf_a", B + "tree_a.png"], ["far_leaf_b", B + "tree_b.png"], ["far_palm", T + "leaf_palm.png"], ["far_palmbark", ""]]: _m[q[0]] = with(shader(Shaders.LEAF, {"cut": 0.33, "sway": 0.02, "tint": Color(0.62, 0.66, 0.50) if q[0] == "far_palm" else Color(0.85, 0.88, 0.76)}), far.merged({"tex": load(q[1])} if q[1] != "" else {"tex": tex("palmbark.jpg")}))
+	for q in [["far_leaf_a", B + "tree_a.png"], ["far_leaf_b", B + "tree_b.png"], ["far_leaf_c", B + "tree_c.png"], ["far_palm", T + "leaf_palm.png"], ["far_palmbark", ""]]: _m[q[0]] = with(shader(Shaders.LEAF, {"cut": 0.33, "sway": 0.02, "tint": Color(0.62, 0.66, 0.50) if q[0] == "far_palm" else Color(0.85, 0.88, 0.76)}), far.merged({"tex": load(q[1])} if q[1] != "" else {"tex": tex("palmbark.jpg")}))
 	var tongue: String = {"Tamil Nadu": "ta", "Puducherry": "ta", "Kerala": "ml", "Karnataka": "kn", "Telangana": "te", "Andhra Pradesh": "te"}.get(p.head.state, "hi")
 	for n in ["signs", "signs2"]: _m[n] = shader(SIGN, {"tex": load(T + "%s_%s.jpg" % [n, tongue])})
 static func set_loaded(c: Vector2i, on: bool) -> void: mask_img.set_pixel(c.x, c.y, Color(1, 0, 0) if on else Color(0, 0, 0)); mask.update(mask_img)
@@ -59,9 +59,9 @@ static func get_mat(n: String) -> Material:
 	var r: Material
 	match n:
 		"jet", "drip", "fall", "pool", "tap": return WaterFx.mat(n)
-		"leaf_a", "leaf_b": r = shader(Shaders.LEAF, {"tex": tex(n + ".png"), "sway": 0.04, "cut": 0.38, "tint": Color(0.80, 0.84, 0.72)})
+		"leaf_a", "leaf_b", "leaf_c": r = shader(Shaders.LEAF, {"tex": tex(n + ".png"), "sway": 0.04, "cut": 0.38, "tint": Color(0.80, 0.84, 0.72)})
 		"leaf_palm", "leaf_bougain": r = shader(Shaders.LEAF, {"tex": load(T + n + ".png"), "sway": 0.10 if n == "leaf_palm" else 0.03, "tint": Color(0.62, 0.66, 0.50) if n == "leaf_palm" else Color(1.35, 0.62, 1.05)})
-		"leaf_solid": r = shader(Shaders.LEAF.replace("ALPHA=t.a; ALPHA_SCISSOR_THRESHOLD=cut;", "").replace("depth_prepass_alpha, ", ""), {"tex": tex("leaf_a.png"), "sway": 0.0, "tint": Color(0.75, 0.95, 0.50)})
+		"leaf_solid": r = shader(Shaders.LEAF.replace("ALPHA=t.a; ALPHA_SCISSOR_THRESHOLD=cut;", "").replace("ALPHA=min(", "float zz=min(").replace("depth_prepass_alpha, ", ""), {"tex": tex("leaf_a.png"), "sway": 0.0, "tint": Color(0.75, 0.95, 0.50)})
 		"goods": r = shader(GOODS, {"tex": load(T + "goods.jpg")})
 		"glass": r = shader(GLASS)
 		"grass": r = shader(GRASS)
@@ -77,6 +77,7 @@ static func get_mat(n: String) -> Material:
 		"screen": r = shader("shader_type spatial; render_mode unshaded; varying vec3 c; void vertex(){ c=COLOR.rgb; } void fragment(){ float l=step(0.35,fract(UV.y*9.0))*step(fract(floor(UV.y*9.0)*0.37)*0.5+0.35,1.0-UV.x*0.8); ALBEDO=mix(c*0.35,c*1.1+0.1,l); }")
 		"room_light": r = shader("shader_type spatial; render_mode unshaded; varying vec3 c; void vertex(){ c=COLOR.rgb; } void fragment(){ ALBEDO=c*1.35; }")
 		"blob": r = shader("shader_type spatial; render_mode unshaded, blend_mix, depth_draw_never, shadows_disabled; void fragment(){ vec2 q=abs(UV*2.0-1.0); float d=max(q.x,q.y); float e=length(max(q-0.45,0.0))/0.55; float a=(1.0-smoothstep(0.0,1.0,e))*0.62; ALBEDO=vec3(0.0); ALPHA=a; }")
+		"lines": r = shader("shader_type spatial; render_mode diffuse_burley; uniform sampler2D noise : filter_linear_mipmap, repeat_enable; varying vec3 c; varying highp vec3 w; void vertex(){ c=COLOR.rgb; w=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz; NORMAL=vec3(0.0,1.0,0.0); } void fragment(){ float d=length(CAMERA_POSITION_WORLD-w); vec2 a=texture(noise,w.xz*0.43).rg; float b=texture(noise,w.xz*0.019+0.2).r; float worn=smoothstep(0.52,0.66,a.r*0.62+a.g*0.18+b*0.28); if(worn>0.62&&d<45.0) discard; ALBEDO=c*c*mix(0.92,0.50,worn)*(0.85+0.25*a.g); ROUGHNESS=0.7; }", {"noise": _m["road"].get_shader_parameter("noise")})
 		"bulb": r = shader(GLOW, {"power": 4.0})
 		"interior": r = shader(GLOW, {"day": 0.10, "power": 0.75, "col": Color(1, 0.86, 0.66)})
 		_:

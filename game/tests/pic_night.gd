@@ -75,3 +75,31 @@ func p_new4() -> void:
 	main.sky.running = false; GameState.day = D; GameState.hour = 10.0; main.player.teleport(main.spawn_point() + Vector3.UP, 0.0); await W.call(4.0); var f: FlagDay = main.flagday; print("FLAG ", f.on()); if not f.on(): return
 	main.player.teleport(f._on(-2.0, f.wide / 2 + 3.5) + Vector3.UP * 0.4, 0.0); await W.call(22.0); f._raise(1.0); _look(f._on(-HALF_, 0.9) + Vector3.UP * 2.0, f._on(2.0, -1.0) + Vector3.UP * 1.9, 60); await shot("flag_a"); _look(f._on(9.0, 1.5) + Vector3.UP * 1.9, f._on(-6, -f.wide / 2) + Vector3.UP * 2.6, 66); await shot("flag_b")
 const HALF_ := 13.0
+## The trees side by side, near and from far away, without loading a city.
+func p_trees() -> void:
+	main.menu.root.hide(); for c in main.get_children(): if c is CanvasLayer: c.hide()
+	var W := Node3D.new(); add_child(W); var L := DirectionalLight3D.new(); L.rotation = Vector3(-0.8, 0.7, 0); L.shadow_enabled = true; L.light_energy = 1.3; W.add_child(L); var E := WorldEnvironment.new(); E.environment = Environment.new(); E.environment.background_mode = Environment.BG_COLOR; E.environment.background_color = Color(0.55, 0.70, 0.88); E.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; E.environment.ambient_light_color = Color(0.62, 0.70, 0.80); E.environment.ambient_light_energy = 0.7; E.environment.tonemap_mode = Environment.TONE_MAPPER_AGX; W.add_child(E)
+	var g := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(200, 200); g.mesh = pm; var gm := StandardMaterial3D.new(); gm.albedo_color = Color(0.45, 0.42, 0.34); g.material_override = gm; W.add_child(g); var x := 0.0
+	for n in ["neem", "rain", "jack", "oak", "bougain"]: var m := MeshInstance3D.new(); m.mesh = Props.mesh(n); m.position = Vector3(x, 0, 0); W.add_child(m); x += 8.5
+	C = Camera3D.new(); add_child(C); C.make_current(); _look(Vector3(8, 1.7, 13), Vector3(8, 3.6, 0), 62); await shot("tree_a"); _look(Vector3(22, 1.7, 14), Vector3(24, 4.6, 0), 60); await shot("tree_b"); _look(Vector3(17, 3, 60), Vector3(17, 4, 0), 40); await shot("tree_c")
+## Photographs of the near trees from two sides, for the far ones: --part=fartrees, then tools/far_trees.py puts them together.
+func p_fartrees() -> void:
+	var V := SubViewport.new(); V.own_world_3d = true; V.transparent_bg = true; V.msaa_3d = Viewport.MSAA_4X; add_child(V); var E := WorldEnvironment.new(); E.environment = Environment.new(); E.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; E.environment.ambient_light_color = Color.WHITE; E.environment.ambient_light_energy = 0.9; V.add_child(E); var L := DirectionalLight3D.new(); L.rotation = Vector3(-1.2, 0.4, 0); L.light_energy = 0.5; V.add_child(L)
+	var c := Camera3D.new(); c.projection = Camera3D.PROJECTION_ORTHOGONAL; V.add_child(c); c.current = true; V.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	for q in [["oak", 2.6, 14.5, 0.11]]:
+		var w: float = q[1]; var H: float = q[2]; var y0: float = -H * q[3]; V.size = Vector2i(int(1024 * 2 * w / H), 1024); c.size = H; var m := MeshInstance3D.new(); m.mesh = Props.mesh(q[0]); V.add_child(m)
+		for i in 2:
+			m.rotation.y = i * PI / 2; c.position = Vector3(0, y0 + H / 2, 30); c.far = 60
+			for k in 4: await get_tree().process_frame
+			await RenderingServer.frame_post_draw; V.get_texture().get_image().save_png("%s/far_%s_%d.png" % [out, q[0], i])
+		m.queue_free(); await get_tree().process_frame
+	print("view far")
+## One town as it looks now: the street, a corner with name plates, a direction board.
+func p_look() -> void:
+	var id := OS.get_environment("TOWN") if OS.get_environment("TOWN") != "" else "nagercoil"; var h := float(OS.get_environment("HOUR")) if OS.get_environment("HOUR") != "" else 9.0
+	await _start(id, h); var P := World.P; var p: Vector3 = main.player.global_position; var e := P.nearest(p, 5, 0); var a := P.along(e[0], e[1]); var d: Vector3 = a[1]; var o: Vector3 = a[0]; await get_tree().create_timer(5.0).timeout; var y := World.ground(o)
+	_look(Vector3(o.x, y + 1.9, o.z), Vector3(o.x, y + 2.7, o.z) + d * 20.0, 66); await shot("look_a"); _look(Vector3(o.x, y + 1.9, o.z), Vector3(o.x, y + 2.7, o.z) - d * 20.0, 66); await shot("look_b"); var G: Signposts = main.signposts; var k := 0; var g := 0
+	for n in G.up: for m in G.up[n].get_children():
+		var f: Vector3 = m.global_basis.z
+		if m.has_meta("lines") and k == 0: k = 1; _look(m.global_position + f * 9 + Vector3.UP * 1.7, m.global_position + Vector3.UP * 2.6, 60); await shot("look_c")
+		elif not m.has_meta("sign") and not m.has_meta("lines") and g == 0: g = 1; _look(m.global_position + (P.npos[n] - m.global_position).normalized() * 5 + Vector3.UP * 1.7, m.global_position + Vector3.UP * 2.2, 60); await shot("look_d")

@@ -34,7 +34,7 @@ func _put(l: Label3D, t: String, at: Vector3, p: Vector3, most: float) -> void:
 func _build() -> void:
 	if _root: _root.queue_free()
 	_root = Node3D.new(); add_child(_root)
-	for f in main.life.homes(): if not f.get("sale", false) or main.life.is_mine(f): _board(f, main.life.is_mine(f))
+	for f in main.life.homes(): if not f.get("own_place", false) and (not f.get("sale", false) or main.life.is_mine(f)): _board(f, main.life.is_mine(f))
 func _text(t: String, w: float, h: float) -> Label3D: var l: Label3D = main.hubs._text(t, w, h, Color(1, 0.98, 0.90), 0.006); l.visibility_range_end = 160; return l
 func _board(f: Dictionary, mine: bool) -> void:
 	var P := World.P; var c := MINE if mine else RENT; var W := 3.2; var H := 1.05; var y := 3.05; var b := MeshBuilder.new()

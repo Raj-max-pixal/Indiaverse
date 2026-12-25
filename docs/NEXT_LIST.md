@@ -63,7 +63,7 @@ Many people in India and all over the world cannot buy a PS5 or a strong compute
 ## Video 2: Kovai (a friend, Unreal)
 - [x] "I love <city>" sign with a plaza, benches, lamps and play area **Done, with benches and lamps.**
 - [ ] Detailed houses and flats: brick, stains, posters, tangled wires
-- [ ] Shop boards in the language of each state
+- [x] Shop boards in the language of each state **Shops, buses of nine states, and now street name plates in five scripts**
 - [ ] Green flyovers, yellow-black barriers, zebra crossings, arrows, wet shining roads
 - [ ] Town buses with destination boards, better bus stands
 - [ ] Lakeside walk, hills, large statue, village street with small temples
@@ -266,8 +266,8 @@ The post says Opus 5.6 made them. How strong the computers were is not told.
 - [~] Real roads, building shapes and shop names from open maps. Now about 80 to 260 named places in each of four cities checked
 - [ ] Put in every shop and place name that the open map has for the area, each at its true spot with its own board, not only about 250
 - [ ] Real building heights, roof and wall colours where the open map has them; honest mark in the game where they are guessed
-- [ ] "My home": the player finds the house on the map, sets floors, colour, gate, balcony, name board and own photos of the front; kept on their computer
-- [ ] "My shop, my street": players send names and own photos, checked before they go in for everyone
+- [x] "My home": the player finds the house on the map, sets floors, colour, gate, balcony, name board and own photos of the front; kept on their computer **Pause menu, "My real house or shop": stand before your building, name on the board, colour, own photo beside the door. Floors and gate cannot be changed yet**
+- [~] "My shop, my street": players send names and own photos, checked before they go in for everyone **Your own shop with your name works on your computer. Sending to others is not made**
 - [ ] Missing shops can be added free to OpenStreetMap; the game gets them at the next map update
 - [ ] No copying from Google Maps or Street View: their terms forbid it. Own photos and open data only
 - [ ] First full test: one real street in Nagercoil, compared with photos taken by the player
@@ -284,7 +284,7 @@ The post says Opus 5.6 made them. How strong the computers were is not told.
 - [x] Autos in the right colours for each state: Delhi green-yellow, Tamil Nadu yellow, Kerala black with yellow, and the others **Sources differ for Karnataka, Uttar Pradesh and Rajasthan; the most common one is taken.**
 - [~] Buses of each state and city in their own colours, with route boards in the local language, no copied logos **Own colours for nine states. Route boards in the local language still to do.**
 - [ ] Clothes, food, shop boards, house shapes, temples, police uniform and way of speaking for each state
-- [ ] Spoken lines and subtitles in the local language and English; faces and lips move while talking
+- [~] Spoken lines and subtitles in the local language and English; faces and lips move while talking **Tamil is recorded; the other languages still use the Windows voice**
 - [x] First-person view for walking, bikes, autos and cars **Key V: near, far, through the eyes.**
 
 ## For the whole game
@@ -312,7 +312,7 @@ Written from the long message and its two documents. Same wishes are joined into
 - [~] Mall floor 1: clothes for men and women, dresses, innerwear, shoes, bags, watches, ties, ID cards. Floor 2: TV, fridge, washing machine, computer, laptop, keyboard, mouse, headphones, phones, tube lights, vessels. Other floors: games, restaurants, cafes, cinema, children's play area
 - [~] Things bought are carried and put in their place at home
 - [~] Smart campuses in Bengaluru; modern local schools and colleges in Nagercoil
-- [ ] Highways, flyovers, bridges and service roads drawn better; street names and road signs
+- [~] Highways, flyovers, bridges and service roads drawn better; street names and road signs **Street name plates at the corners, green direction boards before big junctions with the real way and distance, round and three-cornered road signs**
 - [ ] More houses that open inside
 
 ## Streets and people
@@ -385,7 +385,7 @@ Written from the long message and its two documents. Same wishes are joined into
 ## Phone
 - [~] Contacts, messages, bank, map, jobs, camera, calendar with birthdays and shifts
 - [x] Own photo and video app: watch, post, likes, comments, followers, live videos; events seen there are really happening on the map **Done: it is called Paaru.**
-- [ ] Video making with the camera; photo mode with free camera and filters
+- [x] Video making with the camera; photo mode with free camera and filters **F9 makes a real film file with sound (AVI, up to 5 minutes). Photo mode with free camera and eleven looks**
 - [x] Shopping, warnings of rain, storm and flood, city news on phone and TV **Done.**
 
 ## Nature and fun
@@ -718,7 +718,7 @@ Written down as told. The work on it starts after the player's next list. Pictur
 
 **City and vehicles**
 - [ ] Metro like the railway: buy a ticket, go in, sit, order something, look out, get out at each station
-- [ ] Indian architecture much better: house shapes, temples, carved fronts, old and new parts of town, different in each region
+- [~] Indian architecture much better: house shapes, temples, carved fronts, old and new parts of town, different in each region **House fronts differ in nine ways by state: tiled verandas, carved windows, arches, crests, shutters. A People's Hall in every capital**
 - [ ] Indian culture seen in the streets: customs, art, music, markets, festivals
 - [ ] More cars, after the pictures in `references from internet`, as own designs without real badges
 - [ ] Real companies and shops that the open map has, each at its true place, name written in own letters without logos
@@ -801,7 +801,7 @@ Written down as told. Looked at for ideas only: name, temple, faces and words ar
 - [ ] Hero walks calmly with cloth that moves; clear skin, face and hair in close-ups
 
 **Real Tamil voices**
-- [ ] Tamil spoken as Tamil, not read with an English voice: "vanakkam, vaanga" must sound right
+- [~] Tamil spoken as Tamil, not read with an English voice: "vanakkam, vaanga" must sound right **Real recorded Tamil voices, man and woman, for the story, the street, passengers and calls. English lines keep the Windows voice**
 - [ ] Try voices made beforehand (OmniVoice, Indic Parler-TTS and others), only when the licence allows it for our game; no copy of a real person's voice; keep the download small
 
 
@@ -841,21 +841,21 @@ Watched from beginning to end. Made in our own way, with own names, faces and pl
 - [ ] People carry things: sack, basket on the head, plastic pot, tiffin, umbrella, shopping, suitcase, gas cylinder
 
 **Streets and places**
-- [ ] Narrow market street: shade cloths, umbrellas, baskets, sacks, tyres, crates, wires, strong light and shade
-- [ ] Cloth shops with full shelves behind glass, plastic chairs, cans, a goat, wet patches, evening light
+- [x] Narrow market street: shade cloths, umbrellas, baskets, sacks, tyres, crates, wires, strong light and shade **Market lane with twelve stalls, shade cloths, bulbs, goat and hens in the towns**
+- [~] Cloth shops with full shelves behind glass, plastic chairs, cans, a goat, wet patches, evening light **In the market lane: cloth, bags, steel, plastic chairs, cans, a goat, wet patches**
 - [ ] Main road: flyover beside it, rows of parked bikes, black-yellow posts, blue street signs, flowering trees, bus stop with green roof
 - [ ] Potholes, also with water in them: vehicles shake, slow down; many in villages, fewer in cities
-- [ ] Shop boards in the language of the state and in English, all different
-- [ ] A big palace-like public building in each capital: domes, pillars, wide steps, lawn, hedges, iron fence, visitors
-- [ ] Big bus station in the rain: long curved roofs, many buses, wet ground, passengers with umbrellas, footbridge full of people, stairs down to the platforms
-- [ ] Flag day in the street: fences on both sides, crowd with flags, police who hold people back and close the road, loudspeaker, caps and flags handed out
-- [ ] Houses for sale in the city with picture, size and price; property dealer in an office
+- [x] Shop boards in the language of the state and in English, all different **Boards in five scripts, different names**
+- [x] A big palace-like public building in each capital: domes, pillars, wide steps, lawn, hedges, iron fence, visitors **The People's Hall: domes, pillars, wide steps, lawn, hedges, fence, visitors; can be entered from the steps**
+- [x] Big bus station in the rain: long curved roofs, many buses, wet ground, passengers with umbrellas, footbridge full of people, stairs down to the platforms **Curved roofs, buses in rows, wet ground, umbrellas, footbridge with stairs. The footbridge has few people, not many**
+- [x] Flag day in the street: fences on both sides, crowd with flags, police who hold people back and close the road, loudspeaker, caps and flags handed out **On 15 August and 26 January: fences, crowd, march, police closing the road, flags handed out, raising the flag**
+- [x] Houses for sale in the city with picture, size and price; property dealer in an office **Dealer with an office, seven more houses with picture, size and price, bargaining, boards before the houses**
 
 **Scenes and missions**
 - [ ] Talking scenes like a film: black bars, camera on the one who speaks, blurred background, line in the local language with English below, key for the next line
-- [ ] Name of the place in big letters with year and time at the start of a mission
-- [ ] Missions: carry a suitcase through the closed road, follow a person without being seen, follow a car in the rain, drive Amma home while she talks
-- [ ] People speak while the vehicle drives: passenger complains, people on the street shout after a crash
+- [x] Name of the place in big letters with year and time at the start of a mission **At the start of a mission; day and time below it**
+- [x] Missions: carry a suitcase through the closed road, follow a person without being seen, follow a car in the rain, drive Amma home while she talks **Missions 17 and 18 in Madurai, played through step by step in the test**
+- [x] People speak while the vehicle drives: passenger complains, people on the street shout after a crash **Passengers speak about road, rain and your driving; people shout after a crash**
 
 **Picture**
 - [ ] One street brought to this level first: sun, dark shade, dust in the air, soft far distance, blur at speed, many small things. Then the others. Each step measured on a weak laptop
@@ -864,6 +864,6 @@ Watched from beginning to end. Made in our own way, with own names, faces and pl
 
 - [x] Quality levels: low on a weak laptop, high clarity on a strong PC; chosen by itself at the first start, can be changed **Very low, Low, Medium, High, Ultra and Premium; first start chooses by graphics card, then goes up or down by itself.**
 - [~] The game sometimes hangs, lags and stutters: find the causes, measure on the weak laptop **"Very low" and "Steady 30" added, textures that were missing found and repaired. Still to be measured on the weak laptop.**
-- [ ] Real houses and shops, as the open map knows them, each looking different
+- [~] Real houses and shops, as the open map knows them, each looking different **Real names and outlines from the open map; fronts now differ by state; a player can make their own real house or shop**
 - [~] Own songs, made for this game, instead of famous ones **Nine songs for the radio. No singing yet.**
-- [ ] More things of our own, beyond the list
+- [~] More things of our own, beyond the list **Films with F9, the vote, the People's Hall, your own place, real Tamil voices**

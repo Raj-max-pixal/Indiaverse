@@ -3,6 +3,13 @@
 ## 0.14.0 (being made)
 New: a housing colony with a gate and watchman, two blocks of flats with washing on the balconies, a small shrine, a play area. In the morning there are flower sellers, a milkman, a fruit cart, a sweeper, a wet car, children on the way to school and pigeons. Six newspapers wait to be thrown onto balconies.
 Changed: people who meet in the street stop for a word more often.
+New: **the players make their own place**. Stand before your real house or shop and make it yours: your name on the board, your colour, your own photo (pause menu).
+New: people speak real Tamil. Story, street and passengers were recorded with a man's and a woman's voice (AI4Bharat Indic-TTS, free licence); text stays in English.
+New: story missions 17 to 19 in Madurai: Amma comes to town, the grey car, where the river was. You take somebody along, drive behind a car without being noticed, talk your way past the police, and decide.
+New: the name of the place in very large letters when a story begins. Passengers complain when you brake hard; people shout after a crash.
+New: a People's Hall in every capital, a central bus station, a market lane, a property dealer with seven more houses, and the flag day street on 15 August and 26 January.
+New: house fronts of nine kinds, different from state to state. Street name plates in five scripts, green direction boards with real distances, road signs.
+New: trees with single painted leaves, near and far. F9 makes a film with sound.
 
 ## 0.13.1
 Fixed: in 0.13.0 you stood in every vehicle instead of sitting. You sit again on bikes, in cars and in the auto.

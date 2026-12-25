@@ -184,3 +184,20 @@ func v9_film() -> void:
 	await street(); var R: Recorder = main.recorder; R.start(); ok(R.on, "records"); var im := Image.create(320, 180, false, Image.FORMAT_RGB8)
 	for i in 40: im.fill(Color.from_hsv(i / 40.0, 0.8, 0.9)); await secs(0.1); if R._picture() == null: R.frames += 2; R._press(im.duplicate(), R.frames - 2, 2)
 	R.stop(); ok(FileAccess.file_exists(R.path) and FileAccess.get_file_as_bytes(R.path).size() > 20000, "file written", R.path); print("NOTE ", ProjectSettings.globalize_path(R.path), " ", R._next)
+## Every Tamil line has its recording, for the right voice, and it plays in Tamil Nadu only.
+func v9_tamil() -> void:
+	await _town("madurai"); var D: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/tamil.json")); var none := []
+	for t in D: if Voice.tamil(t, true) == null: none.append(t)
+	ok(none.is_empty() and D.size() > 140, "all lines are recorded", [D.size(), none.slice(0, 3)]); var miss := []
+	for m in main.missions.data.missions: for s in m.steps: for l in s.get("lines", []): if not D.has(l): miss.append(l)
+	ok(miss.size() <= 0, "every line of the story", miss.slice(0, 4)); Voice.say("Are you mad?", 5, true, 1.0, true); ok(Voice._pl[0].playing, "it plays"); Voice.hush(); ok(not Voice._pl[0].playing, "and stops"); ok(Voice.tamil("வணக்கம்!|Vanakkam!|Hello!", false) != null, "everyday talk too")
+	World.P.head.state = "Kerala"; ok(Voice.tamil("Are you mad?", true) == null, "not in Kerala")
+func v9_myplace() -> void:
+	MyPlace._read = true; MyPlace._all = {}; await _town("nagercoil"); var M: MyPlace = main.myplace; var f: Dictionary = main.life.doors(3, 60, 600, 91)[1]; var at := Life.front(f, 3.0); P.teleport(at + Vector3.UP * 0.5, f.yaw + PI); await secs(0.5); var d := MyPlace.door(P.global_position); ok(not d.is_empty() and Vector2(d.p[0] - at.x, d.p[2] - at.z).length() < 6, "finds the building before me", d)
+	M.open(); ok(main.life.asking(), "asks if it is mine"); main.life.close(); var q := M.add("Anbu Illam", d, "home"); await secs(0.3); var h: Array = main.life.homes(); ok(h[0].get("own_place", false) and main.life.is_mine(h[0]), "it is my home", h[0]); ok(M._root.get_child_count() == 1, "the board hangs")
+	P.teleport(Vector3(d.p[0], d.p[1] + 0.3, d.p[2]) + Vector3(sin(d.yaw), 0, cos(d.yaw)) * 0.6, d.yaw + PI); await secs(0.4); main.life.go_in(h[0]); await secs(1.5); ok(main.life.room != null, "I can go in"); main.life.go_out(); await secs(1.0)
+	var g := MyPlace.door(at + Vector3(sin(f.yaw + 1.57), 0, cos(f.yaw + 1.57)) * 14.0, 20); if not g.is_empty(): M.add("Raja Stores", g, "shop", "food"); ok(M._root.get_children().filter(func(c): return not c.is_queued_for_deletion()).size() == 2, "a shop too")
+	MyPlace._read = false; ok(MyPlace.here().size() >= 1 and MyPlace.here()[0].name == "Anbu Illam", "kept in the file"); q = MyPlace.here()[0]
+func v9_lines() -> void:
+	await _town("nagercoil"); var P_ := World.P; var p: Vector3 = main.player.global_position; var n := {}; for e in P_.elen.size(): var k := "%d%s" % [P_.ecls(e), "o" if P_.eoneway(e) else ""]; n[k] = n.get(k, 0) + int(P_.elen[e])
+	var e0: Array = P_.nearest(p, 5, 0); print("NOTE near ", e0, " cls ", P_.ecls(e0[0]), " w ", P_.ewidth(e0[0]), " oneway ", P_.eoneway(e0[0]), " all ", n); var a: Vector3 = P_.along(e0[0], e0[1])[0]; print("NOTE lift ", P_.height(a.x, a.z) - World.ground(a)); ok(true, "x")
