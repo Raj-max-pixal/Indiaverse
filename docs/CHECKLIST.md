@@ -1,6 +1,6 @@
 # MAZINDI checklist: everything you asked for
 
-Version 0.11.0
+Version 0.12.0
 
     [x] works, and was run in the real game or by an automatic test
     [~] partly there; what is missing is written beside it

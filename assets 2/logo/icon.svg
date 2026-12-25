@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a1240"/><stop offset=".55" stop-color="#c2413a"/><stop offset="1" stop-color="#ffb02e"/></linearGradient>
+<linearGradient id="r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a3444"/><stop offset="1" stop-color="#1b1019"/></linearGradient>
+<clipPath id="c"><rect x="16" y="16" width="480" height="480" rx="108"/></clipPath></defs>
+<g clip-path="url(#c)"><rect width="512" height="512" fill="url(#s)"/>
+<circle cx="256" cy="262" r="92" fill="#ffe08a"/>
+<!-- the M: two towers with stepped tops, the V between them opens over the sun, the road runs out of it -->
+<g fill="#180e15">
+<path d="M58 512V214h10v-26h12v-26h12v-24h12v-22h11V96h8V78h10v18h8v20h11v22h12v24h12v26h12v26h10v298z"/>
+<path d="M256 0" />
+<path d="M454 512V214h-10v-26h-12v-26h-12v-24h-12v-22h-11V96h-8V78h-10v18h-8v20h-11v22h-12v24h-12v26h-12v26h-10v298z"/>
+<path d="M140 176L256 372L372 176V300L256 470L140 300z"/></g>
+<path d="M256 392L330 512H182z" fill="url(#r)"/>
+<path d="M256 392L236 512H226z" fill="none"/>
+<g fill="#ffd36b"><path d="M254 414h4l1 14h-6z"/><path d="M252 440h8l2 22h-12z"/><path d="M249 474h14l3 38h-20z"/></g>
+<g fill="#ffb02e"><path d="M112 250h16v26h-16zM146 250h16v26h-16zM350 250h16v26h-16zM384 250h16v26h-16z" /><path d="M112 300h16v26h-16zM384 300h16v26h-16zM112 350h16v26h-16zM384 350h16v26h-16z" opacity=".75"/><path d="M94 210h84v5h-84zM334 210h84v5h-84zM94 184h84v4h-84zM334 184h84v4h-84z" opacity=".8"/></g>
+</g></svg>
