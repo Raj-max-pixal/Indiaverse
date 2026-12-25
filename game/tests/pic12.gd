@@ -36,3 +36,10 @@ func cars() -> void:      # state colours and the view through the eyes
 	main.cam.cam.current = true; main.cam.look_from(2); main.cam.pitch = -0.1; await w(0.4); await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/p12_eyes_foot.png" % arg("out", "user://")); print("view eyes_foot")
 	for k in ["hatch", "auto", "bike"]:
 		var v := Vehicle.make(k, Transform3D(Basis(Vector3.UP, P.heading), P.global_position + x * 3.0), Color(0.5, 0.05, 0.06)); main.add_child(v); main.vehicles.append(v); await w(0.1); P.enter_vehicle(v); main.cam.look_from(2); main.cam.pitch = -0.12; await w(0.8); await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/p12_eyes_%s.png" % [arg("out", "user://"), k]); print("view eyes_", k); P.leave_vehicle(); await w(0.2); main.vehicles.erase(v); v.queue_free()
+
+func cabin() -> void:      # behind the wheel in the rain, with the panel
+	var P: Player = main.player; main.sky.running = false; GameState.hour = 9.0; main.sky.update(); var v := Vehicle.make("hatch", Transform3D(Basis(Vector3.UP, P.heading), P.global_position), Color(0.5, 0.05, 0.06)); main.add_child(v); main.vehicles.append(v); await w(0.1); P.enter_vehicle(v); main.cam.look_from(2); main.cam.pitch = -0.1; await w(1.0)
+	Settings.v.weather = 2; main.weather.set_rain(true, true); await w(0.6); await _snap("cab_rain"); Cabin.st(v).wipe = 2; main.cabin.set_physics_process(false); main.cabin._w = 0.72; main.cabin._wash(v, 0.0); print("view box ", Cabin.screen(v), " st ", Cabin.st(v).wipe, " ps ", v.get_meta("mats")[1].get_shader_parameter("ps")); for i in 4: await get_tree().process_frame
+	await _snap("cab_wipe"); main.cabin.set_physics_process(true); main.cam.look_from(0); main.cam.yaw = v.rotation.y + 0.5; main.cam.snap(); await w(0.3); await _snap("cab_out")
+func _snap(n: String) -> void:
+	await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/p12_%s.png" % [arg("out", "user://"), n]); print("view " + n)

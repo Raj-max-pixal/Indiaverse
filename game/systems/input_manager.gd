@@ -7,7 +7,7 @@ const KEYS := {
 	"forward": [KEY_W, KEY_UP], "back": [KEY_S, KEY_DOWN], "left": [KEY_A, KEY_LEFT], "right": [KEY_D, KEY_RIGHT],
 	"jump": [KEY_SPACE], "sprint": [KEY_SHIFT], "crouch": [KEY_CTRL, KEY_C], "walk": [KEY_ALT], "interact": [KEY_E], "vehicle": [KEY_F],
 	"dodge_left": [KEY_Q], "dodge_right": [KEY_R], "stance": [KEY_X], "kick": [KEY_K], "duty": [KEY_Z], "radio": [KEY_Y], "horn": [KEY_H], "pause": [KEY_ESCAPE, KEY_P], "mode": [KEY_F2], "recenter": [KEY_V], "travel": [KEY_T], "emote": [KEY_B], "events": [KEY_J], "fly": [KEY_G], "map": [KEY_M, KEY_N], "phone": [KEY_TAB, KEY_O], "whistle": [KEY_L], "opt1": [KEY_1, KEY_KP_1], "opt2": [KEY_2, KEY_KP_2], "opt3": [KEY_3, KEY_KP_3], "opt4": [KEY_4, KEY_KP_4], "opt5": [KEY_5, KEY_KP_5], "opt6": [KEY_6, KEY_KP_6], "opt7": [KEY_7, KEY_KP_7], "opt8": [KEY_8, KEY_KP_8], "opt9": [KEY_9, KEY_KP_9], "weapon": [KEY_0, KEY_KP_0],
-	"doors": [KEY_U], "lights": [KEY_I], "left_sig": [KEY_COMMA], "right_sig": [KEY_PERIOD], "hazard": [KEY_SLASH], "watch": [KEY_F3],
+	"doors": [KEY_U], "lights": [KEY_I], "left_sig": [KEY_COMMA], "right_sig": [KEY_PERIOD], "hazard": [KEY_SLASH], "wipers": [KEY_BRACKETRIGHT], "belt": [KEY_SEMICOLON], "engine": [KEY_APOSTROPHE], "watch": [KEY_F3],
 }
 const PADS := {"phone": JOY_BUTTON_DPAD_UP, "map": JOY_BUTTON_BACK, "jump": JOY_BUTTON_A, "crouch": JOY_BUTTON_B, "interact": JOY_BUTTON_X, "vehicle": JOY_BUTTON_Y, "sprint": JOY_BUTTON_LEFT_STICK, "pause": JOY_BUTTON_START, "punch": JOY_BUTTON_RIGHT_SHOULDER, "kick": JOY_BUTTON_RIGHT_STICK, "duty": JOY_BUTTON_DPAD_DOWN, "dodge_left": JOY_BUTTON_DPAD_LEFT, "dodge_right": JOY_BUTTON_DPAD_RIGHT, "horn": JOY_BUTTON_LEFT_SHOULDER}
 signal mode_changed(mode: int)
@@ -45,7 +45,7 @@ func keys_back() -> void:
 	Settings.put("keys", {}); for a in KEYS:
 		for e in InputMap.action_get_events(a): if e is InputEventKey: InputMap.action_erase_event(a, e)
 		for k in KEYS[a]: var e := InputEventKey.new(); e.physical_keycode = k; InputMap.action_add_event(a, e)
-static func key_name(code: int) -> String: return OS.get_keycode_string(code)
+static func key_name(code: int) -> String: return {KEY_SEMICOLON: ";", KEY_APOSTROPHE: "'", KEY_BRACKETRIGHT: "]", KEY_BRACKETLEFT: "[", KEY_COMMA: ",", KEY_PERIOD: ".", KEY_SLASH: "/"}.get(code, OS.get_keycode_string(code))
 ## The words on the screen name the keys as they are set now.
 func words(t: String) -> String:
 	if Settings.v.keys.is_empty() or not t.contains("["): return t

@@ -280,6 +280,7 @@ func _own(i: int) -> void: for w in main.vehicles: if is_instance_valid(w) and w
 func _fetch(i: int) -> void:
 	var P := World.P; if main.life.room or main.player.vehicle: GameState.toast.emit("Go to the street", "The vehicle needs a road beside you."); return
 	var b := P.nearest(main.player.global_position, 8, 4); if b[0] < 0 or b[2] > 60 or P.ewidth(b[0]) < Vehicle.SPECS[GameState.garage[i].kind].size.x + 1.2: GameState.toast.emit("No road near you", "Walk to a wider street and call again."); return
+	if Cabin.gone(i): GameState.toast.emit("It was stolen", "Tell the police at the station, then wait for a message."); return
 	close(); var v: Vehicle = main.tasks.fetch(i); if v: GameState.toast.emit(v.spec.name, "It stands at the side of the road. Press F to drive.")
 func _app_home() -> void:
 	var L: Life = main.life; var v := _title("Homes", "Flats, houses, villas."); _btn(v, "Compare all homes", func(): close(); main.dwell.offers(), "Size, rooms, price"); _btn(v, "Your houses", func(): close(); main.dwell.estate(), "Sell, let, repair"); for f in L.homes(): _btn(v, "Your home" if L.is_mine(f) else "%s, ₹%d a week" % [Dwell.kind(f)[0], f.rent], _way.bind(Life.front(f), "Your home" if L.is_mine(f) else "House to rent"), "%d m away.%s" % [Vector2(f.p[0] - main.player.global_position.x, f.p[2] - main.player.global_position.z).length(), "" if L.is_mine(f) else " To buy: ₹%s" % Store.money(f.rent * 45)])
