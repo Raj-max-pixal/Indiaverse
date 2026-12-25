@@ -10,7 +10,6 @@ const BLACK := Color(0.21, 0.17, 0.15)
 const HAIR := [BLACK, BLACK, BLACK, Color(0.17, 0.15, 0.15), Color(0.28, 0.20, 0.15), Color(0.34, 0.23, 0.16)]
 const GREY := [Color(0.46, 0.44, 0.42), Color(0.66, 0.64, 0.62), Color(0.95, 0.93, 0.90), Color(0.80, 0.78, 0.76)]
 const FULL := ["full", "full_g"]            # beards that stand off the face
-const BROWS := {"m": ["01", "02", "03", "09", "12"], "f": ["05", "06", "07", "05", "06"]}
 const TURBAN := [Color(0.86, 0.30, 0.10), Color(0.95, 0.72, 0.15), Color(0.72, 0.10, 0.14), Color(0.90, 0.42, 0.52), Color(0.94, 0.92, 0.86), Color(0.12, 0.22, 0.48), Color(0.16, 0.44, 0.30)]
 const RIM := [Color(0.05, 0.05, 0.06), Color(0.05, 0.05, 0.06), Color(0.28, 0.16, 0.08), Color(0.55, 0.50, 0.42)]
 ## How much of the cloth each pattern covers: for people far away, who are one colour.
@@ -54,11 +53,11 @@ static func who(kind: String, seed_: int, age := -1, opt := {}) -> Dictionary:
 	var job: String = opt.get("job", ""); var h := ""; var m := ""
 	if kid: h = _pick(r, [["plait", 4], ["ponytail01", 3], ["bob02", 3], ["bob01", 1], ["braid01", 1]] if f else [["short01", 3], ["short02", 3], ["short04", 3], ["afro01", 1], ["short03", 1]]); w["c"] = BLACK
 	elif f:
-		h = _pick(r, [["bun", 9], ["plait", 2], ["ponytail01", 1], ["bob02", 1]] if old else ([["ponytail01", 5], ["long01", 5], ["bob01", 3], ["bob02", 4], ["braid01", 4], ["bun", 2]] if kind == "woman_tee" else [["plait", 7], ["bun", 4], ["ponytail01", 4], ["braid01", 3], ["long01", 3], ["bob01", 1], ["bob02", 2]]))
+		h = _pick(r, [["bun", 9], ["plait", 2], ["ponytail01", 1], ["bob02", 1]] if old else ([["ponytail01", 5], ["long01", 5], ["bob01", 1], ["bob02", 3], ["braid01", 4], ["bun", 2]] if kind == "woman_tee" else [["plait", 7], ["bun", 4], ["ponytail01", 4], ["braid01", 3], ["long01", 3], ["bob01", 1], ["bob02", 2]]))
 		if kind in ["woman_sari", "woman_elder", "woman_salwar"] and r.randf() < {"desert": 0.55, "punjab": 0.35, "": 0.22, "kerala": 0.10}.get(reg, 0.03): h = "veil"
 		m = _pick(r, [["sindoor", 3], ["dot", 4], ["big", 3], ["sandal", 1], ["", 2]] if kind in ["woman_sari", "woman_elder"] else [["", 4], ["small", 4], ["kajal", 3], ["dot", 2], ["lips", 3]])
 	else:
-		h = _pick(r, [["short04", 5], ["horseshoe", 6], ["short02", 2], ["short01", 2], ["", 2]] if old else ([["short01", 5], ["short02", 5], ["short04", 4], ["horseshoe", 3], ["afro01", 1], ["", 1]] if age > 38 else [["short01", 5], ["short02", 5], ["short03", 4], ["short04", 4], ["afro01", 3], ["long01", 0.4], ["", 0.8]]))
+		h = _pick(r, [["short04", 5], ["horseshoe", 6], ["short02", 2], ["short01", 2], ["", 2]] if old else ([["short01", 5], ["short02", 5], ["short04", 4], ["horseshoe", 3], ["afro01", 1], ["", 1]] if age > 38 else [["short01", 5], ["short02", 5], ["short03", 1.2], ["short04", 5], ["afro01", 3], ["long01", 0.4], ["", 0.8]]))
 		m = _pick(r, [["moustache", 5], ["handlebar", 2], ["stubble", 3], ["short", 2], ["full", 1.5], ["", 4]] if old else ([["moustache", 9], ["handlebar", 1.2], ["pencil", 2], ["short", 3], ["stubble", 3], ["goatee", 1.5], ["full", 1], ["", 3]] if age > 34 else [["", 4], ["shadow", 3], ["stubble", 5], ["moustache", 5], ["pencil", 2], ["goatee", 1.6], ["short", 4], ["strap", 1.2], ["full", 1]]))
 		if not job in ["police", "traffic police", "security guard", "postman", "fireman", "doctor", "student"]:
 			if reg == "punjab" and r.randf() < 0.5: h = "turban"; m = "full" if r.randf() < 0.7 else "short"
@@ -67,7 +66,7 @@ static func who(kind: String, seed_: int, age := -1, opt := {}) -> Dictionary:
 			elif job == "devotee" and r.randf() < 0.35: h = "long01"; m = "full"
 		elif job in ["police", "traffic police", "security guard", "fireman"]: h = ["short02", "short04", "short01"][r.randi() % 3]; m = _pick(r, [["moustache", 6], ["pencil", 2], ["handlebar", 1], ["", 3]])
 		if h == "horseshoe": w["p"] = "mb" if not old else w.p
-	w["h"] = h; w["m"] = m + ("_g" if g == 2 and m in ["moustache", "short", "stubble", "handlebar", "full"] and w.c.r > 0.5 else ""); w["b"] = BROWS["f" if f else "m"][r.randi() % 5]
+	w["h"] = h; w["m"] = m + ("_g" if g == 2 and m in ["moustache", "short", "stubble", "handlebar", "full"] and w.c.r > 0.5 else ""); r.randi()
 	w["fl"] = f and h in ["bun", "plait", "ponytail01"] and not kind == "woman_tee" and r.randf() < {"south": 0.55, "kerala": 0.30, "west": 0.35}.get(reg, 0.15) and not (old and r.randf() < 0.6)
 	w["hc"] = TURBAN[r.randi() % TURBAN.size()] if h == "turban" else (Color(0.95, 0.94, 0.90) if h == "topi" else Color.TRANSPARENT)
 	w["g"] = 1 + r.randi() % RIM.size() if not kid and r.randf() < (0.42 if old else (0.24 if job in ["office worker", "teacher", "doctor", "bank clerk", "student"] else 0.10)) else 0
@@ -163,7 +162,7 @@ static func _std(k: String, f: Callable) -> StandardMaterial3D:
 	if not _mats.has(k): var m := StandardMaterial3D.new(); m.vertex_color_use_as_albedo = true; m.vertex_color_is_srgb = true; f.call(m); _mats[k] = m
 	return _mats[k]
 static func _cards(m: StandardMaterial3D, t: String, cut: float, c: Color) -> void: m.albedo_texture = tex(t); m.albedo_color = c; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR; m.alpha_scissor_threshold = cut; m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.roughness = 0.62
-const PIC := {"horseshoe": "short04", "topi": "short04", "bun": "ponytail01", "plait": "ponytail01", "veil": "ponytail01"}
+const PIC := {"horseshoe": "short04", "topi": "short04", "turban": "short04", "bun": "ponytail01", "plait": "ponytail01", "veil": "ponytail01"}
 
 ## Puts head and hair on a body that was just made.
 static func build(r: CharacterRig, kind: String) -> void:
@@ -175,7 +174,6 @@ static func build(r: CharacterRig, kind: String) -> void:
 		match (r.head.mesh as ArrayMesh).surface_get_name(i):
 			"skin": r.head.set_surface_override_material(i, _std("skin %s %s %s" % [w.p, mark, tone.to_html()], func(m): m.albedo_texture = tex("skin_%s.jpg" % w.p); m.albedo_color = tone; m.roughness = 0.52; m.normal_enabled = true; m.normal_texture = tex("skin_%s_n.jpg" % w.p); if mark != "": m.detail_enabled = true; m.detail_uv_layer = BaseMaterial3D.DETAIL_UV_1; m.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MIX; m.detail_albedo = tex("mark_%s.png" % mark)))
 			"eyes": r.head.set_surface_override_material(i, _std("eyes", func(m): m.albedo_texture = tex("eye.jpg"); m.roughness = 0.08))
-			"brow": r.head.set_surface_override_material(i, _std("brow %s %s" % [w.b, hc.to_html()], func(m): _cards(m, "brow_%s.png" % w.b, 0.42, hc)))
 			"beard": r.head.set_surface_override_material(i, _std("beard " + hc.to_html(), func(m): _cards(m, "beard.png", 0.45, hc)))
 	if r.hair.mesh:
 		for i in r.hair.mesh.get_surface_count():
