@@ -31,7 +31,8 @@ func _show() -> void: _m.set_shader_parameter("look", look); _m.set_shader_param
 func _input(e: InputEvent) -> void:
 	if not on: return
 	if e is InputEventMouseMotion: _yaw -= e.relative.x * 0.0018 * Settings.v.mouse_sens * _cam.fov / 60.0; _pitch = clampf(_pitch - e.relative.y * 0.0018 * Settings.v.mouse_sens * _cam.fov / 60.0, -1.5, 1.5)
-	elif e is InputEventMouseButton and e.pressed: _cam.fov = clampf(_cam.fov + (-4.0 if e.button_index == MOUSE_BUTTON_WHEEL_UP else (4.0 if e.button_index == MOUSE_BUTTON_WHEEL_DOWN else 0.0)), 12, 100); if e.button_index == MOUSE_BUTTON_LEFT: take()
+	elif e is InputEventMouseButton and e.pressed:
+		_cam.fov = clampf(_cam.fov + (-4.0 if e.button_index == MOUSE_BUTTON_WHEEL_UP else (4.0 if e.button_index == MOUSE_BUTTON_WHEEL_DOWN else 0.0)), 12, 100); if e.button_index == MOUSE_BUTTON_LEFT: take()
 	elif e is InputEventKey and e.pressed:
 		match e.physical_keycode:
 			KEY_ESCAPE, KEY_P: if not _busy: close()

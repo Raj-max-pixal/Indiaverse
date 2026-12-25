@@ -73,3 +73,88 @@ func v9_firm() -> void:
 	GameState.garage[0].st.engine = 35.0; ok(Firms.day_income("taxi", GameState.garage[0]) == 0, "a tired one stays home"); F.accounts(k); await secs(0.1); F.companies(); await secs(0.1); F.company("taxi"); await secs(0.1); ok(main.board.on, "pages open"); main.board.close(); for i in 20: GameState.day += 1; F.morning()
 	ok(int(GameState.bank.balance) >= 0 and GameState.day - int(Firms.book().tax_day) <= 14, "unpaid tax is collected"); main.save(); ok(GameState.load_game() and GameState.garage[1].firm == "delivery", "saved and loaded"); for q in ["taxi", "delivery"]: F.company(q); await secs(0.1)
 	main.board.close()
+func v9_folk() -> void:
+	await street(); Settings.v.npcs = 14; await secs(2); var T: Traffic = main.traffic; var C: Citizens = T.citizens; var So: Social = main.social; GameState.more["minds"] = {}; GameState.more.erase("moved"); GameState.more["name"] = "Raj"
+	var cir := C.all.filter(func(b): return b.circle.size() > 0); ok(cir.size() > 8, "circles of friends", cir.size()); ok(cir.all(func(b): return b.circle[0].has(b.id) and b.circle[0].size() >= 3), "three or more in each")
+	var met := 0; var ok_ := true; 
+	for b in C.all:
+		if b.plan.any(func(q): return str(q[2]).begins_with("sits with friends")): met += 1
+		for i in range(1, b.plan.size()): if b.plan[i][0] < b.plan[i - 1][0]: ok_ = false
+	ok(met > 4, "they sit together today", met); ok(ok_, "every plan is in order")
+	var d0 := GameState.day; GameState.day = 3; for b in C.all: C.plan(b)
+	ok(Fair.festival(3) != "" and C.all.filter(func(b): return b.plan.any(func(q): return "festival lights" in str(q[2]))).size() > 20, "a festival changes the day"); var ill := 0; var up := 0; for d in 20: for b in C.all: ill += int(Social.sick(b, d)); up += int(Social.proud(b, d))
+	ok(ill > 3 and ill < C.all.size() * 2, "some fall ill", ill); ok(up > 0, "some are promoted", up); var s: Brain = null; for d in range(1, 40): for b in C.all: if s == null and Social.dice(b, "ill", d, 45) and not b.job in ["tourist", "doctor", "nurse"]: s = b; GameState.day = d
+	C.plan(s); ok(s.plan.any(func(q): return "doctor" in str(q[2]) or "fever" in str(q[2])), "the ill one sees a doctor", s.plan.map(func(q): return q[2])); GameState.day = d0; for b in C.all: C.plan(b)
+	var n: Npc = null
+	for i in 40:
+		for q in T.people: if n == null and q.named == "" and q.state == "act" and q.brain.job not in ["police", "street vendor"] and not Social.proud(q.brain, GameState.day) and not Social.sick(q.brain, GameState.day): n = q
+		if n: break
+		await secs(0.25)
+	ok(n != null, "somebody is here"); if n == null: return
+	var b: Brain = n.brain; b.trail = PackedVector3Array(); b.opinion = 0.1; ok(not So.refuses(n), "the first time they stop"); Reply.memory(b).stops = [Talk.clock, Talk.clock, Talk.clock, Talk.clock]; ok(So.refuses(n) and b.opinion < 0.1, "the fifth time they do not"); Reply.memory(b).stops = [Talk.clock, Talk.clock, Talk.clock, Talk.clock, Talk.clock, Talk.clock]; ok(So.refuses(n) and Reply.memory(b).has("quarrel"), "then they shout", b.opinion)
+	b.opinion = -0.4; ok(So.option(n)[0] == "sorry", "you can say sorry"); var a := So.said(n, "sorry"); ok(a[1] > 0, "it helps", a); ok(So.said(n, "sorry")[1] == 0.0, "once a day"); b.opinion = 0.0; b.kind = 0.9; Reply.memory(b)["quarrel"] = GameState.day; GameState.day += 1; ok("Sorry" in So.opening(n) or Social.sick(b, GameState.day) or Social.proud(b, GameState.day), "next day they say sorry themselves")
+	var m := Reply.memory(b); m["friend"] = true; m["phone"] = true; b.opinion = 0.5; ok(So.option(n)[0] == "promise", "a promise can be made"); So.said(n, "promise"); var id: String = m.promise.what; ok(not Social.holding(b), "nothing in the bag yet"); Goods.give(id); ok(So.option(n)[0] == "keep", "now it can be kept", id); var g := Goods.count(id); ok(So.said(n, "keep")[1] > 0.3 and Goods.count(id) == g - 1, "given")
+	So.said(n, "promise"); GameState.day += 4; var was := b.opinion; ok("promised" in So.opening(n) and b.opinion < was, "a broken one hurts")
+	GameState.day = d0; main.player.teleport(n.global_position + Vector3(1.5, 0.3, 0)); n.state = "talk"; main.converse(n); await secs(0.2); ok(main.partner == n, "the talk opens"); main.end_talk(); var near := 0; for q in T.people: if q.global_position.distance_to(main.player.global_position) < 35: near += 1
+	main.fair.power(false); await secs(1.5); ok(main.fair.cut and (So._lamps.size() > 0 or near < 3), "phones light the dark", [So._lamps.size(), near]); main.fair.power(true); await secs(0.4); ok(So._lamps.is_empty(), "and go out")
+	var jobs := 0; for i in 14: GameState.day += 1; So.morning()
+	for q in Social.moved().values(): jobs += int(q.has("job"))
+	ok(jobs > 0 and Social.moved().values().any(func(q): return q.has("home")), "new jobs and new homes", Social.moved().size()); var mk: String = ""; for q in Social.moved(): if Social.moved()[q].has("job"): mk = q
+	var want: String = Social.moved()[mk].job; main.save(); GameState.load_game(); await street(); var nb: Brain = main.traffic.citizens.by_id.get(int(mk)); ok(nb != null and nb.job == want, "still so after loading", want)
+func v9_chats() -> void:
+	await street(); var T: Traffic = main.traffic; Settings.v.npcs = 20; T.fresh = 3
+	for h in [9.0, 18.0]:
+		GameState.hour = h; T.stats["talked"] = 0; T.stats["began"] = 0; var spoke := 0; for i in 100: await secs(0.5); spoke += T.people.filter(func(n): return n.mood != "").size()
+		print("CHATS at ", h, " finished ", T.stats.get("talked", 0), " speaking ", spoke, " people ", T.people.size(), " in talk ", T.people.filter(func(n): return n.action == "chat").size())
+const IDLE := {"m": Vector2.ZERO, "down": false, "hit": false, "up": false, "x": 0.0, "y": 0.0, "jump": false}
+func inp(o: Dictionary) -> Dictionary: var d := IDLE.duplicate(); d.merge(o, true); return d
+func v9_sport() -> void:
+	await street(); GameState.coins = 5000; var S: Sport = main.sport; S.set_process(false); var r := []
+	S.begin("chess", "Selvam", 0.8, func(x: float): r.append(x)); var C: Sport.Chess = S.g; ok(C.legal(true).size() == 20, "twenty first moves", C.legal(true).size()); var e4 := func(a: int, b: int) -> void: S.advance(0.02, inp({"hit": true, "m": Vector2(200 + (a % 8) * 75 + 30, (a / 8) * 75 + 30)})); S.advance(0.02, inp({"hit": true, "m": Vector2(200 + (b % 8) * 75 + 30, (b / 8) * 75 + 30)}))
+	e4.call(52, 36); ok(not C.white and C.b[36] == "P", "pawn to e4"); var t0 := Time.get_ticks_msec(); var worst := 0
+	for i in 200: var t := Time.get_ticks_msec(); S.advance(0.05, inp({})); worst = maxi(worst, Time.get_ticks_msec() - t); if C.white: break
+	ok(C.white and C.b.filter(func(q): return q != "").size() == 32, "the answer comes", "%d ms, longest step %d ms" % [Time.get_ticks_msec() - t0, worst])
+	C.b.fill(""); C.b[4] = "k"; C.b[60] = "K"; C.b[63] = "R"; C.b[56] = "R"; C.moved = {}; C.white = true; ok(C.legal(true).has([60, 62]) and C.legal(true).has([60, 58]), "castling both ways"); var N: Array = Sport.Chess.play(C.b, [60, 62]); ok(N[61] == "R" and N[62] == "K", "the rook comes along"); C.b[13] = "r"; ok(not C.legal(true).has([60, 62]) and C.legal(true).has([60, 58]), "not through an attacked square")
+	C.b.fill(""); C.b[0] = "k"; C.b[8] = "p"; C.b[9] = "p"; C.b[63] = "R"; C.b[62] = "K"; C.b[15] = "R"; C.go([63, 7]) if false else null; C.b[1] = ""; C.white = true; C.go([15, 7]); ok(C.over and C.result == 1.0, "back-rank mate is seen", C.line); for i in 60: S.advance(0.05, inp({}))
+	ok(not S.on and r == [1.0], "the game closes and reports", r)
+	for q in [["pool", 0.9], ["carrom", 0.9]]:
+		r.clear(); S.begin(q[0], "Mani", q[1], func(x: float): r.append(x)); var D: Sport.Discs = S.g; D.me = false; D.think = 0; var n0: int = D.L.size(); var shots := 0; var bad := false
+		for i in 9000:
+			if not S.on or D.over: break
+			var was: bool = D.rolling; S.advance(0.03, inp({})); shots += int(D.rolling and not was); D.me = false if not D.rolling else D.me; D.mine = {true: 1, false: 2}
+			for b in D.L: if not D.R.grow(2).has_point(b.p): bad = true
+		ok(shots > 3 and not bad, "%s: the other side plays, nothing leaves the board" % q[0], [shots, n0, D.L.size()]); ok(D.L.size() < n0, "%s: something is pocketed" % q[0], n0 - D.L.size()); S.quit()
+	S.begin("pool", "Mani", 0.5, func(x: float): r.append(x)); var D2: Sport.Discs = S.g; S.advance(0.02, inp({"m": Vector2(900, 300), "down": true, "hit": true})); for i in 30: S.advance(0.02, inp({"m": Vector2(900, 300), "down": true}))
+	S.advance(0.02, inp({"m": Vector2(900, 300), "up": true})); ok(D2.rolling and D2.L[0].v.x > 100, "you shoot with the mouse", D2.L[0].v); S.quit()
+	ok(Sport.Bowls.score([10, 10, 10, 10, 10, 10, 10]) == 150, "all strikes in five frames: 150"); ok(Sport.Bowls.score([9, 1, 5, 0, 0, 0, 0, 0, 0, 0]) == 20, "a spare counts the next ball"); r.clear(); S.begin("bowling", "Bala", 0.9, func(x: float): r.append(x)); var B: Sport.Bowls = S.g
+	for i in 9000:
+		if not S.on: break
+		if B.me and B.ball.is_empty() and not B.over: B.throw(0.0, 0.012, 0.9, 0.0)
+		S.advance(0.04, inp({}))
+	ok(r.size() == 1 and B.rolls[0].size() >= 5, "five frames of bowling", [B.rolls, r]); r.clear(); S.begin("archery", "Vetri", 0.5, func(x: float): r.append(x)); var A: Sport.Bow = S.g
+	for i in 4000:
+		if not S.on: break
+		if A.me and A.fly <= 0 and not A.over: A.loose(Vector2(500 - A.wind * 60, 300), 1.0)
+		S.advance(0.04, inp({}))
+	ok(r == [1.0] and A.shots[0].min() == 10, "six perfect arrows win", A.shots)
+	for k in ["badminton", "tabletennis", "volleyball"]:
+		r.clear(); S.begin(k, "Sana", 0.5, func(x: float): r.append(x)); var R: Sport.Rally = S.g; var hits := 0; var long := 0
+		for i in 16000:
+			if not S.on: break
+			var y: float = Sport.Rally.FLOOR - 100 if k != "tabletennis" else R.base() - 40; var z: Vector2 = R.lands(R.ball, R.v, y); var x := 0.0; if (R.last == 1 or k == "volleyball") and R.live and k != "tabletennis": x = signf(z.x - 12 - R.p[0].x) if absf(z.x - 12 - R.p[0].x) > 12 else 0.0
+			var go: bool = R.can(0) and (R.ball.y > Sport.Rally.FLOOR - 200 or k == "tabletennis"); hits += int(go); S.advance(0.0167, inp({"x": x, "hit": go or not R.live and R.serve == 0 and R.pause < 0.3, "m": Vector2(randf_range(600, 900), 100)})); long = maxi(long, i)
+		ok(r.size() == 1 and maxi(R.pts[0], R.pts[1]) == 7, "%s to seven points" % k, [R.pts, hits, "%.0f s" % (long * 0.0167)]); ok(hits > 3, "%s: the ball comes back" % k, hits); S.quit()
+	S.set_process(true)
+func v9_contest() -> void:
+	await street(); GameState.coins = 5000; var C: Contest = main.contest; GameState.more.erase("contest"); var seen := {}; for d in 8: GameState.day = d; seen[Contest.today()] = 1
+	ok(seen.size() == 8, "eight kinds of competition in eight days"); for d in 8: GameState.day = d; if Contest.today() == "photo": break
+	ok(Contest.rivals().size() == 5 and Contest.rivals() == Contest.rivals(), "five others, fixed for the day"); C.page(); await secs(0.1); ok(main.board.press("Take part") and Contest.book().on, "you are in"); var j: int = C.judge(); ok(j >= 0 and j <= 100, "a photo gets points", j); C.photo_taken(); await secs(0.2); ok(Contest.book().done and main.board.on, "the result is shown", Contest.book()); main.board.close()
+	for d in range(8, 16): GameState.day = d; if Contest.today() == "hunt": break
+	C.enter(); ok(C.spots.size() > 1, "the hunt has clues", C.clue())
+	for i in 6:
+		if C.spots.is_empty(): break
+		P.teleport(C.spots[C.at][0] + Vector3.UP * 0.3); await secs(0.8)
+	await secs(0.3); ok(Contest.book().done and int(Contest.book().points) > 80, "found in time", Contest.book()); main.board.close(); for d in range(8, 24): GameState.day = d; if Contest.today() == "cook": break
+	C.enter(); await secs(0.2); for i in 3: ok(main.life.asking(), "question %d" % (i + 1)); var D: Array = Contest.DISHES[GameState.day % 3]; await _pick_(D[i + 1][0]); await secs(0.2)
+	ok(main.play.on, "then the stove"); while main.play.on: main.play.hit(main.play.zone.x + 0.01)
+	await secs(0.2); ok(int(Contest.book().points) >= 95 and int(Contest.book().place) == 1, "a perfect dish wins", Contest.book()); main.board.close()

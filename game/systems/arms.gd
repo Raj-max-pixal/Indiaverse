@@ -141,7 +141,7 @@ func _hit(r: Dictionary, d: Vector3, dmg: float) -> void:
 	puff(r.position, Color(0.75, 0.70, 0.62), 0.5)
 	if c.has_method("on_shot"): _hitmark = 0.2; c.on_shot(player, dmg, d)
 	elif c is TrafficCar: c.bumped(player, 1.0); main.traffic.crime("assault", player, c.global_position)
-	elif c is Vehicle: if main.garage: main.garage.dent(c, dmg * 0.25)
+	elif c is Vehicle: main.garage.dent(c, dmg * 0.25)
 	elif c.get_parent() is Pets.Beast: c.get_parent().hurt(player, dmg)
 func npc_fire(n: Npc, at: Node3D, chance: float, dmg: float) -> void:
 	var from := muzzle(n.rig); var to := at.global_position + Vector3.UP * 1.2; var ok := randf() < chance; if not ok: to += Vector3(randf_range(-1.2, 1.2), randf_range(-0.6, 0.9), randf_range(-1.2, 1.2))

@@ -24,12 +24,15 @@ var _fans: Array[Node3D] = []
 var _r := RandomNumberGenerator.new()
 var _at := Transform3D()              # where the part being built stands in the room
 var tvs: Array[TvSet] = []
+var lamps: Array[OmniLight3D] = []     # in the order they were hung, for the switches (systems/living/house.gd)
+var wins: Array = []                   # [where, width, height] of each window
+var fan_any := true
 static var OWN := ["bank", "campus", "motors", "home", "flat", "villa", "pent", "lobby", "hotelroom", "mall", "cinema", "store", "studio", "club", "games", "den", "bus", "coach", "plane"]      # rooms that hang their own lamps
 
 static func make(fac: Dictionary) -> Interior:
 	var i: Interior = RoomsCivic.fresh(fac); i.f = fac; i.kind = fac.rk if fac.has("rk") else ROOM.get(fac.t, "store" if Goods.SOLD.has(fac.t) else "office"); i._r.seed = hash("%s%d%d" % [fac.t, int(fac.p[0]), int(fac.p[2])]); i.position = Vector3(fac.p[0], UP_AT, fac.p[2]); i._build(); return i
 func _ready() -> void: physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-func _process(dt: float) -> void: for q in _fans: q.rotate_y(dt * 9.0)
+func _process(dt: float) -> void: for q in _fans: q.rotate_y(dt * 9.0 * q.get_meta("v", 1.0))
 func _solid(c: Vector3, s: Vector3) -> void: var q := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = s; q.shape = x; q.transform = _at * Transform3D(Basis(), c); _body.add_child(q)
 ## A wall, floor or ceiling, darker towards its edges as light is in a real corner.
 func _panel(m: String, o: Vector3, u: Vector3, v: Vector3, c: Color, edge := 0.55, dark := 0.62) -> void:
@@ -59,8 +62,9 @@ func _fan(p: Vector3) -> void:
 	var b := MeshBuilder.new(); b.lathe("paint", Vector3(0, -0.06, 0), [Vector2(0, -0.05), Vector2(0.13, -0.03), Vector2(0.13, 0.05), Vector2(0.03, 0.09), Vector2(0.015, 0.42)], 14, Color(0.42, 0.30, 0.20))
 	for i in 3: b.xf = Transform3D(Basis(Vector3.UP, i * TAU / 3) * Basis(Vector3.RIGHT, 0.14), Vector3.ZERO); b.box("paint", Vector3(0.38, -0.05, 0), Vector3(0.62, 0.012, 0.14), Color(0.50, 0.37, 0.25), "fblrtd")
 	var m := MeshInstance3D.new(); m.mesh = b.commit(); m.position = _at * (p - Vector3(0, 0.42, 0)); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(m); _fans.append(m)
-func _light(p: Vector3, e := 1.0, r := 8.0) -> void: var l := OmniLight3D.new(); l.position = _at * p; l.light_energy = e; l.omni_range = r; l.light_color = Color(1, 0.95, 0.86); l.omni_attenuation = 1.1; l.shadow_enabled = false; add_child(l)
+func _light(p: Vector3, e := 1.0, r := 8.0) -> void: var l := OmniLight3D.new(); l.position = _at * p; l.light_energy = e; l.omni_range = r; l.light_color = Color(1, 0.95, 0.86); l.omni_attenuation = 1.1; l.shadow_enabled = false; add_child(l); lamps.append(l)
 func _window(c: Vector3, w: float, h: float, yaw: float) -> void:
+	wins.append([_at * Transform3D(Basis(Vector3.UP, yaw), c), w, h])
 	_b.xf = _at * Transform3D(Basis(Vector3.UP, yaw), c); _b.box("daylight", Vector3(0, 0, 0.012), Vector3(w, h, 0.01), Color(0.85, 0.93, 1.0), "f"); var g := Color(0.32, 0.22, 0.15)
 	for x in [-w / 2, 0.0, w / 2]: _b.box("paint", Vector3(x, 0, 0.04), Vector3(0.055, h + 0.05, 0.05), g, "flrtd")
 	for y in [-h / 2, h / 2]: _b.box("paint", Vector3(0, y, 0.04), Vector3(w + 0.05, 0.055, 0.05), g, "flrtd")

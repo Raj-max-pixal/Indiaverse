@@ -53,7 +53,7 @@ func jobs(p: Place, n: int) -> Array[String]:
 func settle(brains: Array[Brain]) -> void:
 	all = brains; by_id.clear(); var used := {}; var c := Vector3(P.head.spawn[0], 0, P.head.spawn[2]); var nf := 0
 	for b in all:
-		by_id[b.id] = b; var o := []; for t in TRADES: if b.job in TRADES[t]: o.append_array(_by.get(t, []))
+		Social.apply_job(b); by_id[b.id] = b; var o := []; for t in TRADES: if b.job in TRADES[t]: o.append_array(_by.get(t, []))
 		for t in WORKS.get(b.job, []): o.append_array(_by.get(t, []))
 		if b.job in TRADES.values().reduce(func(x, y): return x + y, []):      # one post after another, so that every shop and school finds somebody
 			o.sort_custom(func(x, y): return used.get(x.p, 0) < used.get(y.p, 0))
@@ -72,7 +72,8 @@ func settle(brains: Array[Brain]) -> void:
 		var ini: String = "ABDGJKMNPRSTV"[r.randi() % 13]; for b in house: b.home = door; b.full = "%s %s." % [b.name, ini]
 		_family(house)
 	_day = GameState.day; _hour = GameState.hour
-	for b in all: _recall(b); plan(b); _snap(b)
+	for b in all: _recall(b); Social.apply_home(b)
+	Social.circles(self); for b in all: plan(b); _snap(b)
 static func stage(b: Brain) -> int: return 2 if b.job == "retired" or b.look == "woman_elder" else (0 if b.job == "student" else 1)      # child, grown up, elder
 static func woman(b: Brain) -> bool: return b.look.begins_with("woman")
 func _family(h: Array[Brain]) -> void:
@@ -129,12 +130,12 @@ func plan(b: Brain) -> void:
 		add.call(maxf(h, 12.4), "home", "eats lunch at home", b.home, "home"); if h1 > 14: add.call(15.5 + j, "street", "is out for a walk", _out(b.home, r, 300), "the street")
 	var back := maxf(o[-1][0] + 0.8, h1); if back < 20.0 and not (b.job in ["street vendor", "police"]): var q := _errand(b, r, maxf(back, 16.5)); add.call(maxf(back, 16.5), q[0], q[1], q[2], q[3])
 	if o[-1][0] < 18.6 and r.randf() < 0.3 + 0.5 * b.social and back < 19: var q := _friend(b, r); if q.size() > 0: add.call(maxf(18.3, o[-1][0] + 0.7), "visit", "visits " + q[0], q[1], "the home of " + q[0])
-	if late: b.plan = o; return
+	if late: Social.special(b, self, o, r); b.plan = o; return
 	var din := maxf(20.0 + r.randf() * 0.8, back + 0.3); add.call(din, "home", "has dinner with the family" if b.family.size() > 0 else "cooks dinner", b.home, "home")
 	if owl: var q := _errand(b, r, 21.5); add.call(minf(din + 0.9, 23.2), q[0], q[1], q[2], q[3])
 	elif b.job in EARLY: add.call(maxf(din + 0.8, 22.2 + j * 1.5), "home", "is asleep", b.home, "home")
 	else: add.call(minf(din + 0.9, 23.4), "home", "watches TV", b.home, "home")
-	b.plan = o
+	Social.special(b, self, o, r); b.plan = o
 func _errand(b: Brain, r: RandomNumberGenerator, h: float) -> Array:
 	var w := {"walk": 0.6 + b.curious, "shop": 0.7, "tea": 0.7, "temple": 0.2 + b.needs.faith * (2.0 if h < 9 or h > 17 else 0.4), "sight": 0.4 + b.curious}
 	if b.job == "home maker": w.shop = 2.4

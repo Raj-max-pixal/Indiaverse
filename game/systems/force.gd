@@ -179,7 +179,8 @@ class Heli extends Node3D:
 		if _r: _r.rotate_y(dt * 34)
 		if _tail: _tail.rotate_x(dt * 50)
 		_spot.visible = World.night > 0.3 and not leaving; if _spot.visible: _spot.look_at(p + Vector3.UP, Vector3.FORWARD)
-		if leaving: if global_position.distance_to(p) > 190: force.heli = null; queue_free()
+		if leaving:
+			if global_position.distance_to(p) > 190: force.heli = null; queue_free()
 		else:
 			if DayNight.indoors: return
 			if Engine.get_physics_frames() % 40 == 0 and force._sight(global_position): force.law().sees(true)

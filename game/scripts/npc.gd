@@ -10,6 +10,10 @@ const LOOKS := {
 	"woman_elder": {"bottom": [Color(0.55, 0.42, 0.30), Color(0.36, 0.42, 0.50), Color(0.45, 0.22, 0.24), Color(0.80, 0.76, 0.66)], "top": [Color(0.70, 0.55, 0.30)], "accent": [Color(0.72, 0.66, 0.56), Color(0.42, 0.34, 0.30)]},
 	"woman_tee": {"top": [Color(0.86, 0.84, 0.80), Color(0.82, 0.50, 0.20), Color(0.30, 0.34, 0.50), Color(0.62, 0.20, 0.30), Color(0.40, 0.56, 0.50)], "bottom": [Color(0.32, 0.40, 0.56), Color(0.20, 0.22, 0.28)]},
 	"woman_kurta": {"top": [Color(0.95, 0.42, 0.45), Color(0.25, 0.60, 0.62), Color(0.96, 0.78, 0.30), Color(0.58, 0.45, 0.78)], "bottom": [Color(0.95, 0.93, 0.88), Color(0.16, 0.16, 0.22)], "accent": [Color(0.98, 0.92, 0.80), Color(0.85, 0.20, 0.35)]},
+	"woman_salwar": {"top": [Color(0.20, 0.48, 0.56), Color(0.90, 0.56, 0.36), Color(0.70, 0.14, 0.24)], "bottom": [Color(0.95, 0.93, 0.88), Color(0.16, 0.16, 0.22)], "accent": [Color(0.98, 0.92, 0.80), Color(0.95, 0.72, 0.24)]},
+	"man_kurta": {"top": [Color(0.96, 0.95, 0.90), Color(0.70, 0.84, 0.95), Color(0.86, 0.62, 0.24)], "bottom": [Color(0.96, 0.95, 0.90)], "accent": [Color(0.85, 0.84, 0.78)]},
+	"man_lungi": {"top": [Color(0.70, 0.84, 0.95), Color(0.92, 0.85, 0.72), Color(0.60, 0.80, 0.62)], "bottom": [Color(0.20, 0.34, 0.56), Color(0.52, 0.16, 0.20), Color(0.18, 0.42, 0.34)], "accent": [Color(0.14, 0.18, 0.30)]},
+	"man_work": {"top": [Color(0.72, 0.72, 0.70), Color(0.60, 0.62, 0.66)], "bottom": [Color(0.26, 0.38, 0.62), Color(0.42, 0.44, 0.48)]},
 }
 const BARK := {"shout": ["Hey! What are you doing?", "Are you mad?", "Aiyo! Stop that!", "Somebody stop this!"], "flee": ["Run!", "Aiyo! Help!", "Move, move!"], "cower": ["Please, no!", "Don't hurt me!"], "fight": ["Come on then!", "You picked the wrong person!", "Try that again!"], "call_police": ["Hello, police? Come fast!", "Police station? There's trouble here!"], "film": ["This is going online!", "Did you all see that?", "I'm recording this!"], "help": ["Are you okay? Slowly, slowly.", "Bring some water!", "Hold my hand, get up."], "chase": ["Thief! Catch that one!", "Stop! Give it back!"], "arrest": ["Stop right there!", "Police! Don't move!"], "near": ["Look where you're going!", "Slow down, boss!", "Is this a race track?"], "angry_driver": ["My vehicle! Get out!", "Who will pay for this?", "Are you blind?"], "sell": ["Hot, hot! Come, come!", "Fresh! Just ten rupees!", "Last few pieces!"], "hail_auto": ["Auto! Auto!"], "thanks": ["Thank you! You saved my bag!", "What a brave person!"]}
 signal acted(what: String)
@@ -52,8 +56,14 @@ var break_ := 0.0                # seconds of rest before work goes on
 var _task: Array = []
 var ride: TrafficCar = null      # vehicle this person is getting into
 
+## The clothes and faces of those who are about, so that a newcomer is somebody else.
+static func _others(b: Brain) -> Array:
+	var o := []; if not b.tints.is_empty(): return o
+	for n in (Engine.get_main_loop() as SceneTree).get_nodes_in_group("npc"): if n is Npc and n.brain and n.is_inside_tree() and (b.pos == Vector3.ZERO or n.global_position.distance_squared_to(b.pos) < 1600): o.append(n.brain.tints)
+	return o
 static func make(b: Brain, name_ := "") -> Npc:
-	var n := Npc.new(); n.brain = b; b.npc = n; n.named = name_; n._rng.seed = b.id; var t := {"skin": SKINS[n._rng.randi() % 4]}; for q in LOOKS[b.look]: t[q] = LOOKS[b.look][q][n._rng.randi() % LOOKS[b.look][q].size()]
+	var n := Npc.new(); n.brain = b; b.npc = n; n.named = name_; n._rng.seed = b.id; for i in 1 + LOOKS[b.look].size(): n._rng.randi()
+	var t := People.dress(b, _others(b)); if t.who.m in ["full", "full_g"] and b.job in ["police", "traffic police"]: t.who.m = "short"
 	if b.job in ["doctor", "nurse"]: t.top = Color(0.95, 0.96, 0.97) if b.job == "doctor" else Color(0.62, 0.80, 0.88)
 	if Work.LOOK.has(b.job): t.top = Work.LOOK[b.job]
 	if b.job == "student" and absi(b.id) % 3 > 0 and GameState.hour > 7 and GameState.hour < 17 and b.look in ["man_shirt", "woman_tee", "man_formal"]: t.top = Color(0.90, 0.92, 0.95); t.bottom = Color(0.09, 0.12, 0.24)      # uniform on class days
@@ -101,6 +111,7 @@ func _think() -> void:
 	var near := {}; for q in World.spots: if q[1].distance_squared_to(global_position) < 1100 and not mgr.taken.has(q[1]) and (q[0] != "vendor" or post == q): near[q[0]] = q
 	if brain.visitor: var q := mgr.view_spot(global_position); if q.size() > 0: near["view"] = q
 	var pal := _pal(); var a := brain.choose(near, pal != null); if post.size() > 0 and global_position.distance_to(post[1]) > 1.5: a = "sell"
+	elif pal and post.is_empty() and brain.know(pal.brain) > 0.4 and _rng.randf() < 0.45: a = "chat"      # people who know each other stop for a word
 	_do(a, near, pal)
 ## One piece of the trade's work: walk there, do it, ask for the next.
 func _work() -> bool:
@@ -149,6 +160,7 @@ func interact(p: Player) -> void:
 	player = p; if dead or state == "down" and named == "": mgr.search(self); return
 	if named != "": Missions.current.talk_to(self); return
 	if mgr.get_parent().tasks.asks(self): mgr.get_parent().tasks.hear(self); return
+	if mgr.get_parent().social.refuses(self): return
 	var pal: Npc = partner if action == "chat" and state == "act" and is_instance_valid(partner) else null
 	_leave(); mate = pal; state = "talk"; _t = 90.0; rig.act = "greet" if brain.opinion > 0.3 else "talk"; rig.hold(""); mgr.get_parent().converse(self); brain.opinion = minf(1.0, brain.opinion + 0.07); brain.needs.social = maxf(0, brain.needs.social - 0.3)
 func scare(p: Vector3, r: float) -> void: if named == "" and state == "act" and global_position.distance_to(p) < r * 0.6: rig.flinch()

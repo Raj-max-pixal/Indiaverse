@@ -52,4 +52,4 @@ func update() -> void:
 	if under: env.fog_light_color = Color(0.03, 0.30, 0.36) * lerpf(0.12, 1.0, day); env.fog_density = 0.085; env.fog_sky_affect = 1.0; env.fog_sun_scatter = 0.0; env.fog_aerial_perspective = 0.0
 	else: env.fog_aerial_perspective = 0.30
 	sun.visible = not indoors
-	if indoors: env.fog_density = 0.0; env.ambient_light_energy = 1.0; env.ambient_light_sky_contribution = 0.0; env.ambient_light_color = Color(0.62, 0.60, 0.57)
+	if indoors: env.fog_density = 0.0; env.ambient_light_energy = House.glow; env.ambient_light_sky_contribution = 0.0; env.ambient_light_color = Color(0.62, 0.60, 0.57)

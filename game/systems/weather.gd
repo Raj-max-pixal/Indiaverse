@@ -16,11 +16,11 @@ var _tex: ImageTexture
 var _i := 0
 var _was_in := false
 func _ready() -> void:
-	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; var q := QuadMesh.new(); q.size = Vector2(1, 1); var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.mesh = q; m.instance_count = 1500
-	for i in 1500: m.set_instance_transform(i, Transform3D(Basis(), Vector3(randf(), randf(), randf())))
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; var q := QuadMesh.new(); q.size = Vector2(1, 1); var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.mesh = q; WaterFx.rain_mesh(m)
 	m.custom_aabb = AABB(Vector3(-20, -20, -20), Vector3(40, 40, 40)); _mm.multimesh = m; _mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _mm.top_level = true; add_child(_mm); _mm.hide()
-	_mm.material_override = Mats.shader("shader_type spatial; render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, skip_vertex_transform; global uniform float night; global uniform float rain; uniform sampler2D roofs : filter_nearest, repeat_enable; uniform vec4 dry[8]; uniform vec4 dry_axis[8]; uniform int dries = 0; varying float a; void vertex(){ vec3 r=MODEL_MATRIX[3].xyz; vec3 c=CAMERA_POSITION_WORLD; vec3 b=vec3(26.0,16.0,26.0); vec3 p=r*b*7.0+vec3(TIME*1.4,-TIME*(13.0+4.0*fract(r.x*37.0)),TIME*0.6); p=c+mod(p-c,b)-b*0.5; vec3 d=normalize(vec3(0.10,-1.0,0.045)); vec3 e=p-c; vec3 s=normalize(cross(d,e)); float l=length(e); p+=s*VERTEX.x*(0.006+0.0011*l)+d*VERTEX.y*0.62; a=(1.0-smoothstep(8.0,14.0,l))*smoothstep(0.5,1.6,l)*step(fract(r.z*91.0),rain); float roof=texelFetch(roofs,(ivec2(floor(p.xz/%.4f))%%24+24)%%24,0).r; a*=step(roof,p.y); for(int i=0;i<dries;i++){ vec3 o=p-dry[i].xyz; float u=dot(o.xz,dry_axis[i].xy); float w=dot(o.xz,vec2(dry_axis[i].y,-dry_axis[i].x)); if(abs(u)<dry_axis[i].z && abs(w)<dry[i].w && o.y<dry_axis[i].w && o.y>-3.0) a=0.0; } VERTEX=(VIEW_MATRIX*vec4(p,1.0)).xyz; NORMAL=vec3(0.0,0.0,1.0); } void fragment(){ ALBEDO=mix(vec3(0.72,0.78,0.84),vec3(0.42,0.44,0.50),night); ALPHA=a*0.34*(1.0-abs(UV.y*2.0-1.0)); }" % CELL)
-	_h.resize(N * N); _h.fill(-1000.0); _img = Image.create(N, N, false, Image.FORMAT_RF); _img.fill(Color(-1000, 0, 0)); _tex = ImageTexture.create_from_image(_img); (_mm.material_override as ShaderMaterial).set_shader_parameter("roofs", _tex); process_physics_priority = 5
+	_mm.material_override = WaterFx.mat("rain"); _mm.add_child(WaterFx.landing())
+	_h.resize(N * N); _h.fill(-1000.0); _img = Image.create(N, N, false, Image.FORMAT_RF); _img.fill(Color(-1000, 0, 0)); _tex = ImageTexture.create_from_image(_img); for n in ["rain", "land"]: WaterFx.mat(n).set_shader_parameter("roofs", _tex)
+	process_physics_priority = 5
 func set_rain(on: bool, now := false) -> void: target = 1.0 if on else 0.0; if now: rain = target; _push()
 func _process(dt: float) -> void:
 	match int(Settings.v.weather):
@@ -54,4 +54,4 @@ func _dry_spaces(c: Vector3) -> void:
 	for u in Umbrella.all:
 		if a.size() >= 8: break
 		if u.is_visible_in_tree() and u.global_position.distance_squared_to(c) < 200.0: a.append(Vector4(u.global_position.x, u.global_position.y, u.global_position.z, Umbrella.R * 0.92 * u.open)); b.append(Vector4(0, 1, Umbrella.R * 0.92 * u.open, 0.70))
-	var m := _mm.material_override as ShaderMaterial; m.set_shader_parameter("dries", a.size()); a.resize(8); b.resize(8); m.set_shader_parameter("dry", a); m.set_shader_parameter("dry_axis", b)
+	var n := a.size(); a.resize(8); b.resize(8); for k in ["rain", "land"]: var m := WaterFx.mat(k); m.set_shader_parameter("dries", n); m.set_shader_parameter("drybox", a); m.set_shader_parameter("dry_axis", b)

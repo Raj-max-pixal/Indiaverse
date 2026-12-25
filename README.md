@@ -8,7 +8,7 @@
 <a href="CHANGELOG.md"><img src="assets%202/button-new.svg" height="52" alt="What is new"></a>
 <a href="docs/PLAY.txt"><img src="assets%202/button-keys.svg" height="52" alt="How to play"></a>
 
-Version 0.11.0 · Windows and browser · made with Godot 4.7.2
+Version 0.12.0 for Windows, 0.11.0 in the browser · made with Godot 4.7.2
 
 **[Play now](https://rajasaranya.me/MazIndi/)** · [See it move](#see-it-move) · [What you can do](#what-you-can-do) · [Keys](#keys) · [Pictures](#pictures) · [Build it](#build-it-yourself) · [What is missing](#what-is-missing)
 
@@ -47,17 +47,19 @@ These are recordings of the running game, not trailers.
 
 | | |
 |---|---|
-| 🛺 **Drive** | 29 original vehicles in the showroom, from cycles to supercars. Buy, paint, tune, repair, exchange. Crashes dent, tyres wear, rain makes roads slippery |
+| 🛺 **Drive** | 29 original vehicles in the showroom, from cycles to supercars. Start them with the key, fill petrol, use belt, lights and wipers. Buy, paint, tune, insure. Crashes dent, tyres wear, rain makes roads slippery |
 | 🏁 **Race** | Autos, scooters, motorbikes, street cars and supercars against five rivals |
 | 🪂 **Fly and dive** | Fly a small plane or an airliner, skydive, open the parachute |
 | 🌊 **Go to sea** | Surf, swim, ride a water scooter, take out fishing boats and houseboats |
 | 🏠 **Live** | Rent or buy a home, cook, wash, sleep, decorate. Hotels too |
 | 👨‍👩‍👧 **Have a family** | Dates, a wedding, children, birthdays, pets that follow you |
-| 🎓 **Study and work** | College with exams, laptop courses, IT careers, farming, taxi, parcels, your own shop |
+| 🎓 **Study and work** | College with exams, laptop courses, IT careers, farming, taxi, parcels |
+| 🏪 **Run a business** | Own shops, a restaurant or a hotel; taxi, delivery and rental companies with your own vehicles. Staff, menus, bookings, complaints, tax |
 | 🛍️ **Shop** | A mall, a cinema and shops that each sell their own goods. Prices move with what people buy |
-| 🚨 **Get into trouble** | Six stars, police who drive to you from the station, witnesses, a cell, a fine |
+| 🚨 **Get into trouble** | Seven stars, police who drive to you from the station, witnesses, a cell, a fine |
 | 🪔 **Celebrate** | Ten festivals with decorated streets, four seasons, monsoon rain and winter fog |
-| 💬 **Meet people** | 120 people in every place, each with a home, a job, a plan for the day and a memory of you |
+| 💬 **Meet people** | 120 people in every place, each with a home, a job, a plan for the day and a memory of you. They keep promises, quarrel, say sorry, fall ill and change jobs |
+| 💡 **Ask for help** | Press `F1` and ask in English or Tamil. The answer comes from your own PC, without the internet |
 | 📖 **Follow the story** | 16 missions in Chennai, Nagercoil and Kanyakumari |
 | 📷 **Move your body** | Optional webcam control on Windows. The picture never leaves your PC |
 
@@ -77,6 +79,9 @@ These are recordings of the running game, not trailers.
 | `E` | talk, buy, sit, go in | `Shift`+`Ctrl` | bag |
 | `F` | get in or out | `G` | view from the sky |
 | `U` | vehicle menu | `Esc` | pause |
+| `F1` | ask the helper | `V` | view through your eyes |
+| `'` | engine on and off | `;` | seat belt |
+| `]` | wipers | `I` | low and high beam |
 
 <img src="assets%202/road.svg" width="100%" alt="">
 

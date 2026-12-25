@@ -659,8 +659,9 @@ func _citizens() -> void:
 	ok(bad.is_empty(), "everybody has a home and a day in order", bad.slice(0, 4)); ok(fam > 60, "people with a family", fam); ok(kinds.size() > 14, "different things to do in a day", kinds.size())
 	var doc: Brain = C.all.filter(func(b): return b.job == "doctor")[0]; for q in doc.plan: print("   %05.2f %s, %s" % [q[0], q[2], q[4]])
 	# --- far away: the same doctor leaves home and reaches the hospital with nobody watching
-	P.teleport(World.P.roadside(doc.home + Vector3(500, 0, 300)) + Vector3.UP * 0.3); Settings.v.npcs = 0; await secs(1.0); GameState.hour = doc.plan[2][0] - 0.02; C._snap(doc); C._hour = GameState.hour; var from := doc.pos; var road_ := 0; var n := 0
-	for i in 160: await secs(0.25); n += int(doc.trail.size() > 0); road_ += int(doc.trail.size() > 0 and World.P.nearest(doc.pos, 11, 1)[2] < 12); if doc.step >= 2 and doc.trail.is_empty(): break
+	P.teleport(World.P.roadside(doc.home + Vector3(500, 0, 300)) + Vector3.UP * 0.3); Settings.v.npcs = 0; await secs(1.0); var wk := 0; for i in range(1, doc.plan.size()): if wk == 0 and doc.plan[i][1] == "work": wk = i
+	GameState.hour = doc.plan[wk][0] - 0.02; C._snap(doc); C._hour = GameState.hour; var from := doc.pos; var road_ := 0; var n := 0
+	for i in 160: await secs(0.25); n += int(doc.trail.size() > 0); road_ += int(doc.trail.size() > 0 and World.P.nearest(doc.pos, 11, 1)[2] < 12); if doc.step >= wk and doc.trail.is_empty(): break
 	ok(n > 3 and road_ > n * 0.8, "far away: travels along the streets", "%d looks, %d on a street" % [n, road_]); ok(Citizens.now(doc)[1] == "work" and doc.pos.distance_to(Life.front(doc.work, 0.6)) < 2 and from.distance_to(doc.pos) > 10, "far away: at the hospital", Citizens.tell(doc))
 	ok(C.on_duty(doc.work).has(doc), "on duty inside the hospital", C.on_duty(doc.work).size())
 	var lost := []; for b in C.all: if not is_instance_valid(b.npc) and b.trail.is_empty() and b.step == Citizens.due(b) and Citizens.now(b)[1] != "street" and b.pos.distance_to(Citizens.now(b)[3]) > 12: lost.append([b.name, b.job])

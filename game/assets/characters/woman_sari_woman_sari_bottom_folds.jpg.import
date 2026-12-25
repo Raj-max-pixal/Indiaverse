@@ -2,14 +2,14 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://jqjqy4unpaf5"
+uid="uid://bri7bk5lcdr53"
 path.s3tc="res://.godot/imported/woman_sari_woman_sari_bottom_folds.jpg-1aeef624d11922cf1297acabf999f0ec.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
 generator_parameters={
-"md5": "463ea56ef004fd732f89588b8d0d1adb"
+"md5": "9eb9c6930ea312cafd13a2ad646d7708"
 }
 
 [deps]

@@ -262,6 +262,7 @@ func _app_tasks() -> void:
 	var K: Tasks = main.tasks; var v := _title("Tasks", "Three challenges a day. All three pay ₹300 extra."); for q in K.daily(): _text(v, "%s  %s\n%s    ₹%d" % ["DONE" if q[5] else "%s / %d" % [str(int(q[3])) if q[3] == int(q[3]) else "%.1f" % q[3], q[2]], q[1], "Paid" if q[5] else "Reward", q[4]], 16, Style.TEAL.lightened(0.4) if q[5] else Style.CREAM)
 	_btn(v, "Stop driving passengers" if K.duty else "Drive passengers", func(): close(); K.toggle(), "In any vehicle on wheels, key Z"); if K.busy(): _btn(v, "Give up: " + K.job.title, func(): close(); K._end(false, "You gave it up."))
 	else: _btn(v, "Is anybody looking for help?", func(): close(); K._next = 999.0; GameState.toast.emit("Somebody waves", "Look for the yellow mark.") if K._find_asker() else GameState.toast.emit("Nobody just now", "Walk to a busier street."), "Small favours in the street around you")
+	_btn(v, "Competition: " + Contest.INFO[Contest.today()][0], func(): close(); main.contest.page(), "One every day, five others take part")
 	_text(v, "Peacock feathers in %s: %d of %d" % [World.P.head.name, Tasks.found().size(), Tasks.FEATHERS], 15); _text(v, "Medals: %d of %d" % [Tasks.medals(), Tasks.MEDALS.size()], 20, Style.MARI)
 	for m in Tasks.MEDALS: var n := float(GameState.tally.get(m[0], 0)); _text(v, "%s  %s\n%s, %d of %d" % ["★" if n >= m[1] else "☆", m[2], m[3], int(minf(n, m[1])), m[1]], 14, Style.MARI if n >= m[1] else Style.DIM)
 func _app_biz() -> void:
@@ -341,7 +342,7 @@ func snap() -> String:
 	for i in 3: await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	var im := vp.get_texture().get_image(); vp.scaling_3d_scale = was; main.hud.show(); if px == 720 and im.get_height() > 720: im.resize(im.get_width() * 720 / im.get_height(), 720, Image.INTERPOLATE_LANCZOS)
-	DirAccess.make_dir_recursive_absolute(PHOTOS); var n := PHOTOS + "%s_%d.jpg" % [World.P.id, int(Time.get_unix_time_from_system())]; im.save_jpg(n, 0.92); _flash.color.a = 0.9; Sfx.play("click", -2, 0.7); _busy = false; GameState.count("photo"); GameState.toast.emit("Photo saved", "See it in Photos on your phone."); return n
+	DirAccess.make_dir_recursive_absolute(PHOTOS); var n := PHOTOS + "%s_%d.jpg" % [World.P.id, int(Time.get_unix_time_from_system())]; im.save_jpg(n, 0.92); _flash.color.a = 0.9; Sfx.play("click", -2, 0.7); _busy = false; GameState.count("photo"); main.contest.photo_taken(); GameState.toast.emit("Photo saved", "See it in Photos on your phone."); return n
 var _pic := ""
 func _app_pics() -> void:
 	var v := _title("Photos"); var fs := DirAccess.get_files_at(PHOTOS) if DirAccess.dir_exists_absolute(PHOTOS) else PackedStringArray(); var l := Array(fs).filter(func(f): return f.ends_with(".jpg")); l.reverse()

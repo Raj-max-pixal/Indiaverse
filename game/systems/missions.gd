@@ -159,7 +159,8 @@ func _brawl(c: Vector3, n: int, boss: bool, dt: float) -> bool:
 		if not is_instance_valid(p) or p.has_meta("beat"): continue
 		if p.state == "down" and p.brain.health <= 0: p.set_meta("beat", 1); p._t = 12.0; GameState.count("goon"); continue
 		up += 1; var d := p.global_position.distance_to(player.global_position)
-		if p.state in ["stand", "act", "talk"] and d < 11 and busy_ < 2 and not player.vehicle: busy_ += 1; p._start("fight", player, player.global_position); if _far_t <= 0: p.say("fight"); _far_t = 4.0
+		if p.state in ["stand", "act", "talk"] and d < 11 and busy_ < 2 and not player.vehicle:
+			busy_ += 1; p._start("fight", player, player.global_position); if _far_t <= 0: p.say("fight"); _far_t = 4.0
 		elif p.state == "act" or p.state == "stand": p.rig.stance = move_toward(p.rig.stance, 1.0 if d < 14 else 0.0, dt)
 	_far_t -= dt; return up == 0
 ## A runner: catch up on foot and bring them down, or cut them off with a vehicle.

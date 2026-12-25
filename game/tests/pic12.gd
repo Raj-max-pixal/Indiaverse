@@ -43,3 +43,7 @@ func cabin() -> void:      # behind the wheel in the rain, with the panel
 	await _snap("cab_wipe"); main.cabin.set_physics_process(true); main.cam.look_from(0); main.cam.yaw = v.rotation.y + 0.5; main.cam.snap(); await w(0.3); await _snap("cab_out")
 func _snap(n: String) -> void:
 	await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/p12_%s.png" % [arg("out", "user://"), n]); print("view " + n)
+func sport() -> void:      # the sports ground
+	await go()
+	var s: Fair.Site = main.fair.site("club"); print("view club ", s != null); if s == null: return
+	main.player.teleport(s.position + Vector3(1.5, 0.5, 11)); main.cam.yaw = 0.35; main.player.heading = main.cam.yaw + PI; main.cam.pitch = -0.12; await w(2.5); _snap("sp_ground"); main.cam.yaw = -0.5; await w(1.0); _snap("sp_ground2")

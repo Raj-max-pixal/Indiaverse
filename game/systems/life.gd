@@ -102,6 +102,7 @@ func tick() -> bool:
 	if GameInput.just("interact"):
 		if b.t == "atm": _bank(shop_name(b))
 		elif b.t == "home" and not mine: _offer_home(b)
+		elif mine and main.house.outside_door(b): pass
 		else: go_in(b)
 	return true
 func _process(dt: float) -> void:
@@ -145,6 +146,7 @@ func _inside() -> bool:
 	var jb := job_here(room.f.t); if best[1] == "work" and jb.is_empty(): main.hud.set_prompt(""); return true
 	main.hud.set_prompt(best[2] if best[1] != "work" else "Work here: " + jobs.jobs[jb[0]].title); if not GameInput.just("interact"): return true
 	if main.journey.on: main.journey.use(best); return true
+	if main.house.use(best): return true
 	match best[1]:
 		"exit": if not main.trade.leaving() and not main.dwell.leaving(): go_out()
 		"counter": _counter(room.f)
@@ -160,7 +162,8 @@ func _inside() -> bool:
 		"tv", "seat": _watch(best[1] == "seat")
 		"bath": _bath()
 		"complaint": _complaint()
-		"gym_run", "gym_lift", "gym_push", "pool", "golf", "carrom", "dance", "sing", "air": main.play.begin(best[1], best)
+		"pool", "carrom", "bowling": main.sport.begin(best[1], ["Selvam", "Mani", "Bala", "Ritu"][randi() % 4], randf_range(0.35, 0.7))
+		"gym_run", "gym_lift", "gym_push", "golf", "dance", "sing", "air": main.play.begin(best[1], best)
 		"boss": main.heist.boss()
 		"study":
 			if main.learn.at_desk(): return true
@@ -358,7 +361,7 @@ func _released() -> void:
 # --- work ------------------------------------------------------------------------------
 func job_here(t: String) -> Array: return jobs.jobs.keys().filter(func(k): return t in jobs.jobs[k].at)
 func rank(k: String) -> int: return clampi(int(GameState.jobs.get(k, 0)) / 4, 0, 3)
-func wage(k: String) -> int: return int(jobs.jobs[k].pay * (1.0 + 0.35 * rank(k)) * (1.0 + 0.02 * mini(GameState.skill, 10)))
+func wage(k: String) -> int: return int(jobs.jobs[k].pay * (1.0 + 0.35 * rank(k)) * (1.0 + 0.02 * mini(GameState.skill, 10)) * House.smart())
 func _job_menu(f: Dictionary) -> void:
 	var o := []; for k in job_here(f.t): var j: Dictionary = jobs.jobs[k]; o.append(["%s · ₹%d a shift · %s" % [j.title, wage(k), j.ranks[rank(k)]], start_job.bind(k, f)])
 	o.append(["Not now", close]); ask(title(f), "Shift %d of 3 today. Salary goes to your bank account." % (GameState.shifts + 1), o)
