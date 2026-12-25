@@ -43,6 +43,7 @@ var identity := Identity.new()          # what only this city has
 var rounds := Rounds.new()              # rubbish vehicle, gas delivery, recycling yard
 var whispers := Whispers.new()          # tea stall talk, hidden places, offices, letters, the street cup
 var shoot := Shoot.new()                # a film is made in the town
+var forest := Forest.new()              # a day with the forest guard
 var wild := Wild.new()                  # dolphins, turtles, butterflies, crocodile
 var monsoon := Monsoon.new()            # frogs, tin roofs, paper boats, hot bajji
 var ventures := Ventures.new()          # food cart, the old motorbike, animals in the flood
@@ -99,7 +100,7 @@ func _ready() -> void:
 	for n in [play, journey, work, heist, fair, civic, dwell, shows, trade, motors, mirror, learn, kin, kids, vault, town, identity, season, street, board]: n.main = self
 	for n in [civic, dwell, shows, trade, motors, mirror, learn, kin, kids, vault, town, identity, season, street]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
 	add_child(board); add_child(photo); dive.main = self; dive.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(dive)
-	for n in [feed, times, herald, seen, shade, pairs, buddy, rounds, politics, whispers, customs, around, ventures, wild, monsoon, shoot]: n.main = self; n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
+	for n in [feed, times, herald, seen, shade, pairs, buddy, rounds, politics, whispers, customs, around, ventures, wild, monsoon, shoot, forest]: n.main = self; n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
 	outdoors.main = self; outdoors.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(outdoors); sport.main = self; add_child(sport); contest.main = self; add_child(contest); social.main = self; add_child(social); firms.main = self; add_child(firms); tutor.main = self; add_child(tutor); film.main = self; add_child(film); growth.main = self; add_child(growth)
 	living.main = self; living.process_mode = Node.PROCESS_MODE_PAUSABLE; player.living = living; add_child(living); house.main = self; house.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(house)
 	for n in [arms, force, garage, cabin, body, play, journey, work, heist, fair]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
@@ -129,7 +130,7 @@ func _load_then(f: Callable) -> void:
 	if not World.P or World.P.id != GameState.place:
 		for v in vehicles: if is_instance_valid(v): v.queue_free()
 		tasks.leave(); vehicles.clear(); traffic.clear(); force.clear(); world.open(GameState.place); Venues.add(World.P, life); Shops.find(World.P); hubs.open(World.P); fair.open(World.P); identity.open(World.P); morning.open(World.P); stands.open(World.P); traffic.settle(World.P); _park(); missions.people_here()
-	life.arrive(); town.arrive(); season.arrive(); street.arrive(); civic.arrive(); growth.arrive(); outdoors.arrive(); shade.arrive(); pairs.arrive(); buddy.arrive(); rounds.arrive(); politics.arrive(); whispers.arrive(); customs.arrive(); around.arrive(); ventures.arrive(); wild.arrive(); if go_to != Vector2.INF: _at_pin()
+	life.arrive(); town.arrive(); season.arrive(); street.arrive(); civic.arrive(); growth.arrive(); outdoors.arrive(); shade.arrive(); pairs.arrive(); buddy.arrive(); rounds.arrive(); politics.arrive(); whispers.arrive(); customs.arrive(); around.arrive(); ventures.arrive(); wild.arrive(); forest.stop(); if go_to != Vector2.INF: _at_pin()
 	if GameState.position == Vector3.ZERO: GameState.position = spawn_point(); GameState.yaw = PI - deg_to_rad(World.P.head.look)
 	player.respawn = spawn_point(); player.teleport(GameState.position, GameState.yaw); focus.position = GameState.position; world.focus = focus; _t = 0; traffic.fresh = 2.5; _after_load = f
 var touch := Touch.new()

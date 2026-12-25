@@ -46,3 +46,28 @@ func swim_() -> void:
 	await w(0.12); await snap("fishsea"); c.queue_free(); main.cam.cam.current = true
 func morning() -> void:
 	if is_instance_valid(main.morning.site): GameState.hour = 6.4; P_at(main.morning.site.global_position + Vector3(4.5, 0, -5.5)); await w(4.0); await shot("morning", atan2(-4.5, 6.5) + PI, -0.12)
+## one free camera at a place: looks from "from" at "at"
+func look(n: String, from: Vector3, at_: Vector3, fov := 50.0) -> void:
+	main.hud.visible = false; var c := Camera3D.new(); add_child(c); c.fov = fov; c.global_position = from; c.look_at(at_); c.current = true; await w(0.5); await snap(n); c.queue_free(); main.cam.cam.current = true
+func _site(k: String, from: Vector3, at_: Vector3, n := "") -> void:
+	var s: Fair.Site = main.fair.site(k); if not s: print("view no_", k); return
+	P_at(s.to_global(Vector3(from.x, 0, from.z + 6.0))); await w(2.0); await look(n if n != "" else "s_" + k, s.to_global(from), s.to_global(at_))
+func sites() -> void:
+	GameState.hour = 16.0; await _site("shoot", Vector3(-7.0, 3.0, 8.5), Vector3(0.6, 1.2, -1.0)); await _site("love", Vector3(4.5, 2.3, 9.0), Vector3(0, 1.4, -2.0))
+	await _site("cart", Vector3(3.0, 2.0, 5.0), Vector3(0, 0.9, 0)); await _site("shed", Vector3(3.0, 2.0, 5.0), Vector3(0, 0.9, 0)); await _site("wedding", Vector3(-9.5, 2.6, 5.5), Vector3(-1.5, 1.2, -2.0))
+func wildlife() -> void:
+	var W: Wild = main.wild; var sh := SeaLife.beach(Vector3.ZERO); var o := Sea.out(sh); var l := o.cross(Vector3.UP); GameState.hour = 9.0; P_at(sh - o * 8.0); await w(1.0); var a := sh + o * 26.0; W._pod_at = a; W._pod_dir = l
+	for d in W.pod: d[0].show()
+	W.set_process(false); for i in 80: W._swim(1.0 / 60); await get_tree().process_frame
+	for q in W.pod.size(): var d: Node3D = W.pod[q][0]; var h := Sea.height(d.global_position); d.global_position.y = h + [0.7, 0.2, 0.9, 0.0][q]; d.rotation.x = [-0.3, 0.5, 0.1, -0.7][q]
+	var m: Vector3 = W.pod[0][0].global_position; await look("dolphins", m - o * 9.0 + l * 3.0 + Vector3.UP * 1.6, m - l * 2.0 + Vector3.UP * 0.3, 45); W.set_process(true)
+	GameState.hour = 5.9; P_at(sh - o * 12.0); var t := Node3D.new(); W.add_child(t); var tm := MeshInstance3D.new(); tm.mesh = Wild.turtle_mesh(); t.add_child(tm); W.turtle = t; t.set_meta("t", 0.0); var tp := sh - o * 8.0; tp.y = World.ground(tp + Vector3.UP); t.global_position = tp; t.rotation.y = atan2(-o.x, -o.z) + 0.6; GameState.hour = 4.9; W._hatch(); await w(1.0); GameState.hour = 9.0; W.set_process(false); await look("turtle", tp + o * 1.9 + l * 1.3 + Vector3.UP * 1.1, tp + Vector3.UP * 0.1, 50)
+	var c := MeshInstance3D.new(); c.mesh = Wild.croc_mesh(); add_child(c); c.global_position = tp + l * 6.0; c.global_position.y = World.ground(c.global_position + Vector3.UP); await look("croc", c.global_position + Vector3(2.4, 1.3, 2.4), c.global_position + Vector3.UP * 0.2, 50); c.queue_free()
+	var f: Array = W.flies[0]; f[0].show(); f[0].global_position = tp + Vector3.UP * 1.0; f[1].rotation.z = 0.5; f[2].rotation.z = -0.5; await look("butterfly", f[0].global_position + Vector3(0.22, 0.2, 0.22), f[0].global_position, 40)
+func car() -> void:
+	GameState.day = 6; GameState.hour = 17.3; var done := false
+	for i in 10:
+		if not done: done = main.fair.start_parade()
+		if not done: main.player.teleport(main.player.global_position + Vector3(60, 0, 40), 0); await w(0.4)
+	if not done: print("view no_car"); return
+	var C: Node3D = main.fair.parade.big; await w(2.0); var b := C.global_basis; await look("car", C.global_position + b * Vector3(9.0, 4.0, 17.0), C.global_position + Vector3.UP * 4.0, 55)

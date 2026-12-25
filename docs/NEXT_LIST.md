@@ -418,14 +418,14 @@ Written from the long message and its two documents. Same wishes are joined into
 - [x] Jallikattu, boat race, kite festival and kabaddi, each in its own state; animals not hurt **Done: bull in Tamil Nadu, snake boats in Kerala, kites in the north, kabaddi in the states between.**
 - [x] Temple car festival pulled by hundreds of people **Done, on its day in the festival calendar, with more than sixty people on the ropes.**
 - [x] Monsoon evening: tin roof sound, frogs, paper boats, hot bajji **Frogs call, drops drum when you stand under a roof, paper boats run along the kerb, and the stalls fry chilli bajji while it rains.**
-- [ ] Railway journey with tea sellers, window seat, tunnels and station food
+- [x] Railway journey with tea sellers, window seat, tunnels and station food **On long rides the train goes through a tunnel and stops at a small station, where curd rice, vada, tea and buttermilk are sold through the window.**
 - [x] Neighbours visit, borrow sugar, bring sweets on festivals **Done.**
 - [x] Grandparents tell stories that open old treasure missions **Done: a story marks a hidden place, one holds a box with an old letter to deliver.**
 - [ ] Lorry journey over the ghats by night, with dhaba stops
 - [x] Cook own dishes and open a food cart that grows into a restaurant **Done: cart, stall with tables, restaurant with a cook and a waitress.**
 - [x] Film shooting in the city: be an extra, a stunt rider, later the hero **A film set in towns with free ground: walk past as an extra, ride the stunt, then three acted scenes as the hero.**
 - [~] Lost phone, lost dog, blood donation and other small helping missions **All three are in; more to come.**
-- [ ] Forest guard: count elephants, stop poachers
+- [x] Forest guard: count elephants, stop poachers **At the camp of hill towns: count the herds from thirty steps, take three wire snares away, catch the poacher or offer him work. No weapon needed.**
 - [x] Old vehicle found in a shed: repair it part by part **Done: eight steps, some of them only the next day; then it is yours.**
 - [x] Traffic police day: guide the crossing by hand signs **Done.**
 - [x] Album: every city, food, festival and animal the player has seen **Done: the Collection app.**

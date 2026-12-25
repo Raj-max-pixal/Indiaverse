@@ -197,7 +197,7 @@ func _make_club(s: Site) -> void:
 	_spot(s, 4 * k - 1.4, 4 * k - 1.2, "Play chess with Selvam", S.begin.bind("chess", "Selvam", 0.55), H); _spot(s, 4 * k + 1.4, 4 * k - 1.2, "Play carrom · ₹10", S.begin.bind("carrom", "Mani", 0.5), H); _spot(s, 0, 2.4, "Archery · ₹30", S.begin.bind("archery", "Vetri", 0.5), H)
 func _make_yard(s: Site) -> void: main.rounds.make_yard(s)
 func _make_stable(s: Site) -> void: main.outdoors.make_stable(s)
-func _make_camp(s: Site) -> void: main.outdoors.make_camp(s)
+func _make_camp(s: Site) -> void: main.outdoors.make_camp(s); Forest.hut(self, s)
 func _make_zoo(s: Site) -> void:
 	var b := MeshBuilder.new(); var k := s.r / 17.0; var L := [["tiger", "Bengal tiger", 1], ["elephant", "Asian elephant", 1], ["deer", "Spotted deer", 3], ["leopard", "Leopard", 1], ["camel", "Camel", 1], ["peacock", "Peacock", 2], ["monkey", "Bonnet macaque", 4], ["horse", "Marwari horse", 1]]
 	for i in L.size():

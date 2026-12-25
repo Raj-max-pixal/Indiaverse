@@ -44,7 +44,7 @@ func far(id: String, k: String, fare_: int, h: float) -> void:
 		L.ask("Airline counter", "To %s. A window seat?" % nm, [["Economy · ₹%d" % fare_, go.bind("ECO", fare_)], ["Business · ₹%d" % (fare_ * 3), go.bind("BUS", fare_ * 3)], ["Watch the take-off from outside instead · ₹%d" % fare_, L._go_seen.bind(id, k, fare_, h)], ["Not today", L.close]])
 func _begin(k: String, nm: String, fare_: int, secs: float, c: String, paid_: bool, fin: Callable) -> void:
 	var L: Life = main.life; if L.room: L.go_out()
-	main.end_talk(); kind = k; to_name = nm; fare = fare_; length = secs; cls = c; paid = paid_; checked = false; t = 0; speed = 0; sat = false; _stage = 0; _call = 9.0; _fin = fin; log_.clear(); var p: Vector3 = main.player.global_position
+	main.end_talk(); kind = k; to_name = nm; fare = fare_; length = secs; cls = c; paid = paid_; checked = false; t = 0; speed = 0; sat = false; _stage = 0; _call = 9.0; _fin = fin; _tun = 0.0; _halt = 0.0; _halted = false; _shouted = false; log_.clear(); var p: Vector3 = main.player.global_position
 	L.go_in({"t": "ride_" + {"bus": "bus", "coach": "train", "plane": "plane"}[k], "n": "", "p": [p.x, p.y, p.z], "yaw": main.player.heading, "cls": c, "ride": true}); on = true; _snd.stream = Sfx.stream({"bus": "engine_bus", "coach": "train", "plane": "engine_jet"}[k]); _snd.play()
 	var S: Vector3 = Interior.SIZE[L.room.kind]; main.player.teleport(L.room.position + Vector3(0.0 if k != "coach" else 0.95, 0.05, S.z / 2 - 1.2), PI); GameState.toast.emit("On the way to " + nm, "Walk inside. Sit where there is place, or stand and hold on.")
 	staff_ = L.room._who(Vector3(0.0 if k != "coach" else 0.95, 0, -S.z / 2 + (2.2 if k == "bus" else 0.9)), 0, "man_shirt" if k != "plane" else "woman_kurta", "", 0, {"bus": {"top": Color(0.62, 0.52, 0.34), "bottom": Color(0.5, 0.42, 0.28)}, "coach": {"top": Color(0.92, 0.92, 0.92), "bottom": Color(0.08, 0.08, 0.10)}, "plane": {"top": Color(0.55, 0.06, 0.16), "bottom": Color(0.10, 0.10, 0.16)}}[k]); staff_.player = main.player; staff_.pace = 1.1; _bub = Bubble.on(staff_, 1.95)
@@ -58,12 +58,27 @@ func _physics_process(dt: float) -> void:
 	if not on or main.state != main.PLAY: return
 	var L: Life = main.life; if not L.room or not L.room.f.has("ride"): stop(); return
 	if L.asking(): dt *= 0.25
-	t += dt; var top: float = {"bus": 0.55, "coach": 1.4, "plane": 0.35}[kind]; var stopping: bool = kind == "bus" and fmod(t, 16.0) > 13.5 or t > length - 4.0; speed = move_toward(speed, 0.0 if stopping or t < 2.5 else top, dt * top * 0.5); _way += speed * dt
-	for m in (L.room as RoomsMore).view: m.set_shader_parameter("way", _way)
+	t += dt; _extras(dt); var halt: bool = kind == "coach" and _halt > 0.0; var top: float = {"bus": 0.55, "coach": 1.4, "plane": 0.35}[kind]; var stopping: bool = kind == "bus" and fmod(t, 16.0) > 13.5 or t > length - 4.0 or halt; speed = move_toward(speed, 0.0 if stopping or t < 2.5 else top, dt * top * 0.5); _way += speed * dt
+	for m in (L.room as RoomsMore).view: m.set_shader_parameter("way", _way); m.set_shader_parameter("tun", _tun)
 	_snd.pitch_scale = 0.75 + 0.45 * speed / top if kind == "bus" else (0.7 + 0.3 * speed / top); _snd.volume_db = -16 + 5 * speed / top
 	main.cam.cam.h_offset = sin(_way * 19.0) * 0.006 * speed / top; main.cam.cam.v_offset = sin(_way * 31.0) * 0.008 * speed / top
 	_call -= dt; if _call <= 0 and staff_ and not L.asking(): _next()
 	if t >= length: _arrive()
+## A long train ride has a tunnel, and a small station where everybody buys something through the window.
+const PLATFORM := [["Banana leaf curd rice", 40, 0.45, "food"], ["Hot vada, two pieces", 25, 0.30, "food"], ["Station tea in a clay cup", 12, 0.05, "glass"], ["Cold buttermilk", 15, 0.06, "bottle"]]
+var _tun := 0.0
+var _halt := 0.0
+var _halted := false
+var _shouted := false
+func _extras(dt: float) -> void:
+	if kind != "coach" or length < 60: _tun = 0.0; _halt = 0.0; return
+	var u := t / length; var inside := u > 0.24 and u < 0.36; _tun = move_toward(_tun, 1.0 if inside else 0.0, dt * 2.5); if inside and not _shouted: _shouted = true; log_.append("tunnel"); _say("Tunnel! Oooooh!"); GameState.toast.emit("A tunnel", "All children shout. Some grandfathers too.")
+	if u > 0.58 and not _halted and not main.life.asking(): _halted = true; _halt = 16.0
+	if _halt <= 0: return
+	_halt -= dt; if speed < 0.05 and _shouted and not "station" in log_ and not main.life.asking(): log_.append("station"); _call = maxf(_call, _halt + 2.0); _platform()
+func _platform() -> void:
+	var L: Life = main.life; Sfx.play("crowd", -16); var o := []; for q in PLATFORM: o.append(["%s · ₹%d" % [q[0], q[1]], _sold.bind(q)])
+	o.append(["Only look out", L.close]); L.ask("Seller at the window", "Five minutes stop! Curd rice, vada, tea, buttermilk! Give the money first, the train does not wait.", o)
 func _say(q: String) -> void: _bub.put(q, 3.0); Voice.say(q, 77 if kind != "plane" else 78, kind == "plane", 1.0, true); log_.append(q)
 func _next() -> void:
 	_call = 11.0; _stage += 1; var L: Life = main.life; _walk_to_me()

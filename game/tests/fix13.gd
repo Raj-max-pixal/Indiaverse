@@ -222,3 +222,19 @@ func v9_shoot() -> void:
 func v9_guests() -> void:
 	Settings.v.npcs = 0; Settings.v.traffic = 0; await street(); GameState.coins = 5000; GameState.bag = {}; Goods.give("teddy"); var F: Feast = main.feast; F.bless(); ok(main.life._dlg.size() == 4, "gifts to choose", main.life._dlg.size()); await _answer("Give the teddy"); await secs(2.8); ok(Goods.count("teddy") == 0 and Feast.book().thanks.size() == 1, "given"); F.bless(); ok(main.life._dlg.size() == 1, "once a day"); main.life.close()
 	F.guests(); await _answer("May your rice"); ok(Feast.book().list.size() == 1, "in the guest book"); GameState.day += 2; F.new_day(); ok(Feast.book().thanks.is_empty(), "thanks by phone")
+func v9_railway() -> void:
+	await street(); GameState.coins = 900; var J: Journey = main.journey; J._begin("coach", "Test", 100, 80.0, "SL", true, func(): pass); J.checked = true; J._call = 999.0; await secs(1.0); var dark := 0.0
+	J.t = 80 * 0.23; J.speed = 1.4; for i in 20: await secs(0.3); dark = maxf(dark, J._tun)
+	ok(dark > 0.9 and "tunnel" in J.log_, "a tunnel", dark); await secs(6.0); ok(J._tun < 0.1, "light again", J._tun); main.life.close(); J.t = maxf(J.t, 80 * 0.57)
+	for i in 40: if not main.life.asking(): await secs(0.3)
+	ok("station" in J.log_ and J.speed < 0.06, "it stops at a small station", J.speed); GameState.hunger = 0.6 if "hunger" in GameState else 0.0; var c := GameState.coins; await _answer("Banana leaf"); await secs(0.4); ok(GameState.coins == c - 40, "curd rice through the window", c - GameState.coins); await secs(18.0); ok(J.speed > 0.3, "and goes on", J.speed); J.stop()
+func v9_forest() -> void:
+	Settings.v.npcs = 0; Settings.v.traffic = 0; var F: Forest = main.forest; for id in ["ooty", "kodaikanal", "munnar", "yercaud"]:
+		if Place.index().has(id): await _open(id); if main.fair.site("camp") and Forest.hills(): break
+	var s: Fair.Site = main.fair.site("camp"); ok(s != null and s.get_children().any(func(n): return n is Fair.Spot and "forest guard" in n.label), "the guard stands at the camp", World.P.id); if not s: return
+	await at(near(s.to_global(Vector3(-3.0, 0, 5.4)))); var c := GameState.coins; F.ask(); await _answer("Yes"); ok(F.herds.size() >= 2 and F.snares.size() >= 2, "herds and snares", [F.herds.size(), F.snares.size()]); ok(main.way.size() > 1 or main.nav.name != "", "the map leads", main.way.size())
+	for h in F.herds.duplicate(): await at(near(h[0].global_position + Vector3(26, 0, 0))); await secs(0.4)
+	ok(F.herds.all(func(h): return h[1]), "counted from thirty steps"); var hp := GameState.health; await at(near(F.herds[0][0].global_position + Vector3(6, 0, 0))); await secs(0.4); ok(GameState.health < hp, "too near is dangerous", GameState.health)
+	for q in F.snares.duplicate(): await at(near(q.global_position + Vector3(0.8, 0, 0))); q.f.call(); await secs(3.4)
+	ok(F.snares.is_empty() and F.thief != null, "a man runs"); if F.thief == null: return
+	var a := F.thief.global_position; await secs(2.0); ok(F.thief and F.thief.global_position.distance_to(a) > 4.0, "he really runs", F.thief.global_position.distance_to(a)); P.teleport(F.thief.global_position + Vector3(1.0, 0.2, 0), 0); await secs(0.15); ok(F._spot_t.label != "", "stop him"); F._caught(); await _answer("Give me the wire"); await secs(0.3); ok(not F.on and GameState.coins == c + Forest.PAY, "paid", GameState.coins - c)
