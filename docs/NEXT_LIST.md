@@ -768,3 +768,39 @@ Written down as told. The work starts when the player says so.
 - [ ] Suprabhatam in the morning: the old Sanskrit text in our own recording, not a singer's recording
 - [ ] Drums and nadaswaram at temple festivals, own recording
 - [ ] Bells that the player can ring, and the bells and lamp of the evening prayer
+
+## From the temple video (a friend's Bengaluru game) and the message with it
+Written down as told. Looked at for ideas only: name, temple, faces and words are our own. The work starts when the player says so.
+
+**Phone calls**
+- [ ] Bug: hardly anybody ever calls. Only saved contacts can call, and the chance is very small. Amma and Appa must call from the first day, without being saved
+- [ ] The phone rises at the side of the screen when it rings: picture or first letter, name, green button to answer, red one to refuse, a key for each. No need to stop walking
+- [ ] A ringtone that can be heard; choice of own ringtones, louder, quieter, silent
+- [ ] During the call: spoken words with subtitles, a clock, a red button that ends the call at any moment
+- [ ] Friends, the lover and family members call with a reason: come home, where are you, buy something, meet me
+- [ ] Office calls: electricity bill is open, pay now or later; the lines are repaired after a power cut
+- [ ] Advertising calls: "take this policy", loan, credit card. Listen, say no or cut the call
+- [ ] Calls lead to something: go there, meet the person, talk, and it counts for the friendship
+
+**Dating app**
+- [ ] An own dating app with its own sign on the phone, grown-ups only: profiles, like or pass, chat, ask to meet, calls; a no is a no
+
+**Temple, close to this quality**
+- [ ] Tall entrance tower: grey stone below, red upper floors full of figures, name board in two languages, leaf and flower garland over the gate
+- [ ] A painted guardian figure on each side of the gate
+- [ ] Slippers off at the gate: they stay on a rack, the hero walks barefoot, and puts them on again when leaving
+- [ ] Big stone yard with a small hall, flag post, railings, a brass vessel and a flower rangoli
+- [ ] Pillared hall: carved stone pillars, marigold garlands, hanging bells, tall brass lamps, warm light, people sitting on the floor
+- [ ] Innermost room: the god's figure with garlands, small lamps, the priest showing the flame; everybody folds their hands
+- [ ] Worshippers in sari, veshti and shirt, old and young, each different, with flowers in the hair
+- [ ] Mission: Amma calls, wait at the temple, find her in the hall, talk with camera changes and subtitles, see the flame together
+- [ ] Street before the temple: own Indian scooters and motorbikes, building fence, unfinished house, wires, people talking in groups
+
+**Picture quality**
+- [ ] Strong sun with soft shadow edges, bright yard and dark hall, glow through the pillars; a baked version for weak laptops, full light in Premium
+- [ ] Hero walks calmly with cloth that moves; clear skin, face and hair in close-ups
+
+**Real Tamil voices**
+- [ ] Tamil spoken as Tamil, not read with an English voice: "vanakkam, vaanga" must sound right
+- [ ] Try voices made beforehand (OmniVoice, Indic Parler-TTS and others), only when the licence allows it for our game; no copy of a real person's voice; keep the download small
+
