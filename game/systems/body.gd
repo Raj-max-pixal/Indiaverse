@@ -71,7 +71,7 @@ func _show() -> void:
 		var n: String = rig.mesh.mesh.surface_get_material(i).resource_name
 		match n:
 			"skin": var hc: Color = Goods.ITEMS.get(GameState.worn.get("hair", "hair_black"), Goods.ITEMS.hair_black).c; m.next_pass = Mats.shader(FACE, {"mask": _mask, "grow": float(B.beard), "tone": Color(0.022, 0.018, 0.016) if hc.r < 5 else Color(0.35, 0.33, 0.31)}) if B.beard > 0.03 else null; m.roughness = 0.55 - 0.25 * wet
-			"hair": m.grow = B.hair > 0.2; m.grow_amount = 0.018 * maxf(0, B.hair - 0.2)
+			"hair": m.grow = B.hair > 0.2 and GameState.worn.get("cap", "") == ""; m.grow_amount = 0.018 * maxf(0, B.hair - 0.2)
 			"top", "bottom", "accent", "shoes01", "shoes02", "shoes03":
 				m.next_pass = Mats.shader(DIRT, {"dirt": float(B.dirt), "mud": float(B.mud)}) if B.dirt > 0.06 or B.mud > 0.03 else null; if not m.has_meta("c0"): m.set_meta("c0", m.albedo_color); m.set_meta("r0", m.roughness)
 				if n in ["top", "bottom"]: var c0: Color = m.get_meta("c0"); m.albedo_color = c0.darkened(0.38 * wet); m.roughness = lerpf(m.get_meta("r0"), 0.35, wet)

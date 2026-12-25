@@ -24,9 +24,9 @@ static func items(base: Dictionary) -> Dictionary:
 	var o := base.duplicate(); o.merge(THINGS); o.merge(GoodsNew.THINGS)
 	for q in FOOD: o["f_" + q[0]] = {"n": q[1], "p": q[2], "slot": "food", "eat": q[3], "heal": 12 + 30 * q[3], "k": q[4], "from": q[5], "d": "From %s" % q[5] if not q[5] in ["India", "South", "North", "City", "Coast"] else KINDS[q[4]], "c": {"tiffin": Color(0.90, 0.78, 0.50), "rice": Color(0.93, 0.82, 0.42), "curry": Color(0.75, 0.28, 0.08), "street": Color(0.82, 0.55, 0.20), "sweet": Color(0.92, 0.52, 0.18), "drink": Color(0.45, 0.26, 0.14)}[q[4]], "snack": 1 if q[4] in ["drink", "street"] else 0}
 	o.erase("licence_q"); return o
-static func sold(base: Dictionary) -> Dictionary:
+static func sold(base: Dictionary, more := {}) -> Dictionary:
 	var o := {}; for k in base: o[k] = (base[k] as Array).duplicate()
 	for k in SOLD: o[k] = o.get(k, []) + SOLD[k].filter(func(x): return x != "licence_q")
-	for k in GoodsNew.SOLD: o[k] = o.get(k, []) + GoodsNew.SOLD[k]
+	for L in [GoodsNew.SOLD, more]: for k in L: o[k] = o.get(k, []) + L[k]
 	for k in KINDS: o[k] = FOOD.filter(func(q): return q[4] == k).map(func(q): return "f_" + q[0])
 	return o
