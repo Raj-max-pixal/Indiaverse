@@ -60,7 +60,7 @@ func find_now() -> bool:
 	return s != null
 func _open() -> void:
 	up = _best[2]; al = up.cross(Vector3.UP); yaw = atan2(up.x, up.z); var c: Vector3 = _best[1] - up * 18.0; c.y = World.P.height(c.x, c.z)
-	s = Fair.Site.new(); s.kind = "beach"; s.r = 30.0; s.name_ = "Beach"; s.fair = main.fair; s.position = c; s.process_mode = Node.PROCESS_MODE_PAUSABLE; main.fair.add_child(s); main.fair.sites.append(s)
+	s = Fair.Site.new(); s.kind = "beach"; s.r = 30.0; s.name_ = "Beach"; s.fair = main.fair; s.position = c; s.process_mode = Node.PROCESS_MODE_PAUSABLE; main.fair.add_child(s); main.fair.sites.append(s); main.fair._level(s)
 ## u along the water, v up the sand from the edge: a place in the site.
 func loc(u: float, v: float, h := 0.0) -> Vector3: var q := al * u + up * (18.0 - v); q.y = main.fair._y(s, q.x, q.z) + h; return q
 func spot(u: float, v: float, h := 0.0) -> Vector3: return s.position + loc(u, v, h)
@@ -98,14 +98,16 @@ func _cart(b: MeshBuilder, q: Vector2, C: Array) -> void:
 	for x in [-0.72, 0.72]: for z in [-0.42, 0.42]: b.xf = Transform3D(_basis() * Basis(Vector3.RIGHT, PI / 2), loc(q.x, q.y) + _basis() * Vector3(x, 0.30, z)); b.lathe("flat", Vector3.ZERO, [Vector2(0, -0.03), Vector2(0.30, -0.03), Vector2(0.30, 0.03), Vector2(0, 0.03)], 14, Color(0.09, 0.08, 0.08)); b.lathe("paint", Vector3.ZERO, [Vector2(0, -0.04), Vector2(0.20, -0.04), Vector2(0.20, 0.04), Vector2(0, 0.04)], 10, Color(0.92, 0.76, 0.18))
 	b.xf = Transform3D(_basis(), loc(q.x, q.y)); for x in [-1.0, 1.0]: for z in [-0.45, 0.45]: b.box("wood", Vector3(x, 1.5, z), Vector3(0.05, 1.15, 0.05), Color(0.90, 0.86, 0.76), "fblr")
 	for i in 8: var x := -1.2 + i * 0.3; var k: Color = Color(0.97, 0.95, 0.90) if i % 2 else c; b.quad("wire", Vector3(x, 1.98, 0.95), Vector3(x + 0.3, 1.98, 0.95), Vector3(x + 0.3, 2.42, -0.1), Vector3(x, 2.42, -0.1), k); b.quad("wire", Vector3(x, 2.42, -0.1), Vector3(x + 0.3, 2.42, -0.1), Vector3(x + 0.3, 2.05, -0.8), Vector3(x, 2.05, -0.8), k); b.quad("wire", Vector3(x, 1.82, 0.95), Vector3(x + 0.3, 1.82, 0.95), Vector3(x + 0.3, 1.98, 0.95), Vector3(x, 1.98, 0.95), k)
-	b.box("glass", Vector3(-0.55, 1.18, 0.1), Vector3(0.95, 0.40, 0.55), Color(0.80, 0.90, 0.92), "fblrt"); var g := RandomNumberGenerator.new(); g.seed = hash(C[0])
+	for x in [-1.02, -0.08]: for z in [-0.18, 0.38]: b.box("metal", Vector3(x, 1.18, z), Vector3(0.025, 0.42, 0.025), Color(0.8, 0.8, 0.82), "fblr")
+	b.box("metal", Vector3(-0.55, 1.39, 0.1), Vector3(0.98, 0.03, 0.60), Color(0.84, 0.84, 0.86), "fblrtd"); b.box("metal", Vector3(-0.55, 1.19, 0.1), Vector3(0.94, 0.02, 0.56), Color(0.84, 0.84, 0.86), "fblrtd")
+	var g := RandomNumberGenerator.new(); g.seed = hash(C[0])
 	match C[0]:
 		"Roasted Corn":
 			for i in 14: b.xf = Transform3D(_basis() * Basis(Vector3.UP, g.randf()) * Basis(Vector3.RIGHT, PI / 2), loc(q.x, q.y) + _basis() * Vector3(-0.85 + (i % 7) * 0.13, 1.03 + 0.06 * (i / 7), 0.0)); b.lathe("flat", Vector3.ZERO, [Vector2(0, -0.12), Vector2(0.030, -0.10), Vector2(0.032, 0.05), Vector2(0, 0.13)], 7, Color(0.97, 0.80, 0.22).darkened(g.randf() * 0.35))
 			b.xf = Transform3D(_basis(), loc(q.x, q.y)); b.lathe("metal", Vector3(0.5, 0.98, 0.1), [Vector2(0.14, 0), Vector2(0.30, 0.16), Vector2(0.30, 0.18), Vector2(0, 0.10)], 14, Color(0.22, 0.20, 0.20)); for i in 12: b.box("bulb", Vector3(0.5 + g.randf_range(-0.17, 0.17), 1.12, 0.1 + g.randf_range(-0.17, 0.17)), Vector3(0.05, 0.04, 0.05), Color(1.0, 0.28, 0.05), "fblrt")
 		"Fresh Juice": for i in 9: b.lathe("glass", Vector3(-0.90 + i * 0.1, 0.98, 0.1 * (i % 2)), [Vector2(0.03, 0), Vector2(0.04, 0.16), Vector2(0, 0.15)], 8, [Color(0.75, 0.85, 0.35), Color(0.98, 0.60, 0.10), Color(0.90, 0.20, 0.22)][i % 3])
 		_:
-			for i in 26: TempleKit._ball(b, Vector3(-0.95 + g.randf() * 0.8, 1.02 + g.randf() * 0.10, -0.1 + g.randf() * 0.4), Vector3(0.06, 0.035, 0.045), {"Hot Bajji": Color(0.86, 0.50, 0.12), "Thenga Manga Sundal": Color(0.88, 0.76, 0.48), "Fish Fry": Color(0.70, 0.24, 0.08)}.get(C[0], Color(0.96, 0.88, 0.74)).darkened(g.randf() * 0.2), 6)
+			for i in 44: TempleKit._ball(b, Vector3(-0.95 + g.randf() * 0.8, (1.01 if i % 2 else 1.23) + g.randf() * 0.06, -0.12 + g.randf() * 0.44), Vector3(0.065, 0.04, 0.05), {"Hot Bajji": Color(0.86, 0.50, 0.12), "Thenga Manga Sundal": Color(0.88, 0.76, 0.48), "Fish Fry": Color(0.70, 0.24, 0.08)}.get(C[0], Color(0.96, 0.88, 0.74)).darkened(g.randf() * 0.2), 6)
 	if C[0] in ["Hot Bajji", "Fish Fry"]: b.lathe("metal", Vector3(0.5, 0.98, 0.05), [Vector2(0.10, 0), Vector2(0.27, 0.12), Vector2(0.30, 0.13), Vector2(0.24, 0.10), Vector2(0, 0.09)], 16, Color(0.20, 0.18, 0.17))
 	b.box("bulb", Vector3(0, 1.93, 0.2), Vector3(0.09, 0.12, 0.09), Color(1.0, 0.88, 0.6), "fblrtd"); _bulbs(b, Vector3(-1.2, 1.80, 0.97), Vector3(1.2, 1.80, 0.97), 8); b.box("signpaint", Vector3(0, 2.62, 0.1), Vector3(2.0, 0.40, 0.05), Color(0.98, 0.95, 0.86), "fblrtd"); _label(loc(q.x, q.y) + _basis() * Vector3(0, 2.62, 0.13), 0.0, C[0], 1.8, c.darkened(0.2)); _label(loc(q.x, q.y) + _basis() * Vector3(0, 0.66, 0.50), 0.0, C[0], 1.6, c.darkened(0.25), 20.0)
 	_man(q.x, q.y + 1.0, 0.0, C[3], "sweep" if C[0] != "Fresh Juice" else ""); _spot(q.x, q.y - 1.15, C[0], menu.bind(C))
@@ -193,6 +195,8 @@ func _crowd(b: MeshBuilder) -> void:
 		for k in [7, 6 if i % 3 else 8]: var X := Transform3D(b.xf.basis * Basis(Vector3.UP, 0.25 if k == 7 else -0.25), b.xf * Vector3(0.36 if k == 7 else -0.36, -0.78, 0)); L.get_or_add(k, []).append(X)
 	for i in 14: var q := _room(g.randf_range(-30.0, 30.0), g.randf_range(5.0, 22.0), 0.5); if q != Vector2.INF: L.get_or_add([0, 2, 4][i % 3], []).append(Transform3D(_basis(g.randf_range(-0.9, 0.9)), loc(q.x, q.y)))
 	for k in L: _many(S[k][0], L[k], 75.0)
+	var T := []; for i in 7: var q := _room(-27.0 + i * 9.0 + g.randf_range(-2, 2), 34.5, 0.6); if q != Vector2.INF: T.append(Transform3D(_basis(g.randf() * TAU).scaled(Vector3.ONE * g.randf_range(0.8, 1.1)), loc(q.x, q.y, -0.1)))
+	if T.size() > 0: _many(Props.mesh("palm"), T, 200.0)
 	# one family with whom you can talk
 	var q := _room(-3.0, 9.5, 1.8); if q != Vector2.INF:
 		b.xf = Transform3D(_basis(), loc(q.x, q.y, 0.03)); b.box("cloth", Vector3.ZERO, Vector3(3.0, 0.03, 1.9), Color(0.74, 0.22, 0.20), "fblrt"); b.lathe("metal", Vector3(0.2, 0.02, 0.3), [Vector2(0.13, 0), Vector2(0.13, 0.20), Vector2(0.05, 0.24), Vector2(0, 0.25)], 14, Color(0.82, 0.82, 0.84)); _man(q.x - 0.9, q.y, 0.2, "man_shirt", "talk", 1.0); _man(q.x - 0.1, q.y + 0.3, 0.0, "woman_sari", "eat", 1.0); _man(q.x + 0.9, q.y + 0.2, -0.3, "woman_elder", "laugh", 1.0); _man(q.x + 0.3, q.y - 0.7, PI, "man_tee", "eat", 1.0, {}, true); _spot(q.x, q.y + 1.5, "Talk to the family", family)
