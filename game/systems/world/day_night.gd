@@ -18,6 +18,7 @@ static func sun_angle(h: float) -> float:
 	var x := fposmod(h - DAWN, 24.0); if x > 20.0: return remap(x, 20.0, 24.0, PI + 0.13, TAU - 0.13)
 	return remap(x, 0.0, 1.0, -0.13, 0.17) if x < 1.0 else (remap(x, 1.0, 19.0, 0.17, PI - 0.17) if x < 19.0 else remap(x, 19.0, 20.0, PI - 0.17, PI + 0.13))
 static func rich() -> bool: return RenderingServer.get_current_rendering_method() == "forward_plus"
+func attributes() -> CameraAttributesPractical: return _we.camera_attributes
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; var B := "res://assets/pbr/"; sky = Mats.shader(Shaders.SKY, {"day_tex": load(B + "sky_day.jpg"), "eve_tex": load(B + "sky_eve.jpg")})
 	var s := Sky.new(); s.sky_material = sky; s.radiance_size = Sky.RADIANCE_SIZE_128 if not rich() else Sky.RADIANCE_SIZE_256; s.process_mode = Sky.PROCESS_MODE_INCREMENTAL if not rich() else Sky.PROCESS_MODE_QUALITY; env.sky = s; env.background_mode = Environment.BG_SKY; env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY

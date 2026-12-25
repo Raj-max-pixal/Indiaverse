@@ -17,6 +17,12 @@ static func tamil(t: String, woman: bool) -> AudioStream:
 	if not Settings.v.local_talk or World.P == null or Local.LANG.get(World.P.head.state, "") != "ta": return null
 	var k := t.get_slice("|", 0).md5_text().left(12); for g in (["f", "m"] if woman else ["m", "f"]): var f: String = TA + k + "_" + g + ".ogg"; if ResourceLoader.exists(f): return load(f)
 	return null
+## The Tamil words of a line, shown above the English ones.
+static var _words: Dictionary = {}
+static func words(t: String) -> String:
+	if not Settings.v.local_talk or World.P == null or Local.LANG.get(World.P.head.state, "") != "ta": return ""
+	if _words.is_empty(): _words = JSON.parse_string(FileAccess.get_file_as_string("res://data/tamil.json"))
+	return _words.get(t, "")
 static func _play(a: AudioStream, seed_: int, loud: float, first: bool) -> void:
 	var T := Engine.get_main_loop() as SceneTree; if T == null: return
 	if _pl.is_empty(): for i in 3: var q := AudioStreamPlayer.new(); q.process_mode = Node.PROCESS_MODE_ALWAYS; T.root.add_child(q); _pl.append(q)

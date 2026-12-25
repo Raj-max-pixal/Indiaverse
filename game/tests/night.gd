@@ -201,3 +201,54 @@ func v9_myplace() -> void:
 func v9_lines() -> void:
 	await _town("nagercoil"); var P_ := World.P; var p: Vector3 = main.player.global_position; var n := {}; for e in P_.elen.size(): var k := "%d%s" % [P_.ecls(e), "o" if P_.eoneway(e) else ""]; n[k] = n.get(k, 0) + int(P_.elen[e])
 	var e0: Array = P_.nearest(p, 5, 0); print("NOTE near ", e0, " cls ", P_.ecls(e0[0]), " w ", P_.ewidth(e0[0]), " oneway ", P_.eoneway(e0[0]), " all ", n); var a: Vector3 = P_.along(e0[0], e0[1])[0]; print("NOTE lift ", P_.height(a.x, a.z) - World.ground(a)); ok(true, "x")
+func v9_scene() -> void:
+	await _town("madurai"); var M: Missions = main.missions; Settings.v.shots = true; await _mission("017"); var F: Film = main.film; var n: Npc = M.people.get("Amma"); ok(n != null, "Amma stands there"); if n == null: return
+	P.teleport(n.global_position + Vector3(sin(n.rotation.y), 0, cos(n.rotation.y)) * 1.6 + Vector3.UP * 0.2, n.rotation.y + PI); await secs(0.6); M.talk_to(n); await secs(1.4); ok(F.k > 0.9 and F._bar > 0.9, "camera and bars", [F.k, F._bar, F.last]); ok(main.hud._line.text.contains("\n"), "Tamil above English", main.hud._line.text)
+	var a := F._x.origin; M.advance(); await secs(0.3); ok(F._x.origin.distance_to(a) > 0.3 or not M.talking(), "next line, next side"); for i in 12: if M.talking(): M.advance()
+	await secs(1.5); ok(F._bar < 0.05 and main.hud._bars.modulate.a > 0.95, "back to play", F._bar)
+func v9_holes() -> void:
+	await _town("nagercoil"); var P_ := World.P; var p: Vector3 = main.player.global_position; var best := []; var cnt := 0
+	for e in P_.elen.size(): cnt += Holes.list(e).size(); for h in Holes.list(e): var q: Vector3 = P_.along(e, h[0])[0]; var d := q.distance_to(p); if d < 500 and P_.elen[e] > 60 and h[0] > 30 and (best.is_empty() or d < best[0]): best = [d, e, h]
+	ok(cnt > 100, "holes in the streets", cnt); var e: int = best[1]; var h: Array = best[2]; var a := P_.along(e, h[0] - 14.0); var n: Vector3 = a[1].cross(Vector3.UP).normalized(); var v: Vehicle = await _car_at(a[0]); v.global_position = a[0] + n * (h[1] + 0.7) + Vector3.UP * 0.3; v.rotation.y = atan2(a[1].x, a[1].z); await secs(0.4); P.enter_vehicle(v); await secs(1.0)
+	var low := 0.0; v.speed = 11.0; for i in 160: await get_tree().physics_frame; v.speed = maxf(v.speed, 7.0); low = maxf(low, v._lean.length())
+	ok(v.holes_hit > 0, "a wheel fell into it", [v.holes_hit, low]); var c: Vector3 = Vector3(P_.along(e, h[0])[0]) + n * h[1]; ok(Holes.depth(e, c) > 0.05 and Holes.depth(e, c + n * 3) < 0.01, "deep in the middle, whole beside it", Holes.depth(e, c))
+## The data of all missions: every step has what it needs, every person exists, every place is a town of ours.
+func v9_story() -> void:
+	var D: Dictionary = main.missions.data; var bad := []; var need := {"talk": ["npc", "lines"], "say": ["npc", "lines"], "goto": ["to", "radius"], "drive": ["to", "radius", "time", "vehicle"], "fight": ["at", "count"], "chase": ["at"], "follow": ["at", "to"], "collect": ["at", "item", "count", "radius"], "photo": ["at"], "escape": ["stars"], "ride": ["npc", "at", "to", "lines", "drive"], "tail": ["at", "to", "car"], "gate": ["at", "text", "options"], "choose": ["key", "npc", "at", "text", "options"]}
+	for m in D.missions: for s in m.steps:
+		if not need.has(s.type): bad.append([m.id, s.type]); continue
+		for k in need[s.type]: if not s.has(k): bad.append([m.id, s.type, k])
+		if s.has("npc") and not D.people.has(s.npc): bad.append([m.id, s.npc])
+		if s.type == "gate" and not s.options.any(func(o): return o.get("ok", false)): bad.append([m.id, "no way through"])
+	ok(bad.is_empty(), "%d missions are complete" % D.missions.size(), bad)
+## The five missions of the second chapter, played step by step.
+func _play(id: String) -> void:
+	var M := _mission(id); var n: int = M.mission().steps.size(); var guard_ := 0
+	while M.mission().id == id and guard_ < 40:
+		guard_ += 1; var s: Dictionary = M.step(); var k: int = GameState.step; if s.is_empty(): break
+		match s.type:
+			"say", "talk":
+				if P.vehicle: P.leave_vehicle()
+				if s.type == "talk": _there(M); await secs(0.8); if M.people.has(s.npc): M.talk_to(M.people[s.npc])
+				await secs(1.2 if s.type == "talk" else 3.0); await _talk_over(M)
+			"goto", "drive":
+				if s.type == "drive" and not P.vehicle: var v: Vehicle = await _car_at(P.global_position); P.enter_vehicle(v); await secs(0.6)
+				if P.vehicle: P.vehicle.global_position = M.marker + Vector3.UP * 0.4; P.vehicle.speed = 0.0
+				else: _there(M)
+				await secs(1.0)
+			"collect":
+				_there(M); await secs(0.8); for i in 40: if M.step() == s and M.items.size() > 0: P.teleport(M.items[0].global_position); await secs(0.15)
+			"chase", "fight":
+				if P.vehicle: P.leave_vehicle()
+				_there(M); await secs(1.0); for c in M.crew: if is_instance_valid(c): c.brain.health = 0; c.state = "down"; c._t = 9.0
+				await secs(1.2)
+			"photo": _there(M); await secs(0.6); GameState.count("photo"); await secs(0.6)
+			"gate", "choose":
+				if P.vehicle: P.leave_vehicle()
+				_there(M); await secs(1.2); main.life.close();
+				M.finish_step(); await secs(0.6)
+			_: M.finish_step(); await secs(0.6)
+		if M.mission().id == id and GameState.step == k and M.step() == s: ok(false, "%s step %d %s does not end" % [id, k, s.type]); M.finish_step(); await secs(0.4)
+	ok(M.mission().id != id, "mission %s ends after %d steps" % [id, n])
+func v9_chapter() -> void:
+	await _town("nagercoil"); for id in ["020", "021", "022", "023"]: await _play(id)

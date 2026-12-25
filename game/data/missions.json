@@ -65,6 +65,36 @@
    "look": "woman_kurta",
    "seed": 97,
    "near": "library#0"
+  },
+  "Rosammal": {
+   "place": "nagercoil",
+   "look": "woman_sari",
+   "seed": 103,
+   "near": "food#1"
+  },
+  "Anand": {
+   "place": "nagercoil",
+   "look": "man_tee",
+   "seed": 109,
+   "near": "grocery#0"
+  },
+  "Kavitha": {
+   "place": "nagercoil",
+   "look": "woman_salwar",
+   "seed": 113,
+   "near": "police#0"
+  },
+  "Farida": {
+   "place": "delhi",
+   "look": "woman_kurta",
+   "seed": 127,
+   "near": "hotel#0"
+  },
+  "Harpreet": {
+   "place": "delhi",
+   "look": "man_shirt",
+   "seed": 131,
+   "near": "food#0"
   }
  },
  "missions": [
@@ -789,6 +819,394 @@
       "I am leaving for a while. My sister has a farm.",
       "Do you know that this road was a canal? Boats came up to that corner.",
       "A map is a promise, you know. I broke one."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "020",
+   "title": "Only One Fish",
+   "reward": 500,
+   "steps": [
+    {
+     "type": "talk",
+     "objective": "Follow the smell to Rosammal at the food stall",
+     "place": "nagercoil",
+     "npc": "Rosammal",
+     "lines": [
+      "Do not touch the pan! That fish is for the harbour workers, and it is as hot as the sun.",
+      "You look hungry like a crow. Money first, fish second."
+     ]
+    },
+    {
+     "type": "choose",
+     "objective": "Decide about the fish",
+     "place": "nagercoil",
+     "key": "fish",
+     "npc": "Rosammal",
+     "at": "food#1",
+     "text": "Forty rupees for the big one. Pay, or go away from my smoke.",
+     "options": [
+      {
+       "t": "Here are forty rupees",
+       "k": "paid",
+       "deed": 2,
+       "pay": -40,
+       "reply": "A customer with manners! Then do me a favour: two boys cooked under my name yesterday and never paid me."
+      },
+      {
+       "t": "Take the fish out of the pan and run",
+       "k": "stolen",
+       "deed": -3,
+       "reply": "My fish! With bare fingers! And you knocked my spices over the whole street! Come back and pick them up, or everybody here will know your name!"
+      },
+      {
+       "t": "I will work for it",
+       "k": "worked",
+       "deed": 1,
+       "reply": "Work? Good. Bring me my spice packets, the wind took them."
+      }
+     ]
+    },
+    {
+     "type": "collect",
+     "objective": "Bring back the spice packets",
+     "place": "nagercoil",
+     "at": "food#1",
+     "item": "packet",
+     "count": 5,
+     "radius": 18,
+     "time": 120
+    },
+    {
+     "type": "chase",
+     "objective": "One of the boys who did not pay. Stop him!",
+     "place": "nagercoil",
+     "at": "grocery#1"
+    },
+    {
+     "type": "talk",
+     "objective": "Go back to Rosammal",
+     "place": "nagercoil",
+     "npc": "Rosammal",
+     "lines": [
+      "He paid, and he said sorry. You have a strong voice.",
+      "Sit down. This one is on the house, with lemon."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "021",
+   "title": "Protect the Gold",
+   "reward": 900,
+   "steps": [
+    {
+     "type": "say",
+     "objective": "Answer the phone",
+     "place": "nagercoil",
+     "npc": "Kavitha",
+     "lines": [
+      "This is Kavitha, from the police station. I am told that you know every lane.",
+      "Two men on a motorbike tear gold chains off women's necks. It happened again, near the jewellery street. Come to the station."
+     ]
+    },
+    {
+     "type": "talk",
+     "objective": "Meet Kavitha at the police station",
+     "place": "nagercoil",
+     "npc": "Kavitha",
+     "lines": [
+      "Yesterday it was a bride's chain. Her grandmother had worn it.",
+      "They sell everything on the same day. Drive behind them, keep your distance, and do not play the hero."
+     ]
+    },
+    {
+     "type": "tail",
+     "objective": "Drive behind the men with the chain",
+     "place": "nagercoil",
+     "at": "police#0",
+     "to": "clothes#2",
+     "car": "sedan",
+     "colour": "#20242c"
+    },
+    {
+     "type": "fight",
+     "objective": "They saw you. Defend yourself!",
+     "place": "nagercoil",
+     "at": "clothes#2",
+     "count": 2
+    },
+    {
+     "type": "chase",
+     "objective": "The third one has the chain. Catch him!",
+     "place": "nagercoil",
+     "at": "grocery#0"
+    },
+    {
+     "type": "talk",
+     "objective": "Bring the chain to Kavitha",
+     "place": "nagercoil",
+     "npc": "Kavitha",
+     "lines": [
+      "The bride will cry, but this time for joy.",
+      "The report will say: a passer-by helped. That is how you want it, right?"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "022",
+   "title": "The Boy with the Blue Bag",
+   "reward": 1000,
+   "steps": [
+    {
+     "type": "say",
+     "objective": "Answer the phone",
+     "place": "nagercoil",
+     "npc": "Kavitha",
+     "lines": [
+      "A mother stands before me with a paper in her hand. Her son did not come home from school.",
+      "He is nine, he has a blue bag, and he likes trains. Please look with us."
+     ]
+    },
+    {
+     "type": "photo",
+     "objective": "Take a photo of the bus stand for the search paper",
+     "place": "nagercoil",
+     "at": "bus#0"
+    },
+    {
+     "type": "gate",
+     "objective": "Ask the watchman whether he has seen a blue bag",
+     "place": "nagercoil",
+     "at": "bank#0",
+     "text": "So many children, so many bags. Why do you want to know?",
+     "options": [
+      {
+       "t": "His mother is crying at the police station",
+       "reply": "Why did you not say so! A boy with a blue bag asked me the way to the railway station.",
+       "ok": true
+      },
+      {
+       "t": "That is my business",
+       "reply": "Then it is not mine."
+      },
+      {
+       "t": "He likes trains. Did anybody ask for trains?",
+       "reply": "Trains! Yes! He went to the station, an hour ago.",
+       "ok": true
+      }
+     ]
+    },
+    {
+     "type": "goto",
+     "objective": "Look for the boy at the railway station",
+     "place": "nagercoil",
+     "to": "rail#0",
+     "radius": 14
+    },
+    {
+     "type": "ride",
+     "objective": "Fetch Kavitha with a vehicle, she knows the family",
+     "place": "nagercoil",
+     "npc": "Kavitha",
+     "at": "police#0",
+     "to": "rail#0",
+     "drive": "Drive Kavitha to the railway station",
+     "lines": [
+      "He counted the coaches, the stationmaster says. Eighteen on the evening train.",
+      "He sits in the office now and eats biscuits. All of them.",
+      "My heart was beating the whole time. One does not get used to it."
+     ]
+    },
+    {
+     "type": "talk",
+     "objective": "Hear how it ended",
+     "place": "nagercoil",
+     "npc": "Kavitha",
+     "lines": [
+      "He is home. His mother held him so tightly that he dropped his bag.",
+      "He wants to become a stationmaster now."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "023",
+   "title": "Get Home Safe",
+   "reward": 800,
+   "steps": [
+    {
+     "type": "say",
+     "objective": "Answer the phone",
+     "place": "nagercoil",
+     "npc": "Anand",
+     "lines": [
+      "It is me, Anand, the food rider. My back is finished, and three orders are getting cold.",
+      "Take my round tonight. Only tonight! Meet me at the grocery."
+     ]
+    },
+    {
+     "type": "talk",
+     "objective": "Meet Anand at the grocery",
+     "place": "nagercoil",
+     "npc": "Anand",
+     "gives": "parcel",
+     "lines": [
+      "The bag stays upright, the soup is not a passenger who can hold on.",
+      "And if people fight in the street, ride around them. Hungry people are waiting."
+     ]
+    },
+    {
+     "type": "drive",
+     "objective": "Bring the first order",
+     "place": "nagercoil",
+     "to": "hotel#0",
+     "radius": 12,
+     "time": 170,
+     "vehicle": "any"
+    },
+    {
+     "type": "drive",
+     "objective": "Bring the second order",
+     "place": "nagercoil",
+     "to": "office#0",
+     "radius": 12,
+     "time": 170,
+     "vehicle": "any"
+    },
+    {
+     "type": "fight",
+     "objective": "A gang blocks the road and wants the bag",
+     "place": "nagercoil",
+     "at": "clothes#1",
+     "count": 3
+    },
+    {
+     "type": "drive",
+     "objective": "Bring the last order, it is still warm",
+     "place": "nagercoil",
+     "to": "hospital#0",
+     "radius": 14,
+     "time": 200,
+     "vehicle": "any"
+    },
+    {
+     "type": "talk",
+     "objective": "Go back to Anand",
+     "place": "nagercoil",
+     "npc": "Anand",
+     "takes": "parcel",
+     "lines": [
+      "Three orders, three times five stars. They wrote: 'The rider looked as if he had been in a war, but the soup was perfect.'",
+      "Half of it is yours. No, take it."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "024",
+   "title": "Five Hours in Delhi",
+   "reward": 1600,
+   "steps": [
+    {
+     "type": "goto",
+     "objective": "Travel to Delhi and go to the food street",
+     "place": "delhi",
+     "to": "food#0",
+     "radius": 16
+    },
+    {
+     "type": "talk",
+     "objective": "Meet Harpreet at the food stall",
+     "place": "delhi",
+     "npc": "Harpreet",
+     "lines": [
+      "My friend from the south! Eat, eat. Then we talk about your lost suitcase.",
+      "A man called and said that your account is blocked? And you told him the number? Ah, my friend."
+     ]
+    },
+    {
+     "type": "gate",
+     "objective": "The caller rings again. What do you say?",
+     "place": "delhi",
+     "at": "bank#0",
+     "text": "Dear customer, only one more code and all your money is safe. Please read it to me.",
+     "options": [
+      {
+       "t": "Read the code to him",
+       "reply": "Very good, dear customer. One more code, please."
+      },
+      {
+       "t": "Play along and ask where his office is",
+       "reply": "Our big office? Above the clothes shop, second floor. Why do you ask?",
+       "ok": true
+      },
+      {
+       "t": "I am calling my bank myself, goodbye",
+       "reply": "No, wait! We are above the clothes shop, everything is genuine!",
+       "ok": true
+      }
+     ]
+    },
+    {
+     "type": "follow",
+     "objective": "The man from the call leaves the house. Follow him",
+     "place": "delhi",
+     "at": "clothes#0",
+     "to": "bank~clothes#0"
+    },
+    {
+     "type": "chase",
+     "objective": "He runs with the phones. Catch him!",
+     "place": "delhi",
+     "at": "bank~clothes#0"
+    },
+    {
+     "type": "escape",
+     "objective": "His friends told the police lies about you. Lose them",
+     "place": "delhi",
+     "stars": 2
+    },
+    {
+     "type": "talk",
+     "objective": "Meet Farida, who was cheated too",
+     "place": "delhi",
+     "npc": "Farida",
+     "lines": [
+      "You have his phones? There are four hundred names in here. Four hundred people like me.",
+      "My brother is with the cyber police. Tonight those four hundred get a call that is real."
+     ]
+    },
+    {
+     "type": "choose",
+     "objective": "Decide about the money in his bag",
+     "place": "delhi",
+     "key": "scam",
+     "npc": "Farida",
+     "at": "hotel#0",
+     "text": "In his bag there is money. Nobody but us knows about it.",
+     "options": [
+      {
+       "t": "Everything goes to the police with the phones",
+       "k": "police",
+       "deed": 4,
+       "reply": "Then they can give it back. You are a strange kind of tourist."
+      },
+      {
+       "t": "I take back only what he stole from me",
+       "k": "own",
+       "pay": 900,
+       "reply": "That is fair. The rest goes with the phones."
+      },
+      {
+       "t": "Half for you, half for me",
+       "k": "half",
+       "deed": -4,
+       "pay": 3000,
+       "reply": "No. Then we would be like him. Take it, and do not call me again."
+      }
      ]
     }
    ]

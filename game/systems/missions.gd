@@ -289,7 +289,7 @@ func _do_choose(s: Dictionary, _dt: float) -> void:
 	var o := []; for q in s.options: o.append([q.t, _chosen.bind(s, q)])
 	_talk(s.npc, s.text); L.ask(s.npc, s.text, o)
 func _chosen(s: Dictionary, q: Dictionary) -> void:
-	get_parent().life.close(); GameState.more["choice_" + str(s.key)] = q.k; if q.has("pay"): GameState.coins += int(q.pay)
+	get_parent().life.close(); GameState.more["choice_" + str(s.key)] = q.k; if q.has("pay"): GameState.coins = maxi(0, GameState.coins + int(q.pay))
 	if q.has("deed"): Deeds.add(int(q.deed))
 	GameState.toast.emit(s.npc, q.reply); _talk(s.npc, q.reply); finish_step()
 func _talk(who: String, t: String) -> void: Voice.say(t, absi(hash(who)) % 97, people.has(who) and String(people[who].brain.look).begins_with("woman"), 1.0, true)

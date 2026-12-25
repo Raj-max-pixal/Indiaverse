@@ -174,6 +174,7 @@ func _physics_process(dt: float) -> void:
 	if h.max() - h.min() > near:
 		var c := World.surface(global_position, up, 6.0); if c == INF: c = World.ground(global_position)
 		for i in 4: if absf(h[i] - c) > near: h[i] = c
+	if driver and not water_() and not frozen: _potholes(dt, h, b, hx, hz)
 	var a := 1 - exp(-16 * dt); var want: float = (h[0] + h[1] + h[2] + h[3]) / 4; var nose := clampf((h[0] + h[1] - h[2] - h[3]) / 2, -hz, hz); y += nose / (hz * 2) * (global_position - before).dot(f)      # climbs and dives with the slope instead of trailing behind it
 	if want < y - 0.5 and want > y - 30: _fall += 18.0 * dt; y = maxf(want, y - _fall * dt)      # off an edge: it drops
 	else: _fall = 0.0; y = want if absf(want - y) > 2.0 else lerpf(y, want, a)
@@ -188,6 +189,19 @@ func _physics_process(dt: float) -> void:
 	for w in _wheels: spin(w, moved, _steer if w.name.begins_with("wheel_f") else 0.0)
 	global_position = World.clamp_pos(global_position)
 
+var _he := [-1, 0.0]             # the street under the wheels, and how long it is known
+var _in_hole := false
+## A wheel that rolls into a pothole drops, the vehicle rocks and loses speed; a fast one is a hard knock.
+func _potholes(dt: float, h: Array[float], b: Basis, hx: float, hz: float) -> void:
+	_he[1] -= dt; if _he[1] <= 0: _he[1] = 0.12; var n: Array = World.P.nearest(global_position, 7, 0); _he[0] = n[0] if n[2] < 9.0 else -1
+	if _he[0] < 0: _in_hole = false; return
+	var deep := 0.0; var o := [Vector3(hx, 0, hz), Vector3(-hx, 0, hz), Vector3(hx, 0, -hz), Vector3(-hx, 0, -hz)]; for i in 4: var p: Vector3 = global_position + b * o[i]; if absf(h[i] - World.ground(p)) < 0.3: var d := Holes.depth(_he[0], p); h[i] -= d; deep = maxf(deep, d)
+	if deep > 0.03 and not _in_hole and absf(speed) > 2.0:
+		var hit := clampf(absf(speed) / 16.0, 0.15, 1.0) * clampf(deep / 0.09, 0.4, 1.2); speed *= 1.0 - 0.16 * hit; _lean_v += Vector2(0.55, 0.45 * (1.0 if randf() < 0.5 else -1.0)) * hit; Sfx.at("hit", global_position, -16.0 + 9.0 * hit, 0.62); holes_hit += 1
+		if Holes.wet(_he[0], global_position + b * o[0]) or Holes.wet(_he[0], global_position + b * o[1]): Sfx.at("splash", global_position, -10.0 + 6.0 * hit, 1.2)
+		if hit > 0.6 and get_parent().get("garage") and get_parent().garage.has_method("dent"): get_parent().garage.dent(self, 1.4 * hit)
+	_in_hole = deep > 0.02
+var holes_hit := 0
 static func spin(w: Node3D, moved: float, st: float) -> void:
 	var a: float = w.get_meta("a", 0.0) + moved / maxf(w.position.y, 0.2); w.set_meta("a", a); w.basis = Basis(Vector3.UP, st) * Basis(Vector3.RIGHT, a)
 

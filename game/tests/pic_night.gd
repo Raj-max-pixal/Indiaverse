@@ -82,6 +82,12 @@ func p_trees() -> void:
 	var g := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(200, 200); g.mesh = pm; var gm := StandardMaterial3D.new(); gm.albedo_color = Color(0.45, 0.42, 0.34); g.material_override = gm; W.add_child(g); var x := 0.0
 	for n in ["neem", "rain", "jack", "oak", "bougain"]: var m := MeshInstance3D.new(); m.mesh = Props.mesh(n); m.position = Vector3(x, 0, 0); W.add_child(m); x += 8.5
 	C = Camera3D.new(); add_child(C); C.make_current(); _look(Vector3(8, 1.7, 13), Vector3(8, 3.6, 0), 62); await shot("tree_a"); _look(Vector3(22, 1.7, 14), Vector3(24, 4.6, 0), 60); await shot("tree_b"); _look(Vector3(17, 3, 60), Vector3(17, 4, 0), 40); await shot("tree_c")
+func p_flowers() -> void:
+	main.menu.root.hide(); for c in main.get_children(): if c is CanvasLayer: c.hide()
+	var W := Node3D.new(); add_child(W); var L := DirectionalLight3D.new(); L.rotation = Vector3(-0.8, 0.7, 0); L.shadow_enabled = true; L.light_energy = 1.3; W.add_child(L); var E := WorldEnvironment.new(); E.environment = Environment.new(); E.environment.background_mode = Environment.BG_COLOR; E.environment.background_color = Color(0.55, 0.70, 0.88); E.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; E.environment.ambient_light_color = Color(0.62, 0.70, 0.80); E.environment.ambient_light_energy = 0.7; E.environment.tonemap_mode = Environment.TONE_MAPPER_AGX; W.add_child(E)
+	var g := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(200, 200); g.mesh = pm; var gm := StandardMaterial3D.new(); gm.albedo_color = Color(0.45, 0.42, 0.34); g.material_override = gm; W.add_child(g); var x := 0.0
+	for n in ["rain", "rain", "rain", "rain", "rain", "rain", "rain", "rain", "rain", "rain"]: var m := MeshInstance3D.new(); m.mesh = Props.mesh(n); m.position = Vector3(x + 0.37 * W.get_child_count(), 0, 0); W.add_child(m); x += 8.5
+	C = Camera3D.new(); add_child(C); C.make_current(); _look(Vector3(22, 1.7, 26), Vector3(26, 4.2, 0), 74); await shot("flow_a"); _look(Vector3(60, 1.7, 26), Vector3(62, 4.2, 0), 74); await shot("flow_b")
 ## Photographs of the near trees from two sides, for the far ones: --part=fartrees, then tools/far_trees.py puts them together.
 func p_fartrees() -> void:
 	var V := SubViewport.new(); V.own_world_3d = true; V.transparent_bg = true; V.msaa_3d = Viewport.MSAA_4X; add_child(V); var E := WorldEnvironment.new(); E.environment = Environment.new(); E.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; E.environment.ambient_light_color = Color.WHITE; E.environment.ambient_light_energy = 0.9; V.add_child(E); var L := DirectionalLight3D.new(); L.rotation = Vector3(-1.2, 0.4, 0); L.light_energy = 0.5; V.add_child(L)
@@ -103,3 +109,9 @@ func p_look() -> void:
 		var f: Vector3 = m.global_basis.z
 		if m.has_meta("lines") and k == 0: k = 1; _look(m.global_position + f * 9 + Vector3.UP * 1.7, m.global_position + Vector3.UP * 2.6, 60); await shot("look_c")
 		elif not m.has_meta("sign") and not m.has_meta("lines") and g == 0: g = 1; _look(m.global_position + (P.npos[n] - m.global_position).normalized() * 5 + Vector3.UP * 1.7, m.global_position + Vector3.UP * 2.2, 60); await shot("look_d")
+## A pothole from near, dry and wet, and a street with potholes.
+func p_holes() -> void:
+	await _start("nagercoil", 9.0); var P := World.P; var p: Vector3 = main.player.global_position; var best := []
+	for e in P.elen.size(): for h in Holes.list(e): var q: Vector3 = P.along(e, h[0])[0]; var d := q.distance_to(p); if h[2] > 0.45 and (best.is_empty() or d < best[0]): best = [d, e, h]
+	var a := P.along(best[1], best[2][0]); var c: Vector3 = a[0] + a[1].cross(Vector3.UP).normalized() * best[2][1]; main.player.teleport(c + a[1] * 6.0 + Vector3.UP * 0.4, 0.0); await get_tree().create_timer(5.0).timeout; c.y = World.ground(c)
+	_look(c - a[1] * 2.6 + Vector3.UP * 1.5, c, 60); await shot("hole_a"); _look(c - a[1] * 9.0 + Vector3.UP * 1.7, c + a[1] * 6.0 + Vector3.UP * 0.8, 62); await shot("hole_b")

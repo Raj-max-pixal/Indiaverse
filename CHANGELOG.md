@@ -9,6 +9,10 @@ New: story missions 17 to 19 in Madurai: Amma comes to town, the grey car, where
 New: the name of the place in very large letters when a story begins. Passengers complain when you brake hard; people shout after a crash.
 New: a People's Hall in every capital, a central bus station, a market lane, a property dealer with seven more houses, and the flag day street on 15 August and 26 January.
 New: house fronts of nine kinds, different from state to state. Street name plates in five scripts, green direction boards with real distances, road signs.
+New: five more story missions from the player's list: Only One Fish, Protect the Gold, The Boy with the Blue Bag, Get Home Safe, Five Hours in Delhi.
+New: talking scenes like in a film: black bars, soft background, the Tamil line above the English one. A song on the radio is sung.
+New: potholes with and without water; wheels drop in and the vehicle rocks. Dust in the sunlight, falling leaves, trees in flower, light beams, blur at high speed.
+Fixed: the painted lines and zebra crossings of all roads were there but could not be seen.
 New: trees with single painted leaves, near and far. F9 makes a film with sound.
 
 ## 0.13.1

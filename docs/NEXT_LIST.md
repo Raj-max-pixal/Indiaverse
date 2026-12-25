@@ -112,7 +112,7 @@ Many people in India and all over the world cannot buy a PS5 or a strong compute
 - [ ] Huge black iron pan on a round mud stove with ash and charcoal
 - [ ] Whole fish with cuts, orange-red masala, burnt edges, oil shine, smoke
 - [ ] Woman cook: orange flowered sari, pink blouse, hair tied back, bindi, earrings, bangles; turns fish with a flat spoon; plate of leaves, steel vessels, buckets
-- [ ] Hand takes a fish from the hot pan; she is shocked, shouts, waves her arm and comes out; one police star; he runs down the road with the fish
+- [~] Hand takes a fish from the hot pan; she is shocked, shouts, waves her arm and comes out; one police star; he runs down the road with the fish **Mission "Only One Fish": pay, take or work for it**
 - [ ] Old road: potholes, patches, oil marks, cracks, broken edge, dry leaves, paper; autos and bikes going past
 - [ ] Hero 2: white vest with sweat, strong arms, blue jeans, watch, short beard
 **Beach**
@@ -204,7 +204,7 @@ Many people in India and all over the world cannot buy a PS5 or a strong compute
 - [ ] Stroke a cow (hand seen close), poor lanes with brick houses, air coolers, water cans, clothes lines
 - [ ] Run and climb on a blue train, crowded coach inside, people on the roof, large white marble monument across the river
 - [ ] Water scooter on the river, "Out of bounds" with police boats or jeeps, evening on the dirty river, then lamps and fireworks at night
-- [ ] Electronics market at night, take a scooter, handlebar view with working speed dial and mirrors
+- [~] Electronics market at night, take a scooter, handlebar view with working speed dial and mirrors **Mission "Five Hours in Delhi" with the scam callers; without the scooter**
 - [ ] Festival of lights: fireworks, light chains, marigold, lamps, floor patterns, people dancing in the street, "Mission passed: Surviving Delhi"
 - [ ] Take a black car, owner shouts "Car thief!", driver's-seat view with hands on the wheel, dashboard, mirrors
 
@@ -212,9 +212,9 @@ Many people in India and all over the world cannot buy a PS5 or a strong compute
 **We take the street and the actions only: no party names, flags, leaders or faces**
 - [ ] Rider: yellow helmet, mustard shirt, dark sleeves, big square bag with a silver strip, black jeans, gloves, watch, black motorbike
 - [ ] Camera right behind the bag; moves to the side when he slows; the helmet stays on when he walks and runs
-- [ ] Street fight beside parked bikes: men pull, push and swing sticks, shop shutter falls, dust; ride around it. "Side quest: Get home safe"
-- [ ] Mother in a green sari with a "Missing" paper stops him, crying; black van drives away. "Find the missing child": follow, call the police, child comes home safe
-- [ ] Two men on a bike snatch a gold chain and race off. "Protect the gold": chase and bring it back
+- [~] Street fight beside parked bikes: men pull, push and swing sticks, shop shutter falls, dust; ride around it. "Side quest: Get home safe" **Mission "Get Home Safe": three deliveries and a gang on the way**
+- [~] Mother in a green sari with a "Missing" paper stops him, crying; black van drives away. "Find the missing child": follow, call the police, child comes home safe **Mission "The Boy with the Blue Bag": the boy is found safe**
+- [~] Two men on a bike snatch a gold chain and race off. "Protect the gold": chase and bring it back **Mission "Protect the Gold": follow the car, fight, catch the one with the chain. A car, not a bike**
 - [ ] Men run and fight in the market, he turns round, knocks a fruit cart, bananas and apples roll. "Survive the street", then black-white picture and "Mission succeeded"
 - [ ] Tamil Nadu street: Tamil shop boards, yellow cloth banner across the road, brown-yellow autos, red-cream and green buses, tea stall with gas cylinder and stool, parked bikes, wire coils on poles, torn paper on the ground, warm dust
 
@@ -844,7 +844,7 @@ Watched from beginning to end. Made in our own way, with own names, faces and pl
 - [x] Narrow market street: shade cloths, umbrellas, baskets, sacks, tyres, crates, wires, strong light and shade **Market lane with twelve stalls, shade cloths, bulbs, goat and hens in the towns**
 - [~] Cloth shops with full shelves behind glass, plastic chairs, cans, a goat, wet patches, evening light **In the market lane: cloth, bags, steel, plastic chairs, cans, a goat, wet patches**
 - [ ] Main road: flyover beside it, rows of parked bikes, black-yellow posts, blue street signs, flowering trees, bus stop with green roof
-- [ ] Potholes, also with water in them: vehicles shake, slow down; many in villages, fewer in cities
+- [x] Potholes, also with water in them: vehicles shake, slow down; many in villages, fewer in cities **Shape and depth, many in villages, few in cities; wheels drop in, the vehicle rocks and slows, water splashes. Other traffic does not avoid them yet**
 - [x] Shop boards in the language of the state and in English, all different **Boards in five scripts, different names**
 - [x] A big palace-like public building in each capital: domes, pillars, wide steps, lawn, hedges, iron fence, visitors **The People's Hall: domes, pillars, wide steps, lawn, hedges, fence, visitors; can be entered from the steps**
 - [x] Big bus station in the rain: long curved roofs, many buses, wet ground, passengers with umbrellas, footbridge full of people, stairs down to the platforms **Curved roofs, buses in rows, wet ground, umbrellas, footbridge with stairs. The footbridge has few people, not many**
@@ -852,7 +852,7 @@ Watched from beginning to end. Made in our own way, with own names, faces and pl
 - [x] Houses for sale in the city with picture, size and price; property dealer in an office **Dealer with an office, seven more houses with picture, size and price, bargaining, boards before the houses**
 
 **Scenes and missions**
-- [ ] Talking scenes like a film: black bars, camera on the one who speaks, blurred background, line in the local language with English below, key for the next line
+- [x] Talking scenes like a film: black bars, camera on the one who speaks, blurred background, line in the local language with English below, key for the next line **Bars, camera sides, soft background from the Medium level on, Tamil above English in Tamil Nadu**
 - [x] Name of the place in big letters with year and time at the start of a mission **At the start of a mission; day and time below it**
 - [x] Missions: carry a suitcase through the closed road, follow a person without being seen, follow a car in the rain, drive Amma home while she talks **Missions 17 and 18 in Madurai, played through step by step in the test**
 - [x] People speak while the vehicle drives: passenger complains, people on the street shout after a crash **Passengers speak about road, rain and your driving; people shout after a crash**

@@ -32,7 +32,23 @@ var _drift := Vector3.ZERO
 var _t := 0.0
 var _next := 6.0
 var _a := AudioStreamPlayer.new()
+## Black bars above and below, the small things of the screen step back, and what is behind the speaker goes soft.
+const TALK := ["over", "close", "side", "low", "far"]
+var _bars := Control.new()
+var _soft := 0.0
+var _bar := 0.0
+func _draw_bars() -> void: var z := _bars.size; var h := z.y * 0.095 * _bar; _bars.draw_rect(Rect2(0, 0, z.x, h), Color.BLACK); _bars.draw_rect(Rect2(0, z.y - h, z.x, h + 1), Color.BLACK)
+func _scene(dt: float) -> void:
+	var on_: bool = want and last in TALK and _who != null; var b := move_toward(_bar, 1.0 if on_ else 0.0, dt / LONG)
+	if b != _bar:
+		_bar = b; _bars.queue_redraw(); for c in main.hud.root.get_children(): if not c in [main.hud._dlg, main.hud._prompt, main.hud._banner, main.hud._card] and c is CanvasItem: c.modulate.a = 1.0 - ease_(b)
+	var at: CameraAttributesPractical = main.sky.attributes(); if at == null: return
+	var rich: bool = Settings.v.shadows >= 2
+	if on_ and rich and k > 0.6 and is_instance_valid(_who):
+		var d: float = main.cam.cam.global_position.distance_to(eyes(_who)); _soft = move_toward(_soft, 1.0, dt * 2.0); at.dof_blur_far_distance = d + (0.9 if last != "far" else 3.0); at.dof_blur_far_transition = 7.0; at.dof_blur_amount = 0.045 + 0.05 * _soft
+	elif _soft > 0.0: _soft = 0.0; at.dof_blur_far_distance = 140.0; at.dof_blur_far_transition = 420.0; at.dof_blur_amount = 0.045
 func _ready() -> void:
+	var cl := CanvasLayer.new(); cl.layer = 1; add_child(cl); cl.add_child(_bars); _bars.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); _bars.mouse_filter = Control.MOUSE_FILTER_IGNORE; _bars.draw.connect(_draw_bars)
 	process_priority = 20; process_mode = PROCESS_MODE_PAUSABLE; add_child(_a); _a.volume_db = -80
 	main.missions.dialogue.connect(line); main.missions.completed.connect(func(_t2, _r): finish())
 static func ease_(v: float) -> float: return v * v * (3.0 - 2.0 * v)
@@ -104,7 +120,7 @@ func _process(dt: float) -> void:
 	if k > 0:
 		_x.origin += _drift * dt; var C: Camera3D = main.cam.cam; var e := ease_(k); var a := C.global_transform
 		C.global_transform = Transform3D(Basis(a.basis.get_rotation_quaternion().slerp(_x.basis.get_rotation_quaternion(), e)), a.origin.lerp(_x.origin, e)); C.fov = lerpf(C.fov, _fov, e)
-	_music(dt); _town(dt)
+	_scene(dt); _music(dt); _town(dt)
 
 # --- music ------------------------------------------------------------------------------------------
 ## What fits now: [piece, loudness]. Most of the time a street needs no music at all.
