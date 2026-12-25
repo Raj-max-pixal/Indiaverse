@@ -8,7 +8,7 @@
 <a href="CHANGELOG.md"><img src="assets%202/button-new.svg" height="52" alt="What is new"></a>
 <a href="docs/PLAY.txt"><img src="assets%202/button-keys.svg" height="52" alt="How to play"></a>
 
-Version 0.13.0 for Windows, 0.11.0 in the browser · made with Godot 4.7.2
+Version 0.13.1 for Windows, 0.11.0 in the browser · made with Godot 4.7.2
 
 **[Play now](https://rajasaranya.me/MazIndi/)** · [See it move](#see-it-move) · [What you can do](#what-you-can-do) · [Keys](#keys) · [Pictures](#pictures) · [Build it](#build-it-yourself) · [What is missing](#what-is-missing)
 
@@ -113,7 +113,7 @@ These are recordings of the running game, not trailers.
 <tr><td><img src="assets%202/new/building-site.jpg" alt="Building site"></td><td><img src="assets%202/new/farm.jpg" alt="Farm"></td><td><img src="assets%202/new/map-of-india.jpg" alt="Map of India"></td></tr>
 <tr><td><img src="assets%202/new/love-plaza.jpg" alt="Plaza with the name of the city"></td><td><img src="assets%202/new/temple-car.jpg" alt="Temple car festival"></td><td><img src="assets%202/new/film-set.jpg" alt="Film set"></td></tr>
 <tr><td><img src="assets%202/new/dolphins.jpg" alt="Dolphins"></td><td><img src="assets%202/new/crocodile.jpg" alt="Crocodile"></td><td><img src="assets%202/new/turtles.jpg" alt="Turtles"></td></tr>
-<tr><td><img src="assets%202/new/dhaba.jpg" alt="Dhaba for the night lorry"></td><td><img src="assets%202/new/way-on-the-road.jpg" alt="Blue line to the marked place"></td><td></td></tr>
+<tr><td><img src="assets%202/new/dhaba.jpg" alt="Dhaba for the night lorry"></td><td><img src="assets%202/new/way-on-the-road.jpg" alt="Blue line to the marked place"></td><td><img src="assets%202/new/dog-on-the-bike.jpg" alt="Friend and dog on the motorbike"></td></tr>
 <tr><td colspan="3"><img src="assets%202/new/map-chennai-3d.jpg" alt="Chennai on the map with a 3D view"></td></tr>
 </table>
 </details>

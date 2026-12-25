@@ -255,3 +255,13 @@ func v9_buswhy() -> void:
 		if i % 25 == 0 and i < 110: print("NOTE ", i, " e ", c.e, " s ", snappedf(c.s, 0.1), " len ", snappedf(World.P.elen[c.e], 0.1), " v ", snappedf(c.speed, 0.1), " left ", l.to[1].get(World.P.enode(c.e, 1 if c.dirn > 0 else 0), -1), " pos ", c.global_position)
 func v9_moved() -> void:
 	for id in ["puducherry", "warangal"]: await _open(id); ok(World.P.id == id and P.is_on_floor(), id + " opens from the second folder")
+func v9_mount() -> void:
+	Settings.v.npcs = 0; Settings.v.traffic = 0; await street()
+	for k in ["bike", "cruiser", "scooter", "hatch", "auto"]:
+		for turned in [false, true]:
+			await at(near(road.p)); var v := Vehicle.make(k, Transform3D(Basis(Vector3.UP, road.yaw), near(road.p) + Vector3.UP * 0.3)); v.process_mode = Node.PROCESS_MODE_PAUSABLE; main.add_child(v); main.vehicles.append(v); await secs(0.3); P.enter_vehicle(v)
+			if turned: await secs(0.3); v.rotation.y += 1.5
+			var t := 0.0; var off := INF
+			while t < 4.0:
+				await secs(0.1); t += 0.1; var q := v.to_local(P.rig.global_position); off = Vector2(q.x, q.z).length(); if maxf(P.rig.sit, P.rig.astride) > 0.95 and off < 1.2 and P.rig.visible: break
+			ok(t < 3.0, "%s%s: seated after %.1f s" % [k, ", turned meanwhile" if turned else "", t], [off, P.rig.sit, P.rig.astride]); P.leave_vehicle(); await secs(0.6); main.vehicles.erase(v); v.queue_free(); await secs(0.2)

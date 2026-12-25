@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.13.1
+Fixed: in 0.13.0 you stood in every vehicle instead of sitting. You sit again on bikes, in cars and in the auto.
+
 ## 0.13.0
 New: the pet has its own key (N), a corner in every home with bed and bowls, and rides along on the bike and in the car. Pet food in the grocery shop.
 New: a map like on a phone, with a blue line, a red pin, metres and minutes. The line goes away when you arrive. Search finds every kind of place. Picture signs over the main places.
