@@ -3,6 +3,9 @@
 ## 0.13.0 (being made)
 New: towns that change. Prices of homes and shops follow how well the town does, streets are fuller on some days, trees, squares, lamps and pumps get built, your children grow up and find work, people remember what you did in the story.
 
+New: everybody walks in an own way; heavy parcels slow you down. Seven voices for yourself. Photos remember place, day and friends.
+New: a riding school with horses, a camp site with a fire, your own tent, a rock to climb with a rope, and marked treks to the highest ground in hilly towns.
+
 ## 0.12.0
 The game is now called MAZINDI, made by MULTIMAX. Your old saved games are still found.
 New: townspeople with ten face shapes for women and ten for men, beards, glasses, 17 hairstyles, sarees, lungis, kurtas and patterned cloth. Two people who look alike do not stand next to each other.
@@ -23,6 +26,7 @@ Changed: a night lasts about four minutes. Most shops are open from 6 till late.
 Changed: police come at once for an officer hurt or a robbed bank. For other people it takes much more than before. There are seven stars.
 Fixed: the police helicopter circled but never reported or shot. Neighbours in the street now stop for a chat more often.
 Not finished: see docs/NEXT_LIST.md.
+Fixed: a waiting taxi passenger far ahead no longer vanishes. The police finish driving to the place of a serious crime before they give up. View through the eyes starts at once when you get into a car.
 
 ## 0.11.0
 New: thirst, a morning routine, wounds and treatment, a hospital with bandages and first-aid kits, a fridge, stove, microwave and washing machine that work. A saved game opens exactly where you stopped.

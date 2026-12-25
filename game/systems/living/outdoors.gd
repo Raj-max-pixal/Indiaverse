@@ -88,23 +88,46 @@ func _packed() -> void:
 	if is_instance_valid(_tent): _tent.queue_free()
 	_tent = null; GameState.more.erase("camp"); Goods.give("tent"); GameState.toast.emit("Packed", "Smaller than when you bought it? Never.")
 # --- trek ----------------------------------------------------------------------------------------------
-## The way up: a search over the ground that avoids steep slopes, water and houses. Empty when there is no hill near.
+## The way up: a search over the ground that avoids steep slopes, water and houses. Tries the highest places first. Empty when there is no hill near.
 func trail(a: Vector3) -> PackedVector3Array:
-	var P := World.P; var top := a; for i in 900: var ang := i * 2.399963; var d := 110.0 + 520.0 * sqrt(i / 900.0); var x := a.x + cos(ang) * d; var z := a.z + sin(ang) * d; if maxf(absf(x), absf(z)) < P.R - 25: var y := P.height(x, z); if y > top.y: top = Vector3(x, y, z)
-	if top.y - a.y < 14.0: return PackedVector3Array()
+	var P := World.P; var L := []
+	for i in 900:
+		var ang := i * 2.399963; var d := 110.0 + 520.0 * sqrt(i / 900.0); var x := a.x + cos(ang) * d; var z := a.z + sin(ang) * d
+		if maxf(absf(x), absf(z)) < P.R - 25: L.append(Vector3(x, P.height(x, z), z))
+	L.sort_custom(func(p, q): return p.y > q.y); var tried := []
+	for q: Vector3 in L:
+		if q.y - a.y < 14.0 or tried.size() >= 4: break
+		if tried.any(func(p): return p.distance_to(q) < 70.0) or not _open(q): continue
+		tried.append(q); var o := _path(a, q); if o.size() > 5: return o
+	return PackedVector3Array()
+func _open(p: Vector3) -> bool: return World.P.corners_near(World.P.chunk_of(p), Vector2(p.x, p.z), 6.0) == 0 and not main.fair._lake(p, 2.0)
+func _path(a: Vector3, top: Vector3) -> PackedVector3Array:
+	var P := World.P
 	const C := 9.0; var lo := Vector2(minf(a.x, top.x), minf(a.z, top.z)) - Vector2(90, 90); var hi := Vector2(maxf(a.x, top.x), maxf(a.z, top.z)) + Vector2(90, 90); lo = lo.clampf(-P.R + 12, P.R - 12); hi = hi.clampf(-P.R + 12, P.R - 12); var n := Vector2i(((hi - lo) / C).ceil()); var g := AStarGrid2D.new(); g.region = Rect2i(Vector2i.ZERO, n + Vector2i.ONE); g.update()
 	for j in n.y + 1: for i in n.x + 1:
 		var x := lo.x + i * C; var z := lo.y + j * C; var gx := P.height(x + 3, z) - P.height(x - 3, z); var gz := P.height(x, z + 3) - P.height(x, z - 3); var sl := sqrt(gx * gx + gz * gz) / 6.0
 		if sl > 0.95 or P.sea and P.height(x, z) < 0.5: g.set_point_solid(Vector2i(i, j))
 		else: g.set_point_weight_scale(Vector2i(i, j), 1.0 + 9.0 * sl * sl)
 	var ia := Vector2i(((Vector2(a.x, a.z) - lo) / C).round()); var ib := Vector2i(((Vector2(top.x, top.z) - lo) / C).round()); g.set_point_solid(ia, false); g.set_point_solid(ib, false)
-	for turn in 14:
-		var w := g.get_id_path(ia, ib); if w.is_empty(): return PackedVector3Array()
-		var bad := 0; for q in w: if q != ia and q != ib: var p := Vector2(lo.x + q.x * C, lo.y + q.y * C); if P.corners_near(P.chunk_of(Vector3(p.x, 0, p.y)), p, 6.0) > 0 or main.fair._lake(Vector3(p.x, 0, p.y), 2.0): g.set_point_solid(q); bad += 1
-		if bad > 0: continue
-		var o := PackedVector3Array(); for q in w: var x := lo.x + q.x * C; var z := lo.y + q.y * C; o.append(Vector3(x, P.height(x, z), z))
+	var seen := {}; var look := func(q: Vector2i) -> bool:      # true when something stands or flows there
+		if q == ia or q == ib or seen.has(q) or not g.region.has_point(q): return false
+		seen[q] = true; if g.is_point_solid(q): return false
+		var p := Vector3(lo.x + q.x * C, 0, lo.y + q.y * C); if P.corners_near(P.chunk_of(p), Vector2(p.x, p.z), 3.2) == 0 and (P.on_road(p, 3.0, -1, true) or not main.fair._lake(p, 2.0)): return false      # roads lead over the water
+		g.set_point_solid(q); return true
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 700:
+		var w := g.get_id_path(ia, ib); if w.is_empty(): break
+		var hit := []; for q: Vector2i in w: if look.call(q): hit.append(q)
+		if hit.size() > 0:
+			for q: Vector2i in hit: for x in range(-2, 3): for z in range(-2, 3): look.call(q + Vector2i(x, z))
+			continue
+		var o := PackedVector3Array(); for q in w: o.append(_on(Vector3(lo.x + q.x * C, 0, lo.y + q.y * C)))
 		return o
 	return PackedVector3Array()
+## On the ground, or on the deck where a bridge carries the way.
+func _on(p: Vector3) -> Vector3:
+	var P := World.P; p.y = P.height(p.x, p.z); if main.fair._lake(p, 0.5) and P.on_road(p, 3.0, -1, true): var b := P.nearest(p, 11, 1); if b[0] >= 0: p.y = maxf(p.y, P.along(b[0], b[1])[0].y)
+	return p
 func start_trek(s: Node3D) -> void:
 	if trek.size() > 0: end_trek(); GameState.toast.emit("Trek ended", "The hill will wait."); return
 	var o := trail(s.to_global(Vector3(2.6, 0, 4.0))); if o.size() < 6: GameState.toast.emit("No hill here", "\"This land is flat as a plate. Ask me again in a hill town.\""); return

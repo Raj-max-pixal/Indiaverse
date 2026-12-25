@@ -46,14 +46,14 @@ func _lake(p: Vector3, r: float) -> bool:
 		var t := PackedVector2Array([Vector2(a.x, a.z), Vector2(W[i + 1].x, W[i + 1].z), Vector2(W[i + 2].x, W[i + 2].z)]); if Geometry2D.is_point_in_polygon(c, t): return true
 		for k in 3: if Geometry2D.get_closest_point_to_segment(c, t[k], t[(k + 1) % 3]).distance_to(c) < r: return true
 	return false
-func free_land(r: float, near_: float, far_: float) -> Vector3:
+func free_land(r: float, near_: float, far_: float, slope := 0.10) -> Vector3:
 	var P := World.P; var c: Vector3 = main.spawn_point()
 	for i in 260:
 		var a := _r.randf() * TAU; var d := lerpf(near_, far_, float(i) / 260.0) + _r.randf() * 60.0; var p := c + Vector3(cos(a), 0, sin(a)) * d; if maxf(absf(p.x), absf(p.z)) > P.R - r - 20: continue
 		p.y = P.height(p.x, p.z); if p.y < 0.8 and P.sea or sites.any(func(s): return s.position.distance_to(p) < s.r + r + 8) or taken.any(func(q): return q[0].distance_to(p) < q[1] + r + 8): continue
 		var lo := p.y; var hi := p.y; var bad := false
 		for k in 12: var q := p + Vector3(cos(k * TAU / 12), 0, sin(k * TAU / 12)) * r * (1.0 if k % 2 else 0.6); var y := P.height(q.x, q.z); lo = minf(lo, y); hi = maxf(hi, y); if P.on_road(q, 2.5) or Sea.height(Vector3(q.x, y, q.z)) > y - 0.15: bad = true; break
-		if bad or hi - lo > r * 0.10 or P.on_road(p, 3.0): continue
+		if bad or hi - lo > r * slope or P.on_road(p, 3.0): continue
 		var ok := true; for x in [-1, 0, 1]: for z in [-1, 0, 1]: var ck := P.chunk_of(p + Vector3(x, 0, z) * (r + 14.0)); if ok and P.has_chunk(ck) and P.corners_near(ck, Vector2(p.x, p.z), r + 10.0) > 0: ok = false
 		if not ok or P.head.facilities.any(func(f): return Vector2(f.p[0] - p.x, f.p[2] - p.z).length() < r + 12): continue
 		if P.head.get("landmarks", []).any(func(l): return Vector2(l.p[0] - p.x, l.p[2] - p.z).length() < r + 45): continue
@@ -66,6 +66,7 @@ func open(P: Place) -> void:
 	clear(); _r.seed = hash(P.id) + 31; if P.head.kind in ["ruins", "island"]: return
 	for q in [["farm", 13.0], ["fishmarket", 7.0], ["cricket", 14.0], ["zoo", 17.0], ["stage", 9.0], ["wedding", 8.0], ["club", 12.0], ["stable", 11.0], ["camp", 11.0]]:
 		var at := free_land(q[1], 60, 900); if at == Vector3.INF: at = free_land(q[1] * 0.75, 60, 1300)
+		if at == Vector3.INF and q[0] in ["stable", "camp"]: at = free_land(q[1], 60, 1300, 0.34)      # hill towns have no level ground, and a camp needs none
 		if at == Vector3.INF: continue
 		var s := Site.new(); s.kind = q[0]; s.r = q[1]; s.fair = self; s.position = at; s.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(s); sites.append(s); call("_make_" + q[0], s)
 func site(k: String) -> Site:

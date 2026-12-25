@@ -563,11 +563,11 @@ Every point has its own line. The mark `[~]` comes from reading the code, not fr
 - [x] Carrom **Done: real rolling pieces.**
 - [x] Bowling **Done: five frames, ten pins that push each other.**
 - [x] Pool and snooker **Pool done with real rolling balls; no snooker.**
-- [ ] Horse riding
+- [x] Horse riding **Done: hire at the riding school, trot, gallop, gets tired, refuses walls.**
 - [x] Archery **Done: wind and a shaking hand.**
-- [ ] Rock climbing
-- [ ] Mountain trekking
-- [ ] Camping
+- [x] Rock climbing **Done: rope, holds, grip strength, a bell on the top.**
+- [x] Mountain trekking **Done: marked way to the highest reachable ground; hilly towns only.**
+- [x] Camping **Done: camp site with fire, and your own tent from the sports shop.**
 - [x] Photo competitions **Done: the photo is judged by what is in it.**
 - [x] Cooking competitions **Done.**
 - [x] College sports tournaments **Done.**

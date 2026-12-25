@@ -7,7 +7,7 @@ func go() -> void:
 	for id in ids.split(","):
 		var P := Place.load_place(id); if P == null: print("REL none ", id); continue
 		World.P = P; var a: Vector3 = main.spawn_point(); var d := {}
-		for r in [150, 300, 600, 900]:
+		for r: float in [150, 300, 600, 900.0]:
 			var hi := -INF; for k in 72: var x := a.x + cos(k * TAU / 72) * r; var z := a.z + sin(k * TAU / 72) * r; if maxf(absf(x), absf(z)) < P.R - 25: hi = maxf(hi, P.height(x, z))
 			d[r] = snappedf(hi - P.height(a.x, a.z), 0.1)
 		print("REL ", id, " R ", P.R, " ", d)
