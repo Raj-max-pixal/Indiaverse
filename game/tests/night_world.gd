@@ -7,6 +7,7 @@ func v9_w_doors1() -> void: await _doors(_all_places().slice(0, 22))
 func v9_w_doors2() -> void: await _doors(_all_places().slice(22, 44))
 func v9_w_doors3() -> void: await _doors(_all_places().slice(44))
 func _doors(a: Array) -> void:
+	for q in [main.kerb, main.holes, main.petrol, main.own, main.stunts, main.arms_yellow]: q.process_mode = Node.PROCESS_MODE_DISABLED
 	main.traffic.process_mode = Node.PROCESS_MODE_DISABLED; main.process_mode = Node.PROCESS_MODE_DISABLED; process_mode = Node.PROCESS_MODE_ALWAYS
 	var keep := World.P; var sum := 0; var bad := []; var none := []
 	for id in a:
@@ -25,6 +26,7 @@ func v9_w_bake2() -> void: await _bake(_all_places().slice(18, 36), "2")
 func v9_w_bake3() -> void: await _bake(_all_places().slice(36, 52), "3")
 func v9_w_bake4() -> void: await _bake(_all_places().slice(52), "4")
 func _bake(a: Array, n: String) -> void:
+	for q in [main.kerb, main.holes, main.petrol, main.own, main.stunts, main.arms_yellow]: q.process_mode = Node.PROCESS_MODE_DISABLED
 	main.traffic.process_mode = Node.PROCESS_MODE_DISABLED; main.process_mode = Node.PROCESS_MODE_DISABLED; process_mode = Node.PROCESS_MODE_ALWAYS
 	var keep := World.P; var out := {}; Doors.raw = true; var none := []
 	for id in a:
@@ -83,6 +85,7 @@ func v9_w_yard() -> void:
 
 # --- flyovers ------------------------------------------------------------------------------------------------------
 func v9_w_fly() -> void:
+	for q in [main.kerb, main.holes, main.petrol, main.own, main.stunts, main.arms_yellow]: q.process_mode = Node.PROCESS_MODE_DISABLED
 	main.traffic.process_mode = Node.PROCESS_MODE_DISABLED; main.process_mode = Node.PROCESS_MODE_DISABLED; process_mode = Node.PROCESS_MODE_ALWAYS; var worst := []; var hang := []
 	for id in ["chennai", "bengaluru", "nagercoil", "madurai", "hyderabad", "mumbai", "delhi", "kochi", "coimbatore"]:
 		if not Place.index().has(id): continue
@@ -177,7 +180,7 @@ func v9_w_map() -> void:
 	var e := InputEventKey.new(); e.pressed = true; e.keycode = KEY_HOME; e.physical_keycode = KEY_HOME; Input.parse_input_event(e); for i in 90: await get_tree().process_frame
 	ok(B.z > 1000.0, "the key brings you back to your place", B.z); B.look_at_km(B.here() + Vector2(300, 200), 20.0); var btn := B.find_children("*", "", true, false).filter(func(n): return n is BaseButton and n.is_visible_in_tree()); ok(btn.size() > 0, "the round button is there"); if btn.size() > 0: btn[0].pressed.emit(); for i in 90: await get_tree().process_frame
 	ok(B.z > 1000.0, "the button too", B.z)
-	for q in [["shopping mall", ["mall"]], ["gym", ["gym"]], ["petrol", ["fuel"]]]:
+	for q in [["shopping mall", ["mall"]], ["gym", ["gym", "exercise"]], ["petrol", ["fuel"]]]:
 		M._search(q[0]); await get_tree().process_frame; var F: Array = M._side.get_children().filter(func(c): return c.has_meta("found")).map(func(c): return c.get_meta("found")); var towns := {}; for f in F: towns[f[3]] = 1
 		ok(towns.size() >= 15 and F.all(func(f): return f[0] in q[1]) and N.find(q[0]).all(func(f): return f[0] in q[1] or f[1].to_lower().contains(q[0])), "search '%s' finds it in many towns" % q[0], [towns.size(), F.size(), N.find(q[0]).map(func(f): return f[0])])
 	var all := Kinds.find(["mall"], "", true, "", 5); var have := {}; for f in all: have[f[3]] = 1
@@ -185,3 +188,22 @@ func v9_w_map() -> void:
 	M._f_own.button_pressed = true; M._f_kind.select(0); M._filter(); G = M._side.get_children().filter(func(c): return c.has_meta("found")); ok(B.only_own and G.size() >= 6 and G.all(func(c): return c.get_meta("found")[4]), "only the special places", G.size()); if G.size() > 0: G[0].pressed.emit(); for i in 60: await get_tree().process_frame
 	ok(GameState.pin != Vector2.INF and B.z > 900, "a result jumps there and sets the mark", [GameState.pin, B.z]); main.resume(); main.open_menu(); main.menu.open("map"); for i in 6: await get_tree().process_frame
 	main.menu._search("shopping mall"); await get_tree().process_frame; ok(main.menu._side.get_children().any(func(c): return c.has_meta("found")), "also from the main menu")
+func v9_w_petrol() -> void:
+	Settings.v.npcs = 0; Settings.v.traffic = 0; main.life.leave_place(); var P: Player = main.player; var none := []; var n := 0
+	for id in ["chennai", "nagercoil", "madurai", "coimbatore", "tiruppur", "kanyakumari", "delhi", "hyderabad", "kochi", "salem"]:
+		if not Place.index().has(id): continue
+		var Q := Place.load_place(id) if id != World.P.id else World.P
+		for f in Q.head.get("facilities", []):
+			if f.t == "fuel" and f.has("yaw"): n += 1; if Petrol.spot(Q, f).is_empty(): none.append(id + " " + str(f.p))
+	ok(n >= 5 and none.size() <= n * 0.1, "a pump stands at nearly every petrol bunk", [n, none]); var T: Petrol = main.petrol
+	if T.stands.is_empty(): await _open("nagercoil")
+	ok(T.stands.size() > 0, "a pump in this town"); if T.stands.is_empty(): return
+	var s: Dictionary = T.stands[0]; var b := World.P.nearest(s.p, 8, 3); var a := World.P.along(b[0], b[1]); GameState.coins = 900
+	for k in ["bike", "hatch"]:
+		var side: Vector3 = Vector3.UP.cross(a[1]).normalized(); if side.dot(s.p - a[0]) < 0: side = -side
+		var o: Vector3 = a[0] + side * (World.P.ewidth(b[0]) / 2 - Vehicle.SPECS[k].size.x / 2 - 0.2); o.y = World.P.height(o.x, o.z) + 0.05; await at(s.p + Vector3(sin(s.yaw), 0.2, cos(s.yaw)) * 1.2); await secs(1.0); var v := Vehicle.make(k, Transform3D(Basis(Vector3.UP, atan2(a[1].x, a[1].z)), o), Color(0.6, 0.05, 0.05)); main.add_child(v); main.vehicles.append(v); Cabin.st(v).fuel = 0.4; var m0 := GameState.coins; await secs(0.3)
+		var of := T.offer(); ok(String(of.get("label", "")).begins_with("Take the hose"), "the pump offers the hose for the " + k, of.get("label", "")); if not of.has("call"): return
+		of.call.call(); await secs(2.0); var r1: String = s.rs.text; await secs(1.0); ok(T.filling and s.rs.text != r1 and P.rig._held_n == "nozzle" and T._hose.visible and P.global_position.distance_to(v.global_position) < 2.6, "hose in the hand, numbers run", [r1, s.rs.text, P.global_position.distance_to(v.global_position)])
+		for i in 200 if k == "bike" else 0: await secs(0.1); if not T.filling: break
+		if k == "hatch": await tap("interact"); await secs(0.2)
+		var f: float = Cabin.st(v).fuel; ok(not T.filling and main.life.busy.is_empty() and (f > 0.995 if k == "bike" else f > 0.42 and f < 0.99) and GameState.coins < m0 and absi(m0 - GameState.coins - ceili(T.got * Petrol.RATE)) <= 1, "full or stopped, and paid" , [f, m0 - GameState.coins, T.got]); main.vehicles.erase(v); v.queue_free(); await secs(0.4)

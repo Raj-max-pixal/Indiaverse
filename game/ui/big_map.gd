@@ -32,8 +32,10 @@ func to(k: Vector2) -> Vector2: return (k - at) * z + size / 2
 func from(s: Vector2) -> Vector2: return (s - size / 2) / z + at
 func metres(k: Vector2) -> Vector3: var q := (k - _home) * _sc; return Vector3(q.x, 0, q.y)
 func inside(k: Vector2) -> bool: var m := metres(k); return absf(m.x) < World.P.R and absf(m.z) < World.P.R
+var _fly: Tween                    # the flight that runs now: a new one stops the old one
 func look_at_km(k: Vector2, zoom: float) -> void:
-	var tw := create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT); var a0 := at; var z0 := z; var far := a0.distance_to(k) * minf(z0, zoom) > 2500.0; var mid := minf(minf(z0, zoom), 900.0 / maxf(a0.distance_to(k), 0.01)) if far else 0.0
+	if _fly: _fly.kill()
+	var tw := create_tween(); _fly = tw; tw.set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT); var a0 := at; var z0 := z; var far := a0.distance_to(k) * minf(z0, zoom) > 2500.0; var mid := minf(minf(z0, zoom), 900.0 / maxf(a0.distance_to(k), 0.01)) if far else 0.0
 	tw.tween_method(func(t: float): z = exp(lerpf(log(z0), log(zoom), t)) if not far else exp(lerpf(log(z0), log(mid), minf(t * 2, 1)) if t < 0.5 else lerpf(log(mid), log(zoom), t * 2 - 1)); at = a0.lerp(k, t if not far else smoothstep(0.3, 0.7, t)); _sync(), 0.0, 1.0, 0.45 if not far else 1.1)
 func india() -> void: look_at_km(Geo.km(22.3, 82.0), size.y / 3500.0)
 func district() -> void: var d: Dictionary = Geo.detail.kanyakumari; look_at_km(Vector2(d.min[0], d.min[1]) + Vector2.ONE * d.size / 2, size.y / float(d.size) * 1.02)
@@ -41,6 +43,7 @@ const CLOSE := 1350.0            # near enough to read the names of the streets
 func home() -> void: look_at_km(here(), 420.0)
 ## Straight to where you stand, without a flight over the country.
 func me(fast := false) -> void:
+	if fast and _fly: _fly.kill()
 	if fast: z = CLOSE; at = here(); _sync()
 	else: look_at_km(here(), maxf(z, CLOSE) if z < 4000.0 else CLOSE)
 ## The round blue button at the lower right.

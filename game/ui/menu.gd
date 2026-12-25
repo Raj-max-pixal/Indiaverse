@@ -355,7 +355,7 @@ func _process(_dt: float) -> void:
 func _input(e: InputEvent) -> void:
 	if root.visible and _new_key(e): get_viewport().set_input_as_handled(); return
 	if root.visible and page == "map" and e.is_action_pressed("map") and not get_viewport().gui_get_focus_owner() is LineEdit and from == "pause": main.resume(); get_viewport().set_input_as_handled(); return
-	if root.visible and page == "map" and e is InputEventKey and e.pressed and not e.echo and e.physical_keycode in [KEY_C, KEY_HOME] and not get_viewport().gui_get_focus_owner() is LineEdit: _big.me(); get_viewport().set_input_as_handled(); return
+	if root.visible and page == "map" and e is InputEventKey and e.pressed and not e.echo and (e.physical_keycode == KEY_HOME or e.physical_keycode == KEY_C and not get_viewport().gui_get_focus_owner() is LineEdit): _big.me(); get_viewport().set_input_as_handled(); return
 	if not root.visible or not e.is_action_pressed("pause"): return
 	if e is InputEventKey and e.physical_keycode != KEY_ESCAPE and get_viewport().gui_get_focus_owner() is LineEdit: return
 	if page == "pause" or page == "map" and from == "pause": main.resume()

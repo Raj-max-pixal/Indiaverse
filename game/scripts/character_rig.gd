@@ -134,6 +134,7 @@ func _gesture(n: String) -> Dictionary:
 		"paddle": return {"r": [Vector3(-0.55, 0.35 + 0.4 * a, 0.35 - 0.5 * absf(a)), Vector3(-0.15, 0.4 * a, 0.85), 0.2], "l": [Vector3(0.55, 0.35 - 0.4 * a, 0.35 - 0.5 * absf(a)), Vector3(0.15, -0.4 * a, 0.85), 0.2], "head": Vector2(0, -0.55)}
 		"climb": return {"r": [Vector3(-0.28, 0.72 + 0.22 * a, 0.40), Vector3(0.05, 0.92, 0.35), 0.9], "l": [Vector3(0.28, 0.72 - 0.22 * a, 0.40), Vector3(-0.05, 0.92, 0.35), 0.9], "crouch": 0.45, "bend": -0.05, "head": Vector2(0, -0.55)}
 		"hang": return {"r": [Vector3(-0.10, 0.85, 0.35), Vector3(0.05, 0.95, 0.10), 0.9], "l": [Vector3(0.12, 0.55, 0.55), Vector3(-0.05, 0.9, 0.2), 0.9], "crouch": 0.25, "head": Vector2(0, -0.3)}
+		"fill": return {"r": [Vector3(-0.10, -0.80, 0.52), Vector3(0.10, -0.02, 0.98), 0.95], "head": Vector2(0.1 * a, 0.22), "bend": 0.06}
 		"rein": return {"r": [Vector3(-0.16, -0.80, 0.45), Vector3(0.10, 0.05, 0.95), 0.9], "l": [Vector3(0.16, -0.80, 0.45), Vector3(-0.10, 0.05, 0.95), 0.9]}
 		"surf": return {"r": [Vector3(-0.95, 0.10 + 0.12 * a, 0.15), Vector3(-0.75, 0.25 + 0.1 * a, 0.45), 0.1], "l": [Vector3(0.95, 0.02 - 0.12 * a, 0.10), Vector3(0.80, 0.10 - 0.1 * a, 0.40), 0.1], "crouch": 0.62, "bend": 0.28, "head": Vector2(0.75, -0.05)}
 		"helm": return {"r": [Vector3(-0.22, -0.72, 0.60), Vector3(0.05, 0.05, 0.98), 0.9], "l": [Vector3(0.22, -0.72, 0.60), Vector3(-0.05, 0.05, 0.98), 0.9], "head": Vector2(a * 0.15, 0)}
@@ -170,6 +171,7 @@ func hold(n: String) -> void:
 		var b := MeshBuilder.new(); var f := Color(0.93, 0.90, 0.82)
 		match n:
 			"phone": b.box("flat", Vector3(0, 0.03, 0), Vector3(0.076, 0.155, 0.010), phone_col); b.box("interior", Vector3(0, 0.03, 0.006), Vector3(0.068, 0.142, 0.002), Color(0.55, 0.75, 1.0), "f")
+			"nozzle": b.box("flat", Vector3(0, 0.02, 0.02), Vector3(0.04, 0.17, 0.05), Color(0.05, 0.35, 0.14)); b.box("metal", Vector3(0, 0.17, 0.03), Vector3(0.022, 0.16, 0.022), Color(0.7, 0.7, 0.72))
 			"glass": b.lathe("metal", Vector3(0, -0.05, 0), [Vector2(0.0, 0), Vector2(0.028, 0.0), Vector2(0.036, 0.10), Vector2(0.032, 0.10), Vector2(0.0, 0.085)], 10, Color(0.80, 0.80, 0.78))
 			"bucket": b.lathe("metal", Vector3(0, -0.34, 0), [Vector2(0.0, 0), Vector2(0.10, 0.0), Vector2(0.13, 0.22), Vector2(0.12, 0.22), Vector2(0.10, 0.17), Vector2(0.0, 0.17)], 14, Color(0.74, 0.75, 0.77)); for s in [-1, 1]: b.box("wire", Vector3(s * 0.062, -0.06, 0), Vector3(0.13, 0.008, 0.008), Color(0.6, 0.6, 0.62), "fblrtd")
 			"plate": b.lathe("metal", Vector3(0, -0.01, 0), [Vector2(0.0, 0), Vector2(0.085, 0.0), Vector2(0.11, 0.02), Vector2(0.09, 0.012), Vector2(0.0, 0.03)], 14, Color(0.78, 0.76, 0.70))
