@@ -160,7 +160,8 @@ func _woke() -> void:
 	var B := book(); var bad := []; if GameState.day - int(B.sheet_day) > 8: bad.append("the sheets need a wash")
 	if feels() > 30.5: bad.append("it was too hot")
 	elif feels() < 17.0: bad.append("it was cold")
-	if bad.is_empty(): GameState.toast.emit("You slept well", "Clean sheets and good air.") if GameState.day - int(B.sheet_day) < 3 else null
+	if bad.is_empty():
+		if GameState.day - int(B.sheet_day) < 3: GameState.toast.emit("You slept well", "Clean sheets and good air.")
 	else: GameState.energy = minf(GameState.energy, 0.82); GameState.toast.emit("You turned all night", " and ".join(bad).capitalize() + ".")
 func feels() -> float:
 	var v := warm; if mine() and power() and not fault("fan"): v -= 1.4 * float(of(_room.f).fan.get(HouseKit.KIT[_room.kind].lamps[_near_lamp()], 0))
