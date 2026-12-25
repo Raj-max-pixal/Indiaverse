@@ -165,7 +165,26 @@ func v9_morning13() -> void:
 		n += 1; GameState.hour = 6.0; var s: Node3D = M.site.get_children().filter(func(x): return x is Fair.Spot)[0]; await at(s.global_position + Vector3.UP * 0.1, 0); await secs(2.5); ok(M.folk.size() >= 6, id + ": people exercise at six", M.folk.size()); ok(main._near is Fair.Spot, "spot reached"); if n > 1: continue
 		GameState.energy = 0.5; var e := GameState.energy; await tap("interact"); await _answer("Sun salutation"); await secs(10.0); ok(GameState.energy > e, "morning bonus", GameState.energy); GameState.hour = 14.0; await secs(2.0); ok(M.folk.is_empty(), "nobody at two")
 	ok(n >= 2, "places with exercise", n)
-func v9_tow() -> void:
+func v9_towed() -> void:
 	Settings.v.traffic = 7; Settings.v.npcs = 0; await street(); GameState.hour = 23.0; await secs(9.0); var T: Traffic = main.traffic; var n := T.cars.size(); ok(n >= 5, "seven cars at night", n)
 	var c0: TrafficCar = T.cars[0]; c0.knock(Vector3(5, 0, 0), 0.2); ok(not c0.wrecked, "a small bump does not end the drive"); for c in T.cars: if c != c0: c.knock(Vector3(12, 0, 0), 0.5)
 	ok(T.cars.filter(func(c): return c.wrecked).size() >= 4, "a big crash does"); await secs(8.0); ok(is_instance_valid(c0) and (c0.speed > 0.5 or c0.waiting), "the bumped one drives on", c0.speed if is_instance_valid(c0) else -1); await secs(20.0); var go := T.cars.filter(func(c): return not c.wrecked).size(); ok(go >= 5, "new cars came while the wrecks stood there", go); await secs(8.0); var left := T.cars.filter(func(c): return c.wrecked).size(); ok(left < 4, "wrecks out of sight are gone", left)
+func v9_cart() -> void:
+	Settings.v.npcs = 0; Settings.v.traffic = 0; await street(); GameState.coins = 90000; var V: Ventures = main.ventures; var s: Fair.Site = main.fair.site("cart"); ok(s != null, "a food cart in the town"); if not s: return
+	await at(near(s.global_position + Vector3(0, 0, 2.2))); V.offer(); await _answer("I promise"); ok(Ventures.yours() and GameState.coins == 88200, "bought", GameState.coins); await secs(0.4); for r in Recipes.ALL: for id in r[1]: Goods.give(id)
+	ok(V.dishes().size() > 0, "something to cook", V.dishes().size()); V.cook(V.dishes()[0]); await secs(0.3); ok(main.play.on, "at the stove"); await play_out(); var c := GameState.coins; ok(V._serve.size() > 0, "plates are ready", V._serve); await secs(24.0); ok(GameState.coins > c and Ventures.cart().plates > 2, "people eat and pay", [GameState.coins - c, Ventures.cart().plates])
+	for i in 60: if V._serve.is_empty(): break
+	Ventures.cart().plates = 200; V.grow(); ok(Ventures.level() == 1, "tables"); V.grow(); await secs(0.5); ok(Ventures.level() == 2, "a restaurant"); c = GameState.coins; GameState.day += 1; V.new_day(); ok(GameState.coins > c, "works without you", GameState.coins - c); main.save(); GameState.more = {}; GameState.load_game(); ok(Ventures.level() == 2 and main.fair.site("cart") != null, "saved")
+func v9_shed() -> void:
+	Settings.v.npcs = 0; Settings.v.traffic = 0; await street(); GameState.coins = 20000; var V: Ventures = main.ventures; var s: Fair.Site = main.fair.site("shed"); ok(s != null, "a shed with a cloth in it"); if not s: return
+	await at(near(s.global_position + Vector3(0, 0, 2.4))); V.bike(); await _answer("I will try"); for i in 8: Ventures.shed().day = -1; if main.life.asking(): main.life.close()
+	for i in 24:
+		if Ventures.shed().own: break
+		Ventures.shed().day = -1; V.bike(); await _answer("Do it"); await secs(0.3); if main.play.on: await play_out(); await secs(0.4)
+		else: await secs(5.6)
+	ok(Ventures.shed().own and GameState.garage.any(func(g): return g.get("old", false)), "eight steps, it runs and is yours", Ventures.shed())
+func v9_flood() -> void:
+	Settings.v.npcs = 0; Settings.v.traffic = 0; await _open("chennai"); var V: Ventures = main.ventures; main.fair.flood = 0.9; ok(V.start_rescue(), "three animals wait"); if V.stranded.is_empty(): return
+	P.teleport(V.stranded[0][3] + Vector3.UP * 0.5, 0); await secs(4.0)
+	for i in 3: var q: Array = V.stranded[i]; main.fair.flood = 0.9; P.teleport(q[2].global_position + Vector3.UP * 0.3, 0); await secs(2.0); ok(main._near == q[2], "reachable %d" % i, [main._near, P.global_position - q[2].global_position, P.vehicle, main.life.busy]); V.lift(q); ok(V.held != null and P.carrying, "carried"); await secs(0.3); P.teleport(V.man.global_position + Vector3(2.0, 0.4, 0), 0); await secs(0.4); V.hand()
+	ok(V.saved == 3 and not P.carrying, "all three safe", V.saved)

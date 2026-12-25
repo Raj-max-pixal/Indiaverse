@@ -103,6 +103,6 @@ static func get_mat(n: String) -> Material:
 				"wire": s.cull_mode = BaseMaterial3D.CULL_DISABLED
 				"kolam": s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR; s.cull_mode = BaseMaterial3D.CULL_DISABLED; s.albedo_texture = load(T + "kolam.png"); s.alpha_scissor_threshold = 0.3
 				_:
-					var f: String = {"asphalt": B + "road", "paving": B + "paving", "plaster": B + "plaster", "concrete": B + "concrete", "rooftile": B + "rooftile", "tin": B + "tin", "granite": B + "granite", "sandstone": B + "sandstone", "bark": B + "bark", "palmbark": B + "palmbark", "rock": B + "rock"}.get(n, T + n)
+					var f: String = {"asphalt": B + "road", "paving": B + "paving", "plaster": B + "plaster", "concrete": B + "concrete", "rooftile": B + "rooftile", "tin": B + "tin", "granite": B + "granite", "sandstone": B + "sandstone", "bark": B + "bark", "palmbark": B + "palmbark", "rock": B + "rock", "dirt": B + "plaster", "straw": B + "palmbark"}.get(n, T + n)
 					s.albedo_texture = load(f + ".jpg"); s.normal_enabled = true; s.normal_texture = load(f + "_n.jpg"); s.normal_scale = 0.9; s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC; if n in ["plaster", "concrete"]: s.albedo_color = Color(1.18, 1.18, 1.18) if n == "plaster" else Color(1.35, 1.35, 1.35)
 	_m[n] = r; return r

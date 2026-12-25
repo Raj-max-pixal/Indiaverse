@@ -33,8 +33,16 @@ func corner() -> void:
 			var c := Camera3D.new(); add_child(c); c.fov = 58; c.global_position = n.to_global(Vector3(0.7, 1.35, 2.2)); c.look_at(n.global_position + Vector3.UP * 0.25); c.current = true; await w(0.4); await snap("corner%d" % i); c.queue_free(); main.cam.cam.current = true
 		i += 1; L.go_out(); await w(0.3)
 func beach() -> void:
+	await _sell(); await swim_()
+func swimf() -> void: await swim_()
+func _sell() -> void:
 	var S: SeaLife = main.sealife; var sh := SeaLife.beach(Vector3.ZERO)
 	var o := Sea.out(sh); P_at(sh - o * 7.0); for k in 6: S.add(k)
-	main.player.heading = atan2(o.x, o.z); await w(1.5); S.sell(); await w(14.0); await shot("fishsell", atan2(o.x, o.z) + PI + 0.5, -0.15); S.pack(); var p := sh + o * 16.0; main.player.teleport(Vector3(p.x, Sea.height(p) - 0.6, p.z), 0); await w(3.0); for f in S.fish.slice(0, 6): f[5] = randf_range(0.2, 0.6)
-	await shot("fishsea", atan2(o.x, o.z) + PI, -0.25)
+	main.player.heading = atan2(o.x, o.z); await w(1.5); S.sell(); await w(1.0); await shot("fishsell", atan2(o.x, o.z) + PI + 0.5, -0.15); S.pack()
+func swim_() -> void:
+	var S: SeaLife = main.sealife; var sh := SeaLife.beach(Vector3.ZERO); var o := Sea.out(sh); var p := sh + o * 16.0; main.player.teleport(Vector3(p.x, Sea.height(p) - 0.6, p.z), 0); await w(3.0); for f in S.fish.slice(0, 6): f[5] = randf_range(0.2, 0.6)
+	print("NOTE visible ", S.fish.filter(func(x): return x[0].visible).size(), " under ", S.fish.map(func(x): return snappedf(x[0].global_position.y - Sea.height(x[0].global_position), 0.01)))
+	var c := Camera3D.new(); add_child(c); c.fov = 60; var me: Vector3 = main.player.global_position; c.global_position = Vector3(me.x, 0, me.z) - o * 3.0 + Vector3.UP * 2.6; c.look_at(Vector3(me.x, 0, me.z) + o * 3.0); c.current = true; await w(0.5); for x in []: print("NOTE f ", x[0].is_visible_in_tree(), " ", x[0].global_position - me, " ", x[0].global_basis.get_scale(), " ", x[0].get_aabb(), " surf ", x[0].mesh.get_surface_count()); for f in S.fish.slice(0, 9): if f[0].global_position.distance_to(me) > 2.5: f[5] = 0.35
+	await w(0.12); await snap("fishsea"); c.queue_free(); main.cam.cam.current = true
+func morning() -> void:
 	if is_instance_valid(main.morning.site): GameState.hour = 6.4; P_at(main.morning.site.global_position + Vector3(4.5, 0, -5.5)); await w(4.0); await shot("morning", atan2(-4.5, 6.5) + PI, -0.12)

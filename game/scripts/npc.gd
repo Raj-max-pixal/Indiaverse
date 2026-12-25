@@ -176,7 +176,8 @@ func perceive(ev: String, at: Vector3, who: Node3D, victim: Npc = null) -> void:
 func _start(k: String, who: Node3D, at: Vector3, victim: Npc = null) -> void:
 	if k == "arrest" and who is Player and mgr.law.stars() == 0: k = "shout"      # officers near only tell you to stop
 	if k == "ignore": return
-	if k == "flinch": rig.flinch(); return
+	if k == "flinch": rig.flinch(); Around.mood(self, "shock"); return
+	Around.mood(self, Around.of(k))
 	_leave(); target = who; _far = at; rig.hold(""); state = k; rig.act = {"shout": "shout", "cower": "cower", "call_police": "call", "film": "film", "watch": "look"}.get(k, ""); _t = {"flee": 8.0, "cower": 6.0, "shout": 3.5, "call_police": 5.0, "film": 10.0, "watch": 9.0, "help": 14.0, "fight": 16.0, "chase": 14.0, "arrest": 60.0}.get(k, 4.0) * _rng.randf_range(0.8, 1.2); acted.emit(k)
 	if k in ["call_police", "film"]: rig.hold("phone")
 	if k == "arrest": rig.hold("lathi")

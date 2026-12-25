@@ -2,7 +2,7 @@ class_name SeaLife extends Node3D
 ## Fish near you in the sea, in rivers and lakes. Catch them by hand while you swim, with a net from a boat or the shore, or with the rod.
 ## On the sand you can grill your catch, or spread a cloth: people walk up, look into the eyes of the fish, and buy.
 const KINDS := [["Sardines", 60, 0.16, Color(0.62, 0.70, 0.76)], ["Mackerel", 110, 0.26, Color(0.28, 0.46, 0.50)], ["Pomfret", 380, 0.30, Color(0.74, 0.76, 0.80)], ["Red snapper", 450, 0.36, Color(0.78, 0.30, 0.24)], ["Seer fish", 620, 0.62, Color(0.46, 0.54, 0.62)], ["Tilapia", 90, 0.24, Color(0.40, 0.42, 0.36)]]
-const N := 18
+const N := 21
 var main: Node
 var fish: Array = []             # [node, kind, heading, speed, depth under the surface, jump 0..1 or -1]
 var _t := 0.0
@@ -10,23 +10,26 @@ var _miss := 0.0
 var _show := false
 var stall := {}                  # {at, node, folk, next, sold}
 static func catch_() -> Array: return GameState.more.get("fish", [])
-static func _mesh(k: int) -> ArrayMesh:
-	var q: Array = KINDS[k]; var l: float = q[2]; var c: Color = q[3]; var b := MeshBuilder.new(); var tall := 0.62 if q[0] in ["Pomfret", "Tilapia", "Red snapper"] else 0.34
+static func _mesh(k: int, dark := 0.0) -> ArrayMesh:
+	var q: Array = KINDS[k]; var l: float = q[2]; var c: Color = (q[3] as Color).darkened(dark); var b := MeshBuilder.new(); var tall := 0.62 if q[0] in ["Pomfret", "Tilapia", "Red snapper"] else 0.34
 	b.xf = Transform3D(Basis(Vector3(0.42, 0, 0), Vector3(0, 0, 1), Vector3(0, -1, 0)), Vector3.ZERO)      # the lathe's axis lies along z
 	b.xf = Transform3D(Basis(Vector3(0.45, 0, 0), Vector3(0, 0, 1), Vector3(0, tall / 0.34, 0)), Vector3(0, 0, -l / 2)); b.lathe("gloss", Vector3.ZERO, [Vector2(0.02 * l, 0), Vector2(0.10 * l, 0.18 * l), Vector2(0.17 * l, 0.5 * l), Vector2(0.14 * l, 0.78 * l), Vector2(0.0, l)], 12, c); b.xf = Transform3D()
 	var d := c.darkened(0.35); for s in [1.0, -1.0]: b.quad("gloss", Vector3(0.002 * s, 0, -l * 0.46), Vector3(0.002 * s, l * 0.17, -l * 0.72), Vector3(0.002 * s, 0, -l * 0.60), Vector3(0.002 * s, -l * 0.17, -l * 0.72), d); b.quad("gloss", Vector3(-0.002 * s, -l * 0.17, -l * 0.72), Vector3(-0.002 * s, 0, -l * 0.60), Vector3(-0.002 * s, l * 0.17, -l * 0.72), Vector3(-0.002 * s, 0, -l * 0.46), d)
+	b.box("gloss", Vector3(0, l * tall * 0.27, l * 0.02), Vector3(l * 0.07, l * 0.05, l * 0.62), Color(0.07, 0.12, 0.16), "fblrt")      # the dark back that you see from above
 	for s in [1.0, -1.0]: b.box("gloss", Vector3(s * l * 0.062, l * 0.03, l * 0.36), Vector3(0.008, l * 0.05, l * 0.05), Color(0.05, 0.05, 0.05), "lr")
 	return b.commit()
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	var M := []; for k in KINDS.size(): M.append(_mesh(k))
-	for i in N: var k := i % KINDS.size(); var m := MeshInstance3D.new(); m.mesh = M[k]; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.visibility_range_end = 60; m.hide(); add_child(m); fish.append([m, k, randf() * TAU, 0.5, 0.25, -1.0])
+	var M := []; for k in KINDS.size(): M.append(_mesh(k, 0.72))      # the water makes everything pale
+	for i in N: var k := [0, 1, 2, 5, 3, 4, 0][i / 3] as int; var m := MeshInstance3D.new(); m.mesh = M[k]; m.scale = Vector3.ONE * 1.8; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.visibility_range_end = 60; m.hide(); add_child(m); fish.append([m, k, randf() * TAU, 0.5, 0.25, -1.0])
 func wet(p: Vector3) -> float: return Sea.height(p) - World.ground(p)
 func _put(f: Array) -> bool:
-	var p: Vector3 = main.player.global_position
+	var p: Vector3 = main.player.global_position; var at := fish.find(f); var mate: Array = fish[at - at % 3]
+	if at % 3 > 0 and mate[0].visible:      # three of a kind keep together
+		var q: Vector3 = mate[0].global_position + Vector3(randf_range(-0.9, 0.9), 0, randf_range(-0.9, 0.9)); if wet(q) > 0.45: f[0].global_position = Vector3(q.x, Sea.height(q) - 0.3, q.z); f[2] = mate[2]; f[4] = randf_range(0.05, 0.16); f[5] = -1.0; f[0].show(); return true
 	for i in 6:
-		var a := randf() * TAU; var q := p + Vector3(cos(a), 0, sin(a)) * randf_range(4, 24); if wet(q) < 0.55: continue
-		f[0].global_position = Vector3(q.x, Sea.height(q) - 0.3, q.z); f[2] = randf() * TAU; f[4] = randf_range(0.12, 0.45); f[5] = -1.0; f[0].show(); return true
+		var a := randf() * TAU; var q := p + Vector3(cos(a), 0, sin(a)) * randf_range(2.5, 11); if wet(q) < 0.55: continue
+		f[0].global_position = Vector3(q.x, Sea.height(q) - 0.3, q.z); f[2] = randf() * TAU; f[4] = randf_range(0.05, 0.18); f[5] = -1.0; f[0].show(); return true
 	f[0].hide(); return false
 func _process(dt: float) -> void:
 	_miss = maxf(0, _miss - dt); if stall.size() > 0: _sell_step(dt)
@@ -35,7 +38,7 @@ func _process(dt: float) -> void:
 		_t = 0.7; _show = main.state == main.PLAY and World.P != null and main.life.room == null and not main.fly.on and _water_near(P.global_position)
 		for f in fish:
 			if not _show: f[0].hide()
-			elif not f[0].visible or f[0].global_position.distance_to(P.global_position) > 30: _put(f)
+			elif not f[0].visible or f[0].global_position.distance_to(P.global_position) > 17: _put(f)
 	if not _show: return
 	var p := P.global_position; var i := 0
 	for f in fish:
@@ -43,9 +46,10 @@ func _process(dt: float) -> void:
 		var q := n.global_position; var away := (q - p) * Vector3(1, 0, 1); var d := away.length(); var want := 0.5 + 0.3 * sin(i * 1.7)
 		if d < 1.5 and P.pace() > 1.4: f[2] = lerp_angle(f[2], atan2(away.x, away.z), 1 - exp(-3 * dt)); want = 1.5
 		else: f[2] += sin(Time.get_ticks_msec() * 0.0006 + i * 2.1) * dt * 0.8
+		if (i - 1) % 3 > 0 and fish[i - 1 - (i - 1) % 3][0].visible: var lead: Vector3 = fish[i - 1 - (i - 1) % 3][0].global_position - q; f[2] = lerp_angle(f[2], atan2(lead.x, lead.z) if lead.length() > 1.6 else float(fish[i - 1 - (i - 1) % 3][2]), 1 - exp(-1.2 * dt)); want = 0.9 if lead.length() > 1.6 else want
 		f[3] = move_toward(f[3], want, dt * 3); var dir := Vector3(sin(f[2]), 0, cos(f[2])); var to := q + dir * float(f[3]) * dt; if wet(to + dir * 0.6) < 0.4: f[2] += PI * 0.7 * dt * 6; to = q
-		var y := Sea.height(to) - minf(f[4], maxf(0.1, wet(to) - 0.12)); var tilt := 0.0
-		if f[5] < 0 and d > 3 and d < 26 and randf() < dt * 0.02 and wet(to) > 0.8: f[5] = 0.0; f[3] = 2.6
+		var y := Sea.height(to) - minf(f[4], maxf(0.05, wet(to) - 0.12)); var tilt := 0.0
+		if f[5] < 0 and d > 3 and d < 26 and randf() < dt * 0.035 and wet(to) > 0.8: f[5] = 0.0; f[3] = 2.6
 		if f[5] >= 0: f[5] += dt * 1.3; var k: float = f[5]; y = Sea.height(to) - 0.2 + sin(k * PI) * 0.85; tilt = -cos(k * PI) * 0.9; if k >= 1: f[5] = -1.0; if d < 18: Sfx.at("splash", to, -16, 1.5)
 		n.global_position = Vector3(to.x, y, to.z); n.rotation = Vector3(tilt, f[2] + sin(Time.get_ticks_msec() * 0.012 * float(f[3]) + i) * 0.16, 0)
 func _water_near(p: Vector3) -> bool:

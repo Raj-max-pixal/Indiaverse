@@ -58,10 +58,10 @@ Many people in India and all over the world cannot buy a PS5 or a strong compute
 - [ ] Delhi: steal an auto, seen from the driver's seat
 - [ ] Varanasi: cycle delivery with a huge tower of boxes that can fall
 - [ ] Crowded old streets: cows, stalls, wires, dust, puddles, golden haze. Normal city areas stay clean
-- [ ] Emoji reactions above people's heads
+- [x] Emoji reactions above people's heads **Done.**
 
 ## Video 2: Kovai (a friend, Unreal)
-- [ ] "I love <city>" sign with a plaza, benches, lamps and play area
+- [x] "I love <city>" sign with a plaza, benches, lamps and play area **Done, with benches and lamps.**
 - [ ] Detailed houses and flats: brick, stains, posters, tangled wires
 - [ ] Shop boards in the language of each state
 - [ ] Green flyovers, yellow-black barriers, zebra crossings, arrows, wet shining roads
@@ -118,7 +118,7 @@ Many people in India and all over the world cannot buy a PS5 or a strong compute
 **Beach**
 - [ ] Orange-pink sunset, sun path on the water, birds, rocky hill with small houses, palms
 - [ ] Wooden lifeguard tower, red-white umbrella, deck chairs, yellow surfboard, carved wooden name board
-- [ ] Sand with footprints; waves that come in, foam in lace patterns, wet sand, water going back
+- [~] Sand with footprints; waves that come in, foam in lace patterns, wet sand, water going back **Footprints in sand are done.**
 - [ ] Fight with body and legs: rush in, push, knee, front kick; first man falls on sand, second falls back into the waves; both stay down holding themselves
 - [ ] Opponents in vests and shorts with slippers; red ice box; red-white water scooter on a trolley
 - [ ] Run into the water, swing a leg over, stand, sit, then ride off with spray and wake; others riding far out
@@ -392,8 +392,8 @@ Written from the long message and its two documents. Same wishes are joined into
 - [ ] Crocodiles, dolphins, turtles, more birds and butterflies, each in its own place
 - [~] Diving: caves, sunken ships, crash sites, metal detector, treasure, underwater photos
 - [x] Fishing and selling, coconuts fall and can be eaten, parachute, surfing, pets, cricket
-- [ ] Climb coconut trees
-- [ ] Basketball, small golf, game centre, swimming pool, resort
+- [x] Climb coconut trees **Done.**
+- [~] Basketball, small golf, game centre, swimming pool, resort **Basketball is done; golf, pool and resort are not.**
 - [~] Pet centre, animal hospital, grooming
 - [~] Radio with own and free Tamil songs; Tamil, English, Hindi and other languages
 - [~] Festivals: Pongal, Diwali, Holi, Christmas, Eid, Onam, New Year, Independence and Republic Day
@@ -416,13 +416,13 @@ Written from the long message and its two documents. Same wishes are joined into
 - [x] Share autos and night buses with their own characters **Done as share autos by day and night; the town bus also runs at night.**
 - [x] Street cricket league between areas, with a cup **Done.**
 - [x] Jallikattu, boat race, kite festival and kabaddi, each in its own state; animals not hurt **Done: bull in Tamil Nadu, snake boats in Kerala, kites in the north, kabaddi in the states between.**
-- [ ] Temple car festival pulled by hundreds of people
+- [x] Temple car festival pulled by hundreds of people **Done, on its day in the festival calendar, with more than sixty people on the ropes.**
 - [ ] Monsoon evening: tin roof sound, frogs, paper boats, hot bajji
 - [ ] Railway journey with tea sellers, window seat, tunnels and station food
 - [x] Neighbours visit, borrow sugar, bring sweets on festivals **Done.**
 - [x] Grandparents tell stories that open old treasure missions **Done: a story marks a hidden place, one holds a box with an old letter to deliver.**
 - [ ] Lorry journey over the ghats by night, with dhaba stops
-- [ ] Cook own dishes and open a food cart that grows into a restaurant
+- [x] Cook own dishes and open a food cart that grows into a restaurant **Done: cart, stall with tables, restaurant with a cook and a waitress.**
 - [ ] Film shooting in the city: be an extra, a stunt rider, later the hero
 - [~] Lost phone, lost dog, blood donation and other small helping missions **All three are in; more to come.**
 - [ ] Forest guard: count elephants, stop poachers
@@ -581,7 +581,7 @@ Every point has its own line. The mark `[~]` comes from reading the code, not fr
 - [x] Find a lost wallet and give it back
 - [x] Help a stranded family repair their vehicle
 - [x] Bring medicine to somebody who needs it
-- [ ] Rescue animals in a flood
+- [x] Rescue animals in a flood **Done: a dog, a cat and a goat, and the rescue van.**
 - [x] Help a shopkeeper after a break-in
 - [x] Look into a mysterious empty building **As a story; the building cannot be entered.**
 - [x] Hidden places found by talking to people **Done: five in every town, old people and the tea stall tell of them.**
@@ -640,27 +640,27 @@ Every point has its own line. The mark `[~]` comes from reading the code, not fr
 
 ## Reported by the player on 25 December
 Every point the player reported on 25 December 2026, after playing 0.12.0. Bugs first.
-- [ ] Bug: F does not get into the vehicle, above all after a crash or a fall
-- [ ] Bug: the rider is thrown far away by every small touch. Small hit: wobble. Medium: a slight fall. Only a hard hit at high speed throws the rider
-- [ ] Bug: hitting a street light with a vehicle must break it and let it fall
-- [ ] Bug: people who get a ride run behind the vehicle. In a car they sit beside the driver, on a bike behind the rider
-- [ ] Bug: vehicles of other people do not drive by day and by night
-- [ ] Bug: E does nothing at market stalls: fruit, vegetables, spices
-- [ ] Bug: juice, tea and every other drink must fill the thirst bar, from a shop, a stall and the bag
-- [ ] Bug: the work as a bus driver does not work; riding a bus as a passenger must work too
-- [ ] Bug: glitches when people talk to the player
-- [ ] Bug: search finds only place names, not "hospital" and other kinds of places
-- [ ] Bug: the way to a marked place stays on the map after arriving
-- [ ] Map like a phone map: red pin on the goal, blue line for the way, metres left and time, own position
-- [ ] Sand and grass: vehicles are slower and softer there than on the road, each kind of vehicle in its own way
-- [ ] Shops and everything else open every day at every time
-- [ ] Bullets and guns cost much less
-- [ ] Dealer in old and secret things: sell to them and also buy from them
-- [ ] An own key for the pet
-- [ ] A place for the pet in every rented and own house: bed, bowl, water; pet food in the grocery shop
-- [ ] The pet rides along: in front on a bike, on the seat beside the driver in a car. A child sits in front too, slowly and with a helmet
-- [ ] Wedding meal for free, served as in India: banana leaf, dish after dish
-- [ ] Ratings: shops, food and rides ask for stars; the player also rates drivers, shops and passengers, and good or bad behaviour counts
-- [ ] Emoji signs for the main places and things: park, beach, temple, hospital, food, work and so on
-- [ ] Fish in the sea to see and catch; eat them, or sell them to people who come and buy
-- [ ] Morning exercise
+- [x] Bug: F does not get into the vehicle, above all after a crash or a fall **Fixed: a fallen or crashed vehicle can be taken again, from both sides.**
+- [x] Bug: the rider is thrown far away by every small touch. Small hit: wobble. Medium: a slight fall. Only a hard hit at high speed throws the rider **Three steps: wobble, slight fall, hard fall only at high speed.**
+- [x] Bug: hitting a street light with a vehicle must break it and let it fall **Done. The lamp goes out too.**
+- [x] Bug: people who get a ride run behind the vehicle. In a car they sit beside the driver, on a bike behind the rider **Done. Beside the driver in a car, behind the rider on a bike.**
+- [x] Bug: vehicles of other people do not drive by day and by night **A car that was touched stopped for ever and kept its place in the count, so after a few hits the street stood still. Now it drives on after small hits, and wrecks are towed.**
+- [x] Bug: E does nothing at market stalls: fruit, vegetables, spices **Fixed in every market place.**
+- [x] Bug: juice, tea and every other drink must fill the thirst bar, from a shop, a stall and the bag **Done.**
+- [x] Bug: the work as a bus driver does not work; riding a bus as a passenger must work too **Works. Passengers wait at each stop, get in, sit at the windows and get out.**
+- [x] Bug: glitches when people talk to the player **Broken and senseless answers removed; 7,000 answers are checked by a test. Tamil words like "epdi irukinga" are understood.**
+- [x] Bug: search finds only place names, not "hospital" and other kinds of places **Finds hospital, bank, food, bus stop, park and every other kind, nearest first.**
+- [x] Bug: the way to a marked place stays on the map after arriving **The line gets shorter as you go and is gone when you arrive.**
+- [x] Map like a phone map: red pin on the goal, blue line for the way, metres left and time, own position **Own drawing, no map pictures of others.**
+- [x] Sand and grass: vehicles are slower and softer there than on the road, each kind of vehicle in its own way **Done.**
+- [x] Shops and everything else open every day at every time **Done. The old closing hours are a choice in the settings.**
+- [x] Bullets and guns cost much less **Done.**
+- [x] Dealer in old and secret things: sell to them and also buy from them **Guns without a paper, bullets, vest and more; he buys weapons and finds.**
+- [x] An own key for the pet **Key N.**
+- [x] A place for the pet in every rented and own house: bed, bowl, water; pet food in the grocery shop **Done, in all four kinds of homes.**
+- [x] The pet rides along: in front on a bike, on the seat beside the driver in a car. A child sits in front too, slowly and with a helmet **Done.**
+- [x] Wedding meal for free, served as in India: banana leaf, dish after dish **Nine steps from water to betel leaf, at the long table with the other guests.**
+- [x] Ratings: shops, food and rides ask for stars; the player also rates drivers, shops and passengers, and good or bad behaviour counts **One to five stars. Passengers rate you too and tip for careful driving.**
+- [x] Emoji signs for the main places and things: park, beach, temple, hospital, food, work and so on **In the street, on the map and in the search.**
+- [x] Fish in the sea to see and catch; eat them, or sell them to people who come and buy **By hand, with a throw net or the rod; grill on the sand or sell from a cloth.**
+- [x] Morning exercise **A group from 5 to 9, mats all day.**
