@@ -55,7 +55,7 @@ func save_game() -> bool:
 	var f := FileAccess.open(PATH + ".tmp", FileAccess.WRITE)
 	if f == null: return false
 	f.store_string(JSON.stringify({"version": 3, "more": more, "tally": tally, "owned": owned, "garage": garage, "feathers": feathers, "pin": [pin.x, pin.y] if pin != Vector2.INF else [], "pin_name": pin_name, "bank": bank, "jobs": jobs, "shifts": shifts, "skill": skill, "home": home, "hunger": hunger, "energy": energy, "day": day, "wardrobe": wardrobe, "outfit": outfit, "people": people, "bonds": bonds, "bag": bag, "worn": worn, "mail": mail, "orders": orders, "pets": pets, "pet": pet, "place": place, "visited": visited, "coins": coins, "health": health, "hour": hour, "mission": mission, "step": step, "pos": [position.x, position.y, position.z], "yaw": yaw, "playtime": playtime, "best": best, "races": races, "wins": wins, "jumps": jumps, "best_jump": best_jump, "done": done}, "\t")); f.close()
-	return DirAccess.rename_absolute(PATH + ".tmp", PATH) == OK   # a crash mid-write never destroys the old save
+	Saves.aside(); return DirAccess.rename_absolute(PATH + ".tmp", PATH) == OK   # a crash mid-write never destroys the old save
 func load_game() -> bool:
 	var d = JSON.parse_string(FileAccess.get_file_as_string(PATH)) if has_save() else null
 	if not d is Dictionary or not int(d.get("version", 0)) in [1, 2, 3]: return false

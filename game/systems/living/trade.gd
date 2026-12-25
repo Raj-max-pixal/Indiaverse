@@ -71,7 +71,7 @@ static func shop(k: String) -> Dictionary:
 static func earns(k: String, o: Dictionary) -> int:
 	var s := shop(k); var rivals := 0; if World.P and o.place == World.P.id: for f in World.P.head.get("facilities", []): if f.t == o.t: rivals += 1
 	var crowd := (0.55 + 0.9 * float(s.name)) * (1.0 - 0.02 * mini(10, rivals)) * clampf(1.0 + Town.rival(o.t) - float(s.price), 0.4, 1.3) * (1.25 if GameState.day % 7 >= 5 else 1.0) * (1.4 if Fair.festival(GameState.day) != "" else 1.0) * (0.85 if Weather.rain > 0.5 else 1.0); crowd = minf(crowd, 0.65 + 0.45 * int(s.staff))
-	return int(Tasks.TRADE[o.t][1] * (0.15 + 0.85 * float(o.stock)) * crowd * float(s.price)) - (int(s.staff) - 1) * 90
+	return int(Tasks.TRADE[o.t][1] * (0.15 + 0.85 * float(o.stock)) * crowd * float(s.price) * Firms.factor(o, s)) - (int(s.staff) - 1) * 90 - Firms.costs(o, s)
 func morning() -> void:
 	var S: Dictionary = book().sold; for id in S.keys(): S[id] = float(S[id]) * 0.6 - 0.2; if S[id] <= 0: S.erase(id)
 	for k in GameState.owned:
@@ -81,7 +81,7 @@ func manage(k: String) -> void:
 	var o: Dictionary = GameState.owned[k]; var s := shop(k); var e := earns(k, o); var c := int(Tasks.TRADE[o.t][1] * 0.8 * (1.0 - o.stock)); var again := manage.bind(k); var stars := "★".repeat(1 + roundi(float(s.name) * 4))
 	var rows := [{"n": "Order goods", "p": "₹%s" % Store.money(c), "d": "Shelves %d%% full" % roundi(o.stock * 100), "f": func(): main.tasks.restock(k); again.call()}, {"n": "Take one more person", "p": "₹90 a day", "d": "%d working now. More people serve more customers" % int(s.staff), "f": func(): s.staff = mini(5, int(s.staff) + 1); again.call()}, {"n": "Let one person go", "d": "The owner alone can run it badly", "f": func(): s.staff = maxi(1, int(s.staff) - 1); again.call()}]
 	for q in [[0.85, "Cheap prices", "More come, less on each"], [1.0, "Usual prices", "As in the next street"], [1.2, "High prices", "Fewer come, and they talk about it"]]: rows.append({"n": q[1] + ("   (now)" if is_equal_approx(float(s.price), q[0]) else ""), "d": q[2], "f": func(): s.price = q[0]; again.call()})
-	rows.append({"n": "Sell the shop", "p": "₹%s" % Store.money(value(k)), "d": "A good name makes it dearer", "f": func(): var v := value(k); GameState.owned.erase(k); book().shops.erase(k); main.dwell._paid(v, "Shop sold"); main.board.close()}); rows.append({"n": "What customers say", "head": true})
+	rows.append_array(main.firms.rows(k)); rows.append({"n": "Sell the shop", "p": "₹%s" % Store.money(value(k)), "d": "A good name makes it dearer", "f": func(): var v := value(k); GameState.owned.erase(k); book().shops.erase(k); main.dwell._paid(v, "Shop sold"); main.board.close()}); rows.append({"n": "What customers say", "head": true})
 	for t in s.talk: rows.append({"n": ["★★", "★★★", "★★★★★"][int(t[0])], "d": "%s  Day %d" % [t[1], int(t[2]) + 1], "c": [Style.VERM, Style.MARI, Style.TEAL][int(t[0])]})
 	main.board.open("%s  %s" % [o.name, stars], "Tomorrow about ₹%s if nothing changes." % Store.money(e), rows)
 static func value(k: String) -> int: return int(int(GameState.owned[k].paid) * (0.6 + 0.6 * float(shop(k).name)))

@@ -128,8 +128,8 @@ func _physics_process(dt: float) -> void:
 		var key: bool = water_() or not get_parent().get("garage") or get_parent().garage.state(self).on
 		if key and _engine.stream and not _engine.playing: _engine.play()
 		if not key: _engine.stop()
-		_engine.pitch_scale = 0.75 + absf(speed) / spec.top * 1.25 + absf(th) * 0.12; _lamp.visible = World.night > 0.35
-		if GameInput.just("horn"): Sfx.play(spec.horn, -6); get_tree().call_group("npc", "scare", global_position, 9.0)
+		_engine.pitch_scale = 0.75 + absf(speed) / spec.top * 1.25 + absf(th) * 0.12; _lamp.visible = Cabin.lit(self)
+		if GameInput.just("horn"): Sfx.play(Cabin.horn(self), -6); get_tree().call_group("npc", "scare", global_position, 9.0)
 	var gr := 1.0; if driver and not frozen and not water_() and get_parent().get("garage"):
 		var G: Garage = get_parent().garage; th *= G.strength(self); st = clampf(st + G.pull(self) * clampf(absf(speed) / 6.0, 0, 1), -1, 1); gr = G.grip(self)
 	if tipped != 0.0: th = 0.0; st = 0.0; speed = move_toward(speed, 0, 7.0 * dt)
@@ -228,12 +228,12 @@ func _topple(s: Vector3) -> void:
 ## Back on its wheels, with a few people helping.
 func set_right() -> void: tipped = 0.0; push = Vector3.ZERO; speed = 0.0; spin_ = 0.0
 func _hurt_by(dv: float, come: Vector3) -> void:
-	var d := driver; if dv > 7.5: d.damage((dv - 7.5) * 2.4)
+	var d := driver; if dv > 7.5: d.damage((dv - 7.5) * 2.4 * Cabin.soft(self))
 	if d.vehicle == self and GameState.health > 0 and size.x < 1.0 and dv > 6.5: tipped = 1.0 if randf() < 0.5 else -1.0; d.tumble(come * 0.72 + Vector3.UP * clampf(dv * 0.2, 1.4, 3.4))      # the machine stops, the rider does not
 ## A hard stop hurts; on two wheels the rider goes over the handlebar.
 func water_() -> bool: return spec.has("water") or spec.has("fly")
 func _crash(f: Vector3) -> void:
-	var d := driver; d.damage((absf(speed) - 9) * 2.2); if d.vehicle == self and GameState.health > 0 and size.x < 1.0 and not water_() and speed > 10: d.tumble(f * speed * 0.55 + Vector3.UP * 2.6)
+	var d := driver; d.damage((absf(speed) - 9) * 2.2 * Cabin.soft(self)); if d.vehicle == self and GameState.health > 0 and size.x < 1.0 and not water_() and speed > 10: d.tumble(f * speed * 0.55 + Vector3.UP * 2.6)
 func _run_over(f: Vector3) -> void:
 	if absf(speed) < 2.5 or tipped != 0.0: return
 	if driver.loose and absf(speed) > 3.0 and Engine.get_physics_frames() % 2 == 0: var s := signf(speed); if driver.loose.hit(global_position + f * s * (size.z / 2 + 0.25 + absf(speed) / 30.0) + Vector3.UP * 0.4, size.x / 2 + 0.25, f * speed * 0.9, 3, size.x > 1.0 or absf(speed) > 7) > 0: speed *= 0.93

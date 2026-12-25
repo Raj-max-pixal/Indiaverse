@@ -47,7 +47,7 @@ func _k_news(t: Dictionary) -> void:
 	for k in 3: var y := 1.95 - k * 0.42; _x("wire", Vector3(0, y, -0.3), Vector3(1.96, 0.012, 0.012), DARK, false, "fblrtd"); for i in 6: if (i + k) % 6 != 5: var x := -0.8 + i * 0.32; _b.quad("paint", Vector3(x - 0.12, y - 0.36, -0.28), Vector3(x + 0.12, y - 0.36, -0.28), Vector3(x + 0.12, y, -0.29), Vector3(x - 0.12, y, -0.29), _hue(i * 0.17 + k * 0.29, 0.45, 0.85)); _b.quad("paint", Vector3(x - 0.10, y - 0.10, -0.275), Vector3(x + 0.10, y - 0.10, -0.275), Vector3(x + 0.10, y - 0.03, -0.285), Vector3(x - 0.10, y - 0.03, -0.285), _hue(i * 0.17 + k * 0.29 + 0.5, 0.8, 0.5)); _b.lathe("flat", Vector3(x, y - 0.25, -0.275), [Vector2(0, 0), Vector2(0.05, 0.05), Vector2(0, 0.12)], 7, Color(0.55, 0.38, 0.28))
 	_x("cloth", Vector3(0, 2.18, 0.05), Vector3(2.3, 0.05, 1.3), _hue(t.seed * 0.13, 0.6, 0.5), false, "fblrtd"); _seller(t, Vector3(0.0, 0, -0.62), "man_shirt" if t.seed % 2 else "man_veshti", "read"); _use(Vector3(0, 0.3, 1.0), "Buy a newspaper", _papers)
 func _headline(i: int) -> String:
-	var N := Town.book().news.filter(func(q): return q[3] == P.id); var r := RandomNumberGenerator.new(); r.seed = hash("%s%d%d" % [P.id, GameState.day, i]); var L := ["Rain: %s" % ["expected by the weekend", "not before next week", "the sea is rough, boats stay in"][r.randi() % 3], "Onions cheaper, tomatoes not", "Bridge will be painted, says the engineer. Colour not yet decided", "Local girl wins the state chess prize", "%s to get %d new street lights" % [P.head.name, r.randi_range(20, 90)], "Dog returns alone by bus after four days", "Teacher retires, whole street comes to say goodbye"]
+	var N = Town.book().news.filter(func(q): return q[3] == P.id); var r := RandomNumberGenerator.new(); r.seed = hash("%s%d%d" % [P.id, GameState.day, i]); var L := ["Rain: %s" % ["expected by the weekend", "not before next week", "the sea is rough, boats stay in"][r.randi() % 3], "Onions cheaper, tomatoes not", "Bridge will be painted, says the engineer. Colour not yet decided", "Local girl wins the state chess prize", "%s to get %d new street lights" % [P.head.name, r.randi_range(20, 90)], "Dog returns alone by bus after four days", "Teacher retires, whole street comes to say goodbye"]
 	if i == 4: return ["Last ball six: %s wins by one wicket" % P.head.name, "Kabaddi final on Sunday, tickets gone"][r.randi() % 2]
 	return str(N[0][0]) + ". " + str(N[0][1]) if N.size() > 0 and i == 0 else L[(r.randi() + i) % L.size()]
 func _papers() -> void: main.life._list("Newspaper stand", "Which one? All from this morning.", range(PAPERS.size()).map(func(i): return ["%s · ₹%d" % PAPERS[i], func(): if _pay(PAPERS[i][1], "Newspaper"): stats["papers"] = int(stats.get("papers", 0)) + 1; main.life._do("read", 3.0, func(): _toast(PAPERS[i][0], _headline(i)))]))
@@ -94,7 +94,7 @@ func _k_repair(t: Dictionary) -> void:
 	_b.box("paint", Vector3(0.02, 0.80, 0.2), Vector3(0.24, 0.02, 0.17), Color(0.08, 0.34, 0.18), "fblrt"); for i in 9: _b.box("gloss", Vector3(-0.06 + (i % 3) * 0.075, 0.822, 0.15 + int(i / 3) * 0.05), Vector3(0.03, 0.025, 0.025), [DARK, Color(0.8, 0.6, 0.1), Color(0.6, 0.6, 0.62)][i % 3], "fblrt")
 	for i in 5: _b.box("gloss", Vector3(0.25 + i * 0.09, 0.80, 0.36), Vector3(0.07, 0.012, 0.14), [DARK, Color(0.85, 0.85, 0.85), Color(0.1, 0.2, 0.45)][i % 3], "fblrt"); _b.lathe("rail", Vector3(-0.28, 0.79, 0.0), [Vector2(0.06, 0), Vector2(0.015, 0.02), Vector2(0.015, 0.34), Vector2(0.09, 0.32), Vector2(0.02, 0.40), Vector2(0, 0.40)], 10, STEEL)
 	_x("bulb", Vector3(-0.28, 1.09, 0.0), Vector3(0.08, 0.02, 0.08), Color(1, 0.9, 0.7), false, "fblrd"); _shade(Vector3(0.85, 0, -0.45), 1.35, Color(0.12, 0.30, 0.52), 2.05); _stool(Vector3(0, 0, -0.5)); var m := _seller(t, Vector3(0, 0, -0.5), "man_tee", "type"); m.sit = 1.0
-	_sign("Repairs", "Radio  Mixer  Phone  Torch", Vector3(-0.05, 0.42, 0.49), 1.3, 0.42, Color(0.92, 0.88, 0.78), Color(0.55, 0.08, 0.08)); _use(Vector3(0, 0.3, 1.05), "Repair table", func(): _ask("Repair man", "If it had a wire once, it will have one again.", [["Watch and learn for half an hour", func(): main.life.close(); if int(GameState.more.get("solder", -1)) == GameState.day: _toast("Enough for today", "He has customers. Come tomorrow."); else: GameState.more["solder"] = GameState.day; main.life._do("look", 5.0, func(): main.life.skip(0.5); GameState.skill += 1; _served("learnt"); _toast("You learned something", "Red to red, and never hurry the solder. Study level %d." % GameState.skill))], ["Clean my phone inside · ₹50", func(): if _pay(50, "Phone repair"): main.life._do("look", 4.0, func(): _served("phone"); _toast("Phone cleaned", "Half a beach came out of the loudspeaker."))]]))
+	_sign("Repairs", "Radio  Mixer  Phone  Torch", Vector3(-0.05, 0.42, 0.49), 1.3, 0.42, Color(0.92, 0.88, 0.78), Color(0.55, 0.08, 0.08)); _use(Vector3(0, 0.3, 1.05), "Repair table", func(): _ask("Repair man", "If it had a wire once, it will have one again.", [["Watch and learn for half an hour", func(): main.life.close(); if not _again("solder", "Enough for today", "He has customers. Come tomorrow."): GameState.more["solder"] = GameState.day; main.life._do("look", 5.0, func(): main.life.skip(0.5); GameState.skill += 1; _served("learnt"); _toast("You learned something", "Red to red, and never hurry the solder. Study level %d." % GameState.skill))], ["Clean my phone inside · ₹50", func(): if _pay(50, "Phone repair"): main.life._do("look", 4.0, func(): _served("phone"); _toast("Phone cleaned", "Half a beach came out of the loudspeaker."))]]))
 func _k_photo(t: Dictionary) -> void:
 	for x in [-1.2, 1.2]: _x("wood", Vector3(x, 1.15, -0.75), Vector3(0.06, 2.3, 0.06), WOOD); 
 	var n := 7; for i in n: var f := float(i) / n; _b.quad("cloth", Vector3(-1.2, 0.1 + f * 2.1, -0.74), Vector3(1.2, 0.1 + f * 2.1, -0.74), Vector3(1.2, 0.1 + (f + 1.0 / n) * 2.1, -0.74), Vector3(-1.2, 0.1 + (f + 1.0 / n) * 2.1, -0.74), Color(0.28, 0.50, 0.34).lerp(Color(0.50, 0.72, 0.90), clampf(f * 2.0 - 0.4, 0, 1)))
@@ -121,14 +121,14 @@ func _k_speaker(t: Dictionary) -> void:
 		_b.xf = Transform3D(Basis(Vector3.UP, s + 0.6) * Basis(Vector3.RIGHT, PI / 2 - 0.12), Vector3(0, 4.7, 0)); _b.lathe("metal", Vector3(0, 0.08, 0), [Vector2(0.07, 0), Vector2(0.09, 0.14), Vector2(0.13, 0.30), Vector2(0.22, 0.42), Vector2(0.33, 0.48), Vector2(0.32, 0.48), Vector2(0.08, 0.2), Vector2(0, 0.18)], 16, Color(0.72, 0.74, 0.74))
 	_b.xf = Transform3D(); _x("metal", Vector3(0, 1.5, 0.12), Vector3(0.26, 0.38, 0.16), Color(0.45, 0.48, 0.50)); t.t = _r.randf_range(4, 25); var b := Bubble.on(_n, 5.4); t["bub"] = b
 func _k_wash(t: Dictionary) -> void:
-	var big: bool = t.seed % 3 > 0; var c := MeshInstance3D.new(); c.mesh = Props.mesh("car" if big else "scooter"); c.rotation.y = PI / 2; c.position = Vector3(0, 0.02, -0.4); c.visibility_range_end = 110; _n.add_child(c); _stop_box(Vector3(0, 0.7, -0.4), Vector3(3.8, 1.4, 1.65) if big else Vector3(1.8, 1.0, 0.6)); _x("gloss", Vector3(0, 0.012, 0.3), Vector3(4.0, 0.012, 2.0), Color(0.10, 0.10, 0.10, 1), false, "t")
+	var big: bool = t.seed % 3 > 0; var c := MeshInstance3D.new(); c.mesh = Props.lite("car" if big else "scooter"); c.rotation.y = PI / 2; c.position = Vector3(0, 0.02, -0.4); c.visibility_range_end = 110; _n.add_child(c); _stop_box(Vector3(0, 0.7, -0.4), Vector3(3.8, 1.4, 1.65) if big else Vector3(1.8, 1.0, 0.6)); _x("gloss", Vector3(0, 0.012, 0.3), Vector3(4.0, 0.012, 2.0), Color(0.10, 0.10, 0.10, 1), false, "t")
 	_b.lathe("gloss", Vector3(1.1, 0, 1.05), [Vector2(0.13, 0), Vector2(0.17, 0.28), Vector2(0.16, 0.28), Vector2(0, 0.22)], 12, _hue(t.seed * 0.37, 0.8, 0.8)); _b.lathe("cloth", Vector3(1.1, 0.24, 1.05), [Vector2(0.15, 0), Vector2(0.10, 0.06), Vector2(0, 0.08)], 10, Color(0.97, 0.98, 1.0)); for i in 9: _b.lathe("cloth", Vector3(-1.6 + i * 0.4 if big else -0.5 + i * 0.12, (0.72 + 0.10 * sin(i * 2.1)) if big else 0.5 + 0.08 * sin(i * 2.1), 0.42 if big else -0.12), [Vector2(0, -0.04), Vector2(0.07, 0), Vector2(0, 0.035)], 7, Color(0.95, 0.97, 1.0))
-	_seller(t, Vector3(-0.5, 0, 0.92 if big else 0.4), ["man_tee", "man_shirt", "woman_tee"][t.seed % 3], "wipe", PI); _use(Vector3(1.4, 0.3, 1.5), "Help to wash", func(): if int(GameState.more.get("washed", -1)) == GameState.day: _toast("Already shining", "Tomorrow the crows will come again."); else: main.life._do("wipe", 4.0, func(): GameState.more["washed"] = GameState.day; _served("washed"); GameState.coins += 20; Sfx.play("coin", -8); _toast("₹20 and a cold drink", "\"Next Sunday also?\"")))
+	_seller(t, Vector3(-0.5, 0, 0.92 if big else 0.4), ["man_tee", "man_shirt", "woman_tee"][t.seed % 3], "wipe", PI); _use(Vector3(1.4, 0.3, 1.5), "Help to wash", func(): if not _again("washed", "Already shining", "Tomorrow the crows will come again."): main.life._do("wipe", 4.0, func(): GameState.more["washed"] = GameState.day; _served("washed"); GameState.coins += 20; Sfx.play("coin", -8); _toast("₹20 and a cold drink", "\"Next Sunday also?\"")))
 func _k_fit(t: Dictionary) -> void:
 	_b.lathe("paving", Vector3.ZERO, [Vector2(3.0, -0.3), Vector2(3.0, 0.04), Vector2(0, 0.04)], 20, Color(0.72, 0.60, 0.46)); for x in [-2.6, -1.4]: _x("metal", Vector3(x, 1.15, -1.7), Vector3(0.07, 2.3, 0.07), Color(0.85, 0.55, 0.08), true)
 	_x("metal", Vector3(-2.0, 2.25, -1.7), Vector3(1.3, 0.05, 0.05), Color(0.85, 0.55, 0.08), false, "fblrtd"); for i in 4: _x("cloth", Vector3(-0.9 + (i % 2) * 1.8, 0.05, -0.7 + int(i / 2) * 1.8), Vector3(0.65, 0.015, 1.6), _hue(i * 0.27 + 0.4, 0.5, 0.65), false, "fblrt")
 	for i in 4: _who(Vector3(-0.9 + (i % 2) * 1.8, 0.05, -0.7 + int(i / 2) * 1.8), PI, ["man_tee", "woman_tee", "man_tee", "woman_kurta"][i], ["yoga", "stretch", "yoga", "stretch"][i]); 
-	_who(Vector3(0, 0.05, -1.9), 0, "man_tee", "stretch"); _use(Vector3(2.2, 0.3, 1.8), "Exercise with the group", func(): if int(GameState.more.get("fit", -1)) == GameState.day: _toast("Rest now", "Muscles grow while you sit."); else: main.life._do("stretch", 6.0, func(): GameState.more["fit"] = GameState.day; _served("fit"); main.player.stamina = 1.0; main.living.heal(25); _toast("Arms up, breathe out", "Your back says thank you.")))
+	_who(Vector3(0, 0.05, -1.9), 0, "man_tee", "stretch"); _use(Vector3(2.2, 0.3, 1.8), "Exercise with the group", func(): if not _again("fit", "Rest now", "Muscles grow while you sit."): main.life._do("stretch", 6.0, func(): GameState.more["fit"] = GameState.day; _served("fit"); main.player.stamina = 1.0; main.living.heal(25); _toast("Arms up, breathe out", "Your back says thank you.")))
 func _k_friends(t: Dictionary) -> void:
 	var L := ["man_tee", "woman_kurta", "man_shirt", "woman_tee", "woman_sari"]; for i in 4: _who(Vector3(-0.95 + i * 0.62, 0, -0.5 - 0.1 * (i % 2)), 0.12 * (1.5 - i), L[(i + t.seed) % 5], ["wave", "laugh", "akimbo", "greet"][(i + t.seed) % 4])
 	var c := _who(Vector3(0.1, 0, 1.45), PI, L[(t.seed + 4) % 5], "film"); c.rig.hold("phone"); t["sell"] = c; t["call"] = "Closer! Closer! Smile!"; t["bub"] = Bubble.on(c, 2.0); _use(Vector3(1.0, 0.3, 1.5), "Take the photo for them", func(): main.player.rig.hold("phone"); main.life._do("film", 2.6, func(): main.player.rig.hold(""); Sfx.play("click", -6, 1.5); _served("friends"); GameState.energy = minf(1.0, GameState.energy + 0.02); _toast("Click", "Now everybody is in the picture. \"One more! Somebody blinked.\"")))
@@ -147,9 +147,11 @@ func _k_temple(t: Dictionary) -> void:
 func temple(g: Vector3, yaw: float) -> void: main.life.go_in({"t": "mandir", "rk": "mandir", "n": "Temple", "p": [g.x, g.y - 0.15, g.z], "yaw": yaw}); main.life.out_at = g; stats["temples"] = int(stats.get("temples", 0)) + 1
 func _flower(id: String, n: int) -> void: if _pay(n, "Flowers"): Goods.give(id); _served("flowers"); _toast(Goods.info(id).n, "Wrapped in a banana leaf. Offer it inside, or give it to somebody.")
 func _k_queue(t: Dictionary) -> void:
-	var sd := 1.0 if t.seed % 2 else -1.0; for s in [sd, -sd]: var ok := true; for i in 4: var q := _n.global_transform * Vector3(s * (1.1 + i * 0.8), 0, -0.3); if Nav.at(P, q) >= 0 or P.on_road(q, 0.1): ok = false
+	var sd := 1.0 if t.seed % 2 else -1.0
+	for s in [sd, -sd]:
+		var ok := true; for i in 4: var q := _n.global_transform * Vector3(s * (1.1 + i * 0.8), 0, -0.3); if Nav.at(P, q) >= 0 or P.on_road(q, 0.1): ok = false
 		if ok: sd = s; break
-	t["sd"] = sd; t["line"] = []; t["t"] = 6.0; for i in 3 + t.seed % 3: var x := sd * (1.1 + i * 0.78); var w := _who(Vector3(x, gy(x, -0.3), -0.3), -sd * PI / 2, ["man_shirt", "woman_sari", "woman_elder", "man_veshti", "woman_kurta"][(i + t.seed) % 5], ["", "fold", "scroll", "look", "fold"][i]); t.line.append(w); if i == 2: w.rig.hold("phone")
+	t["sd"] = sd; t["line"] = []; t["t"] = 6.0; for i in 3 + t.seed % 3: var x = sd * (1.1 + i * 0.78); var w := _who(Vector3(x, gy(x, -0.3), -0.3), -sd * PI / 2, ["man_shirt", "woman_sari", "woman_elder", "man_veshti", "woman_kurta"][(i + t.seed) % 5], ["", "fold", "scroll", "look", "fold"][i]); t.line.append(w); if i == 2: w.rig.hold("phone")
 	t["bub"] = Bubble.on(t.line[1], 2.0)
 func _seller(t: Dictionary, p: Vector3, look: String, act: String, yaw := 0.0) -> Interior.Person: var w := _who(p, yaw, look, act); t["sell"] = w; t["act"] = act; t["bub"] = Bubble.on(w, 2.0 if act != "kneel" and act != "type" else 1.5); t["t"] = _r.randf_range(2, 9); t["said"] = _r.randf_range(3, 14); return w
 func _served(k: String) -> void: stats[k] = int(stats.get(k, 0)) + 1
@@ -160,9 +162,10 @@ func _live(dt: float) -> void:
 	for t in things:
 		if t.n == null or t.p.distance_squared_to(me) > 1600.0: if t.has("song") and is_instance_valid(t.song) and t.song.playing and t.n: t.song.stop()
 		if t.n == null or t.p.distance_squared_to(me) > 1600.0: continue
-		dark = _off_hours(t.kind); if t.has("song"): if t.song.playing == dark: (t.song.stop() if dark else t.song.play())
-		if dark: if t.has("cust"): _end_deal(t); continue
-			else: continue
+		dark = _off_hours(t.kind); if t.has("song"): t.song.stream_paused = false; if t.song.playing == dark: t.song.playing = not dark
+		if dark:
+			if t.has("cust"): _end_deal(t)
+			continue
 		t.t -= dt; match t.kind:
 			"iron": t.iron.position.x = -0.25 + 0.2 * sin(Time.get_ticks_msec() * 0.0016); t.iron.position.z = 0.12 * sin(Time.get_ticks_msec() * 0.0009)
 			"tailoring": t.wheel.rotation.x += dt * (14.0 if fmod(Time.get_ticks_msec() * 0.001, 5.0) < 3.4 else 0.0)
@@ -195,38 +198,69 @@ func _deal(t: Dictionary, dt: float) -> void:
 				var mine: bool = C.i % 2 == 0; var l: String = C.s[C.i]; (C.bub if mine else t.bub).put(l, 2.9); w.act = "argue" if mine and C.i > 0 else ("talk" if mine else "fold"); t.sell.act = t.act if mine else "talk"; C.i += 1; C.t = 3.0
 				if t.p.distance_to(main.player.global_position) < 14 and main.partner == null: Voice.say(l, 20 + t.seed % 50 + (30 if mine else 0), mine, 0.8)
 			else: C.ph = 2; C.t = 4.0; t.sell.act = "kneel" if t.kind != "temple" else "type"; w.act = "look"; t.bub.put(["One minute, I pack it.", "Paper, string, ready.", "I put it in a bag for you."][t.seed % 3], 2.6)
-		2: if C.t < 0: C.ph = 3; t.sell.act = t.act; w.rig.hold("bag" if t.kind != "news" else "paper"); w.act = ""; _served("sold"); if t.kind == "temple": w.go = Vector3(0, 0, 0.15); C.ph = 4
+		2:
+			if C.t > 0: return
+			C.ph = 3; t.sell.act = t.act; w.rig.hold("bag" if t.kind != "news" else "paper"); w.act = ""; _served("sold")
+			if t.kind == "temple": w.go = Vector3(0, 0, 0.15); C.ph = 4
 			else: w.go = Vector3(C.x + C.away * 15.0, 0, C.z)
 		3: if w.go == Vector3.INF: _end_deal(t)
 		4: if w.go == Vector3.INF: w.yaw = PI; w.act = "pray"; w.rig.hold(""); C.ph = 5; C.t = 5.0; _served("prayed"); Sfx.at("chirp", w.global_position, -8, 0.5)
 		5: if C.t < 0: w.act = ""; w.go = Vector3(C.x + C.away * 15.0, 0, C.z); C.ph = 3
-func _way(t: Dictionary, a: float, b: float, z: float) -> bool: for i in 9: var g: Vector3 = t.n.global_transform * Vector3(lerpf(a, b, i / 8.0), 0, z); if Nav.at(P, g) >= 0 or P.on_road(g, 0.0): return false
+func _way(t: Dictionary, a: float, b: float, z: float) -> bool:
+	for i in 9: var g: Vector3 = t.n.global_transform * Vector3(lerpf(a, b, i / 8.0), 0, z); if Nav.at(P, g) >= 0 or P.on_road(g, 0.0): return false
 	return true
-func _end_deal(t: Dictionary) -> void: var w = t.cust.w; t.folk.erase(w); if is_instance_valid(w): w.queue_free()
+func _end_deal(t: Dictionary) -> void:
+	var w = t.cust.w; t.folk.erase(w); if is_instance_valid(w): w.queue_free()
 	t.erase("cust"); t.t = randf_range(6, 16)
 ## The first of the line goes in, comes out with a paper bag, the others move up and somebody new stands at the end.
 func _queue(t: Dictionary) -> void:
 	_n = t.n; for w in t.line: if is_instance_valid(w): w.position.y = 0.0 + gy(w.position.x, w.position.z) if Engine.get_process_frames() % 8 == 0 and w.go != Vector3.INF else w.position.y
 	if t.t > 0: return
-	t.t = randf_range(7, 11); var L: Array = t.line; if L.is_empty(): return
-	if t.has("inside"): var o: Interior.Person = t.inside; t.erase("inside"); o.position = Vector3(0, gy(0, -0.2), -0.2); o.show(); o.set_process(true); o.act = ""; o.rig.hold("bag"); o.player = null; o.go = Vector3(-t.sd * 13.0, 0, 1.2); o.pace = 1.2; t["last"] = o; _served("queue"); if t.folk.find(o) < 0: t.folk.append(o)
+	t.t = randf_range(12, 17); var L: Array = t.line; if L.is_empty(): return
+	if t.has("inside") and not is_instance_valid(t.inside): t.erase("inside")
+	if t.has("inside"): var o: Interior.Person = t.inside; t.erase("inside"); o.position = Vector3(0, gy(0, -0.2), -0.2); o.show(); o.set_process(true); o.act = ""; o.rig.hold("bag"); o.player = null; o.go = Vector3(-t.sd * 13.0, 0, 1.2); o.pace = 1.2; t.get_or_add("gone", []).append(o); _served("queue"); if t.folk.find(o) < 0: t.folk.append(o)
 	var f: Interior.Person = L.pop_front(); f.go = Vector3(0, 0, -0.6); f.pace = 1.0; for i in L.size(): L[i].go = Vector3(t.sd * (1.1 + i * 0.78), 0, -0.3); L[i].pace = 0.7
-	get_tree().create_timer(2.4, false).timeout.connect(func(): if is_instance_valid(f): f.hide(); f.set_process(false); t.folk.erase(f); t["inside"] = f)
-	if t.has("last") and is_instance_valid(t.last) and not t.last.visible or t.has("last") and is_instance_valid(t.last) and t.last.go == Vector3.INF: var q: Interior.Person = t.last; t.erase("last"); q.rig.hold(""); q.position = Vector3(t.sd * 12.0, 0, 0.8); q.show(); q.go = Vector3(t.sd * (1.1 + L.size() * 0.78), 0, -0.3); L.append(q)
+	get_tree().create_timer(2.4, false).timeout.connect(_inside.bind(t, f.get_instance_id()))
+	for q in t.get("gone", []).duplicate():
+		if not is_instance_valid(q): t.gone.erase(q)
+		elif q.go == Vector3.INF or not q.visible: t.gone.erase(q); q.rig.hold(""); q.position = Vector3(t.sd * 12.0, 0, 0.8); q.show(); q.go = Vector3(t.sd * (1.1 + L.size() * 0.78), 0, -0.3); q.pace = 1.2; L.append(q); break
 	if randf() < 0.5 and L.size() > 1: t.bub.queue_free(); t.bub = Bubble.on(L[1], 2.0); t.bub.put(["Is the doctor's paper needed?", "My tablet since ten years, and still they ask the name.", "One strip only, I am in a hurry!", "Please, let the old lady go first."][randi() % 4], 3.5)
+
+# --- people who film ---------------------------------------------------------------------------------------------------------------
+var _posted := -9999.0
+## A crash in the street: one or two who stand near hold up the phone, and some seconds later everybody has seen it.
+func crash(at: Vector3) -> void:
+	var L: Array = main.traffic.people.filter(func(n): return is_instance_valid(n) and not n.dead and n.named == "" and n.state == "act" and n.brain.job != "police" and n.global_position.distance_to(at) < 24.0); if L.is_empty(): return
+	L.sort_custom(func(a, b): return a.global_position.distance_to(at) < b.global_position.distance_to(at)); for n in L.slice(0, 2): n._start("film", null, at); _served("filming")
+	L[0].bark("I have it on video!", 3.0); var now := Time.get_ticks_msec() / 1000.0; if now - _posted < 240.0: return
+	_posted = now; var who: String = L[0].brain.name; var where := World.place_name(at); get_tree().create_timer(7.0, false).timeout.connect(_post_film.bind(who, where))
+func _post_film(who: String, where: String) -> void:
+	var n := randi_range(3, 90) * 100; main.town._news("Crash filmed near %s" % where, "%s held up the phone. %d people have watched it. Nobody is badly hurt." % [who, n]); Phone.msg("Street Talk", "%s posted a video: \"Crash near %s\". %d views, and everybody knows better who was at fault." % [who, where, n]); _served("posted")
+
+func _inside(t: Dictionary, id: int) -> void:
+	var f := instance_from_id(id) as Interior.Person; if f == null or t.n == null: return
+	f.hide(); f.set_process(false); t.folk.erase(f); t["inside"] = f
 
 # --- the temple from inside, the passage under the road ---------------------------------------------------------------------------
 func at_spot(q: Array) -> bool:
 	match q[1]:
 		"other": main.life.go_out(main.life.room.f.other)
-		"bell": Sfx.play("complete", -8, 0.55); Sfx.play("lock", -6, 0.5); var b: Node3D = main.life.room.bell; if b: var tw := create_tween(); for k in 5: tw.tween_property(b, "rotation:z", 0.5 * pow(-0.7, k), 0.32)
+		"bell":
+			Sfx.play("complete", -8, 0.55); Sfx.play("lock", -6, 0.5); var b: Node3D = main.life.room.bell; if b: var tw := create_tween(); for k in 5: tw.tween_property(b, "rotation:z", 0.5 * pow(-0.7, k), 0.32)
 			_served("bell")
 		"pray":
 			var had := ""; for id in ["marigold", "jasmine", "lotus"]: if Goods.count(id) > 0: had = id
-			main.life._do("pray", 6.0, func(): GameState.energy = minf(1.0, GameState.energy + 0.12); main.living.heal(15); _served("pray"); if had != "": Goods.take(had); main.life.room.offer(); _toast("The priest lays your flowers before the lamp", "He gives you a little red powder and a kind word.")
-				else: _toast("It is quiet inside you", "The lamp does not even flicker."))
-		"prasad": if int(GameState.more.get("prasad", -1)) == GameState.day: _toast("One each", "The priest smiles. The line is long."); else: GameState.more["prasad"] = GameState.day; main.life.eat(0.2, 10); _served("prasad"); _toast("Sweet rice from the temple", "Warm, on a leaf, with cashew if you are lucky.")
+			main.life._do("pray", 6.0, _prayed.bind(had))
+		"prasad": if not _again("prasad", "One each", "The priest smiles. The line is long."): GameState.more["prasad"] = GameState.day; main.life.eat(0.2, 10); _served("prasad"); _toast("Sweet rice from the temple", "Warm, on a leaf, with cashew if you are lucky.")
 		"round": main.life._do("greet", 5.0, func(): GameState.energy = minf(1.0, GameState.energy + 0.05); _toast("Three times round", "Always with the shrine on your right."))
 		"tip": if main.life.pay(10, "Musician"): _toast("The flute goes on", "Down here every note comes back twice.")
 		_: return false
 	return true
+func _prayed(had: String) -> void:
+	GameState.energy = minf(1.0, GameState.energy + 0.12); main.living.heal(15); _served("pray")
+	if had == "": _toast("It is quiet inside you", "The lamp does not even flicker."); return
+	Goods.take(had); main.life.room.offer(); _toast("The priest lays your flowers before the lamp", "He gives you a little red powder and a kind word.")
+## True, with a few words, when this was already done today.
+func _again(k: String, a: String, b: String) -> bool:
+	if int(GameState.more.get(k, -1)) != GameState.day: return false
+	_toast(a, b); return true

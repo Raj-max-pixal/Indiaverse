@@ -323,7 +323,7 @@ func _station_desk(n: String) -> void:
 	if main.traffic.law.stars() > 0: o.append(["I give myself up", func(): main.traffic.law.bust(player)])
 	else: o.append(["I came to say sorry and pay the fine · ₹100", func(): if pay(100, "Fine"): main.traffic.law.clear()])
 	if Goods.count("licence") == 0: o.append(["Apply for an arms licence · ₹1500", func(): if GameState.more.get("record", 0) > 3: GameState.toast.emit("Refused", "With your record? No.") elif pay(1500, "Arms licence"): GameState.bag["licence"] = 1; GameState.toast.emit("Licence given", "Now the licensed counter will sell to you.")])
-	o.append(["Write a complaint", _complaint]); o.append(["Nothing, sir", close]); ask(n, "Yes, tell me.", o)
+	o.append_array(main.cabin.reports()); o.append(["Write a complaint", _complaint]); o.append(["Nothing, sir", close]); ask(n, "Yes, tell me.", o)
 func _complaint() -> void:
 	if main.force.can_complain(): var a: Npc = main.force.attacker; ask("Constable", "%s hit you? Where are they now? We will send a vehicle." % a.brain.full, [["Yes, arrest them", func(): if not main.force.complain(): GameState.toast.emit("Police", "They could not find that person.")], ["Leave it", close]])
 	else: ask("Constable", "Who did what, and when? Come within two minutes of a fight, or call 100 from the phone.", [["All right", close]])

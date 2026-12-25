@@ -31,6 +31,7 @@ func _first(dt: float) -> void:
 	if not _was: _was = true; cam.near = 0.04; _vy = _veh.rotation.y if _veh else 0.0
 	if _veh: yaw += wrapf(_veh.rotation.y - _vy, -PI, PI); _vy = _veh.rotation.y; if _idle > 2.5 and absf(_veh.speed) > 2: yaw = lerp_angle(yaw, _veh.rotation.y + PI, 1 - exp(-3.0 * dt))
 	var b := Basis.from_euler(Vector3(pitch, yaw, 0)); var flat := Vector3(-b.z.x, 0, -b.z.z).normalized(); h += Vector3.UP * 0.085 + flat * 0.17; _pivot = h
+	if _veh and _veh.has_meta("st"): var q: Dictionary = _veh.get_meta("st"); h += Vector3(sin(_veh.rotation.y), 0, cos(_veh.rotation.y)) * float(q.get("seat_z", 0.0)) + Vector3.UP * float(q.get("seat_y", 0.0))
 	cam.global_transform = Transform3D(b, h); cam.fov = lerpf(cam.fov, scope if scope > 0 else Settings.v.fov + 6.0 + shake_fov() * 0.4, 1 - exp(-10 * dt))
 func fly(dist: float, h: float) -> void: _veh = null; _want = dist; _height = h
 var _bs := 0.0

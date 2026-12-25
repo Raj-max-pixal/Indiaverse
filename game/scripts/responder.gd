@@ -24,14 +24,14 @@ var _siren := AudioStreamPlayer3D.new()
 var _blue: Array = []
 var _t := 0.0
 static func make(k: String, f: Force) -> Responder:
-	var r := Responder.new(); r.kind = k; r.force = f; var look := "suv" if k == "special" else k; var s: Dictionary = Vehicle.SPECS[look]; r.size = s.size; r.top = {"special": 21.0, "police": 20.0, "police_bike": 23.0, "ambulance": 18.0, "fire_engine": 15.0}[k]; r.crew = {"special": 4, "police": 2, "police_bike": 1, "ambulance": 2, "fire_engine": 3}[k]
+	var r := Responder.new(); r.kind = k; r.force = f; var look: String = {"special": "suv", "towing": "pickup"}.get(k, k); var s: Dictionary = Vehicle.SPECS[look]; r.size = s.size; r.top = {"special": 21.0, "police": 20.0, "police_bike": 23.0, "ambulance": 18.0, "fire_engine": 15.0, "towing": 16.0}[k]; r.crew = {"special": 4, "police": 2, "police_bike": 1, "ambulance": 2, "fire_engine": 3, "towing": 1}[k]
 	r._model = Vehicle.model(look, Color.WHITE if k != "special" else Color(0.05, 0.06, 0.08)); r.add_child(r._model); for w in r._model.find_children("wheel*", "", true, false): r._wheels.append(w)
 	var d := TrafficCar.driver(look, randi()); if d: d.name = "driver"; r.add_child(d); if Force.is_police(k): d.wear_cap()
 	return r
 func _ready() -> void:
 	sync_to_physics = false; collision_layer = 8; collision_mask = 0; add_to_group("traffic"); physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; var c := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = size; c.shape = b; c.position.y = size.y / 2 + 0.3; add_child(c)
-	_siren.stream = Sfx.stream("siren" if kind != "ambulance" else "siren_amb"); _siren.unit_size = 9; _siren.max_distance = 170; _siren.volume_db = -9; add_child(_siren); _siren.play()
-	var y := size.y + 0.30; for q in [[-0.32, Color(0.1, 0.3, 1.0)], [0.32, Color(1.0, 0.08, 0.05)]]:
+	_siren.stream = Sfx.stream("siren" if kind != "ambulance" else "siren_amb"); _siren.unit_size = 9; _siren.max_distance = 170; _siren.volume_db = -9; add_child(_siren); if kind != "towing": _siren.play()
+	var y := size.y + 0.30; var am := kind == "towing"; for q in [[-0.32, Color(0.1, 0.3, 1.0) if not am else Color(1, 0.55, 0.05)], [0.32, Color(1.0, 0.08, 0.05) if not am else Color(1, 0.55, 0.05)]]:
 		var m := MeshInstance3D.new(); var x := BoxMesh.new(); x.size = Vector3(0.42 if size.x > 1 else 0.10, 0.13, 0.2); m.mesh = x; var s := StandardMaterial3D.new(); s.albedo_color = q[1]; s.emission_enabled = true; s.emission = q[1]; m.material_override = s; m.position = Vector3(q[0] * (1.0 if size.x > 1 else 0.5), y, 0.15 if size.x > 1 else -0.9); add_child(m); _blue.append(s)
 	var l := OmniLight3D.new(); l.omni_range = 11; l.position.y = y + 0.4; l.name = "lamp"; add_child(l)
 func start(at: Vector3) -> void:
@@ -41,7 +41,7 @@ func _route() -> void: _asked = goal; _way = World.P.route(global_position, goal
 func gone_quiet() -> void: leaving = true; there = false; chase = null; _siren.stop(); goal = World.P.roadside(force.main.player.global_position + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)).normalized() * 260.0, 1.0); _route()
 func _physics_process(dt: float) -> void:
 	_t += dt; life += dt; var on := not leaving; for i in 2: _blue[i].emission_energy_multiplier = (4.0 if (int(_t * 5) + i) % 2 == 0 else 0.3) if on else 0.2
-	var l: OmniLight3D = get_node("lamp"); l.light_color = Color(0.2, 0.4, 1) if int(_t * 5) % 2 == 0 else Color(1, 0.15, 0.1); l.light_energy = (1.0 + 3.0 * World.night) if on else 0.0
+	var l: OmniLight3D = get_node("lamp"); l.light_color = Color(1, 0.6, 0.1) if kind == "towing" else (Color(0.2, 0.4, 1)) if int(_t * 5) % 2 == 0 else Color(1, 0.15, 0.1); l.light_energy = (1.0 + 3.0 * World.night) if on else 0.0
 	if not is_instance_valid(chase): chase = null
 	if chase:      # nobody knows where you are once they have lost sight of you: they go to where you were last seen
 		var L := force.law(); if chase is Player and L.blind > 5.0 and L.last_at != Vector3.INF: goal = L.last_at

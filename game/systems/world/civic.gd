@@ -9,7 +9,7 @@ const KINDS := {
 	"site": [11.0, 9.5, 3, 2, 1, 50.0, 6, 320.0], "ev": [9.0, 6.0, 2, 1, 0, 80.0, 5, 220.0], "fountain": [9.0, 9.0, 2, 1, 1, 35.0, 6, 220.0], "toilet": [5.4, 3.4, 4, 2, 1, 40.0, 6, 170.0],
 	"news": [2.4, 1.3, 4, 2, 1, 14.0, 6, 110.0], "water": [1.6, 1.1, 6, 4, 2, 20.0, 6, 110.0], "barber": [2.4, 1.9, 3, 2, 1, 25.0, 6, 110.0], "cobbler": [1.9, 1.5, 3, 2, 1, 20.0, 6, 100.0], "iron": [2.5, 1.5, 3, 2, 1, 30.0, 6, 110.0],
 	"tailoring": [2.1, 1.6, 3, 2, 1, 35.0, 6, 110.0], "repair": [2.1, 1.5, 2, 2, 0, 40.0, 6, 110.0], "photo": [2.6, 1.8, 2, 1, 0, 25.0, 6, 110.0], "music": [3.0, 2.0, 2, 1, 1, 45.0, 6, 110.0],
-	"hydrant": [2.2, 0.9, 5, 2, 0, 18.0, 6, 100.0], "notice": [2.6, 0.8, 4, 2, 1, 16.0, 6, 120.0], "speaker": [0.8, 0.8, 4, 3, 1, 30.0, 6, 160.0], "wash": [4.6, 3.0, 3, 2, 1, 30.0, 6, 110.0], "fit": [6.4, 4.6, 2, 1, 1, 40.0, 6, 110.0], "friends": [4.6, 3.6, 2, 2, 1, 22.0, 6, 110.0]}
+	"hydrant": [2.2, 0.9, 5, 2, 0, 18.0, 6, 100.0], "notice": [2.6, 0.8, 4, 2, 1, 16.0, 6, 120.0], "speaker": [0.8, 0.8, 4, 3, 1, 30.0, 6, 160.0], "wash": [4.6, 3.0, 3, 2, 1, 30.0, 6, 110.0], "fit": [6.4, 4.6, 2, 1, 1, 40.0, 6, 110.0], "friends": [4.6, 3.6, 2, 2, 1, 22.0, 6, 110.0], "mural": [5.6, 0.5, 6, 4, 2, 12.0, 6, 150.0]}
 const SAY := {      # the same words on the boards of each state
 	"toilet": {"ta": "பொதுக் கழிப்பறை", "ml": "പൊതു ശൗചാലയം", "kn": "ಸಾರ್ವಜನಿಕ ಶೌಚಾಲಯ", "te": "ప్రజా మరుగుదొడ్డి", "hi": "सार्वजनिक शौचालय", "en": "Public toilet"},
 	"water": {"ta": "குடிநீர்", "ml": "കുടിവെള്ളം", "kn": "ಕುಡಿಯುವ ನೀರು", "te": "తాగునీరు", "hi": "पीने का पानी", "en": "Drinking water"},
@@ -21,9 +21,15 @@ const SAY := {      # the same words on the boards of each state
 	"ev": {"ta": "மின் வாகன சார்ஜிங்", "ml": "ഇ-വാഹന ചാർജിങ്", "kn": "ವಿದ್ಯುತ್ ವಾಹನ ಚಾರ್ಜಿಂಗ್", "te": "ఎలక్ట్రిక్ వాహన ఛార్జింగ్", "hi": "ई-वाहन चार्जिंग", "en": "EV charging"},
 	"bus": {"ta": "பேருந்து நிறுத்தம்", "ml": "ബസ് സ്റ്റോപ്പ്", "kn": "ಬಸ್ ನಿಲ್ದಾಣ", "te": "బస్ స్టాప్", "hi": "बस स्टॉप", "en": "Bus stop"}}
 const GREY := Color(0.62, 0.61, 0.58); const STEEL := Color(0.66, 0.69, 0.72); const WOOD := Color(0.42, 0.29, 0.17); const DARK := Color(0.10, 0.10, 0.11)
+const PAINTED := [      # what is painted on the walls of the town, in the language of the place
+	{"ta": "பசுமையே துணை", "ml": "പച്ചപ്പ് നമ്മുടെ തുണ", "kn": "ಹಸಿರೇ ಉಸಿರು", "te": "పచ్చదనమే ప్రాణం", "hi": "हरियाली ही साथी", "en": "Green is our friend"},
+	{"ta": "நெகிழியைத் தவிர்ப்போம்", "ml": "പ്ലാസ്റ്റിക് വേണ്ട", "kn": "ಪ್ಲಾಸ್ಟಿಕ್ ಬೇಡ", "te": "ప్లాస్టిక్ వద్దు", "hi": "प्लास्टिक को ना", "en": "No plastic"},
+	{"ta": "நீரைச் சேமிப்போம்", "ml": "വെള്ളം സംരക്ഷിക്കൂ", "kn": "ನೀರು ಉಳಿಸಿ", "te": "నీటిని పొదుపు చేయండి", "hi": "पानी बचाओ", "en": "Save water"},
+	{"ta": "தூய்மை இந்தியா", "ml": "ശുചിത്വ ഇന്ത്യ", "kn": "ಸ್ವಚ್ಛ ಭಾರತ", "te": "స్వచ్ఛ భారత్", "hi": "स्वच्छ भारत", "en": "Clean India"}]
 var P: Place
 var things: Array = []                # {kind, p, yaw, n: Node3D or null, folk, seed, i}
-var stats := {}
+var stats := {}                       # what was done here since the town was opened
+var kinds := {}                       # how many there are of each thing
 var _slow := 0.0
 var _r := RandomNumberGenerator.new()
 var _floor: StaticBody3D              # what you can walk and drive on
@@ -122,7 +128,7 @@ func open(p: Place) -> void:
 	clear(); P = p; var i := 0
 	for b in p.head.get("civic", []): things.append({"kind": b[4], "p": Vector3(b[0], b[1], b[2]), "yaw": b[3], "n": null, "folk": [], "b": b, "seed": absi(hash("%s%s%d" % [p.id, b[4], i])), "t": 0.0, "far": KINDS[b[4]][7]}); i += 1
 	for s in p.head.get("stops", []): var q: Vector3 = Vector3(s[0], s[1], s[2]) + Basis(Vector3.UP, s[3]) * Vector3(2.5, 0, -0.1); if not p.on_road(q, 0.5) and Nav.at(p, q) < 0: things.append({"kind": "route", "p": q, "yaw": s[3], "n": null, "folk": [], "b": [], "seed": absi(hash("%s stop %d" % [p.id, i])), "t": 0.0, "far": 110.0, "stop": s}); i += 1
-	_extra(); stats = {}; for t in things: stats[t.kind] = int(stats.get(t.kind, 0)) + 1
+	_extra(); stats = {}; kinds = {}; for t in things: kinds[t.kind] = int(kinds.get(t.kind, 0)) + 1
 func _extra() -> void: pass
 func arrive() -> void: if World.P != P: open(World.P)
 func _process(dt: float) -> void:
@@ -133,7 +139,8 @@ func _process(dt: float) -> void:
 		if _day != GameState.day: _day = GameState.day; for t in things: if t.kind in ["site", "notice"] and t.n: _drop(t)
 		for t in things:
 			var d: float = Vector2(t.p.x - me.x, t.p.z - me.z).length()
-			if t.n: if d > t.far + 45.0: _drop(t)
+			if t.n:
+				if d > t.far + 45.0: _drop(t)
 			elif d < t.far and d < bd and main.world.ready_at(t.p): best = t; bd = d
 		if not best.is_empty(): _build(best)
 		for t in things: if t.n and t.folk.size() > 0: var on: bool = t.p.distance_to(me) < 58.0 and not _off_hours(t.kind); for w in t.folk: if is_instance_valid(w) and w.visible != on: w.visible = on; w.set_process(on)
@@ -173,7 +180,7 @@ func _k_toilet(t: Dictionary) -> void:
 		for i in 2: _x("paint", Vector3(s * 1.22 - 0.5 + i * 1.0, 1.05, -0.62), Vector3(0.04, 1.6, 1.0), Color(0.78, 0.82, 0.82), false, "fblrt")
 		_b.lathe("gloss", Vector3(s * 1.9, 0.14, -0.7), [Vector2(0.12, 0), Vector2(0.20, 0.36), Vector2(0.22, 0.42), Vector2(0.15, 0.40), Vector2(0, 0.30)], 14, Color(0.95, 0.95, 0.94)); _x("interior", Vector3(s * 1.22, 2.74, -0.3), Vector3(0.9, 0.05, 0.12), Color(1, 0.96, 0.86), false, "fblrd")
 		# a man and a woman as signs beside the doors
-		var fx := s * 1.95; _b.lathe("signpaint", Vector3(fx, 1.95, 0.62), [Vector2(0, -0.075), Vector2(0.075, 0), Vector2(0, 0.075)], 10, tr); if s < 0: _x("signpaint", Vector3(fx, 1.62, 0.62), Vector3(0.24, 0.44, 0.03), tr); for k in [-0.06, 0.06]: _x("signpaint", Vector3(fx + k, 1.26, 0.62), Vector3(0.09, 0.3, 0.03), tr)
+		var fx: float = s * 1.95; _b.lathe("signpaint", Vector3(fx, 1.95, 0.62), [Vector2(0, -0.075), Vector2(0.075, 0), Vector2(0, 0.075)], 10, tr); if s < 0: _x("signpaint", Vector3(fx, 1.62, 0.62), Vector3(0.24, 0.44, 0.03), tr); for k in [-0.06, 0.06]: _x("signpaint", Vector3(fx + k, 1.26, 0.62), Vector3(0.09, 0.3, 0.03), tr)
 		if s > 0: _b.quad("signpaint", Vector3(fx - 0.24, 1.32, 0.635), Vector3(fx + 0.24, 1.32, 0.635), Vector3(fx + 0.08, 1.84, 0.635), Vector3(fx - 0.08, 1.84, 0.635), tr); for k in [-0.07, 0.07]: _x("signpaint", Vector3(fx + k, 1.2, 0.62), Vector3(0.07, 0.24, 0.03), tr)
 	_b.quad("signpaint", Vector3(-2.51, 0.13, 0.615), Vector3(-1.5, 0.13, 0.615), Vector3(-1.5, 0.75, 0.615), Vector3(-2.51, 0.75, 0.615), tr); _b.quad("signpaint", Vector3(1.5, 0.13, 0.615), Vector3(2.51, 0.13, 0.615), Vector3(2.51, 0.75, 0.615), Vector3(1.5, 0.75, 0.615), tr)
 	_x("concrete", Vector3(0, 2.95, 0.0), Vector3(5.6, 0.16, 3.4), Color(0.82, 0.80, 0.75), false, "fblrtd"); _b.lathe("gloss", Vector3(1.4, 3.03, -0.7), [Vector2(0.55, 0), Vector2(0.55, 0.9), Vector2(0.42, 1.02), Vector2(0.18, 1.06), Vector2(0, 1.12)], 16, DARK)
@@ -254,7 +261,7 @@ func _k_ev(t: Dictionary) -> void:
 		_use(Vector3(x, 0.3, -1.1), "Charge the battery · ₹60", _charge)
 	for x in [-4.0, 4.0]: for z in [-2.3, 2.2]: _x("metal", Vector3(x, 1.5, z), Vector3(0.14, 3.0, 0.14), STEEL, true)
 	var rf := Basis(Vector3.RIGHT, -0.12); _b.xf = Transform3D(rf, Vector3(0, 3.15, 0)); _b.box("metal", Vector3.ZERO, Vector3(8.9, 0.10, 5.6), Color(0.85, 0.86, 0.88), "fblrtd"); for i in 6: for k in 3: _b.box("carglass", Vector3(-3.65 + i * 1.46, 0.08, -1.8 + k * 1.8), Vector3(1.36, 0.05, 1.66), Color(0.05, 0.09, 0.22), "fblrt")
-	_b.xf = Transform3D(); _board("ev", Vector3(0, 2.62, 2.35), 3.6, 0.62, gr); var car := MeshInstance3D.new(); car.mesh = Props.mesh("car"); car.position = Vector3(-2.8 if t.seed % 2 else 2.8, 0.09, 0.45); car.visibility_range_end = 120; _n.add_child(car); _stop_box(car.position + Vector3(0, 0.7, 0), Vector3(1.6, 1.3, 3.7)); _who(Vector3(0.9, 0.09, -1.0), 0.6, "man_formal", "scroll")
+	_b.xf = Transform3D(); _board("ev", Vector3(0, 2.62, 2.35), 3.6, 0.62, gr); var car := MeshInstance3D.new(); car.mesh = Props.lite("car"); car.position = Vector3(-2.8 if t.seed % 2 else 2.8, 0.09, 0.45); car.visibility_range_end = 120; _n.add_child(car); _stop_box(car.position + Vector3(0, 0.7, 0), Vector3(1.6, 1.3, 3.7)); _who(Vector3(0.9, 0.09, -1.0), 0.6, "man_formal", "scroll")
 static func charge() -> float: return float(GameState.more.get("charge", 1.0))
 func _charge() -> void:
 	var me: Vector3 = main.player.global_position; var v: Vehicle = null; for w in main.vehicles: if is_instance_valid(w) and w.kind == "escooter" and w.global_position.distance_to(me) < 12.0: v = w
@@ -281,7 +288,7 @@ func _k_parking(t: Dictionary) -> void:
 		for i in 6: _b.quad("paint", Vector3(-2.8 + i * 2.5 - 0.05, y + 0.135, 6.9), Vector3(-2.8 + i * 2.5 + 0.05, y + 0.135, 6.9), Vector3(-2.8 + i * 2.5 + 0.05, y + 0.135, 2.4), Vector3(-2.8 + i * 2.5 - 0.05, y + 0.135, 2.4), Color(0.92, 0.92, 0.90))
 		for i in 5:
 			if _r.randf() < 0.45 or k == 0 and i == 2: continue
-			var c := MeshInstance3D.new(); c.mesh = Props.mesh("car"); c.position = Vector3(-1.55 + i * 2.5, y + 0.13, 4.9); c.rotation.y = PI if i % 2 else 0.0; c.visibility_range_end = 130; _n.add_child(c); _stop_box(c.position + Vector3(0, 0.7, 0), Vector3(1.6, 1.35, 3.7))
+			var c := MeshInstance3D.new(); c.mesh = Props.lite("car"); c.position = Vector3(-1.55 + i * 2.5, y + 0.13, 4.9); c.rotation.y = PI if i % 2 else 0.0; c.visibility_range_end = 130; _n.add_child(c); _stop_box(c.position + Vector3(0, 0.7, 0), Vector3(1.6, 1.35, 3.7))
 		if k > 0: for x in [-5.0, 0.0, 5.0]: _x("interior", Vector3(x, y - 0.16, 1.6), Vector3(1.4, 0.05, 0.14), Color(1, 0.98, 0.9), false, "fblrd")
 	for x in [-9.7, -3.3, 3.3, 9.7]: for z in [-7.2, -3.8, 1.6, 7.2]: _x("concrete", Vector3(x, H, z), Vector3(0.36, H * 2.0, 0.36), cc.darkened(0.06), false, "fblr"); _stop_box(Vector3(x, H, z), Vector3(0.36, H * 2.0, 0.36))
 	_x("signpaint", Vector3(-9.3, 7.9, 7.3), Vector3(1.7, 1.7, 0.16), Color(0.06, 0.24, 0.62), false, "fblrtd"); _word("P", Vector3(-9.3, 7.9, 7.40), 0, 0.020, Color.WHITE); _word("P", Vector3(-9.3, 7.9, 7.20), PI, 0.020, Color.WHITE); _board("parking", Vector3(3.0, 3.55, 7.56), 7.0, 0.74, Color(0.06, 0.24, 0.62))
@@ -373,6 +380,31 @@ func _k_dhaba(t: Dictionary) -> void:
 	_x("wood", Vector3(-5.9, 0.42, -3.2), Vector3(1.9, 0.06, 0.85), Color(0.86, 0.78, 0.60), true, "fblrtd"); for x in [-6.75, -5.05]: for z in [-3.55, -2.85]: _x("wood", Vector3(x, 0.3, z), Vector3(0.07, 0.6, 0.07), WOOD)
 	_use(Vector3(0.6, 0.4, -2.0), "Order food", func(): main.life._list(nm, "Sit anywhere. Everything is hot.", Life.MENU.map(func(q): return ["%s · ₹%d" % [q[0], q[1]], func(): if _pay(q[1], q[0]): main.life._do("eat", 4.0, func(): main.life.eat(q[2]); _toast(q[0], "Extra rice without asking. That is a highway."))])))
 	_use(Vector3(-5.9, 0.4, -2.3), "Rest for an hour on the cot · ₹30", func(): if _pay(30, "Rest stop"): main.life._do("stretch", 3.0, func(): main.life.skip(1.0); GameState.energy = minf(1.0, GameState.energy + 0.3); _toast("An hour later", "Your back is new. Tea?")))
+# --- wall paintings ---------------------------------------------------------------------------------------------------------------
+func _disc(c: Vector3, r: float, col: Color, sx := 1.0, sy := 1.0, n := 18) -> void: for i in n: var a := TAU * i / n; var b := TAU * (i + 1) / n; _b.quad("signpaint", c, c + Vector3(cos(a) * r * sx, sin(a) * r * sy, 0), c + Vector3(cos(b) * r * sx, sin(b) * r * sy, 0), c, col)
+func _bar(a: Vector3, b: Vector3, w: float, col: Color, w2 := -1.0) -> void: var d := (b - a).normalized(); var n := Vector3(-d.y, d.x, 0) * w / 2; var m := n if w2 < 0 else n * w2 / w; _b.quad("signpaint", a - n, b - m, b + m, a + n, col)
+func _k_mural(t: Dictionary) -> void:
+	var i := absi(int(t.b[8]) + t.seed) % 4 if not t.has("motif") else int(t.motif); t["motif"] = i; var sky: Color = [Color(0.98, 0.86, 0.52), Color(0.80, 0.90, 0.94), Color(0.96, 0.94, 0.86), Color(0.98, 0.92, 0.80)][i]; var ink: Color = [Color(0.05, 0.32, 0.14), Color(0.66, 0.08, 0.08), Color(0.04, 0.22, 0.52), Color(0.10, 0.22, 0.42)][i]
+	_x("concrete", Vector3(0, 0.02, 0), Vector3(5.5, 0.4, 0.40), GREY, false, "fblrt"); _x("plaster", Vector3(0, 1.10, 0), Vector3(5.3, 1.9, 0.22), Color(0.90, 0.86, 0.78), true); _x("concrete", Vector3(0, 2.09, 0), Vector3(5.5, 0.09, 0.34), Color(0.78, 0.74, 0.68), false, "fblrtd"); var z := 0.125
+	_b.quad("signpaint", Vector3(-2.6, 0.24, 0.118), Vector3(2.6, 0.24, 0.118), Vector3(2.6, 2.03, 0.118), Vector3(-2.6, 2.03, 0.118), sky); for q in [0.27, 2.0]: _bar(Vector3(-2.6, q, z), Vector3(2.6, q, z), 0.06, ink)
+	var c := Vector3(-1.62, 1.12, z); match i:
+		0:      # a tree with birds, and hills
+			_disc(Vector3(-0.9, 1.58, z), 0.22, Color(0.95, 0.35, 0.10)); for k in 3: _disc(Vector3(-2.0 + k * 0.7, 0.30, z + 0.002), 0.42, Color(0.35, 0.60, 0.25).darkened(0.12 * k), 1.0, 0.55, 12)
+			_bar(c + Vector3(0, -0.75, 0.006), c + Vector3(0, 0.25, 0.006), 0.15, Color(0.38, 0.22, 0.10), 0.07); for k in 9: var a := k * 2.4; _disc(c + Vector3(cos(a) * 0.13 * sqrt(k), 0.36 + sin(a) * 0.11 * sqrt(k), 0.008 + k * 0.001), 0.21, Color(0.10, 0.44, 0.16).lightened(0.05 * (k % 4)), 1.0, 0.9, 9)
+			for k in 3: var b := Vector3(-0.75 + k * 0.17, 1.80 - 0.09 * (k % 2), z + 0.004); _bar(b, b + Vector3(0.07, 0.05, 0), 0.02, DARK); _bar(b, b + Vector3(-0.07, 0.05, 0), 0.02, DARK)
+		1:      # a bag and a bottle behind a red ring
+			_b.quad("signpaint", c + Vector3(-0.42, -0.42, 0.002), c + Vector3(0.10, -0.42, 0.002), c + Vector3(0.05, 0.16, 0.002), c + Vector3(-0.37, 0.16, 0.002), Color(0.25, 0.55, 0.80)); for s in [-0.28, -0.04]: _bar(c + Vector3(s, 0.14, 0.003), c + Vector3(s, 0.38, 0.003), 0.06, Color(0.25, 0.55, 0.80))
+			_bar(c + Vector3(0.28, -0.42, 0.003), c + Vector3(0.28, 0.10, 0.003), 0.20, Color(0.45, 0.78, 0.70)); _bar(c + Vector3(0.28, 0.10, 0.003), c + Vector3(0.28, 0.28, 0.003), 0.16, Color(0.45, 0.78, 0.70), 0.07); _disc(c + Vector3(0.28, 0.32, 0.004), 0.05, Color(0.9, 0.3, 0.1))
+			for k in 24: var a := TAU * k / 24; var b := TAU * (k + 1) / 24; _bar(c + Vector3(cos(a), sin(a), 0) * 0.68 + Vector3(0, 0, 0.006), c + Vector3(cos(b), sin(b), 0) * 0.68 + Vector3(0, 0, 0.006), 0.13, Color(0.82, 0.06, 0.05))
+			_bar(c + Vector3(-0.48, 0.48, 0.007), c + Vector3(0.48, -0.48, 0.007), 0.13, Color(0.82, 0.06, 0.05))
+		2:      # a tap, a drop, two hands that hold it
+			_bar(c + Vector3(-0.60, 0.56, 0.002), c + Vector3(0.05, 0.56, 0.002), 0.16, Color(0.45, 0.48, 0.52)); _bar(c + Vector3(0.0, 0.62, 0.002), c + Vector3(0.0, 0.32, 0.002), 0.16, Color(0.45, 0.48, 0.52)); _bar(c + Vector3(-0.42, 0.74, 0.003), c + Vector3(-0.12, 0.74, 0.003), 0.07, Color(0.75, 0.12, 0.10)); _bar(c + Vector3(-0.27, 0.6, 0.003), c + Vector3(-0.27, 0.74, 0.003), 0.05, Color(0.45, 0.48, 0.52))
+			_disc(c + Vector3(0, -0.14, 0.004), 0.20, Color(0.08, 0.45, 0.82)); _bar(c + Vector3(0, -0.06, 0.004), c + Vector3(0, 0.24, 0.004), 0.35, Color(0.08, 0.45, 0.82), 0.01); _disc(c + Vector3(-0.07, -0.16, 0.006), 0.05, Color(0.75, 0.90, 1.0))
+			for s in [-1.0, 1.0]: _bar(c + Vector3(s * 0.62, -0.72, 0.005), c + Vector3(s * 0.10, -0.46, 0.005), 0.20, Color(0.55, 0.34, 0.22)); _bar(c + Vector3(s * 0.14, -0.48, 0.006), c + Vector3(s * 0.40, -0.26, 0.006), 0.10, Color(0.60, 0.38, 0.25))
+		3:      # a clean street: houses, a bin, a broom
+			for k in 4: var x := -2.35 + k * 0.42; var h := 0.62 + 0.22 * ((k * 5) % 3); _bar(Vector3(x, 0.32, z + 0.002), Vector3(x, 0.32 + h, z + 0.002), 0.38, [Color(0.88, 0.45, 0.35), Color(0.35, 0.62, 0.70), Color(0.92, 0.72, 0.30), Color(0.55, 0.45, 0.68)][k]); for y in int(h / 0.26): for w in [-0.09, 0.09]: _bar(Vector3(x + w, 0.44 + y * 0.26, z + 0.004), Vector3(x + w, 0.56 + y * 0.26, z + 0.004), 0.08, Color(0.98, 0.95, 0.80))
+			_bar(Vector3(-0.72, 0.34, z + 0.005), Vector3(-0.72, 0.82, z + 0.005), 0.30, Color(0.10, 0.50, 0.22), 0.38); _bar(Vector3(-0.93, 0.86, z + 0.006), Vector3(-0.51, 0.86, z + 0.006), 0.07, Color(0.06, 0.36, 0.15)); _bar(Vector3(-1.1, 1.75, z + 0.006), Vector3(-1.45, 0.75, z + 0.006), 0.04, Color(0.55, 0.38, 0.18)); _bar(Vector3(-1.45, 0.78, z + 0.007), Vector3(-1.58, 0.36, z + 0.007), 0.10, Color(0.90, 0.75, 0.35), 0.34)
+	var W: Dictionary = PAINTED[i]; for q in [[W[Local.LANG.get(P.head.state, "hi")], 1.36, 0.52, ink], [W.en, 0.70, 0.30, ink.lightened(0.12)]]: var l := Label3D.new(); l.text = q[0]; l.font = Style.font(false, 700); l.font_size = 72; l.outline_size = 0; l.modulate = q[3]; l.double_sided = false; l.pixel_size = minf(q[2] / 72.0, 2.75 / maxf(1.0, l.font.get_string_size(q[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 72).x)); l.position = Vector3(1.08, q[1], 0.14); l.visibility_range_end = 120; _n.add_child(l)
 # --- building sites --------------------------------------------------------------------------------------------------------------
 ## Each site began on another day. One stage every two days; after the last the house stands painted, with light in the windows.
 func since(t: Dictionary) -> int:
@@ -380,8 +412,8 @@ func since(t: Dictionary) -> int:
 	return int(S[k])
 func stage(t: Dictionary) -> int: return clampi((GameState.day - since(t)) / 2, 0, 7)
 func _k_site(t: Dictionary) -> void:
-	var st := stage(t); var top := 3 + t.seed % 2; var fl := clampi(st - 1, 0, top); var done := st >= 7; var br := Color(0.60, 0.29, 0.19); var W := 8.6; var D := 6.4; var paint: Color = [Color(0.93, 0.84, 0.62), Color(0.72, 0.82, 0.84), Color(0.92, 0.72, 0.56), Color(0.86, 0.88, 0.76)][t.seed % 4]; var wall := paint if st >= 6 else br
-	_x("ground", Vector3(0, -0.13, 0), Vector3(10.8, 0.30, 9.2), Color(0.62, 0.50, 0.36), false, "fblrt"); if st >= 1: _x("concrete", Vector3(0, 0.12, -0.9), Vector3(W + 0.5, 0.5, D + 0.5), GREY, true)
+	var st := stage(t); var top: int = 3 + t.seed % 2; var fl: int = clampi(st - 1, 0, top); var done := st >= 7; var br := Color(0.60, 0.29, 0.19); var W := 8.6; var D := 6.4; var paint: Color = [Color(0.93, 0.84, 0.62), Color(0.72, 0.82, 0.84), Color(0.92, 0.72, 0.56), Color(0.86, 0.88, 0.76)][t.seed % 4]; var wall := paint if st >= 6 else br
+	_x("concrete", Vector3(0, -0.13, 0), Vector3(10.8, 0.30, 9.2), Color(0.62, 0.50, 0.36), false, "fblrt"); if st >= 1: _x("concrete", Vector3(0, 0.12, -0.9), Vector3(W + 0.5, 0.5, D + 0.5), GREY, true)
 	if st == 0:      # marked out, dug, heaps
 		for q in [Vector3(-3.8, 0, -3.8), Vector3(3.8, 0, -3.8), Vector3(3.8, 0, 2.2), Vector3(-3.8, 0, 2.2)]: _x("wood", q + Vector3(0, 0.4, 0), Vector3(0.06, 0.8, 0.06), WOOD)
 		for q in [[Vector3(0, 0.6, -3.8), Vector3(7.6, 0.015, 0.015)], [Vector3(0, 0.6, 2.2), Vector3(7.6, 0.015, 0.015)], [Vector3(-3.8, 0.6, -0.8), Vector3(0.015, 0.015, 6)], [Vector3(3.8, 0.6, -0.8), Vector3(0.015, 0.015, 6)]]: _x("paint", q[0], q[1], Color(0.95, 0.3, 0.2), false, "fblrtd")
@@ -390,10 +422,10 @@ func _k_site(t: Dictionary) -> void:
 		var y := 0.37 + i * 3.0; var closed := i < fl - 1 or st >= 6; for x in [-4.1, 0.0, 4.1]: for z in [-3.9, 2.1]: _x("concrete", Vector3(x, y + 1.45, z), Vector3(0.28, 2.9, 0.28), GREY if st < 6 else paint, i == 0, "fblr")
 		if i < fl: _x("concrete", Vector3(0, y + 2.94, -0.9), Vector3(W + 0.3, 0.14, D + 0.3), GREY if st < 6 else Color(0.94, 0.93, 0.89), false, "fblrtd")
 		if closed:
-			for z in [-3.95, 2.15]: _x("brick" if st < 6 else "plaster", Vector3(0, y + 0.45, z), Vector3(W, 0.9, 0.16), wall if st >= 6 else Color(1, 0.95, 0.9), i == 0, "fb"); _x("brick" if st < 6 else "plaster", Vector3(0, y + 2.55, z), Vector3(W, 0.7, 0.16), wall if st >= 6 else Color(1, 0.95, 0.9), false, "fbd")
-			for z in [-3.95, 2.15]: for k in 5: _x("brick" if st < 6 else "plaster", Vector3(-3.9 + k * 1.95, y + 1.55, z), Vector3(0.8, 1.35, 0.16), wall if st >= 6 else Color(1, 0.95, 0.9), false, "fblr")
+			for z in [-3.95, 2.15]: _x("concrete" if st < 6 else "plaster", Vector3(0, y + 0.45, z), Vector3(W, 0.9, 0.16), wall if st >= 6 else br, i == 0, "fb"); _x("concrete" if st < 6 else "plaster", Vector3(0, y + 2.55, z), Vector3(W, 0.7, 0.16), wall if st >= 6 else br, false, "fbd")
+			for z in [-3.95, 2.15]: for k in 5: _x("concrete" if st < 6 else "plaster", Vector3(-3.9 + k * 1.95, y + 1.55, z), Vector3(0.8, 1.35, 0.16), wall if st >= 6 else br, false, "fblr")
 			for z in [-3.95, 2.15]: _x("glass" if st >= 6 else "flat", Vector3(0, y + 1.55, z * 0.995), Vector3(W - 0.4, 1.3, 0.03), Color(0.25, 0.36, 0.42, 0.7) if st >= 6 else Color(0.05, 0.05, 0.05), false, "fb")
-			for x in [-4.25, 4.25]: _x("brick" if st < 6 else "plaster", Vector3(x, y + 1.45, -0.9), Vector3(0.16, 2.9, D - 0.2), wall if st >= 6 else Color(1, 0.95, 0.9), i == 0, "lr")
+			for x in [-4.25, 4.25]: _x("concrete" if st < 6 else "plaster", Vector3(x, y + 1.45, -0.9), Vector3(0.16, 2.9, D - 0.2), wall if st >= 6 else br, i == 0, "lr")
 		if done and i > 0: _x("concrete", Vector3(2.0, y - 0.02, 2.75), Vector3(3.6, 0.12, 1.1), Color(0.92, 0.90, 0.85), false, "fblrtd"); _x("rail", Vector3(2.0, y + 0.95, 3.25), Vector3(3.6, 0.05, 0.05), STEEL, false, "fblrtd"); for k in 9: _x("rail", Vector3(0.25 + k * 0.44, y + 0.5, 3.25), Vector3(0.03, 0.9, 0.03), STEEL, false, "fblr")
 	if st >= 1 and st < 6:      # rods waiting for the next floor, scaffolding of poles and planks, a hoist
 		var y := 0.37 + fl * 3.0; for x in [-4.1, 0.0, 4.1]: for z in [-3.9, 2.1]: for k in 4: _b.box("metal", Vector3(x + (0.07 if k % 2 else -0.07), y + 0.4, z + (0.07 if k < 2 else -0.07)), Vector3(0.02, 0.9, 0.02), Color(0.45, 0.26, 0.16), "fblr")
@@ -401,7 +433,7 @@ func _k_site(t: Dictionary) -> void:
 		for i in fl + 1: _x("wood", Vector3(0, 1.8 + i * 3.0, 2.9), Vector3(9.8, 0.06, 0.62), Color(0.60, 0.46, 0.26), false, "fblrtd"); _x("wood", Vector3(0, 2.7 + i * 3.0, 3.05), Vector3(9.8, 0.06, 0.06), Color(0.68, 0.54, 0.30), false, "fblrtd")
 		_x("metal", Vector3(-4.9, y / 2 + 1.2, -0.5), Vector3(0.14, y + 2.4, 0.14), Color(0.85, 0.62, 0.08)); _x("metal", Vector3(-4.9, y + 2.3, 0.6), Vector3(0.12, 0.12, 2.6), Color(0.85, 0.62, 0.08), false, "fblrtd"); _x("wire", Vector3(-4.9, y / 2 + 1.3, 1.7), Vector3(0.02, y + 1.6, 0.02), DARK); _b.lathe("metal", Vector3(-4.9, 0.6 + (st % 3) * 1.6, 1.7), [Vector2(0.12, 0), Vector2(0.19, 0.3), Vector2(0, 0.25)], 10, DARK)
 	if st < 6:
-		_b.lathe("sand", Vector3(4.2, 0, 3.6), [Vector2(1.2, 0), Vector2(0.65, 0.45), Vector2(0, 0.8)], 14, Color(1.05, 0.92, 0.70)); for i in 3: for k in 4 - i: _x("brick", Vector3(-4.1 + k * 0.52 + i * 0.26, 0.16 + i * 0.26, 3.8), Vector3(0.5, 0.25, 0.75), Color(1, 0.95, 0.9)); 
+		_b.lathe("concrete", Vector3(4.2, 0, 3.6), [Vector2(1.2, 0), Vector2(0.65, 0.45), Vector2(0, 0.8)], 14, Color(0.84, 0.72, 0.50)); for i in 3: for k in 4 - i: _x("concrete", Vector3(-4.1 + k * 0.52 + i * 0.26, 0.16 + i * 0.26, 3.8), Vector3(0.5, 0.25, 0.75), br); 
 		_who(Vector3(2.4, 0.03, 3.7), PI / 2, "man_tee", "sweep", {"top": Color(0.95, 0.45, 0.08)}); _who(Vector3(-2.2, 0.03, 3.8), -PI / 2, "woman_sari", "load"); if fl > 1: _who(Vector3(1.0, 1.83 + (fl - 1) * 3.0, 2.95), PI, "man_shirt", "wipe", {"top": Color(0.95, 0.45, 0.08)})
 	_sign("Work in progress" if not done else "Flats to let", "Stage %d of 7" % st if not done else "Ask the owner on the first floor", Vector3(0, 1.55 if st > 0 else 1.2, 4.2 if not done else 2.32), 2.3, 0.62, Color(0.92, 0.70, 0.08) if not done else Color(0.08, 0.34, 0.24), Color(0.10, 0.09, 0.08) if not done else Color(1, 0.96, 0.86)); if not done: for x in [-0.9, 0.9]: _x("wood", Vector3(x, 0.6, 4.18), Vector3(0.07, 1.5, 0.05), WOOD)
 	if done: _use(Vector3(0, 0.4, 3.2), "Flats to let", func(): main.dwell.estate())
