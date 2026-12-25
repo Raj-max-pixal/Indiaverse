@@ -1,0 +1,8 @@
+how do i wear the seat belt = belt
+seat belt epdi podarathu = belt
+how to switch on wipers = wipers
+வைப்பர் எப்படி போடுவது = wipers
+why is my car not starting = engine_key
+vandi start aagala = engine_key
+do i need petrol = petrol
+petrol theernthuduchu = petrol

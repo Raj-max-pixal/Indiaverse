@@ -25,6 +25,7 @@ var warm := 28.0                        # degrees inside
 var bell := {}                          # who stands at the door: {who, look, kind, t, fig}
 var guests: Array = []                  # people inside: {p, who, kind, way, seat, t, state}
 var _room: Interior = null
+var _rid := 0                           # a freed room equals null, so its number is compared
 var _kit := {}
 var _lids: Array = []                   # covers over lamps that are off
 var _shades: Array = []                 # [left half, right half, leaf, shown, wanted] for each window
@@ -74,7 +75,7 @@ func log_(t: String) -> void: var B: Array = book().log; B.push_front([GameState
 # --- every moment ------------------------------------------------------------------------------------------
 func _process(dt: float) -> void:
 	if main.state != main.PLAY or not World.P: return
-	if L.room != _room or _room != null and not is_instance_valid(_room): _moved()
+	var id := L.room.get_instance_id() if L.room != null else 0; if id != _rid: _rid = id; _moved()
 	_time(); _slow -= dt; if _slow <= 0.0: _slow = 0.3; _tick()
 	if home():
 		_windows(dt); _people(dt); _flicker(dt); if mine() and Settings.persist: _process_bell(dt)
@@ -104,8 +105,7 @@ func _drop() -> void:
 func _going() -> void:
 	var B := book(); if B.locked: Sfx.play("lock", -8)
 	if fault("tap"): GameState.toast.emit("The tap still drips", "The tank gets empty while you are out.")
-	if not (_last_lit) or _ac_left: GameState.toast.emit("Something is still on", "Lamps and the air conditioner go on counting on the meter.") if _ac_left else null
-var _last_lit := true
+	if _ac_left: GameState.toast.emit("Something is still on", "The air conditioner goes on counting on the meter.")
 var _ac_left := false
 
 # --- the clock: meters, water, sleep, the bell ----------------------------------------------------------------
@@ -114,7 +114,7 @@ func _time() -> void:
 	if float(B.at) < 0 or float(B.at) > clock() + 1.0: B.at = clock()
 	if int(B.bill_day) < 0: B.bill_day = GameState.day
 	if _day < 0: _day = GameState.day
-	var h := clock() - float(B.at); if h > 0.02: B.at = clock(); _hours(h)
+	var h := clock() - float(B.at); if h > 0.02: B.at = clock(); _hours(minf(h, 30.0))
 	if GameState.day != _day: _day = GameState.day; _morning()
 	if int(GameState.hour) != _hour: _hour = int(GameState.hour); _on_the_hour()
 func _hours(h: float) -> void:
@@ -188,8 +188,9 @@ func _dress() -> void:
 	var cols := [Color(0.76, 0.52, 0.24), Color(0.20, 0.38, 0.44), Color(0.52, 0.22, 0.20), Color(0.36, 0.44, 0.28)]
 	for i in W.size():
 		var q: Array = W[i]; var T: Transform3D = q[0]; var w: float = q[1]; var h: float = q[2]; var n := Node3D.new(); n.transform = T; _room.add_child(n); n.add_child(HouseKit.rail(w, h + 0.2)); var half: Array = []
-		for s in 2: var c := HouseKit.curtain(w / 2 + 0.16, h + 0.22, cols[i % 4]); c.position = Vector3((-1 if s == 0 else 1) * (w / 2 + 0.16), 0, 0); if s: c.rotation.y = PI; c.position.z = 0.27
-			half.append(c); n.add_child(c)
+		for s in 2:
+			var c := HouseKit.curtain(w / 2 + 0.16, h + 0.22, cols[i % 4]); c.position = Vector3((-1 if s == 0 else 1) * (w / 2 + 0.16), 0, 0); half.append(c); n.add_child(c)
+			if s: c.rotation.y = PI; c.position.z = 0.27
 		var lf: MeshInstance3D = null; if q.size() < 4: lf = HouseKit.leaf(w / 2, h); lf.position = Vector3(-w / 2, 0, 0.06); n.add_child(lf)
 		var k := 1.0 if S.shut.get(str(i), false) else 0.0; _shades.append([half[0], half[1], lf, k, k, 0.0]); var at := T * Vector3(0, 0, 0.95); _add(Vector3(at.x, floorf((at.y) / 3.0) * 3.0 if _room.kind == "villa" else 0.0, at.z), "h_win", "Window and curtains", i)
 	if _kit.ac != Vector3.INF and has_up("ac"): var m := HouseKit.ac_box(); m.position = _kit.ac; m.rotation.y = _kit.ac_yaw; _room.add_child(m)
@@ -223,13 +224,16 @@ func _tick() -> void:
 	for i in _room.lamps.size(): var on := lit(i); _room.lamps[i].visible = on; _lids[i].visible = not on; n += int(on)
 	var share := 0.55 * float(lit(near)) + 0.45 * n / maxf(1.0, _room.lamps.size()); var shut := 0.0; for q in _shades: shut += q[4]
 	var day := (1.0 - World.night) * (1.0 - shut / maxf(1.0, _shades.size()) * 0.85); glow = clampf(maxf(0.13 + 0.87 * share, 0.13 + 0.55 * day), 0.0, 1.0)
-	_room.fan_any = false; for i in _room._fans.size(): var v: float = float(S.fan.get(_kit.fans[i], 0)) if i < _kit.fans.size() else 1.0; if not power() or fault("fan"): v = 0.0
+	_room.fan_any = false
+	for i in _room._fans.size():
+		var v: float = float(S.fan.get(_kit.fans[i], 0)) if i < _kit.fans.size() else 1.0
+		if not power() or fault("fan"): v = 0.0
 		_room._fans[i].set_meta("v", v * 0.62); _room.fan_any = _room.fan_any or v > 0
 	var led: Label3D = _things.led; led.visible = bool(S.ac) and power(); led.text = "%d°" % (24 if not fault("ac") else roundi(warm))
 	_things.drip.emitting = fault("tap") and float(book().tank) > 0; _things.keys.visible = bool(book().key)
 	for q in _room.spots: if q[1] == "h_fix": q[2] = "The tap drips" if fault("tap") else ""
 	if not power() and _room.tvs.size() > 0 and _room.tvs[0].channel >= 0: _room.tvs[0].off(); if L.busy.has("tv"): L.busy.left = 0.0
-	_last_lit = n > 0; _ac_left = bool(S.ac); if mine():
+	_ac_left = bool(S.ac); if mine():
 		if feels() > 31.0 and _hot_said != GameState.day * 2: _hot_said = GameState.day * 2; GameState.toast.emit("It is %d degrees in here" % roundi(warm), "Fan, open window or air conditioner: the switches are on the wall.")
 		if feels() > 31.0 and L.busy.is_empty() and main.player._emote == "" and main.player.pace() < 0.1 and randf() < 0.02: _gesture("wipe")
 	if int(book().hung) > 0 and clock() >= float(book().dry_at) and not _things.get("dry", false): _things["dry"] = true; _rack()
@@ -240,7 +244,7 @@ func _flicker(dt: float) -> void:
 	_flick = randf_range(0.05, 1.4); var i := clampi(int(book().fault.get("n", 0)), 0, _room.lamps.size() - 1); if lit(i): _room.lamps[i].visible = not _room.lamps[i].visible; _lids[i].visible = not _room.lamps[i].visible
 func _windows(dt: float) -> void:
 	var S := of(_room.f); for i in _shades.size():
-		var q: Array = _shades[i]; q[3] = move_toward(q[3], q[4], dt * 0.9); var o: bool = S.open.get(str(i), false); q[5] = move_toward(q[5], 1.0 if o else 0.0, dt * 1.4); var k := lerpf(0.24, 1.0, smoothstep(0, 1, q[3])); var blow := 0.05 * q[5] * sin(Time.get_ticks_msec() * 0.0017 + i)
+		var q: Array = _shades[i]; q[3] = move_toward(q[3], q[4], dt * 0.9); var o: bool = S.open.get(str(i), false); q[5] = move_toward(q[5], 1.0 if o else 0.0, dt * 1.4); var k := lerpf(0.24, 1.0, smoothstep(0, 1, q[3])); var blow: float = 0.05 * q[5] * sin(Time.get_ticks_msec() * 0.0017 + i)
 		for s in 2: q[s].scale = Vector3(k * (1.0 + blow), 1, 1.0 + 6.0 * absf(blow)); q[s].rotation.x = blow * 1.2 * (-1 if s else 1)
 		if q[2]: q[2].rotation.y = -1.25 * smoothstep(0, 1, q[5]); q[2].visible = q[5] > 0.01
 func _switches(lamps: Array) -> void:
@@ -250,8 +254,10 @@ func _switches(lamps: Array) -> void:
 	o.append(["Everything off", func(): _all_off(S)]); o.append(["Done", L.close]); L.ask(r, ("%d degrees in here, %d outside.%s" % [roundi(warm), roundi(outside()), "" if power() else " There is no electricity."]), o)
 func has_ac() -> bool: return _room.kind == "home" or has_up("ac")
 func _light(lamps: Array, on: bool) -> void:
-	var S := of(_room.f); for i in lamps: if on: S.dark.erase(str(i))
-	else: S.dark[str(i)] = true
+	var S := of(_room.f)
+	for i in lamps:
+		if on: S.dark.erase(str(i))
+		else: S.dark[str(i)] = true
 	Sfx.play("click", -8, 1.5 if on else 1.1); _tick()
 func _all_off(S: Dictionary) -> void:
 	for i in _kit.lamps.size(): S.dark[str(i)] = true
@@ -300,11 +306,14 @@ func _need(n: float, what: String) -> bool:
 func _laundry() -> bool:
 	var R: Dictionary = Living.book().ready; var B := book()
 	if R.has("wash") and Living.clock() >= float(R.wash):
-		R.erase("wash"); B.wet = maxi(2, main.living.dirty() * 2 + int(B.get("wet_sheet", 0)) * 2); B["wet_sheet"] = 0; main.player.rig.hold("load"); L._do("sweep", 1.6, func(): GameState.toast.emit("Wet washing", "Hang it on the drying rack."), Vector3.INF, INF, "Taking the washing out"); return true
+		R.erase("wash"); use_water(50.0); B.wet = maxi(2, main.living.dirty() * 2); B["wet_sheet"] = 0; main.player.rig.hold("load")
+		L._do("sweep", 1.6, func(): main.player.rig.hold(""); GameState.toast.emit("Wet washing", "Hang it on the drying rack."), Vector3.INF, INF, "Taking the washing out"); return true
+	if R.has("wash"): return false
 	if int(B.wet) > 0: GameState.toast.emit("The basket is full", "First hang up the wet washing."); return true
-	if R.has("wash") or main.living.dirty() == 0: return false
+	if main.living.dirty() == 0: return false
 	if not power(): GameState.toast.emit("No electricity", "The machine does not turn."); return true
-	return _need(50.0, "the washing machine")
+	if float(B.tank) < 50.0: GameState.toast.emit("Not enough water", "The machine needs 50 litres. Order a tanker from the house book, by the door."); return true
+	return false
 func dry_time() -> float:
 	var h := 3.0; if mine() and of(_room.f).open.size() > 0 and Weather.rain < 0.3: h -= 1.0
 	if warm > 30: h -= 0.5
@@ -324,7 +333,7 @@ static func ironed(i: int) -> bool: return int(book().iron.get(str(i), -1)) >= G
 ## Clean and ironed clothes: a tenth more at work.
 static func smart() -> float: return 1.1 if GameState.more.has("house") and ironed(GameState.outfit) and Body.book().dirt < 0.3 else 1.0
 func _sheets(q: Array) -> void:
-	var o := []; for i in HouseKit.SHEETS.size(): o.append([HouseKit.SHEETS[i][0], func(): L._do("wipe", 4.0, func(): book().sheet = i; book().sheet_day = GameState.day; book()["wet_sheet"] = 1; Living.book().clothes["sheet"] = [1.0, 0.0]; _cover(); GameState.count("sheet"); GameState.toast.emit("A fresh bed", "The old sheet waits at the washing machine."), q[0], INF, "Making the bed")])
+	var o := []; for i in HouseKit.SHEETS.size(): o.append([HouseKit.SHEETS[i][0], func(): L._do("wipe", 4.0, func(): book().sheet = i; book().sheet_day = GameState.day; book()["wet_sheet"] = 1; _cover(); GameState.count("sheet"); GameState.toast.emit("A fresh bed", "The old sheet waits at the washing machine."), q[0], INF, "Making the bed")])
 	var d := GameState.day - int(book().sheet_day); L._list("Bed", "The sheet is %s." % ("fresh" if d < 3 else ("%d days old" % d)), o)
 
 # --- the bell and the door ------------------------------------------------------------------------------------------------------
@@ -354,8 +363,11 @@ func open_door() -> void:
 	_view.close(); Sfx.play("lock", -8, 1.2); bell.t = 60.0; var w: String = bell.who
 	match bell.kind:
 		"worker": var b := bell; _no_bell(); _come_in(b); _say(w, "Good day. Where does it hurt?", [["This way, please", L.close]])
-		"seller": var s: Array = bell.more.s; _say(w, s[2], [["Give me some · ₹%d" % s[4], func(): if L.pay(s[4], w): Goods.give(s[3]); GameState.toast.emit(Goods.info(s[3]).n, "God bless this house, says %s." % w)
-			_no_bell()], ["Not today, thank you", _no_bell]])
+		"seller":
+			var s: Array = bell.more.s; var buys := func():
+				if L.pay(s[4], w): Goods.give(s[3]); GameState.toast.emit(Goods.info(s[3]).n, "God bless this house, says %s." % w)
+				_no_bell()
+			_say(w, s[2], [["Give me some · ₹%d" % s[4], buys], ["Not today, thank you", _no_bell]])
 		"parcel": _say(w, "Your neighbour is not at home. Can you keep this parcel until the evening?", [["Of course", func(): _no_bell(); book()["parcel"] = GameState.day; GameState.toast.emit("A parcel for next door", "They will come and thank you.")], ["Sorry, no", _no_bell]])
 		"festival": _say(w, "%s! This is for you, open it later." % ("Happy " + main.fair.today() if main.fair.today() != "" else "A small thing for you"), [["Come in, come in!", _with_gift], ["Thank you! I am in a hurry", func(): _gift(); _no_bell()]])
 		"thanks": _say(w, "You kept my parcel! These are for you, still warm.", [["You are welcome", func(): Goods.give("laddu"); book().erase("parcel"); _no_bell(); GameState.toast.emit("A box of laddu", "It lies in your bag.")]])
@@ -366,7 +378,9 @@ func _with_gift() -> void: _gift(); var b := bell; _no_bell(); _come_in(b)
 ## Through the door, along a free way, and down on the sofa. Workers go to what is broken.
 func _come_in(b: Dictionary) -> void:
 	L.close(); var p := _figure(b.look, _room, _room.enter + Vector3(0, -0.05, 0.3), PI); p.player = main.player; p.who = b.who; p.pace = 1.15; var way: Array = []; var seat := []
-	if b.kind == "worker": way = _kit.way.get(b.more.get("room", ""), []).duplicate(); if b.more.get("room", "") == _kit.tap_room and b.more.k == "tap": way.append(_kit.by_tap)
+	if b.kind == "worker":
+		way = _kit.way.get(b.more.get("room", ""), []).duplicate()
+		if b.more.get("room", "") == _kit.tap_room and b.more.k == "tap": way.append(_kit.by_tap)
 	else:
 		for s in _kit.seats: if not guests.any(func(g): return g.seat.size() > 0 and g.seat[0] == s[0]): seat = s; break
 		way = _kit.to_seat.duplicate(); if seat.is_empty(): way = [_kit.to_seat[0]]
@@ -430,8 +444,11 @@ func _mend_menu(at := Vector3.INF) -> void:
 	var q: Array = FAULTS[k]; L.ask(q[0], "What now?", [["Mend it yourself · ₹%d for parts" % q[3], _self.bind(k, at)], ["Call the %s · ₹%d" % [q[1], q[2]], call_worker], ["Later", L.close]])
 func _self(k: String, at: Vector3) -> void:
 	if not L.pay(FAULTS[k][3], "Parts"): return
-	main.player.rig.hold("rod"); L._do("kneel" if k == "tap" else "wipe", 6.0, func(): main.player.rig.hold(""); if randf() < 0.6 + 0.05 * mini(6, int(book().get("skill", 0))): book()["skill"] = int(book().get("skill", 0)) + 1; book().fault = {}; GameState.count("mended"); GameState.toast.emit("Mended", "With your own hands. You get better at it."); _tick()
-		else: GameState.toast.emit("Not yet", "One screw is left over, and it is still broken. Try again or call somebody."), at if at != Vector3.INF else Vector3.INF, PI / 2 if k == "tap" else INF, "Mending")
+	var end := func():
+		main.player.rig.hold("")
+		if randf() < 0.6 + 0.05 * mini(6, int(book().get("skill", 0))): book()["skill"] = int(book().get("skill", 0)) + 1; book().fault = {}; GameState.count("mended"); GameState.toast.emit("Mended", "With your own hands. You get better at it."); _tick()
+		else: GameState.toast.emit("Not yet", "One screw is left over, and it is still broken. Try again or call somebody.")
+	main.player.rig.hold("rod"); L._do("kneel" if k == "tap" else "wipe", 6.0, end, at if at != Vector3.INF else Vector3.INF, PI / 2 if k == "tap" else INF, "Mending")
 func call_worker() -> void:
 	var k: String = book().fault.get("k", ""); if k == "" or not mine(): GameState.toast.emit("Be at home first", "Somebody has to open the door."); return
 	if _call_t > 0 or bell.get("kind", "") == "worker" or guests.any(func(g): return g.kind == "worker"): GameState.toast.emit("On the way", "The %s is coming." % FAULTS[k][1]); return
@@ -457,7 +474,9 @@ func page() -> void:
 	if not B.spare: rows.append({"n": "Spare key for next door", "p": "₹60", "d": "Lakshmi keeps it, in case you lose yours", "f": func(): if L.pay(60, "Spare key"): B.spare = true; page()})
 	if B.log.size() > 0: rows.append({"n": "Who was at the door", "d": "\n".join(B.log.slice(0, 4).map(func(q): return "Day %d, %02d:%02d  %s" % [int(q[0]) + 1, int(q[1]), int(fmod(q[1], 1) * 60), q[2]]))})
 	rows.append({"n": "Colours, floor and furniture", "d": "Walls, tiles, sofa, upkeep", "c": Style.MARI, "f": main.dwell.change}); rows.append({"head": true, "n": "Make the house better"})
-	for u in BETTER: var q := {"n": BETTER[u][0], "p": "₹" + Store.money(BETTER[u][1]), "d": BETTER[u][2], "f": buy.bind(u)}; if has_up(u) or u == "ac" and home() and _room.kind == "home": q["off"] = "You have it"
+	for u in BETTER:
+		var q := {"n": BETTER[u][0], "p": "₹" + Store.money(BETTER[u][1]), "d": BETTER[u][2], "f": buy.bind(u)}
+		if has_up(u) or u == "ac" and home() and _room.kind == "home": q["off"] = "You have it"
 		rows.append(q)
 	main.board.open("House book", "%d degrees inside. %s" % [roundi(warm), "Everything works." if k == "" else FAULTS[k][0] + "."], rows)
 func buy(u: String) -> void:

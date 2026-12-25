@@ -55,7 +55,14 @@ func spot(v) -> Vector3:
 	if o.is_empty(): return P.roadside(c + Vector3(120, 0, 60), 1.0)
 	o.sort_custom(func(a, b): return Vector2(a.p[0] - c.x, a.p[2] - c.z).length_squared() < Vector2(b.p[0] - c.x, b.p[2] - c.z).length_squared()); var f: Dictionary = o[k % o.size()]; return Life.front(f, 1.8)
 ## Which mission is next: the first one that is not done. A long tour begun earlier keeps its stamps.
+## A finished mission once more: it is played beside the story, which waits where it was.
+func again(i: int) -> void: GameState.more["again"] = data.missions[i].id; GameState.mission = i; GameState.step = 0; GameState.tally.erase("step_" + data.missions[i].id); begin()
+func enough() -> void: GameState.more.erase("again"); GameState.mission = -1; begin()
 func settle() -> void:
+	var id: String = GameState.more.get("again", ""); if id != "":
+		for i in data.missions.size():
+			if data.missions[i].id == id: if i != GameState.mission: GameState.mission = i; GameState.step = int(GameState.tally.get("step_" + id, 0))
+			if data.missions[i].id == id: return
 	for i in data.missions.size():
 		if not data.missions[i].id in GameState.done:
 			if i != GameState.mission: GameState.mission = i; GameState.step = int(GameState.tally.get("step_" + data.missions[i].id, 0))
@@ -99,7 +106,8 @@ func finish_step() -> void:
 	if s.get("gives") == "parcel": player.carrying = true
 	if s.get("takes") == "parcel": player.carrying = false
 	GameState.step += 1; var m := mission()
-	if GameState.step >= m.steps.size(): GameState.coins += int(m.reward); GameState.done.append(m.id); GameState.step = 0; GameState.count("mission"); Sfx.play("complete", -3); completed.emit(m.title, int(m.reward))
+	if GameState.step >= m.steps.size(): var pay := int(m.reward) if not GameState.more.has("again") else int(m.reward) / 5; GameState.coins += pay; if not m.id in GameState.done: GameState.done.append(m.id)
+	if GameState.step >= m.steps.size(): GameState.tally.erase("step_" + m.id); GameState.more.erase("again"); GameState.step = 0; GameState.count("mission"); Sfx.play("complete", -3); completed.emit(m.title, int(m.reward))
 	else: Sfx.play("objective", -5); GameState.tally["step_" + m.id] = GameState.step
 	begin(); save()
 func save() -> bool:
