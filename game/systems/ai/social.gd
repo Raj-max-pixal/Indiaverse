@@ -39,6 +39,7 @@ func opening(n: Npc) -> String:
 	if proud(b, today): Goods.give("sweets") if not m.get("sweet", -1) == today and Goods.info("sweets").size() > 0 else null; m["sweet"] = today; b.opinion = minf(1, b.opinion + 0.1); return "I got promoted today! Here, take a sweet. No, take two."
 	if sick(b, today): return "*cough* Don't come so close. I have fever, I am on the way to the doctor."
 	var M: Dictionary = moved().get(str(b.id), {}); if int(M.get("day", -99)) > today - 5 and not m.get("told", -1) == int(M.day): m["told"] = int(M.day); return ("I have new work! I am a %s now." % b.job) if M.has("job") else "We moved house. Boxes everywhere, and nobody knows where the salt is."
+	var old := Growth.remembered(b); if old != "" and int(m.get("story", -99)) < today - 6: m["story"] = today; b.opinion = minf(1.0, b.opinion + 0.05); return old
 	if m.get("friend", false) and Reply.my_name() != "": return Reply.pick(b, ["%s! I saw you from far.", "%s! Where were you all these days?", "Look who is here. %s!"]) % Reply.my_name()
 	return ""
 ## One place in the list of answers changes with how things stand between you.

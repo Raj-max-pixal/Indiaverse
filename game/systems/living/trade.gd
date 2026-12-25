@@ -17,7 +17,7 @@ static func factor(id: String) -> float:
 	if Weather.rain > 0.5 and id in FRESH: k += 0.10
 	if Fair.festival(GameState.day) != "": k += 0.15
 	return k
-static func price(id: String) -> int: var p: int = int(Goods.info(id).p); var k := factor(id); return p if k == 1.0 else maxi(1, roundi(p * k))
+static func price(id: String) -> int: var p: int = int(Goods.info(id).p); var k := factor(id) * Growth.relief(); return p if k == 1.0 else maxi(1, roundi(p * k))
 func sold(id: String, n := 1) -> void: var S: Dictionary = book().sold; S[id] = float(S.get(id, 0.0)) + n
 
 # --- the trolley ---------------------------------------------------------------------------------------------

@@ -223,7 +223,7 @@ func _feather(p: Vector3) -> Node3D:
 
 # --- shops of your own ------------------------------------------------------------------------
 static func key(f: Dictionary) -> String: return "%s/%d/%d" % [World.P.id, int(f.p[0]), int(f.p[2])]
-static func price(f: Dictionary) -> int: return int(TRADE[f.t][0] * (0.9 + 0.2 * (absi(hash(key(f))) % 100) / 100.0) / 100.0) * 100
+static func price(f: Dictionary) -> int: return int(TRADE[f.t][0] * (0.9 + 0.2 * (absi(hash(key(f))) % 100) / 100.0) * Growth.price() / 100.0) * 100
 func buy(f: Dictionary) -> bool:
 	if GameState.owned.has(key(f)) or not main.life.pay(price(f), "Business: " + Life.title(f)): return false
 	GameState.owned[key(f)] = {"t": f.t, "name": Life.title(f), "place": World.P.id, "stock": 1.0, "paid": price(f)}; GameState.count("owned"); GameState.toast.emit("It is yours", "%s earns about ₹%d a day while the shelves are full." % [Life.title(f), TRADE[f.t][1]]); Sfx.play("complete", -5); return true

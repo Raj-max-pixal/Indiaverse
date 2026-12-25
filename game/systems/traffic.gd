@@ -182,8 +182,8 @@ func _physics_process(dt: float) -> void:
 		if away > 85 or people.size() > Settings.v.npcs + 3 * law.stars() and (away > 30 or Settings.v.npcs == 0): o._leave(); o.brain.npc = null; citizens.gone(o); o.queue_free(); people.remove_at(i)
 	for k in taken.keys(): if not is_instance_valid(taken[k]): taken.erase(k)
 	if closed: law.clear()
-	elif cars.size() < Settings.v.traffic: _add_car(p)
-	fresh -= 0.15; for i in (12 if fresh > 0 else 1): if people.size() < Settings.v.npcs: _add_visitor(p) if law.stars() == 0 and _rng.randf() < 0.5 and people.filter(func(o): return o.brain.visitor).size() < Settings.v.npcs * 0.55 else _add_npc(p)
+	elif cars.size() < roundi(Settings.v.traffic * Growth.crowd()): _add_car(p)
+	fresh -= 0.15; for i in (12 if fresh > 0 else 1): if people.size() < roundi(Settings.v.npcs * Growth.crowd()): _add_visitor(p) if law.stars() == 0 and _rng.randf() < 0.5 and people.filter(func(o): return o.brain.visitor).size() < Settings.v.npcs * 0.55 else _add_npc(p)
 	if _event <= 0: _event = 90.0 + 80.0 * _rng.randf(); if law.stars() == 0 and not closed and not player.air and not player.vehicle and GameState.playtime > 60: start_theft()
 	for c in cars:
 		if c.speed < 3.5 or player.vehicle: continue

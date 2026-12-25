@@ -38,7 +38,7 @@ func page() -> void:
 	for q in PALS: rows.append({"n": "%s, your %s" % [q[0], q[1]], "p": _heart(q[0]), "d": "Birthday on day %d of the month" % (q[3] + 1), "f": call_.bind(q[0])})
 	if mate().size() > 0: rows.append({"n": "%s, %s" % [mate().n, "married to you" if wed() else "you are seeing each other"], "p": _heart(mate().n), "d": "%s, %s" % [mate().job, mate().trait], "f": together})
 	else: rows.append({"n": "Meet somebody", "d": "Friends of friends, or people you got to know in the street", "f": meet, "c": Style.TEAL})
-	for k in B.kids: rows.append({"n": k.n, "p": _heart(k.n), "d": "%s. %s" % ["Baby" if baby(k) else "Child", "Sleeps, mostly" if baby(k) else "School from 8:30 to 15:30, marks %d of 10" % int(k.get("marks", 5))], "f": child_page.bind(k.n)})
+	for k in B.kids: rows.append({"n": k.n, "p": _heart(k.n), "d": "%s. %s" % [Growth.stage(k).capitalize(), "Sleeps, mostly" if baby(k) else "Works as %s" % k.job if k.has("job") else "School from 8:30 to 15:30, marks %d of 10" % int(k.get("marks", 5))], "f": child_page.bind(k.n)})
 	if wed(): rows.append({"n": "Talk about a child", "d": "By birth or by adoption", "f": plan_child})
 	rows.append({"n": "Invite friends home", "d": "Snacks, music, two hours", "f": invite}); main.board.open("Family", "People who ask whether you have eaten.", rows)
 static func _heart(n: String) -> String: return "♥".repeat(1 + int(love(n) * 4.0))
@@ -129,7 +129,7 @@ func morning() -> void:
 ## Who is at home at this hour, and what they do there.
 static func at_home(h: float) -> Array:
 	var o := []; if wed(): var m := mate(); if h < 9.0 or h > 17.5 or GameState.day % 7 == 6: o.append([m.n, m.look, 1.0, "mate"])
-	for k in book().kids: if baby(k) or h < 8.5 or h > 15.5 or GameState.day % 7 == 6: o.append([k.n, k.look, 0.42 if baby(k) else 0.70, "child"])
+	for k in book().kids: if baby(k) or h < 8.5 or h > (15.5 if not k.has("job") else 18.0) or GameState.day % 7 == 6: o.append([k.n, k.look, Growth.tall(k), "child"])
 	var g: Dictionary = book().get("guest", {}); if g.size() > 0 and int(g.day) == GameState.day and h > 16 and h < 22: for q in PALS: if q[0] == g.n: o.append([q[0], q[2], 1.0, "guest"])
 	return o
 func settle() -> void:

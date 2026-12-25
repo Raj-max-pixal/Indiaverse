@@ -35,7 +35,7 @@ func more_homes(H: Array) -> void:
 		if H.any(func(h): return Vector2(h.p[0] - q.p[0], h.p[2] - q.p[2]).length() < 30) or World.P.head.get("facilities", []).any(func(f): return Vector2(f.p[0] - q.p[0], f.p[2] - q.p[2]).length() < 8): continue
 		var k: String = want.pop_front(); H.append({"t": "home", "n": "", "p": q.p, "yaw": q.yaw, "c": q.c, "rk": k, "guess": 1, "rent": {"flat": 130, "villa": 1450, "pent": 2300}[k]})
 static func kind(f: Dictionary) -> Array: return KINDS.get(f.get("rk", "home"), KINDS.home)
-static func price(f: Dictionary) -> int: return int(f.rent) * 45
+static func price(f: Dictionary) -> int: return int(int(f.rent) * 45 * Growth.price() / 100.0) * 100 if absf(Growth.price() - 1.0) > 0.001 else int(f.rent) * 45
 func offers() -> void:
 	var rows := []; var me: Vector3 = main.player.global_position
 	for f in main.life.homes():
@@ -65,7 +65,7 @@ static func _hk(h: Dictionary) -> String: return "%s/%d/%d" % [h.place, int(h.x)
 static func worn(h: Dictionary) -> float: return float(book().wear.get(_hk(h), 0.0))
 static func _state(h: Dictionary) -> String: var w := worn(h); return "like new" if w < 0.2 else ("the paint is getting old" if w < 0.5 else ("the tap drips and a lamp flickers" if w < 0.8 else "it needs repair now"))
 static func _mend(h: Dictionary) -> int: return maxi(50, int(worn(h) * int(h.rent) * 4.0))
-static func worth(h: Dictionary) -> int: return int(int(h.rent) * 45 * (0.95 - 0.25 * worn(h)))
+static func worth(h: Dictionary) -> int: return int(int(h.rent) * 45 * Growth.price(h.get("place", "")) * (0.95 - 0.25 * worn(h)))
 func _paid(n: int, why: String) -> void: GameState.bank.open = true; GameState.bank.balance += n; main.life.note(why, n); GameState.toast.emit(why, "₹%s went to your bank." % Store.money(n)); Sfx.play("coin", -6)
 func morning() -> void:
 	var sum := 0; for q in book().props: if q.get("let", false): sum += int(q.rent) / 7

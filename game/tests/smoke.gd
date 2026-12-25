@@ -337,6 +337,7 @@ func _roads() -> void:
 	ok(both == 0 and gone[0] > 90 and gone[1] > 90, "crossing streets never both have green", gone)
 	var q := W.nearest(W.npos[k], 6, 2); await at(W.roadside(W.npos[k]) + Vector3.UP * 0.2); await secs(1); ok(tr._signals._at.has(k) and tr._signals._at[k].get_child_count() >= 2, "signal posts are drawn", tr._signals._at.keys().size())
 	var aside: Vector3 = W.npos[k] + (f + g).normalized() * 45.0; await at(near(aside)); P.set_physics_process(false); P.global_position = near(aside, 30.0)      # out of everybody's way
+	for i in 40: if tr.cars.size() < 9: await secs(0.5)
 	var sent: Array[TrafficCar] = []; var held := {}; var went := {}      # vehicles sent towards these lights from every side
 	for w in W.nodes[k]:
 		var e: int = w / 2; var d := -1 if w % 2 == 0 else 1; if W.elen[e] < 14: continue

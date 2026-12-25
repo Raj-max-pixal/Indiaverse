@@ -627,13 +627,13 @@ Every point has its own line. The mark `[~]` comes from reading the code, not fr
 ## 12. A world that grows
 - [~] Buildings are renovated over time
 - [~] Businesses open, close and change owners
-- [ ] Roads and public works improve
+- [~] Roads and public works improve **Trees, a small square, lamps and hand pumps get built; the roads themselves do not change yet.**
 - [x] People move to other neighbourhoods **Done.**
-- [ ] Children grow older over a long time
+- [x] Children grow older over a long time **Done for your own: baby, child, teen, grown up with a job.**
 - [x] Businesses of the player grow **Done.**
-- [ ] Property prices change
-- [ ] Number of people and traffic in the city changes
+- [x] Property prices change **Done: homes and shops, by how well the town does.**
+- [x] Number of people and traffic in the city changes **Done: from day to day, within what your computer can hold.**
 - [~] Festival and season decorations come and go
-- [ ] Finished missions change what happens later
+- [~] Finished missions change what happens later **People speak about it and shops in the three story towns get cheaper; no new branches in the story yet.**
 - [ ] More characters with new faces that do not repeat; modern, traditional, new Indian and American clothes. Two people with the same face are never next to each other
 - [ ] More clothes and accessories for the player: modern, traditional, Indian and American

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.13.0 (being made)
+New: towns that change. Prices of homes and shops follow how well the town does, streets are fuller on some days, trees, squares, lamps and pumps get built, your children grow up and find work, people remember what you did in the story.
+
 ## 0.12.0
 The game is now called MAZINDI, made by MULTIMAX. Your old saved games are still found.
 New: townspeople with ten face shapes for women and ten for men, beards, glasses, 17 hairstyles, sarees, lungis, kurtas and patterned cloth. Two people who look alike do not stand next to each other.
