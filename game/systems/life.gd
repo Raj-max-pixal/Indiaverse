@@ -506,6 +506,7 @@ func routes(t: String) -> Array:
 	var P := World.P; var o := []; var ix := Place.index(); var me := Vector2(P.head.lat, P.head.lon); for id in ix: if id != P.id and (t in ix[id].get("has", []) or t == "bus"): var km := Geo.dist(me, Vector2(ix[id].lat, ix[id].lon)); if km > 3 and km < {"bus": 420.0, "ferry": 60.0, "airport": 4000.0}.get(t, 4000.0): o.append([id, ix[id].name, km * (1.25 if t != "airport" else 1.0)])
 	o.sort_custom(func(a, b): return a[2] < b[2]); return o
 func tickets(t: String) -> void:
+	if t == "metro" and main.journey.wants(): main.journey.metro.counter(); return
 	var T: Array = TRANSIT[t]; var o := []; var P := World.P; var p := player.global_position if not room else out_at
 	if t in ["rail", "metro", "bus"]:
 		for f in facilities(t): if f.n != "" and Vector2(f.p[0] - p.x, f.p[2] - p.z).length() > 250: var km: float = Vector2(f.p[0] - p.x, f.p[2] - p.z).length() / 1000.0; o.append(["%s · %.1f km · ₹%d" % [f.n, km, T[3]], _ride_to.bind(f, T[3], 0.1 + km / T[2], t)])

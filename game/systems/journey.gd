@@ -25,7 +25,8 @@ var _call := 7.0
 var _said := 0.0
 var _bub: Bubble
 var _snd := AudioStreamPlayer.new()
-func _ready() -> void: _snd.volume_db = -14; add_child(_snd)
+var metro := Metro.new()
+func _ready() -> void: _snd.volume_db = -14; add_child(_snd); metro.main = main; metro.J = self; add_child(metro)
 func wants() -> bool: return Settings.v.get("rides", true) and not main.race.active()
 ## Inside one town: the conductor sells the ticket on the way.
 func town(f: Dictionary, fare_: int, h: float, k: String) -> void:
@@ -45,9 +46,9 @@ func far(id: String, k: String, fare_: int, h: float) -> void:
 func _begin(k: String, nm: String, fare_: int, secs: float, c: String, paid_: bool, fin: Callable) -> void:
 	var L: Life = main.life; if L.room: L.go_out()
 	main.end_talk(); kind = k; to_name = nm; fare = fare_; length = secs; cls = c; paid = paid_; checked = false; t = 0; speed = 0; sat = false; _stage = 0; _call = 9.0; _fin = fin; _tun = 0.0; _halt = 0.0; _halted = false; _shouted = false; log_.clear(); var p: Vector3 = main.player.global_position
-	L.go_in({"t": "ride_" + {"bus": "bus", "coach": "train", "plane": "plane"}[k], "n": "", "p": [p.x, p.y, p.z], "yaw": main.player.heading, "cls": c, "ride": true}); on = true; _snd.stream = Sfx.stream({"bus": "engine_bus", "coach": "train", "plane": "engine_jet"}[k]); _snd.play()
+	L.go_in({"t": "ride_" + {"bus": "bus", "coach": "train", "plane": "plane", "metro": "metro"}[k], "n": "", "p": [p.x, p.y, p.z], "yaw": main.player.heading, "cls": c, "ride": true}); on = true; _snd.stream = Sfx.stream({"bus": "engine_bus", "coach": "train", "plane": "engine_jet", "metro": "train"}[k]); _snd.play()
 	var S: Vector3 = Interior.SIZE[L.room.kind]; main.player.teleport(L.room.position + Vector3(0.0 if k != "coach" else 0.95, 0.05, S.z / 2 - 1.2), PI); GameState.toast.emit("On the way to " + nm, "Walk inside. Sit where there is place, or stand and hold on.")
-	staff_ = L.room._who(Vector3(0.0 if k != "coach" else 0.95, 0, -S.z / 2 + (2.2 if k == "bus" else 0.9)), 0, "man_shirt" if k != "plane" else "woman_kurta", "", 0, {"bus": {"top": Color(0.62, 0.52, 0.34), "bottom": Color(0.5, 0.42, 0.28)}, "coach": {"top": Color(0.92, 0.92, 0.92), "bottom": Color(0.08, 0.08, 0.10)}, "plane": {"top": Color(0.55, 0.06, 0.16), "bottom": Color(0.10, 0.10, 0.16)}}[k]); staff_.player = main.player; staff_.pace = 1.1; _bub = Bubble.on(staff_, 1.95)
+	staff_ = L.room._who(Vector3(0.0 if k != "coach" else 0.95, 0, -S.z / 2 + (2.2 if k == "bus" else 0.9)), 0, "man_shirt" if k != "plane" else "woman_kurta", "", 0, {"bus": {"top": Color(0.62, 0.52, 0.34), "bottom": Color(0.5, 0.42, 0.28)}, "coach": {"top": Color(0.92, 0.92, 0.92), "bottom": Color(0.08, 0.08, 0.10)}, "plane": {"top": Color(0.55, 0.06, 0.16), "bottom": Color(0.10, 0.10, 0.16)}, "metro": {"top": Color(0.10, 0.36, 0.52), "bottom": Color(0.10, 0.10, 0.14)}}[k]); staff_.player = main.player; staff_.pace = 1.1; _bub = Bubble.on(staff_, 1.95)
 func stop() -> void:
 	if not on: return
 	on = false; _snd.stop(); _fin = Callable(); staff_ = null; main.cam.cam.h_offset = 0; main.cam.cam.v_offset = 0; var L: Life = main.life; if L.busy.has("ride"): L._stop_busy()
@@ -58,6 +59,7 @@ func _physics_process(dt: float) -> void:
 	if not on or main.state != main.PLAY: return
 	var L: Life = main.life; if not L.room or not L.room.f.has("ride"): stop(); return
 	if L.asking(): dt *= 0.25
+	if kind == "metro": metro.step(dt); return
 	t += dt; _extras(dt); var halt: bool = kind == "coach" and _halt > 0.0; var top: float = {"bus": 0.55, "coach": 1.4, "plane": 0.35}[kind]; var stopping: bool = kind == "bus" and fmod(t, 16.0) > 13.5 or t > length - 4.0 or halt; speed = move_toward(speed, 0.0 if stopping or t < 2.5 else top, dt * top * 0.5); _way += speed * dt
 	for m in (L.room as RoomsMore).view: m.set_shader_parameter("way", _way); m.set_shader_parameter("tun", _tun)
 	_snd.pitch_scale = 0.75 + 0.45 * speed / top if kind == "bus" else (0.7 + 0.3 * speed / top); _snd.volume_db = -16 + 5 * speed / top
@@ -119,7 +121,7 @@ func _arrive() -> void:
 	if f.is_valid(): f.call()
 ## Something in the vehicle was used.
 func use(q: Array) -> void:
-	var L: Life = main.life
+	var L: Life = main.life; if kind == "metro" and metro.use(q): return
 	match q[1]:
 		"ride_seat": sit(q[3])
 		"berth": sat = true; L.busy = {"ride": true, "lie": true, "act": "", "left": INF, "at": L.room.position + q[3][0], "yaw": q[3][1], "back": main.player.global_position, "back_yaw": 0.0, "berth": true}; L._hold_player(); log_.append("berth"); main.cam.pitch = -0.3; main.cam._want = 1.7
@@ -127,9 +129,11 @@ func use(q: Array) -> void:
 		"exit": GameState.toast.emit("It is moving", "Wait until it stops at %s." % to_name)
 func sit(q: Array) -> void:
 	var L: Life = main.life; sat = true; log_.append("sat"); L.busy = {"ride": true, "act": "", "sit": 1.0, "left": INF, "at": L.room.position + q[0] + Vector3.UP * 0.02, "yaw": q[1], "back": main.player.global_position, "back_yaw": q[1]}; L._hold_player(); main.cam.yaw = q[1] + PI + (0.9 if q[0].x < 0 else -0.9) * 0.6; main.cam.pitch = -0.10; main.cam._want = 1.45; main.cam._height = 1.25; main.cam.snap(); _said = 0.0
+func neighbour() -> void: var L: Life = main.life; var q: String = FELLOW[randi() % FELLOW.size()]; main.hud.set_dialogue("The person beside you", q); Voice.say(q, 99 + randi() % 9, randf() < 0.5, 1.0, true); log_.append("neighbour"); get_tree().create_timer(4.0, false).timeout.connect(func(): if not L.asking() and not main.partner: main.hud.set_dialogue("", ""))
 func seated() -> void:
+	if kind == "metro": metro.seated(); return
 	var L: Life = main.life; var left := length - t
 	if L.busy.has("berth"): main.hud.say_prompt("[E]  Sleep until %s        [F]  Get up" % to_name); if GameInput.just("interact"): GameState.energy = minf(1, GameState.energy + 0.6); GameState.health = minf(100, GameState.health + 30); log_.append("slept"); L._blink(); t = maxf(t, length - 3.0)
-	else: main.hud.say_prompt("%s in %d s        [E]  Talk to the neighbour   [Q]  Skip to the end   [F]  Stand up" % [to_name, maxi(0, int(left))]); if GameInput.just("interact"): var q: String = FELLOW[randi() % FELLOW.size()]; main.hud.set_dialogue("The person beside you", q); Voice.say(q, 99 + randi() % 9, randf() < 0.5, 1.0, true); log_.append("neighbour"); get_tree().create_timer(4.0, false).timeout.connect(func(): if not L.asking() and not main.partner: main.hud.set_dialogue("", ""))
+	else: main.hud.say_prompt("%s in %d s        [E]  Talk to the neighbour   [Q]  Skip to the end   [F]  Stand up" % [to_name, maxi(0, int(left))]); if GameInput.just("interact"): neighbour()
 	if GameInput.just("dodge_left") and checked: t = maxf(t, length - 3.0)
 	if GameInput.just("vehicle") or GameInput.just("jump"): sat = false; L.busy.left = 0.0

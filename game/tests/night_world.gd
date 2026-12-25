@@ -207,3 +207,25 @@ func v9_w_petrol() -> void:
 		for i in 200 if k == "bike" else 0: await secs(0.1); if not T.filling: break
 		if k == "hatch": await tap("interact"); await secs(0.2)
 		var f: float = Cabin.st(v).fuel; ok(not T.filling and main.life.busy.is_empty() and (f > 0.995 if k == "bike" else f > 0.42 and f < 0.99) and GameState.coins < m0 and absi(m0 - GameState.coins - ceili(T.got * Petrol.RATE)) <= 1, "full or stopped, and paid" , [f, m0 - GameState.coins, T.got]); main.vehicles.erase(v); v.queue_free(); await secs(0.4)
+## The metro: which stations, buying, riding, ordering, getting out half way and at the end.
+func v9_w_metro() -> void:
+	Settings.v.npcs = 0; Settings.v.traffic = 0; Settings.v.rides = true; await _open(OS.get_environment("CITY") if OS.get_environment("CITY") != "" else "chennai"); var L: Life = main.life; var J: Journey = main.journey; var M: Metro = J.metro; var P: Player = main.player
+	var F: Array = L.facilities("metro").filter(func(f): return f.n != ""); var most: Dictionary = {}; var from: Dictionary = {}; var to: Dictionary = {}
+	for a in F: for b in F: if a.n != b.n and Vector2(a.p[0] - b.p[0], a.p[2] - b.p[2]).length() > 200: var q: Dictionary = Metro.route(main.hubs, F, a, b); if q.stops.size() > most.get("stops", []).size() or q.stops.size() == most.get("stops", []).size() and q.goal > most.goal and a.has("halt"): most = q; from = a; to = b
+	print("NOTE stations ", F.map(func(f): return [f.n, f.has("halt")]), " route ", from.get("n"), " to ", to.get("n"), " by ", most.get("stops", []).map(func(f): return f.n), " goal ", most.get("goal")); ok(most.get("stops", []).size() >= 1, "a way between stations"); if most.is_empty(): return
+	GameState.coins = 500; L.go_in(from); await secs(0.4); L.tickets("metro"); await secs(0.3); ok(L.asking(), "the counter sells tokens"); var n0 := GameState.coins; var got := false
+	for k in 6: for o in L._dlg.duplicate(): if String(o[0]).begins_with(to.n) and not got: got = true; o[1].call(); break
+	for k in 4: if not got: await _pick_("More"); for o in L._dlg.duplicate(): if String(o[0]).begins_with(to.n) and not got: got = true; o[1].call(); break
+	await secs(0.3); ok(got and (M.token.get("to", {}).get("n", "") == to.n or M.stops.size() > 0 and J.to_name == to.n) and GameState.coins == n0 - Metro.price(most.goal + 1), "paid, the token is in the hand", [got, n0 - GameState.coins])
+	if from.has("halt"): await _pick_("To the platform"); await secs(0.4); ok(L.room == null and P.global_position.distance_to(from.halt) < 4.0, "on the platform", P.global_position.distance_to(from.halt)); L.tickets("metro")
+	await secs(0.6); ok(J.on and L.room != null and L.room.kind == "metro", "inside the train"); if not J.on: return
+	ok(M.halted() and M.open > 0.5, "doors stand open at first", M.open); var seat: Array = L.room.spots.filter(func(q): return q[1] == "metro_seat")[0]; J.use(seat); await secs(0.4); ok(J.sat and P.rig.sit > 0.5, "you sit"); for k in 12: await secs(1.0); if not M.halted(): break
+	ok(not M.halted(), "it leaves"); var w0 := M._way; await secs(5.0); ok(M._way > w0 + 2.0 and M.open < 0.05, "it drives with closed doors", [M._way - w0, M.open]); L.close(); await secs(0.2); var c0 := GameState.coins; if not L.asking(): await tap("dodge_right")
+	ok(L.asking(), "you can order"); await _pick_("Filter coffee"); await secs(7.0); ok(GameState.coins == c0 - 15 and P.rig._held_n == "glass", "the coffee comes and is paid", [c0 - GameState.coins, P.rig._held_n]); M._came = true
+	var names := []; var ends: String = most.stops[-1].n; var hall := 0.0; for k in 900:
+		await secs(0.25); if not J.on: break
+		if M.halted() and not M.at_.n in names: names.append(M.at_.n); hall = 0.0
+		if L.asking(): L.close()
+		if M.halted() and M.open > 0.9 and M.at_.n == to.n and to.n != ends: await tap("interact"); await secs(0.3)
+	ok(not J.on and L.room == null and names.size() == most.goal + 1, "it stops at every station up to yours", names); ok(P.global_position.distance_to(to.get("halt", Life.front(to))) < 5.0, "you stand at your station", P.global_position.distance_to(to.get("halt", Life.front(to))))
+	M.token = {"from": from, "to": to, "fare": 10}; M.board(); await secs(1.0); var dz := L.room.spots.filter(func(q): return q[1] == "metro_door"); M.u = Metro.HOLD - 0.1; await secs(1.0); ok(not M.halted(), "again on the way"); J.use(dz[0]); await secs(0.2); ok(J.on, "no getting out while it moves"); M.u = M.long - 1.0; await secs(3.2); ok(M.halted() and M.open > 0.5, "doors open", M.open); L.close(); var first: Dictionary = M.at_; J.use(dz[0]); await secs(0.4); ok(not J.on and L.room == null and P.global_position.distance_to(first.get("halt", Life.front(first))) < 5.0, "out at the first station", first.n)

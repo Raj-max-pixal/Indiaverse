@@ -123,6 +123,7 @@ func _coach(S: Vector3) -> void:      # bays of berths on the left, two side ber
 		_spot(sd + Vector3(-0.60, 0, -0.62), "ride_seat", "Sit by the window", [sd + Vector3(0, 0, -0.62), 0.0])
 	for i in 3: _b.box("rail", Vector3(-0.2, S.y - 0.14, -z + 2.5 + i * 4.4), Vector3(0.02, 0.02, 0.5), Color(0.7, 0.1, 0.1), "fblrtd")
 	_text({"GEN": "GENERAL", "SL": "S5  SLEEPER CLASS", "3A": "B2  AC 3 TIER", "2A": "A1  AC 2 TIER", "1A": "H1  FIRST CLASS"}[cls], Vector3(0.9, 2.45, z - 0.04), PI, 1.3, 0.13, Color(0.5, 0.05, 0.05)); _spot(Vector3(0.9, 0, -z + 0.7), "ride_door", "Stand at the door")
+func _metro(S: Vector3) -> void: Metro.build(self, S)
 func _fan_small(p: Vector3) -> void: _b.lathe("rail", p, [Vector2(0.20, 0), Vector2(0.21, 0.03), Vector2(0.10, 0.14), Vector2(0, 0.15)], 14, Color(0.35, 0.40, 0.42))
 func _plane(S: Vector3) -> void:
 	var x := S.x / 2; var z := S.z / 2; for i in 5: _b.box("room_light", Vector3(0, S.y - 0.03, -z + 1.6 + i * 3.0), Vector3(0.5, 0.03, 2.4), Color(0.9, 0.93, 1.0), "d"); _light(Vector3(0, S.y - 0.35, -z + 1.6 + i * 3.0), 0.8, 5.0)
