@@ -234,7 +234,7 @@ func remember() -> void:
 	if L.room:
 		if L.room.f.t == "home" and L.is_mine(L.room.f): GameState.more["where"] = {"k": "home", "p": [L.room.f.p[0], L.room.f.p[2]]}
 		elif L.room.kind == "hotelroom": GameState.more["where"] = {"k": "hotel"}
-	elif P.vehicle and not P.vehicle is Aeroplane and not P.vehicle is Boat and not L.shift.has("v") and not main.race.active():
+	elif P.vehicle and not P.vehicle is Horse and not P.vehicle is Aeroplane and not P.vehicle is Boat and not L.shift.has("v") and not main.race.active():
 		var v: Vehicle = P.vehicle; var p := v.global_position; GameState.more["where"] = {"k": "car", "v": v.kind, "p": [p.x, p.y, p.z], "yaw": v.rotation.y, "own": v.get_meta("own", -1), "tint": v.tint.to_html(false)}
 func back_in() -> void:
 	var W: Dictionary = GameState.more.get("where", {}); GameState.more.erase("where"); if W.is_empty(): return

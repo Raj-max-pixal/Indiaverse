@@ -86,14 +86,14 @@ func finish() -> void:
 	if clear_(h, p): shot(Transform3D(Basis.looking_at(h - Vector3.UP * 0.1 - p, Vector3.UP), p), 45, 2.6, "done", Vector3(f.z, 0, -f.x) * -0.18)
 ## Getting in: seen from beside the front wheel, then the camera goes back behind the vehicle. Any key for driving ends it.
 func board(v: Vehicle) -> void:
-	if not on() or main.traffic.law.stars() > 0 or v.spec.has("water") or v is Aeroplane or main.life.room: return
+	if not on() or main.cam.view == 2 or main.traffic.law.stars() > 0 or v.spec.has("water") or v is Aeroplane or main.life.room: return
 	if main.race.active() or robbing(): return
 	var b := v.global_transform.basis; var c := v.global_position + Vector3.UP * 0.95; var S: Vector3 = v.size
 	for sd in [1.0, -1.0]:
 		var p: Vector3 = v.global_position + b.x * sd * (S.x * 0.5 + 1.7) + b.z * (S.z * 0.5 + 0.9) + Vector3.UP * 0.75
 		if clear_(c, p): shot(Transform3D(Basis.looking_at(c - p, Vector3.UP), p), 50, 1.25, "door", b.z * -0.35); return
 func leave(v: Vehicle) -> void:
-	if not on() or main.traffic.law.stars() > 0 or v.spec.has("water") or v is Aeroplane or main.race.active() or robbing(): return
+	if not on() or main.cam.view == 2 or main.traffic.law.stars() > 0 or v.spec.has("water") or v is Aeroplane or main.race.active() or robbing(): return
 	var P := eyes(main.player); var b := v.global_transform.basis; var p := v.global_position + b.z * (v.size.z * 0.5 + 2.0) + (P - v.global_position).slide(b.z).normalized() * 1.6 + Vector3.UP * 0.4
 	if clear_(P, p): shot(Transform3D(Basis.looking_at(P - Vector3.UP * 0.25 - p, Vector3.UP), p), 48, 0.9, "out", Vector3.UP * 0.12)
 func _process(dt: float) -> void:

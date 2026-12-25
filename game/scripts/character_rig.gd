@@ -21,6 +21,7 @@ var carry := 0.0
 var footstep := Callable()
 var act := ""                 # named gesture from _gesture(), blended in and out
 var down := 0.0             # 0 standing, 1 lying on the ground
+var astride := 0.0          # sitting with a leg on each side of something wide
 var cross := 0.0            # legs folded while sitting on the ground
 var _act_w := 0.0
 var _act_n := ""
@@ -128,6 +129,9 @@ func _gesture(n: String) -> Dictionary:
 		"skydive": return {"r": [Vector3(-1, 0.10 + 0.03 * c, -0.25), Vector3(-0.35, 1, -0.35 + 0.04 * c), 0.1], "l": [Vector3(1, 0.10 - 0.03 * c, -0.25), Vector3(0.35, 1, -0.35 - 0.04 * c), 0.1], "head": Vector2(0, -0.55), "bend": -0.18}
 		"chute": return {"r": [Vector3(-0.42, 0.95, 0.12), Vector3(0.12, 1, 0.10), 0.95], "l": [Vector3(0.42, 0.95, 0.12), Vector3(-0.12, 1, 0.10), 0.95], "head": Vector2(a * 0.15, 0.18)}
 		"paddle": return {"r": [Vector3(-0.55, 0.35 + 0.4 * a, 0.35 - 0.5 * absf(a)), Vector3(-0.15, 0.4 * a, 0.85), 0.2], "l": [Vector3(0.55, 0.35 - 0.4 * a, 0.35 - 0.5 * absf(a)), Vector3(0.15, -0.4 * a, 0.85), 0.2], "head": Vector2(0, -0.55)}
+		"climb": return {"r": [Vector3(-0.28, 0.72 + 0.22 * a, 0.40), Vector3(0.05, 0.92, 0.35), 0.9], "l": [Vector3(0.28, 0.72 - 0.22 * a, 0.40), Vector3(-0.05, 0.92, 0.35), 0.9], "crouch": 0.45, "bend": -0.05, "head": Vector2(0, -0.55)}
+		"hang": return {"r": [Vector3(-0.10, 0.85, 0.35), Vector3(0.05, 0.95, 0.10), 0.9], "l": [Vector3(0.12, 0.55, 0.55), Vector3(-0.05, 0.9, 0.2), 0.9], "crouch": 0.25, "head": Vector2(0, -0.3)}
+		"rein": return {"r": [Vector3(-0.16, -0.80, 0.45), Vector3(0.10, 0.05, 0.95), 0.9], "l": [Vector3(0.16, -0.80, 0.45), Vector3(-0.10, 0.05, 0.95), 0.9]}
 		"surf": return {"r": [Vector3(-0.95, 0.10 + 0.12 * a, 0.15), Vector3(-0.75, 0.25 + 0.1 * a, 0.45), 0.1], "l": [Vector3(0.95, 0.02 - 0.12 * a, 0.10), Vector3(0.80, 0.10 - 0.1 * a, 0.40), 0.1], "crouch": 0.62, "bend": 0.28, "head": Vector2(0.75, -0.05)}
 		"helm": return {"r": [Vector3(-0.22, -0.72, 0.60), Vector3(0.05, 0.05, 0.98), 0.9], "l": [Vector3(0.22, -0.72, 0.60), Vector3(-0.05, 0.05, 0.98), 0.9], "head": Vector2(a * 0.15, 0)}
 		"splash": return {"r": [Vector3(-0.45, -0.55 + 0.45 * maxf(0, b), 0.65), Vector3(-0.1, -0.1 + 0.8 * maxf(0, b), 0.75), 0.1], "l": [Vector3(0.45, -0.55 + 0.45 * maxf(0, -b), 0.65), Vector3(0.1, -0.1 + 0.8 * maxf(0, -b), 0.75), 0.1], "bend": 0.22, "head": Vector2(0.1 * b, 0.1)}
@@ -226,8 +230,8 @@ func animate(dt: float) -> void:
 			var a := smoothstep(0.0, 0.32, _kick) * (1.0 - smoothstep(0.62, 1.0, _kick)); var x := smoothstep(0.26, 0.46, _kick) * (1.0 - smoothstep(0.55, 0.78, _kick))
 			if side == "R": th = lerpf(th, lerpf(1.35, 1.62, x), a); sh = lerpf(sh, lerpf(1.9, 0.10, x), a)
 			else: th = lerpf(th, 0.12, a); sh = lerpf(sh, 0.34, a)
-		th = lerpf(th, 1.45, sit); sh = lerpf(sh, 1.45 + cross * 0.95, sit)
-		var ft := clampf(sh - th - 0.25 * run * maxf(0.0, -q), -0.5, 0.6); var splay := (0.035 - _splay if side == "L" else _splay - 0.035) + (0.10 if side == "L" else -0.10) * (cr + stance * 0.7 + sit * 0.8 + cross * 7.0)
+		th = lerpf(th, 1.45, sit); sh = lerpf(sh, 1.45 + cross * 0.95, sit); if astride > 0: th = lerpf(th, 0.80, astride); sh = lerpf(sh, 1.00, astride)
+		var ft := clampf(sh - th - 0.25 * run * maxf(0.0, -q), -0.5, 0.6); var splay := (0.035 - _splay if side == "L" else _splay - 0.035) + (0.10 if side == "L" else -0.10) * (cr + stance * 0.7 + sit * 0.8 + cross * 7.0 + astride * 3.6)
 		_q("thigh_" + side, Quaternion(Vector3.BACK, splay) * Quaternion(Vector3.RIGHT, -th)); _rx("shin_" + side, sh); _q("foot_" + side, Quaternion(Vector3.RIGHT, th - sh + (sh - th - ft) * 0.6) * Quaternion(Vector3.BACK, -splay))
 		var rest_a := (sh - th - ft) * 0.6
 		var ay := -_thigh * cos(th) - _shin * cos(sh - th); low = minf(low, minf(ay - _ankle, ay + _foot.y * cos(rest_a) - _foot.z * sin(rest_a) - (_ankle + _foot.y)))

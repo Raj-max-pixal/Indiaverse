@@ -113,6 +113,7 @@ func use_tool(what: String) -> String:
 	var P: Player = main.player; var p := P.global_position; var L: Life = main.life
 	match what:
 		"rodline": return fish()
+		"tent": return main.outdoors.pitch()
 		"brush":
 			return main.living.brush()
 		"soap": 

@@ -191,7 +191,7 @@ func enter_vehicle(v: Vehicle) -> void:
 	vehicle = v; v.driver = self; want_out = false; velocity = Vector3.ZERO; _col.disabled = true; _set_crouch(false); _parcel.visible = false; cam.follow_vehicle(v); Sfx.play("click"); if get_parent().get("film"): get_parent().film.board(v)
 func leave_vehicle() -> void:
 	if not vehicle: return
-	var v := vehicle; vehicle = null; v.driver = null; v.speed = 0; want_out = false; _col.disabled = false; rig.visible = true; rig.sit = 0; rig.act = ""; rig.position = Vector3.ZERO
+	var v := vehicle; vehicle = null; v.driver = null; v.speed = 0; want_out = false; _col.disabled = false; rig.visible = true; rig.astride = 0; rig.sit = 0; rig.act = ""; rig.position = Vector3.ZERO
 	rig.basis = Basis(Vector3.UP, v.rotation.y); teleport_near(v); cam.follow_player(); if get_parent().get("film"): get_parent().film.leave(v)
 func teleport_near(v: Vehicle) -> void:
 	var sp := get_world_3d().direct_space_state
@@ -204,7 +204,7 @@ func teleport_near(v: Vehicle) -> void:
 func _ride() -> void:
 	global_position = vehicle.global_position; heading = vehicle.rotation.y; rig.visible = vehicle.spec.seat != null
 	if rig.visible:
-		var dt := get_physics_process_delta_time(); var b := vehicle as Boat; var sx := b.seat() if b else Vehicle.seat_xf(vehicle.kind); var stand: bool = vehicle.spec.has("stand"); rig.position = vehicle.basis * sx.origin; rig.basis = vehicle.basis * sx.basis; rig.act = "helm" if stand else ""; rig.sit = 0 if stand else 1
+		var dt := get_physics_process_delta_time(); var b := vehicle as Boat; var sx := b.seat() if b else Vehicle.seat_xf(vehicle.kind); var stand: bool = vehicle.spec.has("stand"); rig.position = vehicle.basis * sx.origin; rig.basis = vehicle.basis * sx.basis; rig.act = "helm" if stand else ("rein" if vehicle is Horse else ""); rig.astride = 1.0 if vehicle is Horse else 0.0; if vehicle is Horse: rig.position.y += vehicle.bob; rig.sit = 0 if stand else 1
 		if vehicle.kind == "surf": _prone = move_toward(_prone, 0.0 if b.riding else 1.0, dt * 3.5); rig.sit = 0; rig.act = "surf" if b.riding else "paddle"; rig.position += rig.basis * Vector3(0, 0.13, -0.98) * _prone; rig.basis = rig.basis * Basis(Vector3.RIGHT, _prone * PI / 2) * Basis(Vector3.UP, -1.05 * (1 - _prone))
 		rig.speed = 0; rig.airborne = 0; rig.crouch = 0; rig.stance = 0; rig.carry = 0; rig.override_w = 0; rig.lean = 0; rig.animate(dt)
 	if want_out and vehicle is Aeroplane and vehicle.flying: want_out = false

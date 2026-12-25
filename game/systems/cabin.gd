@@ -62,6 +62,7 @@ static func soft(v: Vehicle) -> float: return 0.40 if v.size.x > 1.0 and v.has_m
 static func horn(v: Vehicle) -> String:
 	var h: String = v.get_meta("st").get("horn", "") if v.has_meta("st") else ""; if h != "": return h
 	if v.kind == "cycle": return "horn_bell"
+	if v is Horse: return "neigh"
 	if v.kind == "escooter": return "horn_beep"
 	return v.spec.horn if v.size.x > 2.2 or v.kind in ["auto", "bike", "scooter", "moped", "racer", "streetbike", "cruiser"] or v is Boat or v is Aeroplane else "horn_car"
 func _physics_process(dt: float) -> void:

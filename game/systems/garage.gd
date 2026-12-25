@@ -58,7 +58,7 @@ func dent(v: Vehicle, n: float) -> void:
 	if n > 12: s.glass = false
 	if n > 7 and randf() < 0.35: flat(v)
 	look(v); if s.engine <= 0 and not v.has_meta("burning") and size_big(v): v.set_meta("burning", true); var f: Fire_ = Fire_.new(); f.g = self; v.add_child(f)
-func size_big(v: Vehicle) -> bool: return not v is Boat and not v is Aeroplane
+func size_big(v: Vehicle) -> bool: return not v is Horse and not v is Boat and not v is Aeroplane
 func flat(v: Vehicle, i := -1) -> void: _puncture(v, i if i >= 0 else randi() % 4)
 func _puncture(v: Vehicle, i: int) -> void:
 	var s := state(v); if s.tyres[i] <= 0: return

@@ -208,3 +208,31 @@ func v9_walks() -> void:      # walking styles, loads, own voice, album
 	P.carrying = true; P.load_kg = 26.0; await secs(1.0); ok(P.rig.burden > 0.9, "a heavy parcel is felt"); GameInput.virtual = {"forward": 1.0}; await secs(1.5); var slow := P.pace(); P.carrying = false; await secs(1.5); var fast := P.pace(); GameInput.virtual = {}; ok(slow < fast * 0.85 and P.rig.burden == 0.0, "and slows you down", [slow, fast])
 	ok(Voice.MINE.size() == 7, "seven voices"); GameState.more["voice"] = 2; ok(Voice.mine() == 2, "one is yours"); GameState.more.erase("album"); GameState.day = 10; GameState.hour = 18.0; var n: Npc = main.traffic.people[0]; n.global_position = P.global_position + Vector3(1.5, 0, 0); n.brain.opinion = 0.9
 	Album.keep("x_1.jpg", main); GameState.day = 13; var t := Album.text("x_1.jpg"); ok("3 days ago, in the evening near" in t and n.brain.name in t, "a photo remembers", t); ok(Album.pick(["y.jpg", "x_1.jpg"]) == "x_1.jpg" and Album.text("y.jpg") == "", "looking back prefers another day with friends")
+func v9_outdoor() -> void:      # horse, camp, own tent, climbing
+	await street(); var O: Outdoors = main.outdoors; GameState.coins = 9000; var s: Fair.Site = main.fair.site("stable"); var c: Fair.Site = main.fair.site("camp"); ok(s != null and c != null, "a stable and a camp near the town", [s != null, c != null]); if s == null or c == null: return
+	P.teleport(s.to_global(Vector3(0, 0.3, 4)), 0.0); await secs(0.5); var h := O.hire(s); ok(h != null and P.vehicle == h and GameState.coins == 8850, "the horse is hired and mounted")
+	GameInput.virtual = {"forward": 1.0}; await secs(3.0); var trot := h.speed; GameInput.virtual = {"forward": 1.0, "sprint": 1.0}; await secs(3.0); var gal := h.speed; var tired := h.wind; GameInput.virtual = {}; ok(trot > 3.0 and trot < 5.0 and gal > 7.0, "trot and gallop", [trot, gal]); ok(P.rig.astride == 1.0 and absf(h.global_position.y - World.P.height(h.global_position.x, h.global_position.z)) < 0.6, "a leg on each side, hooves on the ground")
+	await secs(3.0); ok(tired < 0.97 and h.wind > tired and h.speed < 0.5, "it gets its breath back and stands", [tired, h.wind, h.speed]); var hp := GameState.health; h.speed = 10.5; h._crash(Vector3.FORWARD); ok(h.speed == 0.0 and GameState.health == hp, "it refuses a wall, nobody is hurt"); P.leave_vehicle(); h.global_position = h.stable; P.teleport(h.stable + Vector3(3, 0, 0), 0); await secs(5.0); ok(O.horse == null and not is_instance_valid(h) and P.vehicle == null, "back in the stable")
+	P.teleport(c.to_global(Vector3(5.0, 0.2, -2.6)), PI); await secs(0.4); O.start_climb(c); ok(O.climb.size() > 0 and O.climb.has("rope"), "on the rope"); var n := 0; O.climb.grip = 1.0
+	for i in 600:
+		if O.climb.is_empty() or O.climb.fall: break
+		GameInput.virtual = {"forward": 1.0} if O.climb.grip > 0.35 or O.climb.holds[O.climb.at][2] <= 0.6 else {}; n += 1; await secs(0.1)
+	GameInput.virtual = {}; ok(Outdoors.book().best > 8.0 and O.climb.is_empty(), "the bell on the top rings", [Outdoors.book().best, n]); await secs(0.5); ok(P.is_on_floor() and P.is_physics_processing(), "and you stand on the ground again")
+	O.start_climb(c); for i in O.climb.holds.size(): if O.climb.holds[i][2] < 0.4 and O.climb.holds[i][1] > 4.0: O.climb.at = i
+	O.climb.grip = 0.01; await secs(4.5); ok(O.climb.is_empty() and GameState.health >= hp, "no strength: the rope catches you", [O.climb.get("fall"), O.climb.get("grip"), P.global_position.y, GameState.health, hp, GameState.coins])
+	O.sit_fire(c, Vector3(1.5, 0, 1.75)); await secs(1.0); ok(P.rig.sit == 1.0, "sitting by the fire", [P.rig.sit, main.life.busy.size(), O.climb.size()]); main.life._stop_busy(); GameState.hour = 21.0; var d := GameState.day; O.sleep(c.to_global(Vector3(-5.5, 0, -3)), 1.2); await secs(6.0); ok(GameState.day == d + 1 and GameState.energy > 0.95 and main.life.busy.is_empty(), "a night in the tent", [GameState.day - d, GameState.hour])
+	Goods.give("tent"); var said := ""; for k in 60: if not GameState.more.has("camp"): var a := k * 0.7; P.teleport(c.position + Vector3(cos(a), 0, sin(a)) * (13 + k) + Vector3.UP * (World.P.height(c.position.x + cos(a) * (13 + k), c.position.z + sin(a) * (13 + k)) - c.position.y + 0.1), a); said = O.pitch(); if said == "": await secs(4.6)
+	ok(GameState.more.has("camp") and Goods.count("tent") == 0 and is_instance_valid(O._tent), "your own tent stands", said); O.arrive(); ok(is_instance_valid(O._tent), "and is there when you come back"); O._pack(); await secs(3.0); ok(Goods.count("tent") == 1 and not GameState.more.has("camp"), "packed again")
+func v9_trek_munnar() -> void: await v9_trek("munnar")
+func v9_trek_ooty() -> void: await v9_trek("ooty")
+func v9_trek(town := "") -> void:
+	await street()
+	if town != "":
+		GameState.place = town; GameState.position = Vector3.ZERO; main._enter(); while main.state != 2 or World.P.id != town: await get_tree().process_frame
+	var O: Outdoors = main.outdoors; var c: Fair.Site = main.fair.site("camp"); ok(c != null, "a camp here"); if c == null: return
+	var t0 := Time.get_ticks_msec(); var o := O.trail(c.to_global(Vector3(2.6, 0, 4))); print("trail ms ", Time.get_ticks_msec() - t0, " points ", o.size(), " rise ", o[-1].y - o[0].y if o.size() else 0.0, " town ", World.P.id)
+	if o.is_empty(): O.start_trek(c); ok(O.trek.is_empty(), "flat land: no trek is offered"); return
+	var steep := 0.0; for i in o.size() - 1: steep = maxf(steep, absf(o[i + 1].y - o[i].y) / Vector2(o[i + 1].x - o[i].x, o[i + 1].z - o[i].z).length())
+	ok(steep < 1.3, "the path can be walked", steep); O.start_trek(c); ok(O.trek.size() > 0 and main.way.size() > 5, "flags and way")
+	for p in O.trek.pts.duplicate(): P.teleport(p + Vector3(0, 0.3, 0), 0); await secs(0.7)
+	ok(Outdoors.book().tops.has(World.P.id) and O.trek.is_empty(), "the top is reached and written down", Outdoors.book().tops)

@@ -25,7 +25,9 @@ var view := 0
 var _was := false
 var _vy := 0.0
 func can_first() -> bool: var p := target as Player; return p != null and p.air == null and p.rig.visible and p.resting.is_empty() and not _veh is Aeroplane and not (_veh and (_veh.spec.has("water") or _veh.spec.seat == null))
-func look_from(v: int) -> void: view = v; yaw = _veh.rotation.y + PI if v == 2 and _veh else yaw; _vy = _veh.rotation.y if _veh else 0.0; pitch = -0.04 if v == 2 else pitch
+func look_from(v: int) -> void:
+	if v == 2 and get_parent().get("film"): get_parent().film.stop()      # whoever wants to see through the eyes gets it at once
+	view = v; yaw = _veh.rotation.y + PI if v == 2 and _veh else yaw; _vy = _veh.rotation.y if _veh else 0.0; pitch = -0.04 if v == 2 else pitch
 func _first(dt: float) -> void:
 	var p := target as Player; var s := p.rig.skel; var h: Vector3 = (s.global_transform * s.get_bone_global_pose(s.find_bone("head"))).origin
 	if not _was: _was = true; cam.near = 0.04; _vy = _veh.rotation.y if _veh else 0.0
