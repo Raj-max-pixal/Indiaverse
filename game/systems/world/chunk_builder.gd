@@ -197,10 +197,10 @@ func _front(a: Vector3, b: Vector3, L: float, ref: float, top: float, flags: int
 			var q := Vector3(-L / 2 + (i + 0.5) * bw, f * FH, 0); if f == 0 and not shop and own.any(func(e): return e.front.k == i): continue
 			if f == 0 and i == int(bays * 0.5): if not shop: detail.box("concrete", q + Vector3(0, 2.32, 0.45), Vector3(1.7, 0.09, 0.9), trim, "ftdlr"); base.box("concrete", q + Vector3(0, 0.04, 0.4), Vector3(1.6, 0.24, 0.8), trim.darkened(0.25), "ftlr"); continue
 			if f == 0 and shop: continue
-			if f > 0 and balc < 2 and (i + balc) % 2 == 0 and bw > 2.3: _balcony(q, bw, trim, col, sd + i)
+			if (f > 1 or f == 1 and not shop and own.is_empty()) and balc < 2 and (i + balc) % 2 == 0 and bw > 2.3: _balcony(q, bw, trim, col, sd + i)
 			else:
 				detail.box("concrete", q + Vector3(0, 2.52, 0.24), Vector3(minf(1.9, bw - 0.2), 0.07, 0.5), trim, "ftdlr"); detail.box("concrete", q + Vector3(0, 0.90, 0.06), Vector3(minf(1.55, bw - 0.3), 0.07, 0.14), trim, "ftdlr")
-				if (sd + i * 7 + f * 13) % 6 == 0: detail.box("flat", q + Vector3(0.15, 0.52, 0.22), Vector3(0.82, 0.54, 0.34), Color(0.86, 0.86, 0.82), "ftdlr"); detail.box("flat", q + Vector3(0.05, 0.52, 0.40), Vector3(0.42, 0.42, 0.02), Color(0.22, 0.22, 0.24), "f")
+				if (sd + i * 7 + f * 13) % 6 == 0 and not (f == 1 and (shop or not own.is_empty())): detail.box("flat", q + Vector3(0.15, 0.52, 0.22), Vector3(0.82, 0.54, 0.34), Color(0.86, 0.86, 0.82), "ftdlr"); detail.box("flat", q + Vector3(0.05, 0.52, 0.40), Vector3(0.42, 0.42, 0.02), Color(0.22, 0.22, 0.24), "f")
 	_dress(L, ref, top, shop or own.size() > 0, bays, bw, balc, trim, col, sd, style in [0, 7])
 	if L > 5: detail.box("flat", Vector3(L / 2 - 0.3, (top - ref) / 2 + (1.6 if shop else 0.0), 0.06), Vector3(0.10, top - ref - (3.2 if shop else 0.0), 0.10), Color(0.52, 0.50, 0.47), "flr")
 	base.xf = Transform3D(); detail.xf = base.xf
@@ -247,7 +247,7 @@ func _near_at(p: Vector3) -> MeshBuilder:
 	return near[c]
 ## One shop: its trade follows from the map, and is never the one of the shop next door. f: the shop you can enter here, if any.
 func _shop(W: float, sd: int, col: Color, D: float, f: Dictionary) -> String:
-	var here := base.xf.origin; var t: String = Shops.OF[f.t] if not f.is_empty() else ""; var village: bool = P.head.kind in ["village", "hill", "ruins"]
+	var here := base.xf.origin; var t: String = Shops.trade_of(f) if not f.is_empty() else ""; var village: bool = P.head.kind in ["village", "hill", "ruins"]
 	if t == "":
 		var k := absi(hash(Vector2i(roundi(here.x + O.x), roundi(here.z + O.z)))) + sd
 		for i in 40:

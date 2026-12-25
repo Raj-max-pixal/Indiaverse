@@ -113,8 +113,8 @@ static func fountain(b: MeshBuilder, c: Vector3, r: float, h: float) -> void:
 	var u := sqrt(2 * G * h * 0.38); var t := 2 * u / G; for i in 12: var a := i * TAU / 12; var o := Vector3(cos(a), 0, sin(a)); jet(b, c + o * r * 0.88, Vector3(-o.x * r * 0.62 / t, u, -o.z * r * 0.62 / t), t * 0.98, 0.022, 0.09)
 	pool(b, c + Vector3(0, 0.012, 0), r * 0.55, 1.0)
 ## The crown of a high jet: it tears into drops that rain down round it.
-static func crown(r: float, n := 70) -> CPUParticles3D: var p := drops(n, 0.72); p.direction = Vector3.UP; p.spread = 70; p.initial_velocity_min = 0.6; p.initial_velocity_max = 2.0; p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE; p.emission_sphere_radius = r; p.emitting = true; p.visibility_range_end = 60; return p
-static func mist(r: float, n := 14, a := 0.10) -> CPUParticles3D: var p := VehicleFx.puff(n, 1.8, 0.4, 1.9, Color(0.93, 0.96, 0.98, a)); p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE; p.emission_sphere_radius = r; p.emitting = true; p.visibility_range_end = 70; return p
+static func crown(r: float, n := 70) -> CPUParticles3D: var p := drops(n, 0.72); p.direction = Vector3.UP; p.spread = 70; p.initial_velocity_min = 0.6; p.initial_velocity_max = 2.0; p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE; p.emission_sphere_radius = r; p.set_deferred("emitting", true); p.visibility_range_end = 60; return p
+static func mist(r: float, n := 14, a := 0.10) -> CPUParticles3D: var p := VehicleFx.puff(n, 1.8, 0.4, 1.9, Color(0.93, 0.96, 0.98, a)); p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE; p.emission_sphere_radius = r; p.set_deferred("emitting", true); p.visibility_range_end = 70; return p
 ## A sheet of water that runs down a wall of height h and width w, facing +z.
 static func cascade(b: MeshBuilder, c: Vector3, w: float, h: float) -> void:
 	var s := b.surf("fall"); var n := 8; var m := 6; var k := s.v.size()

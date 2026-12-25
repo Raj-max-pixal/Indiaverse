@@ -131,7 +131,8 @@ func _station_board(f: Dictionary, p: Vector3, yaw: float, metro: bool) -> void:
 ## A painted board on two posts beside the door of every working place.
 func board(f: Dictionary) -> void:
 	if f.t == "atm" and not f.has("p"): return
-	if f.has("front"): _name_front(f); return
+	if f.has("front"): _name_front(f); if f.front.has("deep"): _booth(f)
+	if f.has("front"): return
 	var b := MeshBuilder.new(); var c: Color = SIGN.get(f.t, Color(0.2, 0.2, 0.25)); var big: bool = f.t in ["hospital", "rail", "bus", "airport", "metro", "college", "school"]; var W := 3.0 if big else 2.0; var H := 0.86 if big else 0.62; var y := 2.75
 	b.box("signpaint", Vector3(0, y, 0), Vector3(W, H, 0.10), c, "fblrtd"); b.box("signpaint", Vector3(0, y - H / 2 - 0.05, 0.0), Vector3(W, 0.08, 0.11), Color(0.92, 0.88, 0.78), "fblrd")
 	for x in [-W / 2 + 0.12, W / 2 - 0.12]: b.lathe("paint", Vector3(x, 0, -0.08), [Vector2(0.045, 0), Vector2(0.045, y + H / 2)], 8, Color(0.42, 0.43, 0.45))
@@ -140,6 +141,12 @@ func board(f: Dictionary) -> void:
 	var ttl: String = Life.TITLE.get(f.t, f.t.capitalize()); var inset := 0.5 if f.t in ["hospital", "pharmacy"] else 0.0; var ink := Color(0.08, 0.06, 0.05) if f.t == "rail" else Color(1, 0.97, 0.90); var name_: String = f.n if f.n != "" else Life.shop_name(f)
 	var t := _text(name_, W - 0.3 - inset, H * 0.52, ink); t.position = Vector3(inset / 2, y + H * 0.17, 0.06); m.add_child(t); var u := _text(ttl, W - 0.4 - inset, H * 0.30, Color(ink, 0.85), 0.0022); u.position = Vector3(inset / 2, y - H * 0.28, 0.06); m.add_child(u)
 
+## A little shop house where no building stands behind the door.
+func _booth(f: Dictionary) -> void:
+	var g: Dictionary = f.front; var D: float = g.deep; var W: float = g.w; var a := MeshBuilder.new(); var b := MeshBuilder.new(); var h := absi(hash(f.p)); var col := Color.from_hsv(fmod(h * 0.013, 1.0), 0.28, 0.72); Shops.build(a, b, W, D, 3.2, Shops.trade_of(f), col, h % 9973, SIGN.get(f.t, Color(0.2, 0.2, 0.25)))
+	a.box("plaster", Vector3(0, 1.25, -D / 2 - 0.03), Vector3(W, 4.1, D + 0.02), col, "blr"); a.box("concrete", Vector3(0, 3.36, -D / 2), Vector3(W + 0.2, 0.14, D + 0.3), Color(0.70, 0.68, 0.64), "fblrtd"); a.box("plaster", Vector3(0, 3.62, -D + 0.02), Vector3(W, 0.5, 0.12), col.darkened(0.12), "fblrt")
+	var t := Transform3D(Basis(Vector3.UP, atan2(g.out.x, g.out.z)), g.mid); var m := _mesh(a, 150); m.transform = t; var n := _mesh(b, 52, false); n.transform = t
+	var body := StaticBody3D.new(); body.collision_layer = 16; body.collision_mask = 0; var q := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = Vector3(W, 4.0, D); q.shape = x; q.position = Vector3(0, 1.6, -D / 2); body.add_child(q); body.transform = t; _root.add_child(body)
 ## A shop you can enter wears its name over the whole front, as ChunkBuilder built it.
 func _name_front(f: Dictionary) -> void:
 	var g: Dictionary = f.front; var W: float = minf(g.w - 0.14, 6.4) - 0.3; var n := Node3D.new(); n.name = "front"; n.transform = Transform3D(Basis(Vector3.UP, atan2(g.out.x, g.out.z)), g.mid + g.out * 0.235); _root.add_child(n)

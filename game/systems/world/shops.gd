@@ -4,6 +4,7 @@ class_name Shops
 const TRADE := ["tea", "mess", "grocery", "books", "medical", "icecream", "silks", "mobile", "cycle", "flower", "bakery", "tailor", "xerox", "hardware", "rice", "fish", "vegetables", "jewel", "salon", "electronics", "footwear", "sweets", "toys", "juice", "vessels", "chicken", "sports", "computers", "readymade", "bags", "coffee", "fastfood"]
 ## Which trade stands behind the doors that you can enter.
 const OF := {"tea": "tea", "food": "mess", "grocery": "grocery", "books": "books", "pharmacy": "medical", "clothes": "silks", "mobile": "mobile", "flower": "flower", "bakery": "bakery", "cakes": "bakery", "tailor": "tailor", "fishshop": "fish", "vegetables": "vegetables", "market": "vegetables", "jewel": "jewel", "salon": "salon", "electric": "electronics", "shoes": "footwear", "gift": "toys", "meat": "chicken", "sports": "sports", "laptops": "computers", "access": "bags", "coffee": "coffee", "pizza": "fastfood", "burger": "fastfood", "momo": "fastfood"}
+static func trade_of(f: Dictionary) -> String: return "tailor" if f.t == "clothes" and "tailor" in str(f.get("n", "")).to_lower() else OF[f.t]
 ## How often each trade comes: a street has more tea and provisions than jewellers.
 const STREET := ["tea", "grocery", "mobile", "vegetables", "medical", "bakery", "readymade", "hardware", "flower", "xerox", "sweets", "salon", "silks", "footwear", "mess", "vessels", "electronics", "tea", "books", "rice", "juice", "tailor", "jewel", "toys", "grocery", "cycle", "chicken", "icecream", "bags", "sports", "computers", "fish", "coffee", "vegetables", "fastfood", "medical", "mobile"]
 const COUNTER := {"tea": 7, "mess": 12, "grocery": 6, "books": 9, "medical": 4, "icecream": 10, "silks": 12, "mobile": 1, "cycle": 5, "flower": 12, "bakery": 3, "tailor": 12, "xerox": 9, "hardware": 5, "rice": 13, "fish": 11, "vegetables": 13, "jewel": 0, "salon": 12, "electronics": 1, "footwear": 12, "sweets": 2, "toys": 6, "juice": 13, "vessels": 13, "chicken": 13, "sports": 5, "computers": 1, "readymade": 12, "bags": 8, "coffee": 3, "fastfood": 5}
@@ -256,6 +257,22 @@ static func find(P: Place) -> void:
 						bs = absf(off - 0.7) + 0.2 * maxf(0.0, 0.4 - minf(s1, L - s1)); best = {"q": q, "i": i, "k": j, "n": k, "w": w, "ref": ref, "mid": Vector3(mid.x, ref, mid.y), "out": Vector3(nn.x, 0, nn.y)}
 		if best.is_empty() or P.head.facilities.any(func(e): return e != f and e.has("front") and e.front.q == best.q and e.front.i == best.i and e.front.k == best.k): continue
 		f["front"] = best
+	for f in P.head.get("facilities", []): if not f.has("front") and OF.has(f.t) and f.has("p"): _booth(P, f)
+## No wall behind the door: the shop gets a small house of its own, as deep as the place behind it allows.
+static func _booth(P: Place, f: Dictionary) -> void:
+	var o := Vector2(sin(f.yaw), cos(f.yaw)); var d := Vector2(o.y, -o.x); var p := Vector2(f.p[0], f.p[2]) - o * 0.7; var room := 1.7; var W := 3.2; var c := P.chunk_of(Vector3(p.x, 0, p.y))
+	for g in P.head.facilities: if g != f and g.has("p") and Vector2(g.p[0], g.p[2]).distance_to(p + o * 0.7) < 3.3 and (g.has("front") or not OF.has(g.t)): return
+	for cx in range(-1, 2):
+		for cz in range(-1, 2):
+			var s := P.span("bld", c + Vector2i(cx, cz))
+			for q in range(s.x, s.x + s.y):
+				var v0 := P.bi[q * 6]; var n := P.bi[q * 6 + 1]; if P.bv[v0].distance_to(p) > 90: continue
+				for i in n:
+					var a := P.bv[v0 + i]; var b := P.bv[v0 + (i + 1) % n]
+					for x in [-1.5, -0.75, 0.0, 0.75, 1.5]: var h = Geometry2D.segment_intersects_segment(p + d * x + o * 0.3, p + d * x - o * 1.8, a, b); if h != null: room = minf(room, (p + d * x - h).dot(o) - 0.04)
+	if room < 0.45: return
+	for z in [0.0, -room]: for x in [-1.5, 0.0, 1.5]: var e: Vector2 = p + d * x + o * z; if P.on_road(Vector3(e.x, P.height(e.x, e.y), e.y), 0.2): return
+	var y := P.height(p.x, p.y); f["front"] = {"q": -1, "i": -1, "k": -1, "n": 1, "w": W, "ref": y, "mid": Vector3(p.x, y, p.y), "out": Vector3(o.x, 0, o.y), "deep": minf(room, 1.6)}
 const FH_MIN := 3.3
 ## The height of the ground floor of a building: the same rule as in ChunkBuilder.
 static func ref_of(P: Place, q: int) -> float:
