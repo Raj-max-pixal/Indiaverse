@@ -34,7 +34,7 @@ func _works(g: Dictionary, r: RandomNumberGenerator) -> void:
 	if not g.work.is_empty() and GameState.day >= int(g.work.done): var w: Dictionary = g.work; g.built.append([w.k, w.p, GameState.day]); g.work = {}; main.town._news(WORKS[int(w.k)][1], WORKS[int(w.k)][2])
 	elif g.work.is_empty() and GameState.day % 4 == 1 and g.built.size() < 6:
 		var p: Vector3 = main.fair.free_land(3.4, 30, 700)
-		if p != Vector3.INF: g.work = {"k": g.built.size() % WORKS.size() if g.built.size() < 4 else r.randi() % WORKS.size(), "p": [p.x, p.y, p.z], "done": GameState.day + 3}; main.town._news("Digging near %s" % World.place_name(p), "The town builds: %s. Three days, they say." % str(WORKS[int(g.work.k)][1]).to_lower())
+		if p != Vector3.INF: g.work = {"k": g.built.size() % WORKS.size() if g.built.size() < 4 else r.randi() % WORKS.size(), "p": [p.x, p.y, p.z], "done": GameState.day + 3}; main.town._news("Digging near %s" % World.place_name(p), "The town builds: %s. Three days, they say." % str(WORKS[int(g.work.k)][1]).to_lower(), p)
 	show_()
 func arrive() -> void: show_()
 func show_() -> void:

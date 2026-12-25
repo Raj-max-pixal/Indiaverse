@@ -12,7 +12,7 @@ static var _face := {}
 
 func open(p: Place) -> void:
 	P = p; lines.clear(); trains.clear(); _papi.clear(); if _root: _root.queue_free()
-	_root = Node3D.new(); add_child(_root); _body = StaticBody3D.new(); _body.collision_layer = 16 | 1; _body.collision_mask = 0; _root.add_child(_body); _wait = 3.0
+	_root = Node3D.new(); add_child(_root); _body = StaticBody3D.new(); _body.collision_layer = 16 | 1; _body.collision_mask = 0; _root.add_child(_body); _wait = 1.5
 	for q in P.head.get("rails", []):
 		var L := {"k": q.k, "pts": PackedVector3Array(), "cum": PackedFloat32Array(), "len": 0.0, "halts": []}; var v: Array = q.p
 		for i in range(0, v.size() - 2, 3):
@@ -22,7 +22,7 @@ func open(p: Place) -> void:
 	_join(); lines = lines.filter(func(l): return l.len > 40); lines.sort_custom(func(a, b): return a.len > b.len)
 	for f in P.head.get("facilities", []): if f.t in ["rail", "metro"]: _platform(f)
 	for L in lines: _track(L)
-	for f in P.head.get("facilities", []): board(f)
+	_plan(); for f in P.head.get("facilities", []): board(f)
 	var T := BusStand.towns(P); for f in P.head.get("facilities", []): if f.has("bays"): BusStand.draw(self, f, T)
 	for r in P.head.get("runways", []): _runway(r)
 ## The map data cuts one track into many pieces: pieces that meet end to end and run straight on become one line again.
@@ -183,9 +183,41 @@ func _process(dt: float) -> void:
 	if _papi.size() > 0 and Engine.get_process_frames() % 10 == 0:
 		var c := get_viewport().get_camera_3d(); if c: for q in _papi: var v: Vector3 = c.global_position - q[0]; var back := -v.dot(q[1]); q[3].visible = back > 150; if back > 0: (q[3].material_override as StandardMaterial3D).albedo_color = Color(1.6, 1.5, 1.4) if atan2(v.y, back) > q[2] else Color(1.6, 0.12, 0.08)
 	_wait -= dt; if _wait > 0: return
-	_wait = 9.0; for i in range(trains.size() - 1, -1, -1): if not is_instance_valid(trains[i]): trains.remove_at(i)
-	if trains.size() >= 2: return
-	var order: Array = lines.duplicate(); order.sort_custom(func(a, b): return a.len + 9000 * int(a.halts.size() > 0) > b.len + 9000 * int(b.halts.size() > 0))
-	for L in order:
-		if L.len < 420 or trains.any(func(t): return t.L == L): continue
-		var t := Train.make(L, L.k, 1 if randf() < 0.5 else -1); t.process_mode = Node.PROCESS_MODE_PAUSABLE; _root.add_child(t); trains.append(t); _wait = 25.0; return
+	_wait = 1.0; for i in range(trains.size() - 1, -1, -1): if not is_instance_valid(trains[i]) or trains[i].is_queued_for_deletion(): trains.remove_at(i)
+	for d in duty:
+		var q := due(d, minutes()); var t: Train = null; for x in trains: if x.get_meta("duty") == d.no: t = x
+		if t:
+			var far: float = INF; var pl := get_tree().get_first_node_in_group("player") as Node3D; if pl: for c in t.cars: far = minf(far, c.global_position.distance_to(pl.global_position))
+			if t.get_meta("run") != q[0] and (far > 200.0 or t.s > t.L.len) and q[2] > 25.0: trains.erase(t); t.queue_free()      # the clock jumped, by sleep or a journey
+			continue
+		if q[2] > q[1][3] - 8.0: continue
+		var e: Array = q[1]; t = Train.make(e[0], e[0].k, e[1]); if q[2] > 6.0: t.forward(q[2])
+		t.set_meta("duty", d.no); t.set_meta("run", q[0]); t.process_mode = Node.PROCESS_MODE_PAUSABLE; _root.add_child(t); trains.append(t)
+# --- the timetable the trains keep: two trains are on the way, each with its lines one after the other -------------------
+var duty: Array = []             # [{no, runs: [[line, direction, start, seconds, stops]], long}]
+static func minutes() -> float: return GameState.day * 1440.0 + GameState.hour * 60.0      # a minute on the game clock is a second for the player
+func _plan() -> void:
+	duty = []; var o: Array = lines.filter(func(l): return l.len >= 420); o.sort_custom(func(a, b): return a.len + 9000 * int(a.halts.size() > 0) > b.len + 9000 * int(b.halts.size() > 0))
+	for i in o.size():
+		if i > 1 and o[i].halts.is_empty(): break
+		if i < 2: duty.append({"no": i, "runs": [], "long": 0.0})
+		var d: Dictionary = duty[i % 2]; for w in [1, -1]: var r := Train.run(o[i], o[i].k, w); d.runs.append([o[i], w, d.long, r.long, r.stops]); d.long = ceilf(d.long + r.long + 12.0)
+## [number of the run since day 0, the run, seconds since it began]
+func due(d: Dictionary, m: float) -> Array:
+	var k: int = floori(m / d.long); var x: float = m - k * d.long; for i in range(d.runs.size() - 1, -1, -1): if x >= d.runs[i][2]: return [k * d.runs.size() + i, d.runs[i], x - d.runs[i][2]]
+	return [k * d.runs.size(), d.runs[0], x]
+## The next trains at a station: [minute they stop, minutes late, run number, direction, line, kind], from the plan and from where the trains really are.
+func trains_at(f: Dictionary, n := 5) -> Array:
+	var o := []; var now := minutes()
+	for d in duty:
+		var k0: int = floori(now / d.long) - 1
+		for k in range(k0, k0 + 40):
+			if o.size() > 30 or k > k0 + 3 + n: break
+			for i in d.runs.size():
+				var r: Array = d.runs[i]; for s in r[4]:
+					if s[0].f != f: continue
+					var no: int = k * d.runs.size() + i; var at: float = k * d.long + r[2] + s[1]; var late := 0.0; var t: Train = null; for x in trains: if is_instance_valid(x) and x.get_meta("duty") == d.no and x.get_meta("run") == no: t = x
+					if t: var e := t.eta(s[0]); late = now + e - at if e >= 0 else 0.0; if e < 0: continue
+					if at + late < now - (25.0 if t and t.at_halt == s[0] else 0.0): continue
+					o.append([at, late if late > 4.0 else 0.0, no + d.no * 50, r[1], r[0], f.t])
+	o.sort_custom(func(a, b): return a[0] + a[1] < b[0] + b[1]); return o.slice(0, n)

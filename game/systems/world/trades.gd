@@ -234,9 +234,19 @@ func crash(at: Vector3) -> void:
 	var L: Array = main.traffic.people.filter(func(n): return is_instance_valid(n) and not n.dead and n.named == "" and n.state == "act" and n.brain.job != "police" and n.global_position.distance_to(at) < 24.0); if L.is_empty(): return
 	L.sort_custom(func(a, b): return a.global_position.distance_to(at) < b.global_position.distance_to(at)); for n in L.slice(0, 2): n._start("film", null, at); _served("filming")
 	L[0].bark("I have it on video!", 3.0); var now := Time.get_ticks_msec() / 1000.0; if now - _posted < 240.0: return
-	_posted = now; var who: String = L[0].brain.name; var where := World.place_name(at); get_tree().create_timer(7.0, false).timeout.connect(_post_film.bind(who, where))
-func _post_film(who: String, where: String) -> void:
+	_posted = now; var who: String = L[0].brain.name; var where := World.place_name(at); get_tree().create_timer(7.0, false).timeout.connect(_post_film.bind(who, where, at))
+func _post_film(who: String, where: String, at := Vector3.INF) -> void:
+	main.feed.event("crash", "crash%d" % int(House.clock() * 60), at, who)
 	var n := randi_range(3, 90) * 100; main.town._news("Crash filmed near %s" % where, "%s held up the phone. %d people have watched it. Nobody is badly hurt." % [who, n]); Phone.msg("Street Talk", "%s posted a video: \"Crash near %s\". %d views, and everybody knows better who was at fault." % [who, where, n]); _served("posted")
+## Two who fight in the street: those who stand near film it instead of helping, and post it.
+var _fought := -9999.0
+func fight(at: Vector3) -> void:
+	var now := Time.get_ticks_msec() / 1000.0; if now - _fought < 150.0: return
+	var L: Array = main.traffic.people.filter(func(n): return is_instance_valid(n) and not n.dead and n.named == "" and n.state in ["act", "watch", "film"] and n.brain.job != "police" and n.global_position.distance_to(at) < 26.0 and Feed.grown(n)); if L.is_empty(): return
+	_fought = now; L.sort_custom(func(a, b): return a.global_position.distance_to(at) < b.global_position.distance_to(at)); for n in L.slice(0, 2): n._start("film", null, at); _served("filming")
+	L[0].bark("Stop it, both of you! ... Wait, I am recording.", 3.5); main.feed.event("fight", "fight%d" % int(House.clock() * 60), at, L[0].brain.full); get_tree().create_timer(8.0, false).timeout.connect(_post_fight.bind(L[0].brain.name, World.place_name(at), at))
+func _post_fight(who: String, where: String, at: Vector3) -> void:
+	main.town._news("A fight near %s, filmed" % where, "%s posted it. Most comments ask both to say sorry and drink a tea." % who, at); Phone.msg("Street Talk", "%s posted a video: \"Fight near %s\". See it on Paaru." % [who, where]); _served("posted")
 
 func _inside(t: Dictionary, id: int) -> void:
 	var f := instance_from_id(id) as Interior.Person; if f == null or t.n == null: return

@@ -14,28 +14,50 @@ var doors := 0.0
 var _hold := 0.0
 var _done: Array = []
 var _snd := AudioStreamPlayer3D.new()
-var _horn := false
 static var _mesh := {}
 static func make(l: Dictionary, kind: String, way: int) -> Train: var t := Train.new(); t.L = l; t.k = kind; t.dir = way; return t
 func _ready() -> void:
-	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_to_group("trains"); top = 15.0 if k == "metro" else 19.0; var room := 1e9; for h in L.halts: room = minf(room, h.len)
-	var n := 4 if k == "metro" else clampi(int(minf(room, L.len * 0.5) / 22.0) - 1, 3, 9); var d := 0.0
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_to_group("trains"); top = 15.0 if k == "metro" else 19.0
+	var n := long_(L, k); var d := 0.0
 	for i in n:
 		var t := "metro" if k == "metro" else ("loco" if i == 0 else "coach"); var ln: float = {"loco": 17.6, "coach": 21.4, "metro": 20.2}[t]; var c := Node3D.new(); var m := MeshInstance3D.new(); m.mesh = car(t); m.visibility_range_end = 1500; c.add_child(m); add_child(c); cars.append(c); gap.append(d + ln / 2); d += ln + 0.6
 		var b := AnimatableBody3D.new(); b.sync_to_physics = false; b.collision_layer = 16; b.collision_mask = 0; var cs := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = Vector3(3.0, 3.6, ln - 0.3); cs.shape = x; cs.position.y = 2.3; b.add_child(cs); c.add_child(b)
-	total = d; s = 0.0; speed = top * 0.8; _snd.stream = Sfx.stream("train"); _snd.unit_size = 14; _snd.max_distance = 260; _snd.volume_db = -6; cars[0].add_child(_snd); _snd.play(); _place()
+	total = d; if s <= 0.0: speed = top * 0.8
+	_snd.stream = Sfx.stream("train"); _snd.unit_size = 14; _snd.max_distance = 260; _snd.volume_db = -6; cars[0].add_child(_snd); _snd.play(); _place()
 func _along(q: float) -> float: return q if dir > 0 else L.len - q
 func _process(dt: float) -> void:
-	var stop := INF; var next: Dictionary = {}
-	for h in L.halts: if not h in _done: var e: float = _along(h.s) + minf(total, h.len) / 2; var go := e - s; if go > -3 and go < stop: stop = go; next = h
-	var want := top; if _hold > 0:
-		_hold -= dt; want = 0; doors = move_toward(doors, 1, dt); if _hold <= 0: at_halt = {}; _horn = true; if _near(180): Sfx.at("horn_bus", cars[0].global_position, 2, 0.62)
-	elif stop < INF: want = minf(top, sqrt(maxf(0.0, 2 * 0.75 * (stop - 0.3))) + 0.25); doors = move_toward(doors, 0, dt)
-	if stop < 0.6 and _hold <= 0 and not next.is_empty(): _hold = 24.0; _done.append(next); at_halt = next; speed = 0
-	speed = move_toward(speed, want, (1.1 if want < speed else 0.7) * dt); s += speed * dt; _snd.pitch_scale = clampf(0.5 + speed / top * 0.6, 0.4, 1.3); _snd.volume_db = lerpf(-26, -5, clampf(speed / 8.0, 0, 1)); _place()
+	var rang := _hold > 0; _step(dt); if rang and _hold <= 0 and _near(180): Sfx.at("horn_bus", cars[0].global_position, 2, 0.62)
+	_snd.pitch_scale = clampf(0.5 + speed / top * 0.6, 0.4, 1.3); _snd.volume_db = lerpf(-26, -5, clampf(speed / 8.0, 0, 1)); _place()
 	if s - total > L.len: queue_free(); return
 	var p := _player(); if p and speed > 3 and not p.vehicle is Aeroplane:
 		for i in cars.size(): var q := cars[i].global_transform.affine_inverse() * p.global_position; if absf(q.x) < 1.9 and absf(q.z) < 11.0 and q.y > -1 and q.y < 3.6 and p.riding == null: p._hurt = 0; p.damage(120); return
+static func long_(l: Dictionary, kind: String) -> int:
+	var room := 1e9; for h in l.halts: room = minf(room, h.len)
+	return 4 if kind == "metro" else clampi(int(minf(room, l.len * 0.5) / 22.0) - 1, 3, 9)
+static func metres(l: Dictionary, kind: String) -> float: var n := long_(l, kind); return n * 20.8 if kind == "metro" else 18.2 + (n - 1) * 22.0
+## The whole run of a train without drawing one: when it stops where, and how long it takes. The timetable is made from this.
+static func run(l: Dictionary, kind: String, way: int) -> Dictionary:
+	var t := Train.make(l, kind, way); t.top = 15.0 if kind == "metro" else 19.0; t.total = metres(l, kind); t.speed = t.top * 0.8; var o := {"stops": [], "long": 0.0}; var T := 0.0; var was := {}
+	while t.s - t.total <= l.len and T < 3000.0:
+		t._step(0.1); T += 0.1; if t.at_halt != was: was = t.at_halt; if was.size() > 0: o.stops.append([was, T, T + 24.0])
+	o.long = T; t._snd.free(); t.free(); return o
+## Puts a train where it is after T seconds of its run.
+func forward(T: float) -> void: top = 15.0 if k == "metro" else 19.0; total = metres(L, k); speed = top * 0.8; for i in int(T * 10.0): _step(0.1)
+## Seconds until it stands at the platform h; -1 when it has been there or does not stop. 0 while it stands there.
+func eta(h: Dictionary) -> float:
+	if at_halt == h: return 0.0
+	if h in _done or not h in L.halts: return -1.0
+	var t := Train.make(L, k, dir); t.top = top; t.total = total; t.s = s; t.speed = speed; t._hold = _hold; t._done = _done.duplicate(); var T := 0.0
+	while t.at_halt != h and T < 3000.0: t._step(0.25); T += 0.25
+	t._snd.free(); t.free(); return T
+func _step(dt: float) -> void:
+	var stop := INF; var next: Dictionary = {}
+	for h in L.halts: if not h in _done: var e: float = _along(h.s) + minf(total, h.len) / 2; var go := e - s; if go > -3 and go < stop: stop = go; next = h
+	var want := top; if _hold > 0:
+		_hold -= dt; want = 0; doors = move_toward(doors, 1, dt); if _hold <= 0: at_halt = {}
+	elif stop < INF: want = minf(top, sqrt(maxf(0.0, 2 * 0.75 * (stop - 0.3))) + 0.25); doors = move_toward(doors, 0, dt)
+	if stop < 0.6 and _hold <= 0 and not next.is_empty(): _hold = 24.0; _done.append(next); at_halt = next; speed = 0
+	speed = move_toward(speed, want, (1.1 if want < speed else 0.7) * dt); s += speed * dt
 func _player() -> Player: var a := get_tree().get_nodes_in_group("player"); return a[0] if a.size() > 0 else null
 func _near(r: float) -> bool: var p := _player(); return p != null and cars[0].global_position.distance_to(p.global_position) < r
 func _place() -> void:

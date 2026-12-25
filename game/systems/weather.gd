@@ -22,12 +22,22 @@ func _ready() -> void:
 	_h.resize(N * N); _h.fill(-1000.0); _img = Image.create(N, N, false, Image.FORMAT_RF); _img.fill(Color(-1000, 0, 0)); _tex = ImageTexture.create_from_image(_img); for n in ["rain", "land"]: WaterFx.mat(n).set_shader_parameter("roofs", _tex)
 	process_physics_priority = 5
 func set_rain(on: bool, now := false) -> void: target = 1.0 if on else 0.0; if now: rain = target; _push()
+var to := -1.0                # the next change, rolled ahead so that the weather office can warn: how much rain it brings
+var turn := 0                 # its number
+func plan(dt: float) -> void:
+	if to < 0: _roll()
+	_next -= dt; if _next <= 0: target = to; _next = _r.randf_range(110, 200) if target > 0 else _r.randf_range(180, 420); _roll()
+func _roll() -> void: turn += 1; to = ([0.55, 0.55, 0.8, 0.8, 1.0][_r.randi() % 5] if target < 0.3 and _r.randf() < Season.WET[Season.now()] else 0.0)
+## [minutes until the next change, how much rain then, its number]; -1 minutes when the weather is fixed in the settings.
+func ahead() -> Array:
+	if int(Settings.v.weather) > 0: return [-1.0, 1.0 if int(Settings.v.weather) == 2 else 0.0, 0]
+	return [maxf(0.0, _next), maxf(0.0, to), turn]
 func _process(dt: float) -> void:
 	match int(Settings.v.weather):
 		1: target = 0.0
 		2: target = 1.0
 		_:
-			if Settings.persist: _next -= dt; if _next <= 0: target = 1.0 if target < 0.5 and _r.randf() < Season.WET[Season.now()] else 0.0; _next = _r.randf_range(110, 200) if target > 0 else _r.randf_range(180, 420)
+			if Settings.persist: plan(dt)
 	if rain != target: rain = move_toward(rain, target, dt / 14.0); _push()
 	var c := get_viewport().get_camera_3d(); if not c: return
 	_mm.visible = rain > 0.02 and not DayNight.under and not DayNight.indoors; if DayNight.indoors != _was_in: _was_in = DayNight.indoors; _push()

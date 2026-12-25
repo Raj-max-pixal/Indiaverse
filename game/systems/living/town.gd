@@ -15,7 +15,7 @@ static func shut(f: Dictionary) -> bool: return state(f).has("shut")
 static func rival(t: String) -> float:        # what the neighbours ask now, 1 is usual
 	var n := 0; for k in GameState.more.get("town", {}).get("shops", {}): var q: Dictionary = GameState.more.town.shops[k]; if q.has("cheap") and k.get_slice("|", 1) == t and k.begins_with((World.P.id if World.P else "") + "|"): n += 1
 	return clampf(1.0 - 0.06 * n, 0.82, 1.0)
-func _news(t: String, d: String) -> void: var N: Array = book().news; N.push_front([t, d, GameState.day, World.P.id]); book().news = N.slice(0, 8)
+func _news(t: String, d: String, at := Vector3.INF) -> void: main.feed.town_news(t, d, at); var N: Array = book().news; N.push_front([t, d, GameState.day, World.P.id]); book().news = N.slice(0, 8)
 func morning() -> void:
 	if World.P == null: return
 	var r := RandomNumberGenerator.new(); r.seed = hash("%s%d" % [World.P.id, GameState.day]); var S: Dictionary = book().shops
