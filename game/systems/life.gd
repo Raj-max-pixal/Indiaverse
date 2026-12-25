@@ -321,9 +321,9 @@ func _bath() -> void:
 	var q: Rooms = room; q.spray(true); Sfx.play("splash", -14, 1.3); var back := player.global_position; _do("splash", 6.0, func(): q.spray(false); GameState.energy = minf(1, GameState.energy + 0.12); main.living.heal(15); main.living.after_bath(); skip(0.3); GameState.toast.emit("Fresh and clean", "A bath gives some energy back."), q.shower, 0.6, "Taking a bath"); busy["back"] = back; busy["back_yaw"] = 0.0; player.cam.yaw = 0.15; player.cam.pitch = -0.10; player.cam._want = 2.5; player.cam.snap()
 func _cook() -> void:
 	if not main.rounds.flame(): return
-	var own := "fish" if Goods.count("fish") > 0 else ("groceries" if Goods.count("groceries") > 0 else ""); if own == "" and not pay(30, "Vegetables"): return
+	var own := "fish" if Goods.count("fish") > 0 else ("groceries" if Goods.count("groceries") > 0 else SeaLife.first()); if own == "" and not pay(30, "Vegetables"): return
 	if own != "": Goods.take(own)
-	main.rounds.cooked(); _do("sweep", 4.0, func(): _do("eat", 3.0, func(): player.rig.hold(""); eat(1.0 if own != "" else 0.8, 45); skip(0.6); GameState.toast.emit("Meen kuzhambu and rice" if own == "fish" else "Rice, sambar and poriyal", "Nothing beats home food.")); player.rig.hold("plate"), Vector3.INF, PI / 2, "Cooking"); Sfx.play("rain", -26, 1.6)
+	main.rounds.cooked(); _do("sweep", 4.0, func(): _do("eat", 3.0, func(): player.rig.hold(""); eat(1.0 if own != "" else 0.8, 45); skip(0.6); GameState.toast.emit("Meen kuzhambu and rice" if own == "fish" or own.begins_with("f_") else "Forest curry and rice" if own.begins_with("m_") else "Rice, sambar and poriyal", "Nothing beats home food.")); player.rig.hold("plate"), Vector3.INF, PI / 2, "Cooking"); Sfx.play("rain", -26, 1.6)
 func _shop(q: Array) -> void:
 	player.teleport(room.position + q[0] + Vector3.UP * 0.03, q[4]); main.store.open(q[3], q[2].trim_prefix("Shop at ") if q[2].begins_with("Shop at ") else (title(room.f) if q[3][0] != "snacks" else "Snack counter"))
 func _hotel(f: Dictionary) -> void: main.dwell.desk(f)

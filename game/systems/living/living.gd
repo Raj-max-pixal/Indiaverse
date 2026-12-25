@@ -124,12 +124,14 @@ func _machine(q: Array) -> void:
 static func clock() -> float: return GameState.day * 24.0 + GameState.hour
 
 # --- fridge, cupboard, stove ------------------------------------------------------------------------------
-static func amount(id: String) -> int: return Goods.count(id) + int(book().fridge.get(id, 0)) + int(book().cupboard.get(id, 0))
+static func amount(id: String) -> int: return Goods.count(id) + int(book().fridge.get(id, 0)) + int(book().cupboard.get(id, 0)) + _caught(id).size()
+static func _caught(id: String) -> Array: return SeaLife.catch_().map(func(q): return q[2]) if id == "fish" else (["m_deer", "m_boar"].filter(func(q): return Goods.count(q) > 0) if id == "muttonp" else (["m_hen"] if id == "chickenp" and Goods.count("m_hen") > 0 else []))
 ## Takes n from wherever it lies: the bag first, then the kitchen.
 static func use_up(id: String, n := 1) -> bool:
 	if amount(id) < n: return false
 	for i in n:
 		if Goods.count(id) > 0: Goods.take(id); continue
+		var c := _caught(id); if c.size() > 0: Goods.take(c[0]); continue
 		for where in ["fridge", "cupboard"]:
 			var S: Dictionary = book()[where]; if int(S.get(id, 0)) <= 0: continue
 			S[id] = int(S[id]) - 1; if S[id] <= 0: S.erase(id)

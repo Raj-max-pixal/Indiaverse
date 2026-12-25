@@ -1,6 +1,6 @@
 class_name BagUi extends CanvasLayer
 ## Your bag: Shift+Ctrl. Six pockets; the wheel or 1-6 changes the pocket, the mouse or A/D picks a thing, a click or E uses it, Q drops it.
-const POCKETS := [["Guns", ["weapon", "ammo"], "0  draws or puts away"], ["Food", ["food", "cook"], "eaten at once"], ["Protection", ["armour", "hands", "paper"], "vests, wraps, papers"], ["Dress", ["shoes", "cap", "eyes", "wrist", "back", "neck", "ears", "swim", "outfit"], "wear or take off"], ["Biscuits", ["snack"], "biscuits, sweets, drinks"], ["Tools and gifts", ["tool", "gift", "read", "farm", "home", "phone"], "everything else"]]
+const POCKETS := [["Guns", ["weapon", "ammo"], "0  draws or puts away"], ["Food", ["food", "cook", "catch"], "eaten at once; your catch: grill it, cook it or sell it"], ["Protection", ["armour", "hands", "paper"], "vests, wraps, papers"], ["Dress", ["shoes", "cap", "eyes", "wrist", "back", "neck", "ears", "swim", "outfit"], "wear or take off"], ["Biscuits", ["snack"], "biscuits, sweets, drinks"], ["Tools and gifts", ["tool", "gift", "read", "farm", "home", "phone"], "everything else"]]
 var main: Node
 var on := false
 var slot := 0
@@ -15,6 +15,7 @@ static func pocket(id: String) -> int:
 	for i in POCKETS.size(): if s in POCKETS[i][1]: return i
 	return 5
 func content(i: int) -> Array:
+	SeaLife.stow()
 	var o := []; for id in GameState.bag: if Goods.count(id) > 0 and pocket(id) == i: o.append(id)
 	if i == 3: for w in GameState.wardrobe: o.append("dress:%d" % int(w))
 	return o
@@ -53,6 +54,7 @@ func use() -> void:
 	if _items.is_empty(): return
 	var id: String = _items[pick]; if id.begins_with("dress:"): main.life.wear(int(id.substr(6))); GameState.toast.emit(Goods.OUTFITS[int(id.substr(6))][0], "Changed."); fill(); return
 	var q := Goods.info(id); if q.slot == "food": var held: String = "glass" if q.get("k", "") == "drink" or id in ["juice", "milk", "coconut"] else "food"; close(); var r := Goods.use(id, main.player); main.play.bite(held, q.n, r); return
+	if q.slot == "catch": close(); main.sealife.grill(id); return
 	var r := Goods.use(id, main.player); if r != "": GameState.toast.emit(q.n, r)
 	if q.slot in ["weapon", "tool"]: close()
 	else: fill()

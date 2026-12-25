@@ -4,14 +4,16 @@ const W := 330.0
 const H := 660.0
 const APPS := [["map", "Maps", Color(0.16, 0.55, 0.30)], ["shop", "Shop", Color(0.89, 0.26, 0.18)], ["food", "Food", Color(0.92, 0.45, 0.10)], ["cab", "Cab", Color(0.95, 0.72, 0.12)], ["bank", "Bank", Color(0.10, 0.35, 0.62)], ["mail", "Messages", Color(0.20, 0.62, 0.85)], ["call", "Phone", Color(0.18, 0.66, 0.32)], ["cam", "Camera", Color(0.28, 0.28, 0.32)], ["pics", "Photos", Color(0.72, 0.30, 0.62)],
 	["music", "Music", Color(0.85, 0.18, 0.42)], ["sky", "Weather", Color(0.28, 0.52, 0.86)], ["things", "My things", Color(0.55, 0.36, 0.20)], ["jobs", "Jobs", Color(0.36, 0.30, 0.68)], ["tasks", "Tasks", Color(0.85, 0.55, 0.08)], ["biz", "Business", Color(0.10, 0.42, 0.30)], ["garage", "Garage", Color(0.32, 0.34, 0.40)], ["home", "Homes", Color(0.12, 0.56, 0.54)], ["trip", "Travel", Color(0.20, 0.42, 0.72)], ["race", "Events", Color(0.14, 0.14, 0.17)], ["snake", "Snake", Color(0.40, 0.62, 0.14)], ["set", "Settings", Color(0.45, 0.46, 0.50)], ["folk", "People", Color(0.70, 0.28, 0.46)], ["kin", "Family", Color(0.78, 0.22, 0.36)], ["wall", "Wall", Color(0.90, 0.36, 0.30)], ["news", "News", Color(0.62, 0.10, 0.12)], ["feed", "Paaru", Color(0.52, 0.16, 0.62)], ["times", "Timetable", Color(0.08, 0.38, 0.50)], ["seen", "Collection", Color(0.58, 0.44, 0.10)], ["me", "Me", Color(0.16, 0.50, 0.60)], ["help", "Help", Color(0.80, 0.55, 0.05)]]
-const SONGS := [["Kumari Beat", "song_beat"], ["Monsoon Flute", "song_flute"], ["Highway Night", "song_night"], ["Mazindi theme", "theme"], ["Sea waves", "waves"], ["Rain on the roof", "rain"]]
 const PHOTOS := "user://photos/"
 var main: Node
 var on := false
 var app := ""
 var shooting := false                # the camera app is open: the whole screen is the viewfinder
 var selfie := true
-var song := -1
+var song := -1                        # 0 and more: music plays
+var tune := ""                        # which one: a name of the game or the full path of an own file
+var tunes := Tunes.new()
+var _next: Array = []
 var _root := Control.new()
 var _body := Panel.new()
 var _page := VBoxContainer.new()
@@ -24,7 +26,7 @@ var _busy := false
 
 static func msg(from: String, text: String) -> void: GameState.mail.push_front([from, text, GameState.day, GameState.hour]); while GameState.mail.size() > 30: GameState.mail.pop_back()
 func _ready() -> void:
-	layer = 6; process_mode = Node.PROCESS_MODE_ALWAYS; add_child(_root); _root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); _root.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(_player); _player.volume_db = -8; _player.finished.connect(func(): if song >= 0: play((song + 1) % 3))
+	layer = 6; process_mode = Node.PROCESS_MODE_ALWAYS; add_child(_root); _root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); _root.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(_player); _player.volume_db = -8; add_child(tunes); _player.finished.connect(_song_over)
 	var s := Style.box(Color(0.03, 0.03, 0.04), 34, 0, Color(0.30, 0.30, 0.33), 3); _body.add_theme_stylebox_override("panel", s); _root.add_child(_body); _body.anchor_left = 1; _body.anchor_right = 1; _body.anchor_top = 1; _body.anchor_bottom = 1; _body.offset_left = -W - 46; _body.offset_right = -46
 	var wall := TextureRect.new(); var g := Gradient.new(); g.set_color(0, Color("3a1638")); g.set_color(1, Color("0f3a48")); g.add_point(0.55, Color("8a3140")); var t := GradientTexture2D.new(); t.gradient = g; t.width = 64; t.height = 128; t.fill_to = Vector2(0.35, 1); wall.texture = t; wall.stretch_mode = TextureRect.STRETCH_SCALE; wall.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; _body.add_child(wall); wall.position = Vector2(11, 40); wall.size = Vector2(W - 22, H - 84); wall.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_bar.position = Vector2(26, 12); _body.add_child(_bar); _page.position = Vector2(20, 48); _page.size = Vector2(W - 40, H - 100); _page.add_theme_constant_override("separation", 6); _body.add_child(_page)
@@ -318,12 +320,25 @@ func _app_folk() -> void:
 func _app_sky() -> void:
 	var v := _title(World.P.head.name, World.P.head.state); var h := GameState.hour; var hill: bool = World.P.head.kind == "hill"; var t := (17.0 if hill else 26.0) + 6.5 * sin((h - 8.5) / 24.0 * TAU) - 3 * Weather.rain; v.add_child(Style.label("%d°" % roundi(t), 84, Color.WHITE, true, 700)); _text(v, Herald.word(Weather.rain) if Weather.rain > 0.3 else ("Clear night" if World.night > 0.6 else "Sunny, some clouds"), 20); _text(v, "Sunrise 06:10     Sunset 18:20\nWeather here is made by the game.", 14, Style.DIM); main.herald.sky_page(self, v)
 func _app_music() -> void:
-	var v := _title("Music", "Playing: " + SONGS[song][0] if song >= 0 else "Original music, made for this game"); for i in SONGS.size(): _btn(v, SONGS[i][0], func(): play(i); show_app("music"))
-	if song >= 0: _btn(v, "Stop", func(): play(-1); show_app("music"))
-## The radio of any vehicle: the next station, then silence.
-func radio() -> void: play(song + 1 if song < 2 else -1); GameState.toast.emit("Radio", SONGS[song][0] if song >= 0 else "Off")
-func play(i: int) -> void:
-	song = i; _player.stop(); if i >= 0: _player.stream = Sfx.stream(SONGS[i][1]); _player.play()
+	var v := _title("Music", "Playing: " + Tunes.title(tune) if song >= 0 else "Original music, made for this game"); if song >= 0: _btn(v, "Stop", func(): put_on(""); show_app("music"))
+	_btn(v, "My music", show_app.bind("mymusic"), "Your own songs from your computer"); _text(v, "Radio", 20, Style.MARI); for id in Tunes.every(): _btn(v, Tunes.title(id), _choose.bind(id, Tunes.every()), Tunes.RADIO[id][1] if Tunes.RADIO.has(id) else "")
+func _app_mymusic() -> void:
+	var L := Tunes.find(true); var v := _title("My music", "%d songs" % L.size()); _text(v, "Put mp3, ogg or wav files into this folder. They stay on your computer; the game only plays them.", 15); _text(v, Tunes.folder(), 14, Style.MARI)
+	_btn(v, "Open the folder", func(): OS.shell_open(Tunes.folder())); _btn(v, "Look again", show_app.bind("mymusic")); for id in L: _btn(v, Tunes.title(id), _choose.bind(id, L))
+func _choose(id: String, L: Array) -> void: _next = L; put_on(id); show_app("music")
+## The radio of any vehicle: the next station, then silence. The stations are those of the state you are in, and your own songs.
+func radio() -> void:
+	if Tunes.mine.is_empty(): Tunes.find()
+	var L := Tunes.stations(World.P.head.state if World.P else ""); _next = L; var i := L.find(tune) if song >= 0 else -1; put_on(L[i + 1] if i + 1 < L.size() else ""); if song < 0: GameState.toast.emit("Radio", "Off")
+func play(i: int) -> void: _next = Tunes.every(); put_on(_next[i] if i >= 0 else "")
+func put_on(id: String) -> void:
+	_player.stop(); var st := Tunes.load_(id) if id != "" else null; tune = id if st else ""; song = maxi(0, _next.find(id)) if st else -1
+	if st: _player.stream = st; _player.play(); tunes.announce(id, main.hud.map)
+	elif id != "": GameState.toast.emit("This file cannot be played", id.get_file())
+func _song_over() -> void:
+	if song < 0 or _next.is_empty(): return
+	if Tunes.RADIO.has(tune) or tune.is_absolute_path() or tune.begins_with("song"): put_on(_next[(_next.find(tune) + 1) % _next.size()])
+	else: _player.play()
 
 # --- camera and photos ----------------------------------------------------------------
 func _finder(yes: bool) -> void:

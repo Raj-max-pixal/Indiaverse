@@ -122,8 +122,10 @@ func fire() -> bool:
 	for i in G.rays:
 		var d := (f + c.basis.x * randfn(0, spread) + c.basis.y * randfn(0, spread)).normalized(); var r := ray(o + f * skip, d, G.reach); var hit: Vector3 = r.get("position", o + d * G.reach)
 		if r.is_empty() or not r.collider is Npc: var n := _assist(o + f * skip, d, G.reach); if n: r = {"collider": n, "position": n.global_position + Vector3.UP * 1.2}; hit = r.position
+		var beast: Pets.Beast = main.pets.in_line(o + f * skip, d, (o + f * skip).distance_to(hit)) if r.is_empty() or not r.collider is Npc else null
+		if beast: hit = beast.global_position + Vector3.UP * minf(beast.rig.k.look * 0.7, 1.7); tracer(from, hit); _hitmark = 0.2; puff(hit, Color(0.55, 0.12, 0.10), 0.22); beast.hurt(player, G.dmg); continue
 		tracer(from, hit); if not r.is_empty(): _hit(r, d, G.dmg * (1.0 if hit.distance_to(from) < G.reach * 0.5 else 0.7))
-	flash(from); Sfx.play(G.snd, -3, randf_range(0.94, 1.06)); player.cam.pitch = minf(0.5, player.cam.pitch + G.kick * (0.55 if has_part("part_grip") else 1.0)); GameState.count("shot")
+	flash(from); Sfx.play(G.snd, -3, randf_range(0.94, 1.06)); player.cam.pitch = minf(0.5, player.cam.pitch + G.kick * (0.55 if has_part("part_grip") else 1.0)); GameState.count("shot"); main.pets.noise(player.global_position)
 	main.traffic.event("shot", player.global_position, player); if _loud <= 0: _loud = 3.0; main.traffic.crime("shots", player, player.global_position)
 	return true
 static func ray(o: Vector3, d: Vector3, L: float, mask := 29) -> Dictionary: return Life.current.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(o, o + d * L, mask))

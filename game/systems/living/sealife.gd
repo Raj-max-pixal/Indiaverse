@@ -9,7 +9,14 @@ var _t := 0.0
 var _miss := 0.0
 var _show := false
 var stall := {}                  # {at, node, folk, next, sold}
-static func catch_() -> Array: return GameState.more.get("fish", [])
+## The catch lies in the bag, one thing for each kind. As a list: [name, price, id], one row for each fish.
+const IDS := {"Sardines": "f_sard", "Mackerel": "f_mack", "Pomfret": "f_pomf", "Red snapper": "f_snap", "Seer fish": "f_seer", "Tilapia": "f_tila", "Squid": "f_squid", "Tiger prawns": "f_prawn"}
+static func stow() -> void:      # games saved before 0.14 kept the fish outside the bag
+	if GameState.more.has("fish"): for q in GameState.more.fish: Goods.give(IDS.get(q[0], "f_sard"))
+	GameState.more.erase("fish")
+static func catch_() -> Array:
+	stow(); var o := []; for n in IDS: for i in Goods.count(IDS[n]): o.append([n, int(Goods.info(IDS[n]).p), IDS[n]])
+	return o
 static func _mesh(k: int, dark := 0.0) -> ArrayMesh:
 	var q: Array = KINDS[k]; var l: float = q[2]; var c: Color = (q[3] as Color).darkened(dark); var b := MeshBuilder.new(); var tall := 0.62 if q[0] in ["Pomfret", "Tilapia", "Red snapper"] else 0.34
 	b.xf = Transform3D(Basis(Vector3(0.42, 0, 0), Vector3(0, 0, 1), Vector3(0, -1, 0)), Vector3.ZERO)      # the lathe's axis lies along z
@@ -93,26 +100,34 @@ func _near_beach(p: Vector3) -> bool:      # asked every frame, looked up twice 
 	if Time.get_ticks_msec() > _bt: _bt = Time.get_ticks_msec() + 500; _bv = edge(p, 40.0) < INF
 	return _bv
 func _ahead(d: float) -> Vector3: var h: float = main.player.heading; return Vector3(sin(h), 0, cos(h)) * d
-func add(k: int, s := 1.0) -> void: var L := catch_(); var q: Array = KINDS[k]; L.append([q[0], int(q[1] * randf_range(0.8, 1.15) * s)]); GameState.more["fish"] = L; GameState.count("fish")
+## The first thing of your catch, for the kitchen.
+static func first() -> String:
+	stow(); for id in GameState.bag: if Goods.info(id).get("slot", "") == "catch": return id
+	return ""
+func add(k: int) -> void: Goods.give(IDS[KINDS[k][0]]); GameState.count("fish")
 func grab(f: Array) -> void:
 	_miss = 1.4; main.player.rig.act = "splash"; Sfx.play("splash", -8, 1.3); get_tree().create_timer(0.6).timeout.connect(func(): if main.player.rig.act == "splash": main.player.rig.act = "")
-	if randf() < 0.55 - 0.12 * float(KINDS[f[1]][2] > 0.35): add(f[1]); f[0].hide(); GameState.toast.emit("Got it! " + KINDS[f[1]][0], "₹%d at the market, or grill it on the sand." % catch_()[-1][1])
+	if randf() < 0.55 - 0.12 * float(KINDS[f[1]][2] > 0.35): add(f[1]); f[0].hide(); GameState.toast.emit("Got it! " + KINDS[f[1]][0], "In your bag. ₹%d at the market, or grill it on the sand." % KINDS[f[1]][1])
 	else: f[3] = 4.0; f[2] = randf() * TAU; GameState.toast.emit("It slips away", "Come from behind, slowly.")
 func net() -> void:
 	var P: Player = main.player; if wet(P.global_position + _ahead(5)) < 0.4 and wet(P.global_position) < 0.4: GameState.toast.emit("No water there", "Face the sea."); return
 	main.life._do("cast", 3.5, _netted, Vector3.INF, INF, "Throwing the net")
 func _netted() -> void:
-		var n := randi_range(0, 4); for i in n: add(randi() % KINDS.size(), 0.9)
+		var n := randi_range(0, 4); for i in n: add(randi() % KINDS.size())
 		GameState.energy = maxf(0, GameState.energy - 0.02); GameState.toast.emit("The net comes in", "Only seaweed this time." if n == 0 else "%d fish! You carry %d now." % [n, catch_().size()])
 func menu() -> void:
 	var L := catch_(); var v := 0; for q in L: v += int(q[1])
-	main.life.ask("Your catch", "%d fish, about ₹%d at the market. The sand is warm, the wind is good." % [L.size(), v], [["Make a fire and grill one", grill], ["Spread a cloth and sell here", sell], ["Let one swim again", func(): L.pop_back(); Deeds.add(1); GameState.toast.emit("Swim!", "It looks back once. Maybe.")], ["Close", main.life.close]])
-func grill() -> void:
-	var L := catch_(); if L.is_empty(): return
-	var q: Array = L.pop_front(); var n := Node3D.new(); add_child(n); var at: Vector3 = main.player.global_position + _ahead(0.9); at.y = World.ground(at); n.global_position = at; var b := MeshBuilder.new()
+	main.life.ask("Your catch", "%d fish, about ₹%d at the market. The sand is warm, the wind is good." % [L.size(), v], [["Make a fire and grill one", grill], ["Spread a cloth and sell here", sell], ["Let one swim again", func(): Goods.take(L[-1][2]); Deeds.add(1); GameState.toast.emit("Swim!", "It looks back once. Maybe.")], ["Close", main.life.close]])
+## Over a small fire: fish and meat, on the sand, in the forest, on any free ground.
+func grill(id := "") -> void:
+	var L := catch_(); if id == "" and L.is_empty(): return
+	if id == "": id = L[0][2]
+	var P: Player = main.player; if main.life.room or P.vehicle or Sea.wade(P.global_position) > 0.2 or World.P.on_road(P.global_position, 0.5): GameState.toast.emit(Goods.info(id).n, "Grill it over a fire outside, away from the road, cook it at home, or sell it at a fish or meat shop."); return
+	Goods.take(id); var meat: bool = Goods.info(id).has("meat"); var q := [String(Goods.info(id).n).get_slice(",", 0)]; var n := Node3D.new(); add_child(n); var at: Vector3 = main.player.global_position + _ahead(0.9); at.y = World.ground(at); n.global_position = at; var b := MeshBuilder.new()
 	for i in 6: b.xf = Transform3D(Basis(Vector3.UP, i * TAU / 6) * Basis(Vector3.RIGHT, 1.15), Vector3(0, 0.05, 0)); b.lathe("wood", Vector3.ZERO, [Vector2(0.03, 0), Vector2(0.025, 0.42)], 6, Color(0.30, 0.19, 0.11))
-	b.xf = Transform3D(); b.lathe("bulb", Vector3(0, 0.02, 0), [Vector2(0.16, 0), Vector2(0.11, 0.16), Vector2(0.03, 0.34), Vector2(0, 0.42)], 9, Color(1.0, 0.52, 0.12)); var m := MeshInstance3D.new(); m.mesh = b.commit(); n.add_child(m); var f := MeshInstance3D.new(); f.mesh = _mesh(1); f.position = Vector3(0, 0.46, 0); f.rotation = Vector3(0, 0.6, PI / 2); n.add_child(f); var l := OmniLight3D.new(); l.light_color = Color(1, 0.6, 0.25); l.omni_range = 5; l.position.y = 0.5; n.add_child(l)
-	main.life._do("kneel", 6.0, func(): n.queue_free(); main.play.bite("plate", "Grilled " + String(q[0]).to_lower(), "Salt, chilli, smoke. The best plate in town has no plate."); main.life.eat(0.55, 30); Seen.add("food", "Grilled " + String(q[0]).to_lower()), Vector3.INF, INF, "Grilling the fish over the fire")
+	b.xf = Transform3D(); b.lathe("bulb", Vector3(0, 0.02, 0), [Vector2(0.16, 0), Vector2(0.11, 0.16), Vector2(0.03, 0.34), Vector2(0, 0.42)], 9, Color(1.0, 0.52, 0.12)); var m := MeshInstance3D.new(); m.mesh = b.commit(); n.add_child(m); var f := MeshInstance3D.new(); f.mesh = _mesh(1) if not meat else _joint(); f.position = Vector3(0, 0.46, 0); f.rotation = Vector3(0, 0.6, PI / 2); n.add_child(f); var l := OmniLight3D.new(); l.light_color = Color(1, 0.6, 0.25); l.omni_range = 5; l.position.y = 0.5; n.add_child(l)
+	main.life._do("kneel", 6.0, func(): n.queue_free(); main.play.bite("plate", "Grilled " + String(q[0]).to_lower(), "Salt, chilli, smoke. The best plate in town has no plate."); main.life.eat(0.55, 30); Seen.add("food", "Grilled " + String(q[0]).to_lower()), Vector3.INF, INF, "Grilling over the fire")
+static func _joint() -> ArrayMesh: var b := MeshBuilder.new(); b.lathe("gloss", Vector3(0, -0.13, 0), [Vector2(0, 0), Vector2(0.05, 0.02), Vector2(0.08, 0.10), Vector2(0.065, 0.19), Vector2(0.02, 0.26), Vector2(0, 0.27)], 9, Color(0.42, 0.20, 0.10)); b.lathe("paint", Vector3(0, 0.12, 0), [Vector2(0.014, 0), Vector2(0.014, 0.14), Vector2(0.024, 0.16), Vector2(0, 0.18)], 6, Color(0.92, 0.88, 0.78)); return b.commit()
 # --- selling on the sand ------------------------------------------------------------------
 const SAY := ["Is it from today? Show me the eyes.", "How much? My mother will cook it in tamarind.", "This one! No, the one below. No, this one.", "Fresh! I saw you come out of the water.", "Two kilos of love and one fish, please.", "Give me a good price, I live just there."]
 func sell() -> void:
@@ -139,7 +154,7 @@ func _sell_step(dt: float) -> void:
 		elif g.st == 0: g.st = 1; g.t = 2.6; r.speed = 0; r.act = "point"; GameState.toast.emit("Customer", SAY.pick_random())
 		elif g.st == 1:
 			g.t -= dt; r.speed = 0; var to: Vector3 = P.global_position - r.global_position; r.rotation.y = lerp_angle(r.rotation.y, atan2(to.x, to.z), 1 - exp(-5 * dt)); if g.t > 0: r.animate(dt); continue
-			g.st = 2; var L := catch_(); if L.size() > 0: var i := randi() % L.size(); var q: Array = L[i]; L.remove_at(i); var c := int(int(q[1]) * randf_range(1.0, 1.25)); GameState.coins += c; stall.sum += c; stall.n += 1; Sfx.play("coin", -4); main.life.note("Fish sold", c); GameState.count("fishsell"); GameState.toast.emit(q[0] + " sold", "₹%d" % c); _lay()
+			g.st = 2; var L := catch_(); if L.size() > 0: var i := randi() % L.size(); var q: Array = L[i]; Goods.take(q[2]); var c := int(int(q[1]) * randf_range(1.0, 1.25)); GameState.coins += c; stall.sum += c; stall.n += 1; Sfx.play("coin", -4); main.life.note("Fish sold", c); GameState.count("fishsell"); GameState.toast.emit(q[0] + " sold", "₹%d" % c); _lay()
 		else: r.queue_free(); stall.folk.erase(g); continue
 		r.animate(dt)
 	if catch_().is_empty() and stall.folk.is_empty(): pack()

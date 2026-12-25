@@ -20,7 +20,7 @@ func _ready() -> void:
 	var b := Style.button("Leave the counter", 20, close); v.add_child(b)
 var _bought := 0
 func open(types: Array, name_: String) -> void:
-	_bought = 0; _types = types; _t = types[0]; _head.text = name_; on = true; _root.show(); main.busy(true); _was = {"outfit": GameState.outfit, "worn": GameState.worn.duplicate()}; _try = ""; fill()
+	_bought = 0; _types = types.duplicate(); _t = types[0]; _head.text = name_; on = true; _root.show(); main.busy(true); _was = {"outfit": GameState.outfit, "worn": GameState.worn.duplicate()}; _try = ""; fill()
 	var P: Player = main.player; P.cam.side = -0.95; P.cam._want = 2.7; P.cam.yaw = P.heading; P.cam.pitch = -0.08; P.cam.snap(); _spin = P.heading
 func close() -> void:
 	if not on: return
@@ -36,9 +36,26 @@ func _process(dt: float) -> void:
 func fill() -> void:
 	for c in _list.get_children(): _list.remove_child(c); c.queue_free()
 	_sub.text = Goods.HELLO.get(_t, GoodsNew.HELLO.get(_t, "")); _cash.text = main.trade.line() if main.trade.on else "₹%s in hand,  ₹%s in the bank" % [money(GameState.coins), money(GameState.bank.balance)]
+	if _types.any(func(t): return t in BUYS) and not "sell" in _types: _types = _types + ["sell"]
 	if _types.size() > 1:
-		var h := HFlowContainer.new(); _list.add_child(h); for t in _types: var b := Style.button(Goods.LABEL.get(t, GoodsNew.LABEL.get(t, t)), 17, func(): _t = t; _untry(); fill()); h.add_child(b); if t == _t: b.add_theme_stylebox_override("normal", Style.box(Style.VERM, 5, 14))
+		var h := HFlowContainer.new(); _list.add_child(h); for t in _types: var b := Style.button(Goods.LABEL.get(t, GoodsNew.LABEL.get(t, "Sell from your bag" if t == "sell" else t)), 17, func(): _t = t; _untry(); fill()); h.add_child(b); if t == _t: b.add_theme_stylebox_override("normal", Style.box(Style.VERM, 5, 14))
+	if _t == "sell": _selling(); return
 	rows(_list, Goods.ids(_t), _pick); for c in _list.find_children("*", "Button", true, false): c.grab_focus(); break
+## Fish shops, meat shops and markets also buy: your catch at its full price, other fresh things at half.
+const BUYS := {"fishshop": ["f_"], "meat": ["m_"], "market": ["f_", "m_"]}
+func sellable() -> Array:
+	SeaLife.stow(); var o := []; for id in GameState.bag:
+		var q := Goods.info(id); if q.get("slot", "") == "catch": o.append([id, int(q.p)]); continue
+		if q.get("slot", "") in ["ingr", "cook"] and (id in Goods.ids("fishshop") or id in Goods.ids("meat") or id in Goods.ids("vegetables")): o.append([id, int(q.p) / 2])
+	return o
+func _selling() -> void:
+	_sub.text = "Put it on the scale. A fair price, cash in the hand."; var L := sellable(); var sum := 0
+	if L.is_empty(): var l := Style.label("There is nothing in your bag to sell here. Fish with a rod, a net or by hand; venison comes from the forest.", 17, Style.DIM); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _list.add_child(l); return
+	for q in L:
+		var n := Goods.count(q[0]); sum += n * int(q[1]); var b := Style.button("%s  ×%d     sell one  ₹%s" % [Goods.info(q[0]).n, n, money(q[1])], 18, _sell.bind(q[0], q[1], 1)); b.custom_minimum_size = Vector2(0, 52); b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.set_meta("id", q[0]); _list.add_child(b); if _list.get_child_count() == 2: b.grab_focus()
+	var a := Style.button("Sell all  ₹%s" % money(sum), 20, _sell_all); a.add_theme_stylebox_override("normal", Style.box(Style.VERM, 6, 14)); a.set_meta("id", "all"); _list.add_child(a)
+func _sell(id: String, p: int, n: int) -> void: n = mini(n, Goods.count(id)); if n > 0: Goods.take(id, n); GameState.coins += p * n; main.life.note(Goods.info(id).n + " sold", p * n); GameState.count("sold", n); Sfx.play("coin", -6); fill()
+func _sell_all() -> void: for q in sellable(): _sell(q[0], q[1], Goods.count(q[0]))
 static func money(n: int) -> String:      # 1,25,000: the Indian way of writing thousands and lakhs
 	var s := str(absi(n)); if s.length() <= 3: return s
 	var r := s.right(3); s = s.left(-3)

@@ -147,4 +147,4 @@ func fish() -> String:
 func _landed(s: float) -> void:
 	if s < 0.5: GameState.toast.emit("Nothing today", "The fish have a meeting somewhere else."); return
 	var q: Array = CATCH[randi() % CATCH.size()]; if q[1] == 0: GameState.toast.emit(q[0], "Somebody lost it in 1998."); return
-	var L: Array = GameState.more.get("fish", []); L.append([q[0], int(q[1] * (0.7 + s * 0.6))]); GameState.more["fish"] = L; GameState.count("fish"); GameState.toast.emit("You caught: " + q[0], "The fish market pays about ₹%d." % L[-1][1])
+	var id: String = SeaLife.IDS.get(q[0], "f_sard"); Goods.give(id); GameState.count("fish"); GameState.toast.emit("You caught: " + q[0], "In your bag. The fish market pays about ₹%d." % Goods.info(id).p)

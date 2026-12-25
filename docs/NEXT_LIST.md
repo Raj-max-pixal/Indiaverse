@@ -289,7 +289,7 @@ The post says Opus 5.6 made them. How strong the computers were is not told.
 
 ## For the whole game
 - [ ] All of this in every place, not only one city
-- [ ] Song style for each state, Tamil for Tamil Nadu: own or free songs only. Check Omni voice licence
+- [~] Song style for each state, Tamil for Tamil Nadu: own or free songs only. Check Omni voice licence **Instrumental. Singing is still missing.**
 - [ ] Browser version stays at 0.11.0 until told otherwise
 - [~] Normal / Premium choice in the menu of the downloaded game. Button begun, not finished
 - [ ] Video 4 quality first, in one full street made in our own Godot game; Premium needs no Unreal install
@@ -675,7 +675,7 @@ Written down as told. The work on it starts after the player's next list. Pictur
 - [ ] Bug: a person who is shot does not go down. A shot must always count: the first ones injure (slow, limping, ambulance), more of them kill. Children are never hurt
 - [ ] Bug: people only run away in a fight. Some must hit back and really fight, both sides can win
 - [ ] Bug: the metro runs, but nobody can get into it
-- [ ] Bug: caught fish cannot be kept. They must go into the backpack
+- [x] Bug: caught fish cannot be kept. They must go into the backpack **Fish, squid and prawns lie in the bag (Food) and are saved. 14 checks.**
 - [ ] Bug: the vehicle workshop says "bring your vehicle", but it is a house and no vehicle can get in. Make a real garage: wide door, drive in, the vehicle stands inside while it is changed, drive out again
 
 **Our hero, clothes and looks**
@@ -685,7 +685,7 @@ Written down as told. The work on it starts after the player's next list. Pictur
 - [ ] Many more traditional clothes, also old styles, for the hero and for the people
 - [ ] More shoes and accessories
 - [ ] More beards, spectacles and caps, all sitting right
-- [ ] Views changed with one key: first person, second person (camera in front, looking at the hero), third person near and far, eagle eye from high above
+- [x] Views changed with one key: first person, second person (camera in front, looking at the hero), third person near and far, eagle eye from high above **V goes round: near, far, through the eyes, from the front, eagle eye.**
 
 **People**
 - [ ] Visitors from other countries: different faces, hair, clothes and ways of speaking, in the streets, at sights, hotels and beaches
@@ -709,12 +709,12 @@ Written down as told. The work on it starts after the player's next list. Pictur
 - [ ] Money can be given to the temple (game money)
 
 **Animals, hunting, selling**
-- [ ] Monkeys, peacocks, elephants, deer, cows, hens and horses live free where they belong, not only in the zoo
-- [ ] Monkeys in towns, on walls, roofs and near temples; they take food
-- [ ] Forest with deer: hunting, inside the game only
-- [ ] What is hunted can be eaten, kept in the backpack or sold
-- [ ] Fish shops and meat shops have "Sell": fish and meat from the backpack
-- [ ] Auction: buy and sell anything, others bid too
+- [x] Monkeys, peacocks, elephants, deer, cows, hens and horses live free where they belong, not only in the zoo **Forest, fields and towns have their own animals. They run from people and from shots.**
+- [~] Monkeys in towns, on walls, roofs and near temples; they take food **On roofs and streets; they jump down when you carry food. Walls and temple towers are still open.**
+- [~] Forest with deer: hunting, inside the game only **Deer, wild boar and wild hens can be hunted. Peacocks, elephants, cows and monkeys are protected. Still to be seen on the weak laptop.**
+- [x] What is hunted can be eaten, kept in the backpack or sold **Grill it over a fire outside, cook it at home or sell it.**
+- [x] Fish shops and meat shops have "Sell": fish and meat from the backpack **Also markets. One by one or all at once.**
+- [x] Auction: buy and sell anything, others bid too **An auction yard in every place: four lots a day, sell things from the bag, others bid too.**
 
 **City and vehicles**
 - [ ] Metro like the railway: buy a ticket, go in, sit, order something, look out, get out at each station
@@ -822,9 +822,9 @@ Watched from beginning to end. Made in our own way, with own names, faces and pl
 - [ ] Filling petrol: stand beside the bike, hold the hose, numbers run on the pump
 
 **Music**
-- [ ] A folder "My music": the player puts own songs in, the car radio plays them. Nothing is uploaded or shared
-- [ ] Radio follows the state: Tamil in Tamil Nadu, Kannada in Karnataka, Malayalam, Telugu, Hindi, and English everywhere. Own songs and free songs whose licence allows it
-- [ ] The name of the song is shown above the small map when it begins
+- [x] A folder "My music": the player puts own songs in, the car radio plays them. Nothing is uploaded or shared **Phone, Music, My music: mp3, ogg, wav. Nothing is uploaded.**
+- [x] Radio follows the state: Tamil in Tamil Nadu, Kannada in Karnataka, Malayalam, Telugu, Hindi, and English everywhere. Own songs and free songs whose licence allows it **Nine own songs (Tamil, Kannada, Malayalam, Telugu, Hindi, Punjabi, English style), made by our own program, without singing.**
+- [x] The name of the song is shown above the small map when it begins **Also shown for own songs.**
 
 **Body and fighting**
 - [ ] Hero with a stronger body: broad shoulders, firm arms, upright walk; the body still changes with training and food
@@ -859,3 +859,11 @@ Watched from beginning to end. Made in our own way, with own names, faces and pl
 
 **Picture**
 - [ ] One street brought to this level first: sun, dark shade, dust in the air, soft far distance, blur at speed, many small things. Then the others. Each step measured on a weak laptop
+
+## Wishes of the last talk (26 December 2026)
+
+- [x] Quality levels: low on a weak laptop, high clarity on a strong PC; chosen by itself at the first start, can be changed **Very low, Low, Medium, High, Ultra and Premium; first start chooses by graphics card, then goes up or down by itself.**
+- [~] The game sometimes hangs, lags and stutters: find the causes, measure on the weak laptop **"Very low" and "Steady 30" added, textures that were missing found and repaired. Still to be measured on the weak laptop.**
+- [ ] Real houses and shops, as the open map knows them, each looking different
+- [~] Own songs, made for this game, instead of famous ones **Nine songs for the radio. No singing yet.**
+- [ ] More things of our own, beyond the list
