@@ -44,7 +44,7 @@ func go() -> void:
 	Settings.use_preset(arg("preset", "MEDIUM")); Settings.v.adaptive = false; Settings.v.show_fps = false; Settings.v.npcs = int(arg("npcs", "0")); Settings.v.traffic = 0; Settings.v.view_chunks = int(arg("chunks", "1")); Settings.v.auto = false; Settings.v.weather = 2 if arg("rain", "0") != "0" else 1; Settings.apply(); var id := arg("place", "chennai")
 	GameState.reset(); GameState.mission = 99; GameState.place = id; GameState.position = Vector3.ZERO; GameState.hour = float(arg("hour", "9.5")); get_viewport().disable_3d = true; main._enter()
 	while main.state != 2 or World.P.id != id: await get_tree().process_frame
-	await settle(); if arg("rain", "0") != "0": main.weather.set_rain(true, true)
+	print("shop town after %d ms" % Time.get_ticks_msec()); await settle(); print("shop ready after %d ms" % Time.get_ticks_msec()); if arg("rain", "0") != "0": main.weather.set_rain(true, true)
 	if arg("eye", "") != "":      # --eye="x,z,height,lookx,lookz,lookheight;..."
 		var j := 0
 		for a in arg("eye", "").split(";"): var q := a.split_floats(","); var e := Vector3(q[0], World.P.height(q[0], q[1]) + q[2], q[1]); main.player.teleport(e + Vector3(0, 0.3 - q[2], 0)); await settle(); await shoot(e, Vector3(q[3], World.P.height(q[3], q[4]) + q[5], q[4]), "e%d" % j); j += 1

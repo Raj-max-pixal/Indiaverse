@@ -114,6 +114,7 @@ func _commit(k: Vector2i, b: ChunkBuilder) -> void:
 	for q in [["base", b.base], ["detail", b.detail]]:
 		if q[1].surfs.is_empty(): continue
 		var m := MeshInstance3D.new(); m.name = q[0]; m.mesh = q[1].commit(); m.set_meta("k", 1.0 if q[0] == "detail" else 3.2); n.add_child(m); if q[0] == "detail": m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.set_meta("shops", b._trades.map(func(q): return [q[0] + b.O, q[1]]))      # where which trade stands
 	for c in b.near: var g2 := MeshInstance3D.new(); g2.name = "goods"; g2.mesh = b.near[c].commit(); g2.set_meta("k", 0.3); g2.set_meta("close", true); g2.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.add_child(g2)
 	_props(n, b)
 	var ground_ := StaticBody3D.new(); var c := CollisionShape3D.new(); var cs := ConcavePolygonShape3D.new(); cs.set_faces(b.floor_); c.shape = cs; ground_.add_child(c); n.add_child(ground_)
