@@ -672,11 +672,11 @@ Written down as told. The work on it starts after the player's next list. Pictur
 - [ ] Bug: a cap sits on the side of the head. It must sit on top, on every hero and hairstyle
 - [ ] Bug: spectacles show on one eye only. Both glasses must be seen
 - [ ] Bug: while choosing a dress in a shop the hero moves and jumps. He must stand still
-- [ ] Bug: a person who is shot does not go down. A shot must always count: hurt, slow and limping, or dead
+- [ ] Bug: a person who is shot does not go down. A shot must always count: the first ones injure (slow, limping, ambulance), more of them kill. Children are never hurt
 - [ ] Bug: people only run away in a fight. Some must hit back and really fight, both sides can win
 - [ ] Bug: the metro runs, but nobody can get into it
 - [ ] Bug: caught fish cannot be kept. They must go into the backpack
-- [ ] Bug in changing vehicles (paint, parts): the player will tell what goes wrong
+- [ ] Bug: the vehicle workshop says "bring your vehicle", but it is a house and no vehicle can get in. Make a real garage: wide door, drive in, the vehicle stands inside while it is changed, drive out again
 
 **Our hero, clothes and looks**
 - [ ] The hero looks like the picture that the player puts into `references` (to be done last)
@@ -685,7 +685,7 @@ Written down as told. The work on it starts after the player's next list. Pictur
 - [ ] Many more traditional clothes, also old styles, for the hero and for the people
 - [ ] More shoes and accessories
 - [ ] More beards, spectacles and caps, all sitting right
-- [ ] First person, second person and third person view, changed with one key
+- [ ] Views changed with one key: first person, second person (camera in front, looking at the hero), third person near and far, eagle eye from high above
 
 **People**
 - [ ] Visitors from other countries: different faces, hair, clothes and ways of speaking, in the streets, at sights, hotels and beaches
@@ -722,3 +722,11 @@ Written down as told. The work on it starts after the player's next list. Pictur
 - [ ] Indian culture seen in the streets: customs, art, music, markets, festivals
 - [ ] More cars, after the pictures in `references`, as own designs without real badges
 - [ ] Real companies and shops that the open map has, each at its true place, name written in own letters without logos
+
+**Your own face in the game (to be done last)**
+- [ ] Face and hair shop (salon): shave, beard, hairstyle, and a new choice "Change face"
+- [ ] "Create a face": sliders for face shape, eyes, nose, mouth, chin, skin, and also for the body
+- [ ] "Upload a photo": every player can take a photo of their own face, and the game makes a hero that looks similar
+- [ ] The photo is worked on only on the player's own computer, is never sent anywhere, and can be deleted with one button
+- [ ] The result can be corrected with the same sliders; without a clear photo the game says so and keeps the old face
+- [ ] Tested on a weak laptop: how long it takes and how much space it needs
