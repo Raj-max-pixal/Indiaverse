@@ -730,3 +730,41 @@ Written down as told. The work on it starts after the player's next list. Pictur
 - [ ] The photo is worked on only on the player's own computer, is never sent anywhere, and can be deleted with one button
 - [ ] The result can be corrected with the same sliders; without a clear photo the game says so and keeps the old face
 - [ ] Tested on a weak laptop: how long it takes and how much space it needs
+
+## Reported by the player, third list
+Written down as told. The work starts when the player says so.
+
+**Bugs first**
+- [ ] Bug: "Exit" in the main menu is too low and out of the screen. Everything in the menu must be seen and clickable on every screen size, with Exit in easy reach
+- [ ] Bug: the parachute opens inside the shopping mall and in houses. It must never open in a room
+- [ ] Bug: there is no way to drop the parachute. One key lets it go, and the key is shown on the screen
+- [ ] Bug: the marked gym stands inside another building and nobody can get in. Check the door of every gym, shop and office in every city, and move what cannot be reached
+- [ ] Bug: flyovers and bridges over roads seem to float. The ramp must meet the ground, with pillars, side walls and earth below; the bend at the start is good. Bridges over rivers are fine
+- [ ] Bug: a stolen vehicle cannot be brought in to be sold. A yard with a wide gate: drive in, get an offer, sell
+- [ ] Bug: vehicles are hard to find in some places. More parked and driving ones everywhere, also in small streets, still smooth on a weak laptop
+
+**Map**
+- [ ] The map opens at the player's own place, not with all of India
+- [ ] A round blue button at the lower right: goes to the player's exact place
+- [ ] The small map shows places with their signs: shops, food, hospital, petrol and so on
+- [ ] Search finds kinds of places everywhere, also from the main menu: "shopping mall" shows malls, not only towns
+- [ ] A filter beside the search: choose the city and the kind of place, then see the list
+- [ ] The mall is easy to find: one big sign of its own on the map, the small map and in the street
+- [ ] Every city has at least one mall, beach or lake side, park, theatre and secret dealer made by the game. These have their own special signs, different from the ordinary ones, and can be shown alone
+
+**People and streets**
+- [ ] Rich people: asked for before and still missing; also written under "Streets and people". Fine clothes, large houses, costly cars
+- [ ] Beach like Marina: games, food stalls, rides, horses, kites, things to do, families and couples
+- [ ] More couples, on the beach and in local streets
+- [ ] Now and then people quarrel and fight in the street
+- [ ] A man proposes to a woman, both adults, and her mother comes and chases him with a slipper. Funny, not cruel
+- [ ] Funeral, with respect: the family cries before the house, the player can join and mourn, help to carry, and go along to the burning ground or the burial ground
+
+**Food**
+- [ ] Bananas, apples, oranges, grapes, orange juice and fruit juice in the shops: check what is there and add what is missing
+- [ ] Every food shop asks "Eat here or parcel?". Parcels, snacks and juice go into the bag and can be eaten later
+
+**Temple sound**
+- [ ] Suprabhatam in the morning: the old Sanskrit text in our own recording, not a singer's recording
+- [ ] Drums and nadaswaram at temple festivals, own recording
+- [ ] Bells that the player can ring, and the bells and lamp of the evening prayer
