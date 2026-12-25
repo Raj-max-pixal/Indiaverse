@@ -181,11 +181,11 @@ func enter_vehicle(v: Vehicle) -> void:
 	if carrying and v.kind == "scooter": GameState.toast.emit("Hands full", "You can't ride the scooter with a parcel. Take the auto."); return
 	_prone = 1.0; _flat = 0; _swim = 0; if v is Boat: v.boarded()
 	if rig._held_n == "umbrella": rig.hold("")
-	vehicle = v; v.driver = self; want_out = false; velocity = Vector3.ZERO; _col.disabled = true; _set_crouch(false); _parcel.visible = false; cam.follow_vehicle(v); Sfx.play("click")
+	vehicle = v; v.driver = self; want_out = false; velocity = Vector3.ZERO; _col.disabled = true; _set_crouch(false); _parcel.visible = false; cam.follow_vehicle(v); Sfx.play("click"); if get_parent().get("film"): get_parent().film.board(v)
 func leave_vehicle() -> void:
 	if not vehicle: return
 	var v := vehicle; vehicle = null; v.driver = null; v.speed = 0; want_out = false; _col.disabled = false; rig.visible = true; rig.sit = 0; rig.act = ""; rig.position = Vector3.ZERO
-	rig.basis = Basis(Vector3.UP, v.rotation.y); teleport_near(v); cam.follow_player()
+	rig.basis = Basis(Vector3.UP, v.rotation.y); teleport_near(v); cam.follow_player(); if get_parent().get("film"): get_parent().film.leave(v)
 func teleport_near(v: Vehicle) -> void:
 	var sp := get_world_3d().direct_space_state
 	for side in [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, -1), Vector3(0, 0, 1)]:   # driver's side first, then wherever there is room

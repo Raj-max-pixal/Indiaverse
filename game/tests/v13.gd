@@ -158,3 +158,28 @@ func v9_contest() -> void:
 	C.enter(); await secs(0.2); for i in 3: ok(main.life.asking(), "question %d" % (i + 1)); var D: Array = Contest.DISHES[GameState.day % 3]; await _pick_(D[i + 1][0]); await secs(0.2)
 	ok(main.play.on, "then the stove"); while main.play.on: main.play.hit(main.play.zone.x + 0.01)
 	await secs(0.2); ok(int(Contest.book().points) >= 95 and int(Contest.book().place) == 1, "a perfect dish wins", Contest.book()); main.board.close()
+
+func v9_film() -> void:      # faces, shots, music, sounds of the town
+	await get_tree().process_frame; var F: Film = main.film; var P: Player = main.player; Settings.v.shots = true; await street()
+	ok(Face.lips("a") > 0.9 and Face.lips("m") == 0.0 and Face.mood("Thank you, friend") == "happy" and Face.mood("Get out, thief!") == "angry", "letters and moods are read")
+	var n: Npc = null
+	for i in 40:
+		await secs(0.5); var L: Array = main.traffic.people.filter(func(o): return is_instance_valid(o) and o.rig.head and o.brain.job != "police"); if L.size() > 0: n = L[0]; break
+	ok(n != null, "somebody is there"); if n == null: return
+	n._leave(); n.state = "talk"; n._t = 60; P.teleport(n.global_position + Vector3(sin(n._heading), 0.1, cos(n._heading)) * 1.7, n._heading + PI); await secs(0.4)
+	var plain: Mesh = n.rig.head.mesh; F.chat(n, "Aah, welcome my friend! Come, have some tea."); var most := 0.0; var smile := 0.0
+	for i in 30: await secs(0.05); most = maxf(most, n.rig.head.get_blend_shape_value(0)); smile = maxf(smile, n.rig.head.get_blend_shape_value(1))
+	ok(most > 0.3 and smile > 0.4, "the lips move and there is a smile", [most, smile]); F.chat_end(); await secs(0.2); ok(n.rig.head.mesh == plain and n.rig.find_children("*", "Face", false, false).is_empty(), "afterwards the light face is back")
+	main.missions.people["Tester"] = n; var seen := {}
+	for t in ["Wait. I know you.", "Please don't do that. Run!", "Thank you. Really."]:
+		F.line("Tester", t); seen[F.last] = true; await secs(0.9)
+	ok(F.k > 0.98 and F.want and seen.size() >= 2, "the story is shown from changing sides", [F.k, seen.keys()]); var c: Camera3D = main.cam.cam; ok(c.global_position.distance_to(F._x.origin) < 0.05, "the camera stands in the shot"); ok(F.clear_(Film.eyes(n), c.global_position), "nothing stands between")
+	F.line("", ""); var far := 0.0; var was := c.global_position
+	for i in 24: await get_tree().process_frame; far = maxf(far, was.distance_to(c.global_position)); was = c.global_position
+	await secs(0.8); ok(F.k == 0.0 and far < 1.2, "and glides back to play without a jump", far); main.missions.people.erase("Tester"); n._t = 0
+	var v := Vehicle.make("hatch", Transform3D(Basis(Vector3.UP, P.heading), P.global_position + Vector3(0, 0.1, 0) + P.global_transform.basis.x * 3)); main.add_child(v); main.vehicles.append(v); await secs(0.2); F.shots = 0; P.enter_vehicle(v); await secs(0.3); ok(F.shots == 1 and F.last == "door" or F.shots == 0, "getting in is seen, if there is room for the camera", F.shots)
+	GameInput.virtual = {"forward": 1.0}; await secs(0.9); GameInput.virtual = {}; ok(not F.want and F.k == 0.0, "driving off ends it"); P.leave_vehicle(); await secs(1.8)
+	Settings.v.shots = false; F.shots = 0; P.enter_vehicle(v); await secs(0.2); ok(F.shots == 0, "the switch in the settings turns it off"); P.leave_vehicle(); Settings.v.shots = true
+	GameState.hour = 6.0; ok(F.mood_now()[0] == "song_dawn", "quiet music in the morning", F.mood_now()); GameState.hour = 13.0; ok(F.mood_now()[0] == "", "none at noon", F.mood_now()); main.traffic.law.heat = 2.6; ok(F.mood_now()[0] == "song_chase", "a chase has its own", [F.mood_now(), main.traffic.law.stars()]); await secs(2.5); ok(F.piece == "song_chase" and F.vol > 0.1, "and it comes in slowly", [F.piece, F.vol]); main.traffic.law.heat = 0.0
+	for s in Film.TOWN: for q in Film.TOWN[s]: if Sfx.stream(q[0]) == null or q[0] in Sfx.LOOPS: ok(false, "sound", q)
+	ok(F.sounds().size() >= 3 and Film.TOWN["Kerala"] != Film.TOWN["Delhi"], "every region has its own sounds")

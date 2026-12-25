@@ -7,6 +7,7 @@ static var _made := {}            # head -> [mesh]; the last few
 var rig: CharacterRig
 var feel := ""
 var _plain: Mesh
+var _mats := []
 var _text := ""
 var _at := -1.0                   # how far the voice is in the text, in letters
 var _t := 0.0
@@ -18,9 +19,14 @@ static func on(r: CharacterRig) -> Face:
 	for c in r.get_children(): if c is Face: return c
 	var f := Face.new(); f.rig = r; f._plain = r.head.mesh; var m := moving(r)
 	if m == null: f.free(); return null
-	r.head.mesh = m; r.add_child(f); return f
+	r.head.mesh = m; r.add_child(f)
+	for i in m.get_surface_count():
+		var q := r.head.get_surface_override_material(i) as StandardMaterial3D; f._mats.append(q)
+		if q and q.normal_enabled: q = q.duplicate(); q.normal_enabled = false; r.head.set_surface_override_material(i, q)
+	return f
 func off() -> void:
-	if is_instance_valid(rig) and rig.head: rig.head.mesh = _plain
+	if is_instance_valid(rig) and rig.head:
+		rig.head.mesh = _plain; for i in _mats.size(): rig.head.set_surface_override_material(i, _mats[i])
 	queue_free()
 func say(t: String, mood := "talk") -> void: _text = t.to_lower(); _at = 0.0; feel = mood if FEEL.has(mood) else ""
 func talking() -> bool: return _at >= 0.0
@@ -62,9 +68,10 @@ static func moving(r: CharacterRig) -> ArrayMesh:
 	for n in SHAPES: o.add_blend_shape(n)
 	o.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_NORMALIZED
 	for i in m.get_surface_count():
-		var a := m.surface_get_arrays(i); var S := []; var eyes: bool = m.surface_get_name(i) == "eyes"
+		var a := m.surface_get_arrays(i); a[Mesh.ARRAY_TANGENT] = null      # the blending mixes up tangents where the two halves of the skin meet: dark triangles
+		var S := []; var eyes: bool = m.surface_get_name(i) == "eyes"
 		for k in SHAPES.size():
-			var s := []; s.resize(Mesh.ARRAY_MAX); s[Mesh.ARRAY_NORMAL] = a[Mesh.ARRAY_NORMAL]; s[Mesh.ARRAY_TANGENT] = a[Mesh.ARRAY_TANGENT]
+			var s := []; s.resize(Mesh.ARRAY_MAX); s[Mesh.ARRAY_NORMAL] = a[Mesh.ARRAY_NORMAL]
 			s[Mesh.ARRAY_VERTEX] = a[Mesh.ARRAY_VERTEX] if eyes else bend(a[Mesh.ARRAY_VERTEX], k, eye, lip); S.append(s)
 		o.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, S); o.surface_set_name(i, m.surface_get_name(i)); o.surface_set_material(i, m.surface_get_material(i))
 	_made[key] = o; return o

@@ -1,5 +1,5 @@
 extends Node
-const LOOPS := ["city", "waves", "night", "theme", "wind", "rain", "under", "engine_auto", "engine_car", "engine_bus", "engine_prop", "engine_jet", "train", "song_beat", "song_flute", "song_night", "siren", "siren_amb", "heli", "fire", "crowd", "cheer", "procession", "club", "drill"]
+const LOOPS := ["city", "waves", "night", "theme", "wind", "rain", "under", "engine_auto", "engine_car", "engine_bus", "engine_prop", "engine_jet", "train", "song_beat", "song_flute", "song_night", "song_chase", "song_dawn", "song_tense", "siren", "siren_amb", "heli", "fire", "crowd", "cheer", "procession", "club", "drill"]
 var _s := {}
 var _pool: Array[AudioStreamPlayer] = []
 var _beds := {}
