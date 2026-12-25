@@ -111,6 +111,7 @@ func _think() -> void:
 	var near := {}; for q in World.spots: if q[1].distance_squared_to(global_position) < 1100 and not mgr.taken.has(q[1]) and (q[0] != "vendor" or post == q): near[q[0]] = q
 	if brain.visitor: var q := mgr.view_spot(global_position); if q.size() > 0: near["view"] = q
 	var pal := _pal(); var a := brain.choose(near, pal != null); if post.size() > 0 and global_position.distance_to(post[1]) > 1.5: a = "sell"
+	elif pal and post.is_empty() and brain.know(pal.brain) > 0.4 and _rng.randf() < 0.45: a = "chat"      # people who know each other stop for a word
 	_do(a, near, pal)
 ## One piece of the trade's work: walk there, do it, ask for the next.
 func _work() -> bool:
