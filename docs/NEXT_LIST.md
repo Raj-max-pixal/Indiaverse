@@ -421,7 +421,7 @@ Written from the long message and its two documents. Same wishes are joined into
 - [x] Railway journey with tea sellers, window seat, tunnels and station food **On long rides the train goes through a tunnel and stops at a small station, where curd rice, vada, tea and buttermilk are sold through the window.**
 - [x] Neighbours visit, borrow sugar, bring sweets on festivals **Done.**
 - [x] Grandparents tell stories that open old treasure missions **Done: a story marks a hidden place, one holds a box with an old letter to deliver.**
-- [ ] Lorry journey over the ghats by night, with dhaba stops
+- [x] Lorry journey over the ghats by night, with dhaba stops **A load agent near a petrol bunk, nights only: drive softly, eyes get heavy, dhaba with string beds half way, less money for broken goods or after sunrise. Inside one town; in hill towns the road climbs.**
 - [x] Cook own dishes and open a food cart that grows into a restaurant **Done: cart, stall with tables, restaurant with a cook and a waitress.**
 - [x] Film shooting in the city: be an extra, a stunt rider, later the hero **A film set in towns with free ground: walk past as an extra, ride the stunt, then three acted scenes as the hero.**
 - [~] Lost phone, lost dog, blood donation and other small helping missions **All three are in; more to come.**
