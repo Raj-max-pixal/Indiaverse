@@ -2,7 +2,7 @@ class_name CharacterRig extends Node3D
 ## Procedural animation for the generated people. Bones have identity rest
 ## rotations, so poses are written as model-space directions (+Z = forward, +X = left).
 const DIR := "res://assets/characters/%s.glb"
-const SKIRTS := ["hero_veshti", "man_veshti", "woman_sari", "woman_elder"]
+const SKIRTS := ["hero_veshti", "man_veshti", "man_lungi", "woman_sari", "woman_elder"]
 var skel: Skeleton3D
 var mesh: MeshInstance3D
 var speed := 0.0            # m/s along the ground
@@ -47,18 +47,30 @@ var _foot := Vector3.ZERO
 var _ankle := 0.0
 
 var tints := {}
+var head: MeshInstance3D      # townspeople: their face and hair are pieces of their own, see People
+var hair: MeshInstance3D
+var rims: MeshInstance3D      # glasses
 var lite: MeshInstance3D      # drawn instead of the full body from a distance
 static func make(kind: String, tints_ := {}) -> CharacterRig:
-	var r := CharacterRig.new(); r.tints = tints_; var m: Node3D = load(DIR % kind).instantiate(); r.add_child(m)
+	var r := CharacterRig.new(); r.tints = tints_; var many := People.has(kind); if many and not tints_.has("who"): r.tints = tints_.duplicate(); r.tints["who"] = People.who(kind, hash([kind, str(tints_)]), -1, {"plain": tints_.get("plain", false), "kid": tints_.get("kid", false)})
+	tints_ = r.tints; var pr := {}; if many: pr = {"top": [tints_.who.a, tints_.who.ai], "bottom": [tints_.who.d, 0 if tints_.who.d == "denim" else tints_.who.ai]} if not kind in ["woman_sari", "woman_elder"] else {"bottom": [tints_.who.a, tints_.who.ai], "accent": [tints_.who.d, 0]}
+	var m: Node3D = load(DIR % kind).instantiate(); r.add_child(m)
 	r.skel = m.find_children("*", "Skeleton3D", true, false)[0]; r.mesh = m.find_children("*", "MeshInstance3D", true, false)[0]
 	r.skirt = kind in SKIRTS; r._setup()
 	for i in r.mesh.mesh.get_surface_count():
 		var n: String = r.mesh.mesh.surface_get_material(i).resource_name
 		if true:
-			var c: Color = tints_.get(n, Color.WHITE); var k := "%s/%s/%s" % [kind, n, c.to_html()]
-			if not _cache.has(k): var q: StandardMaterial3D = r.mesh.mesh.surface_get_material(i).duplicate(); q.albedo_color = c; q.vertex_color_use_as_albedo = true; q.vertex_color_is_srgb = true; _cache[k] = q
+			var c: Color = tints_.get(n, Color.WHITE); var p: Array = pr.get(n, ["", 0]); var k := "%s/%s/%s/%s%d" % [kind, n, c.to_html(), p[0], p[1]]
+			if not _cache.has(k): var q: StandardMaterial3D = r.mesh.mesh.surface_get_material(i).duplicate(); q.albedo_color = c; q.vertex_color_use_as_albedo = true; q.vertex_color_is_srgb = true; _cache[k] = q; if p[0] != "": People.cloth(q, p[0], People.ink(c, p[1]))
 			r.mesh.set_surface_override_material(i, _cache[k])
+	if many: People.build(r, kind)
 	Lite.person(r, kind); return r
+## The pieces that make up the full figure (not the light one for the distance).
+func pieces() -> Array[MeshInstance3D]:
+	var L: Array[MeshInstance3D] = [mesh]; if head: L.append(head); L.append(hair)
+	return L
+func until(d: float) -> void: for q in pieces(): q.visibility_range_end = d
+func shadows(on: bool) -> void: for q in pieces(): q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 static var _cache := {}
 
 func _setup() -> void:

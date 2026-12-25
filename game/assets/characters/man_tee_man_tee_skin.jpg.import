@@ -2,14 +2,14 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://db5oxuxu22awj"
+uid="uid://dej20d3gfyfo5"
 path.s3tc="res://.godot/imported/man_tee_man_tee_skin.jpg-ec67ebcd55827ccd6252697f634fcef7.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
 generator_parameters={
-"md5": "544bfaea1a92f5b02ebb89e172429342"
+"md5": "57e5fa2249de6ce2347403c900c08907"
 }
 
 [deps]

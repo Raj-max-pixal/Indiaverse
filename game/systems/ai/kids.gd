@@ -25,7 +25,7 @@ func danger(p: Vector3) -> bool:
 	var v: Vehicle = main.player.vehicle; if v and absf(v.speed) > 6 and v.global_position.distance_to(p) < 9: return true
 	return main.traffic.people.any(func(n): return n.state == "fight" and n.global_position.distance_to(p) < 30)
 func _walker(look: String, kid: bool, col: Color, uniform: bool) -> Walker:
-	var w := Walker.new(); w.kid = kid; var t := {"skin": Npc.SKINS[randi() % 4]}; for k in Npc.LOOKS[look]: t[k] = Npc.LOOKS[look][k][randi() % Npc.LOOKS[look][k].size()]
+	var w := Walker.new(); w.kid = kid; var t := {"skin": Npc.SKINS[randi() % 4], "kid": kid}; for k in Npc.LOOKS[look]: t[k] = Npc.LOOKS[look][k][randi() % Npc.LOOKS[look][k].size()]
 	if kid and uniform: t["top"] = SHIRT; t["bottom"] = col
 	w.rig = CharacterRig.make(look, t); w.add_child(w.rig); if kid: Kin.small(w.rig, randf_range(0.62, 0.78))
 	if kid and uniform: w.rig.hold.call_deferred("bags")

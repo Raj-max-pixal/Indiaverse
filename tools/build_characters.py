@@ -427,6 +427,10 @@ def build(name, sex, age, race, muscle, weight, kind, outfit, height, hair_, fac
         ps = list(pieces(q)); cutline = waist - .02
         if all(p.pos[:, 1].max() > waist + 1.6 or p.pos[:, 1].min() > knee + 1 for p in ps):      # shirt and trousers in one mesh: part them at the belt
             low = q.pos[q.tri][:, :, 1].mean(1) < cutline; ps = [Part(q.pos, q.nrm, q.uv, q.w, q.tri[k], q.col).compact() for k in (low, ~low)]
+        if suit == "male_worksuit01":              # dungarees over a shirt: the blue cloth is one piece, the grey the other
+            a = np.asarray(Image.open(f"{MH}/clothes/{suit}/{suit}_diffuse.png").convert("RGB").resize((1024, 1024))).astype("f4"); a = np.asarray(a) ; uv = (q.uv[q.tri].mean(1) * 1023).astype(int).clip(0, 1023); c = a[uv[:, 1], uv[:, 0]]; blue = c[:, 2] > c[:, 0] * 1.18 + 6; _, inv = np.unique(np.round(q.pos, 4), axis=0, return_inverse=True); T = inv.ravel()[q.tri]
+            for _ in range(4): z = np.zeros(T.max() + 1); m = np.zeros(T.max() + 1); np.add.at(z, T, blue[:, None].astype(float).repeat(3, 1)); np.add.at(m, T, 1.); blue = (z / np.maximum(m, 1))[T].mean(1) > .5
+            top, bottom, ps = [Part(q.pos, q.nrm, q.uv, q.w, q.tri[~blue], q.col).compact()], [Part(q.pos, q.nrm, q.uv, q.w, q.tri[blue], q.col).compact()], []
         for p in ps: (top if p.pos[:, 1].max() > waist + 1.6 else bottom if p.pos[:, 1].min() < knee + 1 else accent).append(p)
     elif outfit == "shirt":
         t = torso(crotch - .75, .85, .14); top.append(t); bottom.append(legs(waist + .3, ankle - .1, .08, .22)); lift = .09; dark.append(sandals())
@@ -449,9 +453,13 @@ def build(name, sex, age, race, muscle, weight, kind, outfit, height, hair_, fac
         p = torso(waist - .6, .25, .17, -.35); p = p.cut(band(p, 1.0)); h = band(p, 1.0); bottom.append(p.cut(h - .16)); top.append(p.cut(.16 - h))
         lift = .05; dark.append(sandals())
         hide = lambda p: np.where(p.pos[:, 1] > J["chest"][1] - .4, np.minimum(neck_f(p, .5), np.where(is_arm(p), .52 - armt(p), 1)), np.where(p.pos[:, 1] < waist - .3, p.pos[:, 1] - ankle - .8, -1))
+    elif outfit == "salwar":                      # long kurta, loose trousers, dupatta over one shoulder
+        top.append(torso(waist - .3, .80, .10, .05)); s = skirt.copy().push(.11); s = s.cut(s.pos[:, 1] - knee + 1.1); lo = s.pos[:, 1].min(); top.append(s.cut(s.pos[:, 1] - lo - .35)); accent.append(s.cut(lo + .35 - s.pos[:, 1]))
+        bottom.append(legs(waist, ankle + .1, .09, .22)); p = torso(waist - 1.2, .25, .24, -.35); sx_ = J["upperarm.L"][0] * .60; accent.append(p.cut(.52 - np.abs(p.pos[:, 0] - sx_ + .10 * smooth(waist + 2, waist - 1, p.pos[:, 1])))); lift = .05; dark.append(sandals())
+        hide = lambda p: np.where(p.pos[:, 1] > waist, np.minimum(neck_f(p, .30), np.where(is_arm(p), .70 - armt(p), 1)), p.pos[:, 1] - ankle - .25)
     elif outfit == "kurta":
         t = torso(waist - .3, 1.45, .10, .1); top.append(t); s = skirt.copy().push(.10); s = s.cut(s.pos[:, 1] - knee + .3); lo = s.pos[:, 1].min(); top.append(s.cut(s.pos[:, 1] - lo - .3)); accent.append(s.cut(lo + .3 - s.pos[:, 1]))
-        bottom.append(legs(waist, ankle + .1, .05, .06)); p = torso(waist + .4, .1, .20, -.12); q = p.cut(.36 - np.abs(np.abs(p.pos[:, 0]) - .85)); accent.append(q); lift = .05; dark.append(sandals())
+        bottom.append(legs(waist, ankle + .1, .05, .06)); p = torso(waist + .4, .1, .20, -.12); q = p.cut(.36 - np.abs(np.abs(p.pos[:, 0]) - .85) if sex == "f" else np.minimum(.13 - np.abs(p.pos[:, 0]), np.minimum(p.pos[:, 2] - J["chest"][2], p.pos[:, 1] - J["chest"][1] + .6))); accent.append(q); lift = .05; dark.append(sandals())
         hide = lambda p: np.where(p.pos[:, 1] > waist, np.minimum(neck_f(p, .35), np.where(is_arm(p), 1.35 - armt(p), 1)), p.pos[:, 1] - ankle - .25)
     shoe_p = None
     hero = name.startswith("hero"); shoes = [shoe] if shoe and not hero else ["shoes01", "shoes02", "shoes03"] if hero else []; pairs = []
@@ -472,7 +480,8 @@ def build(name, sex, age, race, muscle, weight, kind, outfit, height, hair_, fac
     hair_t = G.texture(png(hair_picture(f"hair/{hair_}/{next(q for q in os.listdir(f'{MH}/hair/{hair_}') if q.endswith('.png'))}", old, 1024)), "image/png", name=f"{hair_}{'_old' if old else ''}"); br, _ = proxy(v, f"eyebrows/{brow}/{brow}"); br.push(.012); br_t = G.texture(png(hair_picture(f"eyebrows/{brow}/{brow}.png", old, 256)), "image/png", name="brow"); la, _ = proxy(v, "eyelashes/eyelashes01/eyelashes01"); la_t = G.texture(png(hair_picture("eyelashes/eyelashes01/eyelashes01.png", False, 256)), "image/png", name="lash")
     hf = f"hair/{hair_}/{hair_}_normal.png"; hair_n = G.texture(jpg(nmap(hf, 512), 90), name=f"{hair_}_n") if os.path.exists(f"{MH}/{hf}") else None
     for q in (br, la): q.w[:] = 0; q.w[:, BI["head"]] = 1
-    top_i = {"shirt": check, "kurta": lambda: motif(step=128, dark=True)}.get(outfit, weave)(); bot_i = motif(step=128, big=.8, dark=old) if outfit == "sari" else weave(); acc_t = G.texture(jpg(weave()), name=f"{name}_accent") if accent and not suit else None
+    top_i = bot_i = weave()            # plain cloth: checks, stripes and prints are laid over it in the game
+    acc_t = G.texture(jpg(weave()), name=f"{name}_accent") if accent and not suit else None
     parts = [("skin", body, G.material("skin", tex=skin_t, rough=.52, normal=skin_nt)), ("eyes", eyes(v), G.material("eyes", tex=eye_t, rough=.08)), ("hair", H, G.material("hair", tex=hair_t, rough=.60, double=True, cut=.35, normal=hair_n)), ("hair", br, G.material("brow", tex=br_t, rough=.8, double=True, cut=.45)), ("hair", la, G.material("lash", tex=la_t, rough=.8, double=True, cut=.4))]
     for q_, sp in pairs: sf = next(q for q in os.listdir(f"{MH}/clothes/{q_}") if q.endswith("diffuse.png")); parts.append((q_ if hero else "shoes", sp, G.material(q_ if hero else "shoes", tex=G.texture(jpg(picture(f"clothes/{q_}/{sf}", 512)), name=q_), rough=.45, double=True)))
     if hero:
@@ -498,12 +507,12 @@ def build(name, sex, age, race, muscle, weight, kind, outfit, height, hair_, fac
                 hold = J["neck"][1] - .9 if nm == "top" else waist - .1 if outfit == "sari" else q.pos[:, 1].max() - .5
                 def pin(c):       # what holds the cloth up: collar, waistband, and seams between two pieces
                     k = float(smooth(hold, hold + .4, c[2]))
-                    if nm == "top" and outfit == "kurta": k = max(k, float(1 - smooth(.2, .5, abs(c[2] - waist))))
+                    if nm == "top" and outfit in ("kurta", "salwar"): k = max(k, float(1 - smooth(.2, .5, abs(c[2] - waist))))
                     return .07 + .93 * k
                 def loose(c):
                     if nm == "top": return .3 + .7 * float(1 - smooth(waist + .6, waist + 1.4, c[2])) if outfit == "hero" else 1.
                     if outfit in ("sari", "veshti"): return float(smooth(ankle + 1., ankle + 2.6, c[2]) * (1 - smooth(waist - 1.2, waist - .4, c[2])))
-                    if outfit == "kurta": return float(1 - smooth(knee - 1.2, knee - .5, c[2]))
+                    if outfit in ("kurta", "salwar"): return float(1 - smooth(knee - 1.2, knee - .5, c[2]))
                     return float(1 - smooth(crotch - 1.4, crotch - .6, c[2]))
                 q, pic, nrm = cloth(f"{name}_{nm}", q, group(v, n, "body"), t, {"veshti": .05, "sari": .04}.get(outfit, .07), pin, loose)
                 kw = {"tex": G.texture(jpg(pic), name=f"{name}_{nm}"), "normal": G.texture(jpg(nrm, 93), name=f"{name}_{nm}_folds")}
@@ -542,8 +551,12 @@ SPEC = {"hero": ("m", "young", SB, "max", "average", "m", "male_casualsuit04", 1
         "woman_sari": ("f", "young", SA, "average", "max", "f", "sari", 1.60, "ponytail01", "middleage_lightskinned_female_diffuse", "eyebrow005", ""),
         "woman_kurta": ("f", "young", SB, "average", "average", "f", "kurta", 1.62, "braid01", YF, "eyebrow006", ""),
         "woman_tee": ("f", "young", SC, "average", "average", "f", "female_casualsuit01", 1.64, "long01", YF + "3", "eyebrow007", "shoes04"),
-        "woman_elder": ("f", "old", SA, "average", "average", "f", "sari", 1.55, "ponytail01", "old_lightskinned_female_diffuse", "eyebrow005", "")}
+        "woman_elder": ("f", "old", SA, "average", "average", "f", "sari", 1.55, "ponytail01", "old_lightskinned_female_diffuse", "eyebrow005", ""),
+        "man_kurta": ("m", "young", SB, "average", "average", "m", "kurta", 1.73, "short01", YM + "2", "eyebrow001", ""),
+        "man_lungi": ("m", "young", SC, "average", "average", "m", "veshti", 1.70, "short02", YM + "3", "eyebrow002", ""),
+        "man_work": ("m", "young", SA, "average", "average", "m", "male_worksuit01", 1.71, "short04", YM, "eyebrow003", "shoes03"),
+        "woman_salwar": ("f", "young", SC, "average", "average", "f", "salwar", 1.61, "braid01", YF + "2", "eyebrow007", "")}
 if __name__ == "__main__":
     from concurrent.futures import ProcessPoolExecutor
-    with ProcessPoolExecutor(4) as ex:
+    with ProcessPoolExecutor(2) as ex:
         for f in [ex.submit(build, n, *s) for n, s in SPEC.items() if len(sys.argv) < 5 or n in sys.argv[4:]]: f.result()
