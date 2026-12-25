@@ -11,8 +11,14 @@ New: your business. Opening hours, four sizes, a menu, hotel bookings, complaint
 New: people who are in a hurry, lose patience, say sorry, remember promises, sit with friends, fall ill, get promoted, change work and move house.
 New: an opening film, the camera that comes down from the sky, a view through your own eyes (V), photo mode, 14 helping stories with choices, respect in each town.
 New: five save places, autosave every five minutes, rescue of a broken save, lessons step by step, missions again, numbers, own keys, larger text, difficulty.
+New: games with real rules at the sports ground and with people in the street: chess, pool, carrom, bowling, archery, badminton, table tennis, volleyball. One competition a day: photo, cooking, dance, fishing, gaming, treasure hunt, sports.
+New: life at home. Light switches, curtains, windows, a door bell and visitors, lost keys, washing, ironing, water and power bills, repairs, garden pots, seven TV channels.
+New: things a town builds for everybody. Toilets, drinking water, foot bridges, passages, parking houses, toll plazas, charging points, fountains, notice boards, a paper stand. Cobbler, barber, tailor, ironing cart, repair table, photographer, musicians.
+New: a film camera for the story, for getting in and out and for finished missions. The person you talk to moves the lips, blinks and shows feelings. Music follows what happens, each region has its own sounds. "Film camera" in the settings switches the shots off.
+New: own logo and icon.
 Changed: a night lasts about four minutes. Most shops are open from 6 till late. You get tired more slowly and run longer.
 Changed: police come at once for an officer hurt or a robbed bank. For other people it takes much more than before. There are seven stars.
+Fixed: the police helicopter circled but never reported or shot. Neighbours in the street now stop for a chat more often.
 Not finished: see docs/NEXT_LIST.md.
 
 ## 0.11.0

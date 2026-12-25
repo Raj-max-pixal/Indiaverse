@@ -9,7 +9,7 @@ START
    for half a minute. Settings > Automatic quality switches that off. Still slow: 3D resolution 720p.
 
 GAMING PC OR CLOUD GAMING PC
-Double-click "Play ULTRA (gaming PC).bat". It needs a real graphics card.
+Double-click "Play PREMIUM (graphics card).bat". It needs a real graphics card.
 Do not use it on a laptop with only integrated graphics.
 
 KEYS

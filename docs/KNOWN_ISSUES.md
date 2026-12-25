@@ -4,6 +4,10 @@
 - New people take longer to build when they first appear; on a slow PC this can be a short stop.
 - Some shop boards show names from the open map data, among them real ones.
 - Bald heads show a faint line at the back, and some cloth edges are rough at the waist.
+- Lips follow the letters of the text, not the sound of the voice. Only the person you talk to has a moving face.
+- Driving up a parking house, the battery of electric vehicles running down on the road, a thief at an open door and calls of the electrician are built but were not tested.
+- Waiting times on bus shelters are invented; the buses you see do not keep them.
+- A stand or a painted wall can stand in front of the painted door of an ordinary house.
 - A larger shop earns more, but the building outside stays the same size.
 - The parts new in 0.11.0 were tested by script and by pictures on a computer without a graphics card, not by playing for hours. Prices, needs and pay may need tuning.
 - The city districts and the gated estate are invented, stand on free land and cannot be entered. In a place without enough free land one can be missing.
@@ -12,7 +16,7 @@
 - The story plays in Chennai, Nagercoil and Kanyakumari. The other places have favours, taxi work and feathers, but no missions of their own.
 - There is no online play and no Google sign-in. Players are kept on this PC only; the PIN keeps honest people out, it is not real protection.
 - Offices with the names of real companies stand on a street of the right city. The exact spot, the building and the rooms are guesses, not copies, and no logos are used.
-- Not every shop, animal and place of India is there. Kayaks, side mirrors, moving faces, branching missions and real cutscenes are not built. The sunroof is only painted open or closed.
+- Not every shop, animal and place of India is there. Kayaks, side mirrors and branching missions are not built. The sunroof is only painted open or closed.
 - The answers to typed sentences come from rules and memory. They fit common topics; for odd sentences they stay general. Ollama was not tried with a real model.
 - On the way in a bus, train or plane the view outside is made for the ride; it is not the real line street by street.
 - The body, police and robbery rules were tested by script, not by people playing for hours, so prices and difficulty may need tuning.

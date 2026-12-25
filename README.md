@@ -1,6 +1,6 @@
 <div align="center">
 
-<a href="https://rajasaranya.me/MazIndi/"><img src="assets%202/banner.svg" alt="MAZINDI, an open-world game set in India" width="100%"></a>
+<a href="https://rajasaranya.me/MazIndi/"><img src="assets%202/logo/logo.png" alt="MAZINDI, an open-world game set in India" width="100%"></a>
 
 ### An original open-world game set in India
 
@@ -51,13 +51,14 @@ These are recordings of the running game, not trailers.
 | 🏁 **Race** | Autos, scooters, motorbikes, street cars and supercars against five rivals |
 | 🪂 **Fly and dive** | Fly a small plane or an airliner, skydive, open the parachute |
 | 🌊 **Go to sea** | Surf, swim, ride a water scooter, take out fishing boats and houseboats |
-| 🏠 **Live** | Rent or buy a home, cook, wash, sleep, decorate. Hotels too |
+| 🏠 **Live** | Rent or buy a home, cook, wash, iron, sleep, decorate, pay the bills, open the door to visitors. Hotels too |
 | 👨‍👩‍👧 **Have a family** | Dates, a wedding, children, birthdays, pets that follow you |
 | 🎓 **Study and work** | College with exams, laptop courses, IT careers, farming, taxi, parcels |
 | 🏪 **Run a business** | Own shops, a restaurant or a hotel; taxi, delivery and rental companies with your own vehicles. Staff, menus, bookings, complaints, tax |
 | 🛍️ **Shop** | A mall, a cinema and shops that each sell their own goods. Prices move with what people buy |
 | 🚨 **Get into trouble** | Seven stars, police who drive to you from the station, witnesses, a cell, a fine |
 | 🪔 **Celebrate** | Ten festivals with decorated streets, four seasons, monsoon rain and winter fog |
+| 🎯 **Play** | Chess, pool, carrom, bowling, archery, badminton, table tennis and volleyball with real rules; one competition a day |
 | 💬 **Meet people** | 120 people in every place, each with a home, a job, a plan for the day and a memory of you. They keep promises, quarrel, say sorry, fall ill and change jobs |
 | 💡 **Ask for help** | Press `F1` and ask in English or Tamil. The answer comes from your own PC, without the internet |
 | 📖 **Follow the story** | 16 missions in Chennai, Nagercoil and Kanyakumari |
