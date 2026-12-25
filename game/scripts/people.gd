@@ -77,7 +77,7 @@ static func who(kind: String, seed_: int, age := -1, opt := {}) -> Dictionary:
 ## What they wear, colours and all. Returns the tints for CharacterRig.make.
 static func wear(kind: String, seed_: int, age := -1, opt := {}, taken: Array = []) -> Dictionary:
 	var t := {}      # nobody near looks the same: take the next one from the same number
-	for i in 9:
+	for i in 16:
 		var s := seed_ + i * 7919; t = _wear(kind, s, who(kind, s, age, opt), opt); if not taken.any(func(q): return clash(q, t)): break
 	return t
 static func _wear(kind: String, seed_: int, w: Dictionary, opt: Dictionary) -> Dictionary:
@@ -128,13 +128,20 @@ static func head(kind: String, f: int, beard: bool) -> ArrayMesh:
 	for i in m.get_surface_count():
 		var n := m.surface_get_material(i).resource_name; if n == "beard" and not beard: continue
 		var a := m.surface_get_arrays(i)
-		if f > 0: var s: Array = m.surface_get_blend_shape_arrays(i)[f - 1]; for k in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TANGENT]: a[k] = s[k]
+		if f > 0: var s: Array = _shapes(kind, m, i)[f - 1]; for k in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TANGENT]: a[k] = s[k]
 		o.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], Props.simpler(m, i), Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES); o.surface_set_name(o.get_surface_count() - 1, n)
 		if n == "eyes":
 			var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var b := AABB(v[0], Vector3.ZERO)
 			for p in v: b = b.expand(p)
 			_eyes[kind + str(f)] = Vector3(0, b.get_center().y, b.end.z)
 	_heads[key] = o; return o
+static var _open := {}           # the unpacked faces of the last kinds: unpacking is the slow part
+static func _shapes(kind: String, m: ArrayMesh, i: int) -> Array:
+	var k := "%s %d" % [kind, i]
+	if not _open.has(k):
+		while _open.size() > 11: _open.erase(_open.keys()[0])
+		_open[k] = m.surface_get_blend_shape_arrays(i)
+	return _open[k]
 static func hair(kind: String, h: String, flowers := false) -> Mesh:
 	if h == "": return null
 	if not _hair.has(kind):
@@ -154,9 +161,9 @@ static func _ink(p: String, c: Color) -> Texture2D:      # the pattern is white 
 	var k := p + c.to_html(false)
 	if not _inks.has(k):
 		var im := tex("pat_%s.png" % p).get_image(); if im.is_compressed(): im.decompress()
-		im.clear_mipmaps(); im.convert(Image.FORMAT_RGBA8); im.resize(128, 128, Image.INTERPOLATE_BILINEAR); var d := im.get_data(); var r := c.r8; var g := c.g8; var b := c.b8
-		for i in range(0, d.size(), 4): d[i] = r; d[i + 1] = g; d[i + 2] = b
-		im = Image.create_from_data(128, 128, false, Image.FORMAT_RGBA8, d); im.generate_mipmaps(); _inks[k] = ImageTexture.create_from_image(im)
+		im.clear_mipmaps(); im.convert(Image.FORMAT_RGBA8); im.resize(128, 128, Image.INTERPOLATE_BILINEAR); var d := im.get_data().to_int32_array(); var q := c.r8 | c.g8 << 8 | c.b8 << 16
+		for i in d.size(): d[i] = d[i] & 0xFF000000 | q
+		im = Image.create_from_data(128, 128, false, Image.FORMAT_RGBA8, d.to_byte_array()); im.generate_mipmaps(); _inks[k] = ImageTexture.create_from_image(im)
 	return _inks[k]
 static func _std(k: String, f: Callable) -> StandardMaterial3D:
 	if not _mats.has(k): var m := StandardMaterial3D.new(); m.vertex_color_use_as_albedo = true; m.vertex_color_is_srgb = true; f.call(m); _mats[k] = m

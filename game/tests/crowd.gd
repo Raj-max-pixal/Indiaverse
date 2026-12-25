@@ -16,5 +16,19 @@ func go() -> void:
 	for i in n:
 		var t1 := Time.get_ticks_usec(); var p := Npc.make(Brain.make(7000 + i * 13, arg("state", "Tamil Nadu"))); worst = maxi(worst, Time.get_ticks_usec() - t1); root.add_child(p); p.set_process(false); p.set_physics_process(false); p.position = Vector3((i % 10 - 4.5) * 0.85, 0, 1.6 - int(i / 10) * 1.5); L.append(p); for k in 12: p.rig.animate(0.03)
 	var ms := (Time.get_ticks_usec() - t0) / 1000.0; var b := await cost(); print("== crowd %d people: %.0f ms to build, worst %.1f ms, draws +%d, triangles +%d, buffers +%.1f MB, textures +%.1f MB, memory +%.1f MB" % [n, ms, worst / 1000.0, b[0] - a[0], b[1] - a[1], b[2] - a[2], b[3] - a[3], b[4] - a[4]])
+	var combos := {}; var faces := {}; var twins := 0; var same := 0
+	for i in n:
+		var t: Dictionary = L[i].rig.tints; combos[People.sign_(t)] = 1; faces["%s %s %s %s" % [t.who.f, t.who.p, t.who.h, t.who.m]] = 1; if People.dress(Brain.make(7000 + i * 13, arg("state", "Tamil Nadu"))).who.f >= 0 and CharacterRig.make(L[i].brain.look, L[i].rig.tints).tints.who == t.who: same += 1
+		for j in i: if People.clash(L[j].rig.tints, t): twins += 1
+	for q in ["head", "hair", "ink", "lite"]:      # what the first of a kind costs
+		var t1 := Time.get_ticks_usec()
+		for f in 6:
+			match q:
+				"head": People._heads.clear(); People.head("man_tee", 1 + f, false)
+				"hair": People._hair.clear(); People.hair("man_tee", "short01")
+				"ink": People._inks.clear(); People._ink("check", Color(0.1 * f, 0.2, 0.3))
+				"lite": Lite._ps.clear(); CharacterRig.make("man_tee", L[0].rig.tints.duplicate()).free()
+		print("== one %s: %.1f ms" % [q, (Time.get_ticks_usec() - t1) / 6000.0])
+	print("%s people: %d of %d combinations differ, %d of %d heads differ, %d pairs look alike, %d keep their look when copied" % ["ok  " if combos.size() == n and faces.size() == n and twins == 0 and same == n else "FAIL", combos.size(), n, faces.size(), n, twins, same])
 	var out := arg("out", ""); if out != "": get_viewport().get_texture().get_image().save_png(out + "/crowd.png"); for k in 4: c.fov = 11; c.look_at_from_position(root.position + Vector3(0, 3.0, 9.5), root.position + Vector3(-3.0 + k * 2.0, 1.35, 1.0)); await cost(); get_viewport().get_texture().get_image().save_png(out + "/crowd%d.png" % k)
 	get_tree().quit()
