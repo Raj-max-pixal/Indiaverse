@@ -664,3 +664,61 @@ Every point the player reported on 25 December 2026, after playing 0.12.0. Bugs 
 - [x] Emoji signs for the main places and things: park, beach, temple, hospital, food, work and so on **In the street, on the map and in the search.**
 - [x] Fish in the sea to see and catch; eat them, or sell them to people who come and buy **By hand, with a throw net or the rod; grill on the sand or sell from a cloth.**
 - [x] Morning exercise **A group from 5 to 9, mats all day.**
+
+## Reported by the player, second list
+Written down as told. The work on it starts after the player's next list. Pictures and videos come into a folder named `references`.
+
+**Bugs first**
+- [ ] Bug: a cap sits on the side of the head. It must sit on top, on every hero and hairstyle
+- [ ] Bug: spectacles show on one eye only. Both glasses must be seen
+- [ ] Bug: while choosing a dress in a shop the hero moves and jumps. He must stand still
+- [ ] Bug: a person who is shot does not go down. A shot must always count: hurt, slow and limping, or dead
+- [ ] Bug: people only run away in a fight. Some must hit back and really fight, both sides can win
+- [ ] Bug: the metro runs, but nobody can get into it
+- [ ] Bug: caught fish cannot be kept. They must go into the backpack
+- [ ] Bug in changing vehicles (paint, parts): the player will tell what goes wrong
+
+**Our hero, clothes and looks**
+- [ ] The hero looks like the picture that the player puts into `references` (to be done last)
+- [ ] Hoodies, Gen Z T-shirts and baggy trousers for the hero
+- [ ] Many more modern clothes for the hero and for the people
+- [ ] Many more traditional clothes, also old styles, for the hero and for the people
+- [ ] More shoes and accessories
+- [ ] More beards, spectacles and caps, all sitting right
+- [ ] First person, second person and third person view, changed with one key
+
+**People**
+- [ ] Visitors from other countries: different faces, hair, clothes and ways of speaking, in the streets, at sights, hotels and beaches
+- [ ] Injured people walk slowly, hold the place that hurts and ask for help
+- [ ] People call the ambulance for somebody injured, or the injured person calls; it comes, treats them and takes them away
+- [ ] Girls and boys dance in the street
+- [ ] School and college functions with a stage; the player can go and dance too
+- [ ] Many more dance steps, own ones
+
+**Eating**
+- [ ] In a restaurant: go in, sit down at any table, order; after a moment the waiter brings the food to the table
+- [ ] People at the tables nearby talk to the player: how are you, where are you from
+- [ ] Eating always while sitting, in restaurants and at home
+- [ ] Tea and coffee made by the player at home: check what is there and make it complete
+
+**Temple**
+- [ ] A god's figure in every temple, shown with respect
+- [ ] Temple festival with the rope pulled by many people: the player can pull too
+- [ ] A queue for darshan; famous temples have a long one
+- [ ] After praying sometimes food is given, or a garland is put around the neck
+- [ ] Money can be given to the temple (game money)
+
+**Animals, hunting, selling**
+- [ ] Monkeys, peacocks, elephants, deer, cows, hens and horses live free where they belong, not only in the zoo
+- [ ] Monkeys in towns, on walls, roofs and near temples; they take food
+- [ ] Forest with deer: hunting, inside the game only
+- [ ] What is hunted can be eaten, kept in the backpack or sold
+- [ ] Fish shops and meat shops have "Sell": fish and meat from the backpack
+- [ ] Auction: buy and sell anything, others bid too
+
+**City and vehicles**
+- [ ] Metro like the railway: buy a ticket, go in, sit, order something, look out, get out at each station
+- [ ] Indian architecture much better: house shapes, temples, carved fronts, old and new parts of town, different in each region
+- [ ] Indian culture seen in the streets: customs, art, music, markets, festivals
+- [ ] More cars, after the pictures in `references`, as own designs without real badges
+- [ ] Real companies and shops that the open map has, each at its true place, name written in own letters without logos
