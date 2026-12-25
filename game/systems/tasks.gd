@@ -78,6 +78,7 @@ func _gap(p: Vector3) -> float: return Vector2(player.global_position.x - p.x, p
 func _say(t: String) -> void: main.missions.objective.emit(t, job.get("title", "Street work"))
 func _point(p: Vector3) -> void: job["to"] = p; main.missions.marker = p; _beam.global_position = p + Vector3.UP * 13; _beam.show()
 func _end(ok: bool, why: String) -> void:
+	if is_instance_valid(job.get("n")): job.n.set_meta("keep", null)
 	var j := job; job = {}; deeds.stop(); if j.k == "deed" and is_instance_valid(j.get("n")): j.n.rig.show(); j.n._t = 0
 	if ok and j.k != "deed" and j.k != "fare": Deeds.add(2)
 	_beam.hide(); main.way = PackedVector3Array(); main.missions.time_left = -1; main.missions._clear(); player.carrying = false; if _rider: _rider.queue_free(); _rider = null
@@ -194,7 +195,7 @@ func _hail(dt: float) -> void:
 	for i in 30:
 		var q := P.roadside(v.global_position + fw * randf_range(35, 130) + fw.cross(Vector3.UP) * randf_range(-50, 50), 1.0 if randf() < 0.5 else -1.0, 0.7); var b := P.nearest(q, 8, 1); if b[0] < 0 or P.ewidth(b[0]) < 3.2 or P.on_road(q, -0.2) or q.distance_to(v.global_position) < 25: continue
 		var o: Array = main.traffic.residents.filter(func(r): return not r.away() and not r.job in ["police", "street vendor", "fisher"]); if o.is_empty(): return
-		var br: Brain = o[randi() % o.size()]; br.visitor = false; br.trail = PackedVector3Array(); br.step = Citizens.due(br); var n := Npc.make(br); n.mgr = main.traffic; n.player = player; main.traffic.add_child(n); main.traffic.people.append(n); n.global_position = q; n.e = b[0]; n.s = b[1]; n.state = "stand"; n._t = 90; n.rig.act = "hail"; var t := v.global_position - q; n._heading = atan2(t.x, t.z)
+		var br: Brain = o[randi() % o.size()]; br.visitor = false; br.trail = PackedVector3Array(); br.step = Citizens.due(br); var n := Npc.make(br); n.mgr = main.traffic; n.player = player; main.traffic.add_child(n); main.traffic.people.append(n); n.global_position = q; n.e = b[0]; n.s = b[1]; n.state = "stand"; n._t = 90; n.set_meta("keep", true); n.rig.act = "hail"; var t := v.global_position - q; n._heading = atan2(t.x, t.z)
 		job = {"k": "fare", "title": "Passenger", "pay": 0, "who": br, "n": n, "f": f, "home": q, "left": -1.0, "wait": true}; main.missions._beam.hide(); main.missions._clear(); _point(q); _say("Somebody is waving. Stop beside them."); return
 
 # --- peacock feathers -----------------------------------------------------------------------

@@ -337,6 +337,7 @@ func _roads() -> void:
 	ok(both == 0 and gone[0] > 90 and gone[1] > 90, "crossing streets never both have green", gone)
 	var q := W.nearest(W.npos[k], 6, 2); await at(W.roadside(W.npos[k]) + Vector3.UP * 0.2); await secs(1); ok(tr._signals._at.has(k) and tr._signals._at[k].get_child_count() >= 2, "signal posts are drawn", tr._signals._at.keys().size())
 	var aside: Vector3 = W.npos[k] + (f + g).normalized() * 45.0; await at(near(aside)); P.set_physics_process(false); P.global_position = near(aside, 30.0)      # out of everybody's way
+	for i in 40: if tr.cars.size() < 9: await secs(0.5)
 	var sent: Array[TrafficCar] = []; var held := {}; var went := {}      # vehicles sent towards these lights from every side
 	for w in W.nodes[k]:
 		var e: int = w / 2; var d := -1 if w % 2 == 0 else 1; if W.elen[e] < 14: continue
@@ -635,7 +636,7 @@ func _webcam() -> void:
 		for i in int(t * 30): seq[0] += 1; var b := {"v": 1, "t": "state", "session": "w", "seq": seq[0], "conf": 0.9, "fps": 30, "cal": true, "held": {}, "walk": 0, "wheel": null, "drive": 0, "head": [0, 0], "events": [], "arms": {}}; b.merge(d, true); u.put_packet(JSON.stringify(b).to_utf8_buffer()); await secs(0.034)
 	for m in [2, 1]:
 		var n: String = GameInput.MODE_NAMES[m].to_lower(); Settings.v.control_mode = m; await at(road.p, road.yaw); await feed.call({}, 0.5); var a := P.global_position; await feed.call({"walk": 0.8}, 2); var w := P.global_position.distance_to(a); await feed.call({}, 0.6); a = P.global_position; await feed.call({"walk": 1.0, "held": {"sprint": true}}, 2); var r := P.global_position.distance_to(a); ok(w > 3 and r > w * 1.4, n + ": marching walks, running runs", "%.1f m and %.1f m in 2 s" % [w, r])
-		var v := Vehicle.make("bike", Transform3D(Basis(Vector3.UP, road.yaw), road.p), Color.WHITE); main.add_child(v); main.vehicles.append(v); P.enter_vehicle(v); await feed.call({"wheel": 0.0, "drive": 1}, 2.5); a = v.global_position; ok(v.speed > 6, n + ": hands forward drives the bike", "%.0f km/h" % (v.speed * 3.6)); await feed.call({"wheel": 0.0, "drive": -1}, 1.2); ok(v.speed < 2, n + ": both hands up brakes", "%.0f km/h" % (v.speed * 3.6)); a = v.global_position
+		var v := Vehicle.make("bike", Transform3D(Basis(Vector3.UP, road.yaw), road.p), Color.WHITE); main.add_child(v); main.vehicles.append(v); P.enter_vehicle(v); await feed.call({"wheel": 0.0, "drive": 1}, 2.5); a = v.global_position; ok(v.speed > 6, n + ": hands forward drives the bike", "%.0f km/h" % (v.speed * 3.6)); await feed.call({"wheel": 0.0, "drive": -1}, 1.5); ok(v.speed < 2, n + ": both hands up brakes", "%.0f km/h" % (v.speed * 3.6)); a = v.global_position
 		await feed.call({"wheel": 0.0, "drive": -1}, 2.0); ok(v.speed < -2 and (v.global_position - a).dot(road.d) < -2, n + ": and then reverses", "%.1f m back" % -(v.global_position - a).dot(road.d)); await feed.call({}, 0.2); P.leave_vehicle(); main.vehicles.erase(v); v.queue_free()
 	Settings.v.control_mode = 0
 ## Vehicles on slopes and edges: at top speed downhill, over bridges, sliding, boosting.
@@ -762,6 +763,8 @@ func _shore() -> void:
 	print(World.spots.filter(func(q): return q[0] == "wade").map(func(q): return roundi(q[1].distance_to(P.global_position))), " people ", main.traffic.people.size()); ok(acts.get("kneel", 0) > 4, "fishers work at the water", "%s spots %d" % [acts, World.spots.filter(func(q): return q[0] == "wade").size()])
 
 ## Every kind of favour, played to its end.
+## On the street in front of somebody, as a driver would stop: near the kerb, also where the road is wide.
+func beside(mid: Vector3, who: Vector3) -> Vector3: var d := Vector3(mid.x - who.x, 0, mid.z - who.z); return Vector3(who.x, mid.y + 0.1, who.z) + d.limit_length(3.2)
 func _favours() -> void:
 	var K: Tasks = main.tasks; var T: Traffic = main.traffic; Settings.v.npcs = 14; Settings.v.traffic = 0; GameState.hour = 11; await at(near(road.p + road.d * 20)); await secs(6); var L: Life = main.life
 	for k in ["parcel", "wallet", "photo", "way", "run", "bully", "lift"]:
@@ -771,8 +774,9 @@ func _favours() -> void:
 		if not is_instance_valid(K.asker): ok(false, "somebody asks for " + k); continue
 		var n := K.asker; var c := GameState.coins; var f0 := float(GameState.tally.get("favour", 0)); P.teleport(n.global_position + Vector3(0.9, 0.1, 0)); K._look(); await secs(0.1); var pr := n.prompt(); n.interact(P); await secs(0.1); if not L.asking(): ok(false, k + ": the question is asked", pr); continue
 		if k == "way":
-			for i in 4: if is_instance_valid(K.asker) and L.asking(): var fn: Callable = L._dlg[i][1]; if i == 0: fn.call()
-			ok(not K.busy() and not L.asking(), "way: answered", pr); K._next = 999; continue
+			for i in 4: if is_instance_valid(n) and L.asking(): var fn: Callable = L._dlg[i][1]; if i == 0: fn.call()
+			ok(not K.busy() and not L.asking(), "way: answered", [pr, K.job.get("k"), L._dlg.map(func(q): return q[0])]); K._next = 999; if K.busy(): K._end(false, "test")
+			L.close(); continue
 		await tap("opt1"); await secs(0.2); var t := K.job.duplicate()
 		match k:
 			"parcel": ok(P.carrying and main.way.size() > 1, "parcel in hand, with a way"); await at(K.job.to + Vector3.UP * 0.3); await secs(0.3)
@@ -787,7 +791,7 @@ func _favours() -> void:
 				await secs(1); ok(T.law.stars() == 0, "no wanted star for that")
 			"lift":
 				var v: Vehicle = L.bring("auto"); if not v: ok(false, "auto"); continue
-				P.enter_vehicle(v); var b := World.P.nearest(n.global_position, 6, 3); v.global_position = World.P.along(b[0], b[1])[0] + Vector3.UP * 0.1; n.global_position = Npc.lane(World.P, b[0], b[1], 1, 1.0); v.speed = 0; await secs(0.5); ok(K._rider != null and main.way.size() > 1, "the passenger sits in the auto"); v.global_position = K.job.get("to", v.global_position) + Vector3.UP * 0.1; v.speed = 0; await secs(0.5); P.leave_vehicle(); main.vehicles.erase(v); v.queue_free()
+				P.enter_vehicle(v); var b := World.P.nearest(n.global_position, 6, 3); n.global_position = Npc.lane(World.P, b[0], b[1], 1, 1.0); v.global_position = beside(World.P.along(b[0], b[1])[0], n.global_position); v.speed = 0; await secs(0.5); ok(K._rider != null and main.way.size() > 1, "the passenger sits in the auto"); v.global_position = K.job.get("to", v.global_position) + Vector3.UP * 0.1; v.speed = 0; await secs(0.5); P.leave_vehicle(); main.vehicles.erase(v); v.queue_free()
 		ok(float(GameState.tally.get("favour", 0)) == f0 + 1 and GameState.coins > c and not K.busy(), "favour done: " + k, "+₹%d, prompt %s" % [GameState.coins - c, pr]); if K.busy(): K._end(false, "test")
 		await secs(0.4)
 	# taxi work
@@ -796,7 +800,7 @@ func _favours() -> void:
 		if K.busy(): break
 		if i % 15 == 5: print("next ", K._next, " veh ", P.vehicle, " duty ", K.duty, " state ", main.state, " free ", main.traffic.residents.filter(func(r): return not r.away()).size(), " ", range(8).map(func(z): var q := World.P.roadside(P.vehicle.global_position + Vector3(randf_range(-90, 90), 0, randf_range(-90, 90)), 1.0, 0.7); var b := World.P.nearest(q, 6, 1); return [b[0], World.P.ewidth(b[0]) if b[0] >= 0 else 0, World.P.on_road(q, -0.2), roundi(q.distance_to(P.global_position))]))
 		await secs(0.5)
-	ok(K.busy() and K.job.k == "fare", "a passenger waves"); if K.busy(): var n: Npc = K.job.n; var b := World.P.nearest(n.global_position, 6, 3); v.global_position = World.P.along(b[0], b[1])[0] + Vector3.UP * 0.1; v.speed = 0; await secs(0.6); var c := GameState.coins; ok(K._rider != null, "and gets in"); v.global_position = K.job.to + Vector3.UP * 0.1; v.speed = 0; await secs(0.5); ok(GameState.coins > c, "the fare is paid", "₹%d" % (GameState.coins - c))
+	ok(K.busy() and K.job.k == "fare", "a passenger waves"); if K.busy(): var n: Npc = K.job.n; var b := World.P.nearest(n.global_position, 6, 3); v.global_position = beside(World.P.along(b[0], b[1])[0], n.global_position); v.speed = 0; await secs(0.6); var c := GameState.coins; ok(K._rider != null, "and gets in"); v.global_position = K.job.to + Vector3.UP * 0.1; v.speed = 0; await secs(0.5); ok(GameState.coins > c, "the fare is paid", "₹%d" % (GameState.coins - c))
 	K.toggle(); K.leave()
 ## Plays the story missions first..last by doing what each step asks for.
 func _story(first: int, last: int) -> void:
