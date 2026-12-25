@@ -36,7 +36,7 @@ func settle() -> void:
 	while main.world.pending() > 0: await get_tree().process_frame
 func shoot(eye: Vector3, to: Vector3, n: String) -> void:
 	var c: Camera3D = get_node_or_null("eye"); if not c: c = Camera3D.new(); c.name = "eye"; c.fov = 62; c.far = 3000; add_child(c)
-	c.current = true; c.global_position = eye; c.look_at(to); main.sky.running = false; main.sky.update(); main.hud.visible = false; get_viewport().disable_3d = false
+	GameState.hour = float(arg("hour", "9.5")); c.current = true; c.global_position = eye; c.look_at(to); main.sky.running = false; main.sky.update(); main.hud.visible = false; get_viewport().disable_3d = false
 	for i in 5: await get_tree().process_frame
 	print("view %s tris %d calls %d" % [n, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
 	get_viewport().get_texture().get_image().save_jpg("%s/%s_%s.jpg" % [arg("out", "user://"), arg("tag", "shop"), n], 0.88); get_viewport().disable_3d = true
