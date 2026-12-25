@@ -97,7 +97,7 @@ func _heist(dt: float, p: Vector3) -> void:
 		3: if law.stars() == 0 and p.distance_to(plan.hide) < 7: GameState.more["heist"] = GameState.day; var n: int = plan.take; _win(n, "Counted on an old newspaper, under a yellow bulb. Your share."); GameState.count("heist"); main.hud.big_done("The big one", "Your share: ₹%s" % Store.money(n))
 func _opened(s: float) -> void:
 	if plan.is_empty(): return
-	plan.take = int(4000 + 14000 * s); var loud := s < 0.75 or randf() < 0.35; main.traffic.crime("burglary", main.player, main.player.global_position)
+	plan.take = int((4000 + 14000 * s) * main.buddy.hands()); var loud := s < 0.75 or randf() < 0.35; main.traffic.crime("burglary", main.player, main.player.global_position)
 	if loud: main.traffic.law.report(); main.force.open_case("robbery", main.player.global_position); Sfx.play("ring", 0); GameState.toast.emit("The alarm!", "₹%s in the bag. Run!" % Store.money(plan.take))
 	else: GameState.toast.emit("Quiet as a cat", "₹%s in the bag. Go slowly." % Store.money(plan.take))
 	plan.step = 3; _show_step()

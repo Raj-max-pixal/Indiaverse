@@ -4,7 +4,7 @@ class_name Kin extends Node
 const PALS := [["Amma", "mother", "woman_elder", 5], ["Appa", "father", "man_veshti", 17], ["Nila", "sister", "woman_kurta", 23]]
 const MONTH := 28                     # days until the same birthday comes again
 const MEET := [["Anbu", "man_shirt", "nurse", "likes old songs"], ["Yazhini", "woman_kurta", "architect", "draws on every napkin"], ["Kavin", "man_formal", "teacher", "laughs before the joke ends"], ["Thenmozhi", "woman_sari", "baker", "wakes at four"], ["Imran", "man_tee", "photographer", "knows every tea stall"], ["Maria", "woman_tee", "vet", "brings home lost kittens"]]
-const DATES := {"coffee": ["Coffee and cake", 180, 0.12, ["What did you want to be at ten years old?", "I told you: {0}.", ["Something that lets me sleep late", "Rich, only rich"]]], "film": ["A film together", 320, 0.14, ["Did you like it?", "The quiet scene by the river, yes", ["I looked at my phone", "I slept"]]], "beach": ["A walk in the evening", 0, 0.10, ["Shall we walk to the end?", "To the end, and back again", ["My shoes are new", "It is far"]]], "dinner": ["Dinner in a good place", 900, 0.18, ["What is important to you?", "That we can be honest with each other", ["The bill", "The parking"]]]}
+const DATES := {"coffee": ["Coffee and cake", 180, 0.12, ["What did you want to be at ten years old?", "I told you: {0}.", ["Something that lets me sleep late", "Rich, only rich"]]], "film": ["A film together", 320, 0.14, ["Did you like it?", "The quiet scene by the river, yes", ["I looked at my phone", "I slept"]]], "beach": ["A walk in the evening", 0, 0.10, ["Shall we walk to the end?", "To the end, and back again", ["My shoes are new", "It is far"]]], "dinner": ["Dinner in a good place", 900, 0.18, ["What is important to you?", "That we can be honest with each other", ["The bill", "The parking"]]], "park": ["An hour in the park", 0, 0.10, ["What do you hear?", "Birds, children, and you", ["Traffic", "My stomach"]]], "ride": ["A long ride", 60, 0.15, ["Where does this road go?", "Does not matter, as long as you sit there", ["To the workshop, I think", "In circles"]]]}
 const HALL := {"temple": ["Small, with family", 8000, 0.10], "hall": ["Marriage hall, 300 guests", 45000, 0.18], "grand": ["Three days, band and lights", 160000, 0.30]}
 var main: Node
 var _here: Array = []                # [person, id] of those in the room now
@@ -67,7 +67,9 @@ func meet() -> void:
 func begin(q: Array) -> void: book()["mate"] = {"n": q[0], "look": q[1], "job": q[2], "trait": q[3], "wed": false, "since": GameState.day, "last": -1}; book().love[q[0]] = 0.25; Phone.msg(q[0], "Hi! Yes, coffee sounds good. You choose where."); together()
 func together() -> void:
 	var m := mate(); var rows := []
-	for k in DATES: var d: Array = DATES[k]; var q := {"n": d[0], "p": "₹%d" % d[1] if d[1] > 0 else "free", "d": "Two hours together", "f": date.bind(k)}; _add(rows, q, "Tomorrow again" if int(m.last) == GameState.day else "")
+	for k in DATES: var d: Array = DATES[k]; var q := {"n": d[0], "p": "₹%d" % d[1] if d[1] > 0 else "free", "d": "Two hours together, told quickly", "f": date.bind(k)}; _add(rows, q, "Tomorrow again" if int(m.last) == GameState.day else "")
+	_add(rows, {"n": "Go out for real", "c": Style.TEAL, "d": "Walk or ride there together: cafe, beach, park, film, dinner, long ride", "f": main.buddy.places}, "Tomorrow again" if int(m.last) == GameState.day else "")
+	rows.append({"n": "Go home" if main.buddy.along else "Come with me", "d": "%s walks with you, rides behind you and helps" % m.n if not main.buddy.along else "Thank you for today", "f": main.buddy.toggle})
 	if not wed(): _add(rows, {"n": "Ask to marry", "c": Style.MARI, "d": "They say yes when it is real", "f": propose}, "" if love(m.n) >= 0.55 else "Too early, you hardly know each other"); rows.append({"n": "Say goodbye", "c": Style.VERM, "d": "It ends here, without shouting", "f": part})
 	else: rows.append({"n": "Do the housework together", "d": "Clean floor, better mood", "f": chores})
 	rows.append({"n": "Back", "f": page}); main.board.open(m.n, _heart(m.n), rows)
@@ -76,10 +78,12 @@ static func _add(rows: Array, q: Dictionary, off: String) -> void:
 	rows.append(q)
 func date(k: String) -> void:
 	var d: Array = DATES[k]; if d[1] > 0 and not main.life.pay(d[1], d[0]): return
-	var m := mate(); m.last = GameState.day; main.board.close(); main.life.skip(2.0); var q: Array = d[3]; var right: String = str(q[1]).format(["a bus driver"]); var o := [[right, _date_end.bind(d[2] * 1.4)]]; for w in q[2]: o.append([w, _date_end.bind(d[2] * 0.3)])
+	var m := mate(); m.last = GameState.day; main.board.close(); main.life.skip(2.0); question(k, 1.0)
+func question(k: String, more: float) -> void:
+	var m := mate(); var d: Array = DATES[k]; var q: Array = d[3]; var right: String = str(q[1]).format(["a bus driver"]); var o := [[right, _date_end.bind(d[2] * 1.4 * more)]]; for w in q[2]: o.append([w, _date_end.bind(d[2] * 0.3 * more)])
 	o.shuffle(); main.life.ask(m.n, q[0], o)
 func _date_end(x: float) -> void: warm(mate().n, x); main.life.close(); GameState.count("date"); GameState.energy = minf(1.0, GameState.energy + 0.06); GameState.toast.emit(mate().n, "That was a good evening." if x > 0.1 else "Hm. Well. Good night.")
-func part() -> void: book()["mate"] = {}; page()
+func part() -> void: main.buddy.leave(""); book()["mate"] = {}; page()
 func propose() -> void:
 	var rows := []; for k in HALL: rows.append({"n": HALL[k][0], "p": "₹" + Store.money(HALL[k][1]), "d": "Tomorrow at 10 in the morning, muhurtham by the calendar", "f": book_hall.bind(k)})
 	main.board.open("%s said yes!" % mate().n, "Both families are already arguing about the menu.", rows)

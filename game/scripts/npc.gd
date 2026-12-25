@@ -419,7 +419,8 @@ func _pursue(dt: float) -> float:
 		if _lod % 8 == 0 and L < 45 and not (P and Shade.hidden()): mgr.law.sees(L < 7 or get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 1.6, target.global_position + Vector3.UP * 1.3, 17)).is_empty())
 		if P and mgr.law.blind > 9.0: _resume(); return 0.0      # lost: they ask around instead of knowing where you are
 		if P and mgr.law.lethal() and L > 4.5 and L < 32 and not P.surrendered(): return _gunfight(dt, L)
-		if P and L < (2.6 if ride else 1.5) and P.pace() < 2.2:
+		if P and ride and L < 3.2 and P.pace() < 2.2 and Cabin.sealed(P.vehicle): mgr.get_parent().cabin.knock(self, dt); rig.act = "point"; _arrest = 0.0
+		elif P and L < (2.6 if ride else 1.5) and P.pace() < 2.2:
 			_arrest += dt; rig.act = "point"; if _arrest > 1.1: _arrest = 0; mgr.law.bust(P)
 		else: _arrest = maxf(0, _arrest - dt); rig.act = ""
 		return 5.3 if L > 1.2 else 0.0
