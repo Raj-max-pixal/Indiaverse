@@ -586,7 +586,8 @@ func _trains() -> void:
 		if H.trains.is_empty(): continue
 		var tr: Train = H.trains[0]; var p0 := tr.s; var seen := false
 		for i in 150:
-			await secs(1); if not is_instance_valid(tr): break
+			await secs(1); for t in H.trains: if is_instance_valid(t) and (not is_instance_valid(tr) or t.at_halt.size() > 0): tr = t      # trains keep a timetable now: any of them may be the next to stop
+			if not is_instance_valid(tr): continue
 			if tr.at_halt.size() > 0 and tr.doors > 0.6: seen = true; var hp: Vector3 = tr.at_halt.f.halt; P.teleport(hp + Vector3.UP * 0.2); await secs(0.5); print("   platform to train ", tr.near(P.global_position)); break
 		ok(seen, id + ": it stops at a station and opens its doors", "" if not is_instance_valid(tr) else "%.0f -> %.0f m, halts %s" % [p0, tr.s, tr.L.halts.map(func(h): return [int(h.s), tr.dir, int(tr.total), int(tr.L.len)])]); if seen: ok(P.is_on_floor(), id + ": the platform carries the player", P.global_position.y - World.ground(P.global_position))
 func _bigmap() -> void:

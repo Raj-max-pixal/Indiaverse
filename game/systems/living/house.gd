@@ -356,6 +356,8 @@ func _gone_away() -> void:
 	GameState.toast.emit("Nobody rings any more", "Whoever it was has gone."); match b.kind:
 		"friend", "festival": Phone.msg(b.who, "I was at your door. You did not open. Sleeping?"); Kin.warm(b.who, -0.02)
 		"worker": Phone.msg(b.who, "I rang, nobody opened. Call me again."); book().erase("coming")
+		"order": main.herald.not_opened()
+		"sugar": Phone.msg(b.who, "I only wanted a cup of %s. Never mind, I drink it without." % NEEDS[b.more.k][0]); Kin.warm(b.who, -0.01)
 func _at_the_door() -> void: L.ask("At the door", "The bell. Somebody waits outside." if not has_up("cam") else "The little screen shows %s." % bell.who, [["Open the door", open_door], ["Look through the peephole", _peep], ["Do not open", func(): L.close(); GameState.toast.emit("You keep quiet", "Slippers walk up and down outside.")], ["Go out by yourself", func(): _no_bell(); L.go_out()]])
 func _peep() -> void: _view.look(_room.f, bell.who if has_up("cam") else "", 1.75); L.ask("Peephole", "%s stands there and looks at the door." % bell.who, [["Open the door", open_door], ["Do not open", func(): L.close(); GameState.toast.emit("You keep quiet", "They wait a little longer.")]])
 func _say(who: String, t: String, o: Array) -> void: L.ask(who, t, o); Voice.say(t, absi(hash(who)) % 97, String(bell.get("look", "man")).begins_with("woman"), 1.0, true)
@@ -371,6 +373,9 @@ func open_door() -> void:
 			_say(w, s[2], [["Give me some · ₹%d" % s[4], buys], ["Not today, thank you", _no_bell]])
 		"parcel": _say(w, "Your neighbour is not at home. Can you keep this parcel until the evening?", [["Of course", func(): _no_bell(); book()["parcel"] = GameState.day; GameState.toast.emit("A parcel for next door", "They will come and thank you.")], ["Sorry, no", _no_bell]])
 		"festival": _say(w, "%s! This is for you, open it later." % ("Happy " + main.fair.today() if main.fair.today() != "" else "A small thing for you"), [["Come in, come in!", _with_gift], ["Thank you! I am in a hurry", func(): _gift(); _no_bell()]])
+		"order": _say(w, "%s for you. Sign here with your finger, any scribble will do." % ("One parcel" if int(bell.more.get("n", 1)) == 1 else "%d parcels" % int(bell.more.n)), [["Thank you!", func(): _no_bell(); main.herald.take(["bell"])], ["Leave it at the door", func(): _no_bell(); main.herald.not_opened()]])
+		"sugar": _borrow_ask(w)
+		"back": var b := bell; _say(w, "The %s from last time, and a little more for the waiting." % NEEDS[b.more.k][0], [["You are too good", func(): _no_bell(); _cup(str(b.more.k), 2); Goods.give("laddu"); GameState.toast.emit(Goods.info(str(b.more.k)).n, "And a box of laddu. Neighbours like this are gold."); Kin.warm(w, 0.02)], ["Come in, sit down", func(): _no_bell(); _cup(str(b.more.k), 2); Goods.give("laddu"); _come_in(b)]])
 		"thanks": _say(w, "You kept my parcel! These are for you, still warm.", [["You are welcome", func(): Goods.give("laddu"); book().erase("parcel"); _no_bell(); GameState.toast.emit("A box of laddu", "It lies in your bag.")]])
 		_: _say(w, HELLO[absi(hash(w) + GameState.day) % HELLO.size()], [["Come in, sit down", func(): var b := bell; _no_bell(); _come_in(b)], ["Let us talk here", func(): var t: String = CHAT[randi() % CHAT.size()]; _say(w, t, [["Ha! Good night then", func(): Kin.warm(w, 0.03); _no_bell()]])], ["I have no time now", func(): Kin.warm(w, -0.02); _no_bell()]])
 func _gift() -> void:
@@ -420,13 +425,42 @@ func _process_bell(dt: float) -> void:
 	_quiet = randf_range(70, 160); someone()
 func someone() -> void:
 	var feast: String = main.fair.today(); var K: Array = Kin.MEET.filter(func(q): return q[0] != Kin.mate().get("n", "")); var q: Array = K[randi() % K.size()]
+	var lent: Array = book().get("lent", []).filter(func(l): return int(l[2]) < GameState.day); var next: Array = NEXT_DOOR.pick_random()
 	if book().has("parcel") and int(book().parcel) <= GameState.day and randf() < 0.6: ring(NEXT_DOOR[2][0], NEXT_DOOR[2][1], "thanks")
-	elif feast != "" and randf() < 0.8: ring(q[0], q[1], "festival")
+	elif lent.size() > 0 and randf() < 0.6: book().lent.erase(lent[0]); ring(str(lent[0][0]), _look_of(str(lent[0][0])), "back", {"k": lent[0][1]})
+	elif feast != "" and randf() < 0.8:
+		if randf() < 0.5: ring(next[0], next[1], "festival")
+		else: ring(q[0], q[1], "festival")
+	elif int(book().get("asked", -1)) != GameState.day and randf() < 0.3: book()["asked"] = GameState.day; borrow(next)
 	else:
 		var r := randf(); if r < 0.35: ring(q[0], q[1], "friend")
 		elif r < 0.65: var n: Array = NEXT_DOOR.pick_random(); ring(n[0], n[1], "friend")
 		elif r < 0.85: var s: Array = SELLERS.pick_random(); ring(s[0], s[1], "seller", {"s": s})
 		else: ring("Delivery rider", "man_tee", "parcel")
+
+# --- a cup of sugar -------------------------------------------------------------------------------------------------------------
+const NEEDS := {"sugar": ["sugar", "The payasam is on the fire and the sugar box is empty."], "milk": ["milk", "Guests are sitting already, and the milk has turned."], "teap": ["tea powder", "No tea in the house. My husband has stopped talking."], "onion": ["onions", "I cut one onion and it was the last one. Now I cry twice."]}
+## Not a whole packet: enough for n times of cooking.
+static func _cup(k: String, n: int) -> void: GameState.bag[k] = Goods.count(k) + n
+static func _look_of(who: String) -> String:
+	for q in NEXT_DOOR: if q[0] == who: return q[1]
+	return "woman_sari"
+func borrow(q: Array, k := "") -> void: ring(q[0], q[1], "sugar", {"k": k if k != "" else NEEDS.keys().pick_random()})
+func _borrow_ask(w: String) -> void:
+	var k: String = bell.more.k; var o := []; if Living.amount(k) > 0: o.append(["Take it, no need to bring it back", _lend.bind(w, k, false)]); o.append(["Here, bring it back when you can", _lend.bind(w, k, true)])
+	else: o.append(["I have none myself, sorry", func(): _no_bell(); GameState.toast.emit(w, "\"Then we both need a shop!\" You laugh together."); Kin.warm(w, 0.01)])
+	o.append(["Come in first, sit down", func(): var b := bell; _no_bell(); _come_in(b)]); o.append(["Not now", func(): Kin.warm(w, -0.02); _no_bell()]); _say(w, "Sorry to disturb! Do you have a little %s? %s" % NEEDS[k], o)
+func _lend(w: String, k: String, back: bool) -> void:
+	if not Living.use_up(k): _no_bell(); return
+	_no_bell(); Kin.warm(w, 0.05 if back else 0.09); Deeds.add(1); GameState.count("lent"); if back: var L_: Array = book().get("lent", []); L_.append([w, k, GameState.day]); book()["lent"] = L_.slice(-4)
+	log_("%s borrowed %s" % [w, NEEDS[k][0]]); GameState.toast.emit("%s smiles" % w.get_slice(" from", 0), "The %s goes next door." % NEEDS[k][0])
+## You ring next door yourself, once a day.
+func ask_next_door(k: String) -> bool:
+	if int(book().get("got_day", -1)) == GameState.day: GameState.toast.emit("Once a day is enough", "They have to cook too."); return false
+	book()["got_day"] = GameState.day; var q: Array = NEXT_DOOR[(GameState.day * 3 + 1) % NEXT_DOOR.size()]
+	if randf() < 0.1: GameState.toast.emit(q[0], "\"Ours is empty too! Come, we go to the shop together some day.\""); return false
+	_cup(k, 2); GameState.count("borrowed"); GameState.toast.emit(q[0], "\"Take, take! And bring the box back, not like last time.\""); return true
+func _next_door() -> void: L._list("Next door", "What do you need? They give once a day.", NEEDS.keys().map(func(k): return [Goods.info(k).n, func(): L.close(); ask_next_door(k)]))
 
 # --- keys -------------------------------------------------------------------------------------------------------------------------
 ## In front of the own door. true: it does not open now.
@@ -473,6 +507,7 @@ func page() -> void:
 	rows.append(tank)
 	rows.append({"n": "Front door", "d": "It locks when you go out" if B.locked else "It stays open when you go out. Thieves like that", "p": "Lock it" if not B.locked else "Leave open", "f": func(): B.locked = not B.locked; Sfx.play("lock", -8); page()})
 	if not B.spare: rows.append({"n": "Spare key for next door", "p": "₹60", "d": "Lakshmi keeps it, in case you lose yours", "f": func(): if L.pay(60, "Spare key"): B.spare = true; page()})
+	if mine(): rows.append({"n": "Borrow something next door", "d": "Sugar, milk, tea or onions, once a day", "p": "free", "f": func(): main.board.close(); _next_door()})
 	if B.log.size() > 0: rows.append({"n": "Who was at the door", "d": "\n".join(B.log.slice(0, 4).map(func(q): return "Day %d, %02d:%02d  %s" % [int(q[0]) + 1, int(q[1]), int(fmod(q[1], 1) * 60), q[2]]))})
 	rows.append({"n": "Colours, floor and furniture", "d": "Walls, tiles, sofa, upkeep", "c": Style.MARI, "f": main.dwell.change}); rows.append({"head": true, "n": "Make the house better"})
 	for u in BETTER:

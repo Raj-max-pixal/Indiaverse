@@ -40,6 +40,10 @@ var motors := Motors.new()              # showroom, papers, exchange
 var mirror := Mirror.new()
 var vault := Vault.new()                # the bank from inside
 var identity := Identity.new()          # what only this city has
+var feed := Feed.new()                  # Paaru, the photo and video app
+var times := Times.new()                # timetable and announcements
+var herald := Herald.new()              # parcels, warnings, news
+var seen := Seen.new()                  # the collection
 var growth := Growth.new()              # prices, crowds, public works, children who grow
 var film := Film.new()                  # shots, faces while talking, music that fits
 var season := Season.new()              # the year, decorations
@@ -78,6 +82,7 @@ func _ready() -> void:
 	arms.main = self; arms.player = player; force.main = self; force.player = player; garage.main = self; garage.player = player; cabin.main = self; cabin.player = player; body.main = self; body.player = player
 	for n in [play, journey, work, heist, fair, civic, dwell, shows, trade, motors, mirror, learn, kin, kids, vault, town, identity, season, street, board]: n.main = self
 	for n in [civic, dwell, shows, trade, motors, mirror, learn, kin, kids, vault, town, identity, season, street]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
+	for n in [feed, times, herald, seen]: n.main = self; n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
 	add_child(board); add_child(photo); dive.main = self; dive.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(dive); outdoors.main = self; outdoors.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(outdoors); sport.main = self; add_child(sport); contest.main = self; add_child(contest); social.main = self; add_child(social); firms.main = self; add_child(firms); tutor.main = self; add_child(tutor); film.main = self; add_child(film); growth.main = self; add_child(growth)
 	living.main = self; living.process_mode = Node.PROCESS_MODE_PAUSABLE; player.living = living; add_child(living); house.main = self; house.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(house)
 	for n in [arms, force, garage, cabin, body, play, journey, work, heist, fair]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
@@ -296,7 +301,7 @@ func _offer(q: Array) -> Dictionary:
 	return {"label": "Cold drink · ₹25", "price": 25, "heal": 60, "name": "Cold drink", "reply": "Ice cold. Exactly what you needed."}
 func _buy(o: Dictionary) -> void:
 	if GameState.coins < o.price: GameState.toast.emit("Not enough money", "You need ₹%d. Finish a mission to earn more." % o.price); Sfx.play("fail", -10); return
-	GameState.coins -= o.price; life.eat(0.12 if o.price < 20 else 0.3, o.heal); Sfx.play("coin", -6); GameState.toast.emit(o.name, o.reply)
+	GameState.coins -= o.price; life.eat(0.12 if o.price < 20 else 0.3, o.heal); Sfx.play("coin", -6); GameState.toast.emit(o.name, o.reply); Seen.add("food", o.name)
 func _air_prompt() -> void:
 	var h := sky_dive.height(); hud.air_line(h, -player.velocity.y if sky_dive.state != Skydive.PLANE else 0.0, Vector2(player.global_position.x - sky_dive.target.x, player.global_position.z - sky_dive.target.z).length() if sky_dive.target != Vector3.INF else -1.0)
 	hud.say_prompt({Skydive.PLANE: "[SPACE]  Jump out", Skydive.FALL: "[SPACE]  Open the parachute" if h < 500 or sky_dive.target == Vector3.INF else "[W] dive   [S] slow down   [A] [D] turn", Skydive.CHUTE: "[S]  Pull both brakes now for a soft landing" if h < 14 else "[A] [D] steer   [W] faster   [S] brake"}.get(sky_dive.state, ""))

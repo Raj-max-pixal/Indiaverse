@@ -70,7 +70,7 @@ static func use(id: String, player: Player) -> String:
 		"tool", "farm", "paper": return Life.current.main.play.use_tool(id)
 		"food":
 			if count(id) <= 0: return ""
-			take(id); Life.current.eat(q.get("eat", 0.0), q.get("heal", 15)); Life.current.main.living.drink(GoodsNew.wets(id)); return "That helps."
+			take(id); Seen.add("food", q.n); Life.current.eat(q.get("eat", 0.0), q.get("heal", 15)); Life.current.main.living.drink(GoodsNew.wets(id)); return "That helps."
 		"care", "med", "gear", "ingr", "house", "computer", "party": return Life.current.main.living.use_item(id)
 		"read": if count(id) <= 0: return ""
 		_: return "Cook it in your kitchen." if q.get("slot", "") == "cook" else ("Talk to somebody and give it." if q.get("slot", "") == "gift" else "It stands in your hall.")
