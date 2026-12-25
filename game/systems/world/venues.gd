@@ -9,7 +9,7 @@ const NAMES := {"gym": ["Iron Temple Gym", "Veeram Fitness", "Bheema Gym"], "rad
 const FIRMS := {"nagercoil": ["CapeStart"], "bengaluru": ["Google", "Infosys", "Wipro", "Flipkart"], "chennai": ["Zoho", "Tata Consultancy Services"], "hyderabad": ["Google", "Microsoft", "Amazon"]}
 static func add(P: Place, life: Life) -> void:
 	var F: Array = P.head.facilities if P.head.has("facilities") else []; P.head["facilities"] = F; if P.has_meta("venues"): return
-	P.set_meta("venues", true); var want: Array = WANT.duplicate(); for t in ["police", "fire"]: if not F.any(func(f): return f.t == t): want.append([t, 240.0])
+	P.set_meta("venues", true); Doors.mend(P); var want: Array = WANT.duplicate(); for t in ["police", "fire"]: if not F.any(func(f): return f.t == t): want.append([t, 240.0])
 	for n in FIRMS.get(P.id, []): if not F.any(func(f): return f.t == "office" and str(f.n).to_lower().begins_with(n.to_lower())): want.append(["office", 330.0, n])
 	want.append_array(SMALL)
 	var doors := life.doors(want.size() + 8, 30.0, 700.0, 77); var used := []
@@ -21,4 +21,5 @@ static func add(P: Place, life: Life) -> void:
 	if near_.is_empty(): near_ = doors.filter(func(d): return not d in used)
 	if near_.is_empty(): near_ = life.doors(3, 30.0, 2500.0, 79, 4000.0)
 	if near_.size() > 0: var d: Dictionary = near_[0]; F.append({"t": "dealer", "n": DEALER[absi(hash(P.id)) % DEALER.size()], "p": d.p, "yaw": d.yaw, "c": d.c, "guess": 1, "venue": true})
+	OwnPlaces.doors(P, life)
 const DEALER := ["Kuruvi Old and Odd Things", "Pazhaya Porul Shop", "Kuruvi and Nobody, Antiques"]

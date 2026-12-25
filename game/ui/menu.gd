@@ -145,12 +145,33 @@ var _size := 1
 func _map(v: VBoxContainer) -> void:
 	v.offset_left = 30; v.offset_right = 0; v.anchor_right = 1; v.offset_right = -20; v.offset_top = 14; v.offset_bottom = -14; var h := HBoxContainer.new(); h.size_flags_vertical = Control.SIZE_EXPAND_FILL; h.add_theme_constant_override("separation", 14); v.add_child(h); var L := VBoxContainer.new(); L.custom_minimum_size.x = 318; L.add_theme_constant_override("separation", 3); h.add_child(L); var fr := Control.new(); fr.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(fr); _right = _peek_panel(); h.add_child(_right); _big = BigMap.new(); _big.main = main; fr.add_child(_big)
 	L.add_child(Style.label("Map", 40, Style.MARI, true, 800)); var q := LineEdit.new(); q.placeholder_text = "Hospital, food, petrol, a town..."; q.text = _find; q.add_theme_font_override("font", Style.font(false, 500)); q.add_theme_font_size_override("font_size", 19); q.add_theme_stylebox_override("normal", Style.box(Color(Style.CREAM, 0.14), 5, 14)); q.add_theme_stylebox_override("focus", Style.box(Color(Style.CREAM, 0.20), 5, 14, Style.MARI, 2)); L.add_child(q)
+	q.placeholder_text = "Mall, gym, petrol, a town..."; var fl := HBoxContainer.new(); fl.add_theme_constant_override("separation", 6); L.add_child(fl); _towns = [""] + _town_list(); _f_city = Kinds.choice(["All towns"] + _towns.slice(1).map(func(i): return Place.index()[i].name), func(_i): _filter()); _f_kind = Kinds.choice(Kinds.LIST.map(func(x): return x[0]), func(_i): _filter()); fl.add_child(_f_city); fl.add_child(_f_kind)
+	var st := CheckButton.new(); st.text = "Only special places"; st.add_theme_font_override("font", Style.font(false, 600)); st.add_theme_font_size_override("font_size", 16); st.add_theme_color_override("font_color", Style.MARI); st.focus_mode = Control.FOCUS_NONE; st.toggled.connect(func(on): _big.only_own = on; _big._sync(); _filter()); L.add_child(st); _f_own = st
 	var g := HBoxContainer.new(); L.add_child(g); for z in [["All India", func(): _open_state("")], ["My state", func(): _open_state(World.P.head.state)], ["Here", func(): _open_city(World.P.id)]]: g.add_child(Style.button(z[0], 17, z[1]))
 	var sc := ScrollContainer.new(); sc.size_flags_vertical = Control.SIZE_EXPAND_FILL; sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; L.add_child(sc); _side = VBoxContainer.new(); _side.size_flags_horizontal = Control.SIZE_EXPAND_FILL; _side.add_theme_constant_override("separation", 2); sc.add_child(_side); L.add_child(Style.button("Close map", 19, _back if from == "main" else main.resume)); q.text_changed.connect(_search); _big.pinned.connect(_card); _big.state_picked.connect(_open_state); if GameState.pin != Vector2.INF: _card()
 	else: _list()
 	_first_view.call_deferred()
+var _towns: Array = []
+var _f_city: OptionButton
+var _f_kind: OptionButton
+var _f_own: CheckButton
+func _town_list() -> Array: var a: Array = Place.index().keys(); a.sort_custom(func(x, y): return str(Place.index()[x].name) < str(Place.index()[y].name)); return a
+## The list for the chosen town, kind of place and words in the search box.
+func _filter() -> void:
+	var city: String = _towns[maxi(_f_city.selected, 0)]; var K: Array = Kinds.LIST[maxi(_f_kind.selected, 0)][1]; var own := _f_own.button_pressed
+	if city == "" and K.is_empty() and not own: if _find.strip_edges().length() >= 2: _search(_find); return
+	if city == "" and K.is_empty() and not own: _list(); return
+	_wipe(); _side_text("%s in %s" % [Kinds.LIST[maxi(_f_kind.selected, 0)][0] if not own or not K.is_empty() else "Special places", Place.index()[city].name if city != "" else "all towns"], 17, Style.MARI)
+	var L := Kinds.find(K, city, own, "", 60 if city != "" else (7 if own else 3)); if L.is_empty(): _side_text("None in the list. Choose another town or kind.")
+	for q in L.slice(0, 120): _found(q, city == "")
+func _found(q: Array, town := true) -> void:
+	var b := Style.button("%s%s\n%s%s" % ["★ " if q[4] else "", q[1] if q[1] != "" else Kinds.title(q[0]), Kinds.title(q[0]), "  ·  " + str(Place.index()[q[3]].name) if town else ""], 17, _go_found.bind(q)); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.clip_text = true; b.custom_minimum_size.x = 296; b.icon = Signs.pic(Kinds.pic(q[0])); b.expand_icon = true; b.add_theme_constant_override("icon_max_width", 30); if q[4]: b.add_theme_color_override("font_color", Color("ffe27a"))
+	b.set_meta("found", q); _side.add_child(b)
+func _go_found(q: Array) -> void:
+	var k := Geo.km(q[2].x, q[2].y); GameState.pin = q[2]; GameState.pin_name = q[1] if q[1] != "" else Kinds.title(q[0]); _big.pin = k; _big.pin_name = GameState.pin_name; _city = q[3]; _state = Place.index()[q[3]].state; _big.chosen = _state; _big.look_at_km(k, 1100.0); _card()
 func _first_view() -> void:
 	if not is_instance_valid(_big): return
+	_big.me(true); return      # at your own place, streets readable. "All India" is one button away
 	var d: String = Geo.region(_big.here())[1]
 	if GameState.pin == Vector2.INF: _open_state(""); return
 	if GameState.pin != Vector2.INF: _big.look_at_km(_big.pin if not _big.inside(_big.pin) else _big.here(), maxf(_big.z, 14.0) if not _big.inside(_big.pin) else 420.0)
@@ -160,12 +181,15 @@ func _wipe() -> void: for c in _side.get_children(): _side.remove_child(c); c.qu
 func _side_text(t: String, n := 16, c := Style.DIM) -> void: var l := Style.label(t, n, c); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.custom_minimum_size.x = 296; _side.add_child(l)
 func _search(t: String) -> void:
 	_find = t; if t.strip_edges().length() < 2: _list(); return
-	_wipe(); var got := Geo.search(t, 14); var near: Array = main.nav.find(t, 10) if from != "main" else []; if got.is_empty() and near.is_empty(): _side_text("Nothing found with that name.")
+	_wipe(); var got := Geo.search(t, 14); var near: Array = main.nav.find(t, 10); var ks := Kinds.of(t); var id0: String = World.P.id; var far: Array = Kinds.find(ks, "", false, "", 2).filter(func(q): return q[3] != id0).slice(0, 80) if not ks.is_empty() else (Kinds.find([], "", false, t, 3).filter(func(q): return q[3] != id0).slice(0, 14) if t.length() > 2 else []); if got.is_empty() and near.is_empty() and far.is_empty(): _side_text("Nothing found with that name.")
 	if near.size() > 0: _side_text("Near you in " + str(World.P.head.name), 14)
 	for q in near:
-		var b := Style.button("%s\n%s  ·  %s" % [q[1], Life.TITLE.get(q[0], BigMap.SITES.get(q[0], q[0].capitalize())), Compass.dist(q[3])], 17, _near_pin.bind(q)); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.clip_text = true; b.custom_minimum_size.x = 296; b.icon = Signs.pic(q[0]); b.expand_icon = true; b.add_theme_constant_override("icon_max_width", 30); _side.add_child(b)
-	if near.size() > 0 and got.size() > 0: _side_text("Towns with that name", 14)
+		var b := Style.button("%s\n%s  ·  %s" % [q[1], Life.TITLE.get(q[0], BigMap.SITES.get(q[0], OwnPlaces.TITLE.get(q[0], q[0].capitalize()))), Compass.dist(q[3])], 17, _near_pin.bind(q)); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.clip_text = true; b.custom_minimum_size.x = 296; b.icon = Signs.pic(Kinds.pic(q[0])); b.expand_icon = true; b.add_theme_constant_override("icon_max_width", 30); _side.add_child(b)
+	if got.size() > 0 and not ks.is_empty() and far.size() > 0: got = got.slice(0, 3)      # a word like "mall" means the place, not villages of that name
+	if got.size() > 0: _side_text("Towns with that name", 14)
 	for q in got.slice(0, 14): var b := Style.button(q[0], 18, func(): _big.set_pin(q[2], q[0]); _big.look_at_km(q[2], maxf(_big.z, 60.0))); b.clip_text = true; b.custom_minimum_size.x = 296; _side.add_child(b); var l := Style.label("     " + q[1], 13, Style.DIM); _side.add_child(l)
+	if far.size() > 0: _side_text("In other towns", 14)
+	for q in far: _found(q)
 func _near_pin(q: Array) -> void: var ll := World.P.latlon(q[2]); var k := Geo.km(ll.x, ll.y); _big.set_pin(k, q[1]); _big.look_at_km(k, maxf(_big.z, 900.0))
 # --- one map of India: state, city, place ------------------------------------------------
 var _right: VBoxContainer
@@ -331,6 +355,7 @@ func _process(_dt: float) -> void:
 func _input(e: InputEvent) -> void:
 	if root.visible and _new_key(e): get_viewport().set_input_as_handled(); return
 	if root.visible and page == "map" and e.is_action_pressed("map") and not get_viewport().gui_get_focus_owner() is LineEdit and from == "pause": main.resume(); get_viewport().set_input_as_handled(); return
+	if root.visible and page == "map" and e is InputEventKey and e.pressed and not e.echo and e.physical_keycode in [KEY_C, KEY_HOME] and not get_viewport().gui_get_focus_owner() is LineEdit: _big.me(); get_viewport().set_input_as_handled(); return
 	if not root.visible or not e.is_action_pressed("pause"): return
 	if e is InputEventKey and e.physical_keycode != KEY_ESCAPE and get_viewport().gui_get_focus_owner() is LineEdit: return
 	if page == "pause" or page == "map" and from == "pause": main.resume()

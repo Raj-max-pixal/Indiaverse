@@ -91,7 +91,7 @@ static func _in_box(b: Array, x: float, z: float, g: float) -> bool: var d := Ve
 static func keep(list: Array, x: float, z: float) -> bool:
 	for b in list: if absf(b[0] - x) < 24 and absf(b[2] - z) < 24 and _in_box(b, x, z, 0.5): return true
 	return false
-static func near_chunk(p: Place, c: Vector3) -> Array: return (p.head.get("civic", []) as Array).filter(func(b): return absf(b[0] - c.x) < 78 and absf(b[2] - c.z) < 78 and not b[4] == "toll")
+static func near_chunk(p: Place, c: Vector3) -> Array: return ((p.head.get("civic", []) as Array) + (p.head.get("own", []) as Array)).filter(func(b): return absf(b[0] - c.x) < 78 and absf(b[2] - c.z) < 78 and not b[4] == "toll")
 
 # --- drains ------------------------------------------------------------------------------------------------------------
 ## Iron gratings in the gutter of paved streets, and an open stone channel with dark water and slabs across it beside unpaved ones. Runs on the builder's thread.
