@@ -7,8 +7,8 @@ const KEEP := {"homes": {}, "tank": 1000.0, "kwh": 0.0, "litres": 0.0, "bill_day
 const UNIT := 6.5                       # rupees for a unit of electricity
 const LITRE := 0.035                    # rupees for a litre of water
 const BETTER := {
-	"cam": ["Camera at the door", 2400, "See who rings, also on the phone, and who came while you were out"],
-	"smart": ["Door that locks from the phone", 3200, "No key to lose, lock it from anywhere"],
+	"cam": ["Camera at the door", 2400, "See who rings, and who came while you were out"],
+	"smart": ["Door lock with a number code", 3200, "No key to lose any more"],
 	"ac": ["Air conditioner", 18000, "24 degrees on the hottest day"],
 	"solar": ["Solar panels on the roof", 42000, "The electricity bill falls by two thirds"],
 	"inverter": ["Battery for power cuts", 9000, "Lamps, fans and TV go on when the street is dark"],
@@ -150,7 +150,7 @@ func _morning() -> void:
 func _bill() -> void:
 	var B := book(); var e := int(roundf(float(B.kwh) * UNIT)); var w := int(roundf(float(B.litres) * LITRE)); B.bill_day = GameState.day; B.kwh = 0.0; B.litres = 0.0; if e + w < 1: return
 	if int(B.owe) == 0: B.owe_day = GameState.day
-	B.owe = int(B.owe) + e + w; Phone.msg("Electricity and water office", "Bill for seven days: electricity ₹%d, water ₹%d. Please pay ₹%d within three days." % [e, w, int(B.owe)]); GameState.toast.emit("Electricity and water bill", "₹%d. Pay it from the phone, app My house." % int(B.owe))
+	B.owe = int(B.owe) + e + w; Phone.msg("Electricity and water office", "Bill for seven days: electricity ₹%d, water ₹%d. Please pay ₹%d within three days." % [e, w, int(B.owe)]); GameState.toast.emit("Electricity and water bill", "₹%d. Pay it in the house book, by the door." % int(B.owe))
 func pay_bill() -> bool:
 	var B := book(); var n := int(B.owe) + (50 if B.off else 0); if int(B.owe) <= 0 or not L.pay(n, "Electricity and water"): return false
 	B.owe = 0; if B.off: B.off = false; GameState.toast.emit("The power is back", "₹50 were added for switching it on again.")
@@ -160,7 +160,8 @@ func _woke() -> void:
 	var B := book(); var bad := []; if GameState.day - int(B.sheet_day) > 8: bad.append("the sheets need a wash")
 	if feels() > 30.5: bad.append("it was too hot")
 	elif feels() < 17.0: bad.append("it was cold")
-	if bad.is_empty(): GameState.toast.emit("You slept well", "Clean sheets and good air.") if GameState.day - int(B.sheet_day) < 3 else null
+	if bad.is_empty():
+		if GameState.day - int(B.sheet_day) < 3: GameState.toast.emit("You slept well", "Clean sheets and good air.")
 	else: GameState.energy = minf(GameState.energy, 0.82); GameState.toast.emit("You turned all night", " and ".join(bad).capitalize() + ".")
 func feels() -> float:
 	var v := warm; if mine() and power() and not fault("fan"): v -= 1.4 * float(of(_room.f).fan.get(HouseKit.KIT[_room.kind].lamps[_near_lamp()], 0))

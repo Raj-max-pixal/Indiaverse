@@ -23,7 +23,7 @@ const KIT := {
 		"seats": [[Vector3(-5.35, 0, 5.80), PI], [Vector3(-6.2, 0, 5.80), PI]], "to_seat": [Vector3(-2.4, 0, 5.1), Vector3(-5.0, 0, 5.0)],
 		"rack": [Vector3(-6.9, 0, -0.1), 0.0], "iron": [Vector3(-3.0, 0, -3.1), 0.0], "cover": [1.92, 0.50, 0.18]},
 	"pent": {"lamps": ["Living room", "Living room, right", "Bedroom", "Bathroom", "Kitchen"], "fans": [],
-		"sw": [[[0, 1, 4], Vector3(-2.1, 1.25, -0.925), 0.0, Vector3(-2.0, 0, -0.35)], [[2], Vector3(-2.1, 1.25, -1.075), PI, Vector3(-2.0, 0, -1.6)], [[3], Vector3(6.2, 1.25, -1.075), PI, Vector3(6.2, 0, -1.6)]],
+		"sw": [[[0, 1, 4], Vector3(-1.9, 1.25, -0.925), 0.0, Vector3(-2.0, 0, -0.35)], [[2], Vector3(-1.9, 1.25, -1.075), PI, Vector3(-2.0, 0, -1.6)], [[3], Vector3(6.2, 1.25, -1.075), PI, Vector3(6.2, 0, -1.6)]],
 		"tap": Vector3(7.72, 1.14, 1.9), "by_tap": Vector3(6.85, 0, 1.9), "tap_room": "Kitchen", "ac": Vector3(-2.6, 2.5, -5.36), "ac_yaw": 0.0,
 		"way": {"Living room": [Vector3(-0.6, 0, 1.4)], "Living room, right": [Vector3(2.4, 0, 1.4)], "Kitchen": [Vector3(2.6, 0, 0.0), Vector3(6.5, 0, 0.1)], "Bedroom": [Vector3(-3.0, 0, 0.2), Vector3(-3.0, 0, -2.0)], "Bathroom": [Vector3(5.2, 0, 0.0), Vector3(5.2, 0, -2.0)]},
 		"seats": [[Vector3(-5.4, 0, -0.28), 0.0], [Vector3(-6.2, 0, -0.28), 0.0]], "to_seat": [Vector3(-2.6, 0, 0.35), Vector3(-5.0, 0, 0.35)],
