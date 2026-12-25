@@ -129,7 +129,7 @@ static func head(kind: String, f: int, beard: bool) -> ArrayMesh:
 		var n := m.surface_get_material(i).resource_name; if n == "beard" and not beard: continue
 		var a := m.surface_get_arrays(i)
 		if f > 0: var s: Array = _shapes(kind, m, i)[f - 1]; for k in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TANGENT]: a[k] = s[k]
-		o.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], Props.simpler(m, i), Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES); o.surface_set_name(o.get_surface_count() - 1, n)
+		o.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], Props.simpler(m, i)); o.surface_set_name(o.get_surface_count() - 1, n)      # not packed: a packed mesh does not follow the skeleton, the head stayed behind when somebody bent down
 		if n == "eyes":
 			var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var b := AABB(v[0], Vector3.ZERO)
 			for p in v: b = b.expand(p)
@@ -149,7 +149,7 @@ static func hair(kind: String, h: String, flowers := false) -> Mesh:
 		for i: MeshInstance3D in q.find_children("*", "MeshInstance3D", true, false): d[String(i.name)] = i.mesh
 		_hair[kind] = d; q.free()
 	var m: ArrayMesh = _hair[kind].get(h); if flowers or m == null or m.surface_get_material(m.get_surface_count() - 1).resource_name != "flower": return m
-	if not _hair[kind].has(h + "-"): var o := ArrayMesh.new(); o.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, m.surface_get_arrays(0), [], Props.simpler(m, 0), Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES); o.surface_set_material(0, m.surface_get_material(0)); _hair[kind][h + "-"] = o
+	if not _hair[kind].has(h + "-"): var o := ArrayMesh.new(); o.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, m.surface_get_arrays(0), [], Props.simpler(m, 0)); o.surface_set_material(0, m.surface_get_material(0)); _hair[kind][h + "-"] = o
 	return _hair[kind][h + "-"]
 static func ink(c: Color, k: int) -> Color:      # the second colour of the cloth
 	if c.get_luminance() < 0.42: return [CREAM, GOLD, c.lightened(0.45), CREAM][k]

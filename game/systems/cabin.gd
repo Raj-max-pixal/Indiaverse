@@ -4,7 +4,7 @@ class_name Cabin extends CanvasLayer
 const TANK := 60.0                 # kilometres on a full tank
 const LITRES := {"bus": 160.0, "coach": 200.0, "lorry": 160.0, "tipper": 160.0, "fire_engine": 120.0, "suv": 55.0, "luxury": 60.0, "sport": 55.0, "auto": 9.0, "bike": 12.0, "scooter": 5.0, "moped": 6.0}
 const HORNS := {"": ["The one it came with", 0], "horn_car": ["Two-tone car horn", 250], "horn_air": ["Air horn", 900], "horn_tune": ["Lorry tune, eight notes", 700], "horn_beep": ["Electric beep", 200], "horn_bell": ["Bell", 80]}
-const NEW := {"fuel": 1.0, "bat": 100.0, "belt": false, "beam": 1, "wipe": 0, "horn": "", "puc": 0, "seat_z": 0.0, "seat_y": 0.0, "hand": false}
+const NEW := {"fuel": 1.0, "bat": 100.0, "belt": false, "beam": 1, "wipe": 0, "horn": "", "puc": 0, "seat_z": 0.0, "seat_y": 0.0, "hand": false, "inside": false}
 const WIPE := ["off", "now and then", "slow", "fast"]
 var main: Node
 var player: Player
@@ -69,10 +69,10 @@ func _physics_process(dt: float) -> void:
 	if main.state != main.PLAY or not World.P: _dial.visible = false; return
 	var v := player.vehicle; if v and not runs(v): v = null
 	if v != last:
-		if last and is_instance_valid(last): st(last).belt = false; if st(last).on: Sfx.at("engine_off", last.global_position, -10); st(last)["left"] = _now()
+		if last and is_instance_valid(last): st(last).belt = false; st(last)["inside"] = false; if st(last).on: Sfx.at("engine_off", last.global_position, -10); st(last)["left"] = _now()
 		last = v; tries = 0; _w = 0.0; if v: _enter(v)
 	_dial.visible = v != null and main.hud.visible; if v: _drive(v, st(v), dt); _dial.queue_redraw()
-	_wash(v, dt); _towing()
+	_wash(v, dt); _towing(); _tried(v, dt)
 static func _now() -> float: return GameState.day * 24.0 + GameState.hour
 func _enter(v: Vehicle) -> void:
 	var s := st(v); var away: float = _now() - float(s.get("left", _now())); s.bat = maxf(0.0, s.bat - away * (4.0 if v.get_meta("lamps_on", false) and s.beam > 0 and v.has_meta("lamps_on") else 0.05)); s.hand = false; start(v)
@@ -169,6 +169,7 @@ func rows(v: Vehicle) -> Array:
 	elif v.size.x > 1.0: o.append(["Tow it to the workshop · ₹900", tow.bind(v)])
 	if float(s.bat) < 12.0 and v.size.x > 1.0: o.append(["Ask people to push it", push.bind(v)])
 	o.append(["Parking brake: " + ("release" if s.hand else "pull"), func(): s.hand = not s.hand; Sfx.at("click", v.global_position, -2, 0.7)])
+	if shuts(v) and v == player.vehicle: o.append(["Doors from inside: " + ("open the lock" if s.inside else "lock them"), bolt.bind(v)])
 	if v.size.x > 1.0 and v.kind != "tractor": o.append(["Seat belt: " + ("open it" if s.belt else "fasten it"), func(): s.belt = not s.belt; Sfx.play("lock", -8, 1.6)])
 	if v.roofed(): o.append(["Wipers: " + WIPE[int(s.wipe)] + ", change", func(): s.wipe = (int(s.wipe) + 1) % 4; GameState.toast.emit("Wipers", WIPE[int(s.wipe)])])
 	if v.size.x > 1.0: o.append(["Move the seat", seat.bind(v)])
@@ -239,3 +240,26 @@ func _search(i: int, g: Dictionary) -> void:
 	var s: Dictionary = g.get("st", {}); var days: int = GameState.day - int(g.gone.get("on", GameState.day)); if days < 1: return
 	if s.get("tracker", false) or randf() < 0.4: g.erase("gone"); s["body"] = maxf(20.0, float(s.get("body", 100)) - randf_range(5, 30)); s["dirt"] = 0.8; s["fuel"] = 0.1; Phone.msg("Police", "Your %s was found behind a godown. Call it from the garage in your phone." % Motors.name_of(g)); return
 	if days >= 4 and int(s.get("insured", 0)) > int(g.gone.day): var n := int(Motors.worth(g) * 0.85); GameState.bank.balance += n; Phone.msg("Insurance", "Your %s was not found. ₹%s was paid into your bank." % [Motors.name_of(g), Store.money(n)]); main.motors._gone(i)
+# --- doors locked from inside --------------------------------------------------------------------
+var _grab := 40.0                     # seconds standing still until somebody tries the handle
+var _knock := 0.0
+var _hand: Npc = null
+## Only what has doors and a roof can be locked: not a scooter, an auto or a tractor.
+static func shuts(v: Vehicle) -> bool: return v != null and v.size.x > 1.2 and v.spec.has("seat") and not v.kind in ["auto", "tractor", "digger", "horse"] and not v is Boat and not v is Aeroplane
+static func sealed(v: Vehicle) -> bool: return shuts(v) and v.has_meta("st") and bool(v.get_meta("st").get("inside", false))
+func bolt(v: Vehicle) -> void:
+	var s := st(v); s["inside"] = not s.get("inside", false); Sfx.at("lock", v.global_position, -2, 1.0 if s.inside else 1.2); GameState.toast.emit("Doors locked" if s.inside else "Doors open", "Nobody pulls you out, nobody gets in." if s.inside else "Anybody can open them now.")
+## An officer beside a locked vehicle can knock and call, no more. After a while he lets the air out of a tyre.
+func knock(by: Npc, dt: float) -> void:
+	var v := player.vehicle; _knock += dt; if int(_knock / 5.0) != int((_knock - dt) / 5.0): by.bark(["Open the door! Slowly!", "Police! Unlock it!", "We have time. Do you have petrol?"][randi() % 3]); Sfx.at("hit", v.global_position, -8, 1.6)
+	if _knock > 30.0: _knock = 0.0; main.garage.flat(v); GameState.toast.emit("They let the air out", "The doors hold, but the tyre does not.")
+## Standing in the evening traffic with open doors: a hand reaches in for the bag on the seat. A locked door ends it.
+func _tried(v: Vehicle, dt: float) -> void:
+	if not shuts(v) or absf(v.speed) > 0.6 or main.traffic.law.stars() > 0 or not main.life.busy.is_empty(): _grab = maxf(_grab, 12.0); return
+	if is_instance_valid(_hand) or int(GameState.more.get("grab", -9)) == GameState.day: return
+	_grab -= dt * (1.0 if GameState.hour > 18.0 or GameState.hour < 5.0 else 0.25); if _grab <= 0.0: _grab = 40.0; GameState.more["grab"] = GameState.day; snatch(v)
+func snatch(v: Vehicle) -> void:
+	var b := Brain.make(randi() & 0xffffff, World.P.head.state, "labourer"); b.kind = 0.1; var p := v.to_global(Vector3(-(v.size.x / 2 + 0.8), 0, 0.2)); p.y = World.ground(p) + 0.1; _hand = main.force.step_out(b, p); var n := _hand; n.state = "stand"; n._t = 5.0; n.set_meta("keep", true); n.rig.act = "point"; Sfx.at("lock", p, -4, 0.8)
+	if sealed(v): n.bark("Oh. Wrong car. Nice weather!"); GameState.toast.emit("Somebody tried your door", "It was locked. He looks at the sky and walks on."); GameState.count("door_held")
+	else: var c := mini(250, int(GameState.coins * 0.1)); GameState.coins -= c; n.set_meta("took", c); GameState.toast.emit("A hand came in", "₹%d from the seat are gone. Doors can be locked from inside: [U]." % c); n._start("flee", player, p)
+	get_tree().create_timer(4.0, false).timeout.connect(func(): if is_instance_valid(n): n.remove_meta("keep"); if n.state == "stand": n._resume())

@@ -91,11 +91,12 @@ const POCKET := {"police": 60, "driver": 45, "office worker": 90, "shopkeeper": 
 ## Going through the pockets of somebody who lies on the ground: a little money, once, and a crime if it is seen. After a few a day people carry nothing worth the trouble.
 func search(n: Npc) -> int:
 	if n.purse == 0: return 0
+	if n.has_meta("took"): GameState.coins += int(n.get_meta("took")); n.remove_meta("took"); GameState.toast.emit("Your money", "Back in your own pocket.")
 	var cap := 600; var day: Array = GameState.more.get("loot", [GameState.day, 0]); if int(day[0]) != GameState.day: day = [GameState.day, 0]
-	var got := mini(int(POCKET.get(n.brain.job, 35) * n._rng.randf_range(0.5, 1.6)), maxi(0, cap - int(day[1]))); n.purse = 0; day[1] = int(day[1]) + got; GameState.more["loot"] = day; GameState.coins += got; player._emote = "kneel"
+	var got := mini(int(POCKET.get(n.brain.job, 35) * n._rng.randf_range(0.5, 1.6)), maxi(0, cap - int(day[1]))); n.purse = 0; var gold: String = Shade.gold_of(n, maxi(0, cap - int(day[1]) - got)); day[1] = int(day[1]) + got + (0 if gold == "" else int(Goods.info("g_chain").p)); GameState.more["loot"] = day; GameState.coins += got; player._emote = "kneel"
 	var extra := ""; if n.brain.job == "police" and Goods.count("ammo_9") < 48 and got > 0: GameState.bag["ammo_9"] = Goods.count("ammo_9") + 6; extra = " and six rounds"
 	elif n.brain.job == "goon" and n._rng.randf() < 0.3 and got > 0: GameState.bag["country"] = 1; extra = " and a country-made gun"
-	Sfx.play("coin", -8); GameState.toast.emit("Searched %s" % n.brain.name, "₹%d%s." % [got, extra] if got > 0 else "Empty pockets. Word is out: nobody carries cash here today."); GameState.count("loot")
+	Sfx.play("coin", -8); GameState.toast.emit("Searched %s" % n.brain.name, "₹%d%s." % [got, extra + gold] if got > 0 or gold != "" else "Empty pockets. Word is out: nobody carries cash here today."); GameState.count("loot")
 	if n.dead or n.brain.health < 60: crime("rob", player, player.global_position)
 	get_tree().create_timer(1.1, false).timeout.connect(func(): if player._emote == "kneel": player._emote = "")
 	return got
