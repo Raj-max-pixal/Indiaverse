@@ -268,6 +268,7 @@ func _app_biz() -> void:
 	var K: Tasks = main.tasks; var L: Life = main.life; var me: Vector3 = main.player.global_position; var v := _title("Business", "Own a shop. It pays every morning, and well only with full shelves."); var tot := 0
 	for k in GameState.owned: var o: Dictionary = GameState.owned[k]; tot += Trade.earns(k, o); var c := int(Tasks.TRADE[o.t][1] * 0.8 * (1.0 - o.stock)); _btn(v, "%s, %s" % [o.name, Place.index().get(o.place, {"name": o.place}).name], func(): close(); main.trade.manage(k), "Shelves %d%% full.  %s" % [o.stock * 100, "Order goods for ₹%d" % c if c > 0 else "All in order"])
 	if tot > 0: _text(v, "Tomorrow about ₹%s" % Store.money(tot), 17, Style.MARI)
+	_btn(v, "Taxi, delivery and rental", func(): close(); main.firms.companies(), "Companies that use the vehicles in your garage")
 	_text(v, "For sale near you", 20, Style.MARI); var fs: Array = World.P.head.get("facilities", []).filter(func(f): return Tasks.TRADE.has(f.t) and not GameState.owned.has(Tasks.key(f))); var near := func(f): return Vector2(f.p[0] - me.x, f.p[2] - me.z).length()
 	fs.sort_custom(func(a, b): return near.call(a) < near.call(b)); var seen := {}
 	for f in fs: if seen.get(f.t, 0) < 2 and seen.size() < 12: seen[f.t] = seen.get(f.t, 0) + 1; _btn(v, Life.title(f), func(): if K.buy(f): show_app("biz") else: _way(Life.front(f), Life.title(f)), "₹%s.  About ₹%d a day.  %d m" % [Store.money(Tasks.price(f)), Tasks.TRADE[f.t][1], near.call(f)])
@@ -282,6 +283,7 @@ func _own(i: int) -> void: for w in main.vehicles: if is_instance_valid(w) and w
 func _fetch(i: int) -> void:
 	var P := World.P; if main.life.room or main.player.vehicle: GameState.toast.emit("Go to the street", "The vehicle needs a road beside you."); return
 	var b := P.nearest(main.player.global_position, 8, 4); if b[0] < 0 or b[2] > 60 or P.ewidth(b[0]) < Vehicle.SPECS[GameState.garage[i].kind].size.x + 1.2: GameState.toast.emit("No road near you", "Walk to a wider street and call again."); return
+	if Firms.at_work(i) != "": GameState.toast.emit("It is out working", "Bring it home first: Business, %s." % Firms.KINDS[Firms.at_work(i)].n); return
 	if Cabin.gone(i): GameState.toast.emit("It was stolen", "Tell the police at the station, then wait for a message."); return
 	close(); var v: Vehicle = main.tasks.fetch(i); if v: GameState.toast.emit(v.spec.name, "It stands at the side of the road. Press F to drive.")
 func _app_home() -> void:

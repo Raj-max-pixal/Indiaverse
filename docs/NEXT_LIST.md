@@ -538,21 +538,21 @@ Every point has its own line. The mark `[~]` comes from reading the code, not fr
 - [~] Building sites that slowly become finished buildings
 
 ## 7. Business
-- [ ] Open a hotel and manage bookings
-- [ ] Own and run a restaurant
-- [ ] Vehicle rental business
-- [~] Open a supermarket
-- [~] Run a clothing store
-- [ ] Repair and service centre
-- [ ] Taxi company
-- [ ] Delivery company
-- [ ] Working times of the staff
-- [ ] Customer complaints
-- [~] Accounts and taxes
-- [~] A small shop grows into a large business
-- [~] Name of the business through customer reviews
-- [~] Competition with other businesses in the city
-- [ ] Business messages on the phone
+- [x] Open a hotel and manage bookings **Done.**
+- [x] Own and run a restaurant **Done: menu of the day that fits weather and festivals, own cook.**
+- [x] Vehicle rental business **Done: with the vehicles in your garage.**
+- [x] Open a supermarket **Done: a grocery shop that grows to size 4.**
+- [x] Run a clothing store **Done.**
+- [x] Repair and service centre **Done: workshops can be bought.**
+- [x] Taxi company **Done.**
+- [x] Delivery company **Done.**
+- [x] Working times of the staff **Done.**
+- [x] Customer complaints **Done: answer within two days or your name suffers.**
+- [x] Accounts and taxes **Done.**
+- [x] A small shop grows into a large business **Done: four sizes; the building outside stays the same.**
+- [x] Name of the business through customer reviews **Done.**
+- [x] Competition with other businesses in the city **Done.**
+- [x] Business messages on the phone **Done.**
 
 ## 8. Games and activities
 - [ ] Badminton
@@ -630,7 +630,7 @@ Every point has its own line. The mark `[~]` comes from reading the code, not fr
 - [ ] Roads and public works improve
 - [ ] People move to other neighbourhoods
 - [ ] Children grow older over a long time
-- [ ] Businesses of the player grow
+- [x] Businesses of the player grow **Done.**
 - [ ] Property prices change
 - [ ] Number of people and traffic in the city changes
 - [~] Festival and season decorations come and go
