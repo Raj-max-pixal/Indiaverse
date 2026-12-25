@@ -31,10 +31,10 @@ func _physics_process(dt: float) -> void:
 	if s > _was: _next = maxf(_next, 5.0 if _was == 0 else 1.5); GameState.toast.emit("Police", WORD[s])      # first the call, then somebody starts driving
 	_was = s
 	if s > 0 and not player.air and not main.traffic.closed:
-		var want: Array = MAX[s]; var have := units.filter(func(u): return is_police(u.kind) and not u.leaving); if have.size() < want.size() and _next <= 0: _next = WAIT[s]; send(want[have.size()], Vector3.INF, player)
-		if law().blind < 70.0 and have.any(func(u): return not u.there): law()._seen = maxf(law()._seen, 2.0)      # the case stays open until the first unit has reached the place
-		if s >= 4 and not heli and _t > 1: heli = Heli.new(); heli.force = self; add_child(heli); heli.global_position = player.global_position + Vector3(330, 80, 210); GameState.toast.emit("Police helicopter", "It sees you from above. Get under a roof or lose it in the traffic.")
-		for u in have: if u.global_position.distance_to(player.global_position) < 55 and Engine.get_physics_frames() % 30 == 0 and _sight(u.global_position + Vector3.UP * 1.6): var lost: bool = law().blind > 6.0; law().sees(true); if lost: main.traffic._dispatch()
+		var want: Array = MAX[s]; var have := units.filter(func(u): return is_police(u.kind) and not u.leaving); if have.size() < want.size() and _next <= 0 and not Shade.hidden(): _next = WAIT[s]; send(want[have.size()], Vector3.INF, player)
+		if law().blind < 70.0 and not Shade.hidden() and have.any(func(u): return not u.there): law()._seen = maxf(law()._seen, 2.0)      # the case stays open until the first unit has reached the place
+		if s >= 4 and not heli and _t > 1 and not Shade.hidden(): heli = Heli.new(); heli.force = self; add_child(heli); heli.global_position = player.global_position + Vector3(330, 80, 210); GameState.toast.emit("Police helicopter", "It sees you from above. Get under a roof or lose it in the traffic.")
+		for u in have: if u.global_position.distance_to(player.global_position) < 55 and Engine.get_physics_frames() % 30 == 0 and not Shade.hidden() and _sight(u.global_position + Vector3.UP * 1.6): var lost: bool = law().blind > 6.0; law().sees(true); if lost: main.traffic._dispatch()
 		if Engine.get_physics_frames() % 60 == 0 and law().disguised(player) and not watched(player.global_position, 26): law().heat = maxf(0.0, law().heat - 1.4); law().wears = -1; law()._seen = minf(law()._seen, 1.0); GameState.toast.emit("They lost your description", "Other clothes, and nobody saw you change.")
 	else:
 		for u in units: if is_police(u.kind) and not u.leaving and not u.job.has("case") and not u.job.has("nab") and not u.job.has("report"): u.gone_quiet()

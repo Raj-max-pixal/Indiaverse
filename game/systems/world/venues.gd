@@ -17,3 +17,8 @@ static func add(P: Place, life: Life) -> void:
 		var best := {}; var bs := INF; for d in doors: if not d in used: var s := absf(d.far - q[1]); if s < bs: bs = s; best = d
 		if best.is_empty(): break
 		used.append(best); var nm: Array = NAMES.get(q[0], [""]); F.append({"t": q[0], "n": q[2] if q.size() > 2 else nm[absi(hash(P.id + q[0])) % nm.size()], "p": best.p, "yaw": best.yaw, "c": best.c, "guess": 1, "venue": true})
+	var near_: Array = life.doors(14, 150.0, 760.0, 78).filter(func(d): return not used.any(func(u): return Vector2(u.p[0] - d.p[0], u.p[2] - d.p[2]).length() < 4.0))      # chosen apart, so that no other shop moves
+	if near_.is_empty(): near_ = doors.filter(func(d): return not d in used)
+	if near_.is_empty(): near_ = life.doors(3, 30.0, 2500.0, 79, 4000.0)
+	if near_.size() > 0: var d: Dictionary = near_[0]; F.append({"t": "dealer", "n": DEALER[absi(hash(P.id)) % DEALER.size()], "p": d.p, "yaw": d.yaw, "c": d.c, "guess": 1, "venue": true})
+const DEALER := ["Kuruvi Old and Odd Things", "Pazhaya Porul Shop", "Kuruvi and Nobody, Antiques"]

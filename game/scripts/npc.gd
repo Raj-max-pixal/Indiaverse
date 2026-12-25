@@ -416,7 +416,7 @@ func _pursue(dt: float) -> float:
 	var P := target as Player; var q := (target.global_position - global_position) * Vector3(1, 0, 1); var L := q.length(); var ride := P != null and P.vehicle != null
 	if state == "arrest":
 		if mgr.law.stars() == 0: _resume(); return 0.0
-		if _lod % 8 == 0 and L < 45: mgr.law.sees(L < 7 or get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 1.6, target.global_position + Vector3.UP * 1.3, 17)).is_empty())
+		if _lod % 8 == 0 and L < 45 and not (P and Shade.hidden()): mgr.law.sees(L < 7 or get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 1.6, target.global_position + Vector3.UP * 1.3, 17)).is_empty())
 		if P and mgr.law.blind > 9.0: _resume(); return 0.0      # lost: they ask around instead of knowing where you are
 		if P and mgr.law.lethal() and L > 4.5 and L < 32 and not P.surrendered(): return _gunfight(dt, L)
 		if P and L < (2.6 if ride else 1.5) and P.pace() < 2.2:

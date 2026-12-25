@@ -66,6 +66,7 @@ static func use(id: String, player: Player) -> String:
 			GameState.worn["hands"] = id; return "Your fists are wrapped."
 		"weapon": Life.current.main.arms.take("" if Life.current.main.arms.id == id else id); return "Ready." if Life.current.main.arms.id == id else "Put away."
 		"ammo": return "It goes into the gun by itself. [R] loads."
+		"loot": return "This is only for carrying or selling. The dealer in old things buys it."
 		"swim": return "You put it on by itself when you go into the water."
 		"tool", "farm", "paper": return Life.current.main.play.use_tool(id)
 		"food":

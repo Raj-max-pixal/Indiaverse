@@ -77,6 +77,7 @@ func _draw() -> void:
 		var s := to(q[0], q[1]); if s.x < 0 or s.y < 14 or s.x > size.x or s.y > size.y or q[3] != "sight" and zoom < 0.5: continue
 		var fs := 15 if q[3] == "sight" else 13; var w := f.get_string_size(q[2], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x; var rc := Rect2(s.x - 6, s.y - fs, w + 20, fs + 8); if taken.any(func(r): return r.intersects(rc)): continue
 		taken.append(rc); draw_circle(s, 5, Style.INK); draw_circle(s, 3.5, FlyView.NAME_COL.get(q[3], Style.CREAM)); draw_string_outline(f, s + Vector2(8, 5), q[2], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5, Style.INK); draw_string(f, s + Vector2(8, 5), q[2], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Style.CREAM)
+	for q in main.life.facilities("dealer") + main.shade.signs(): var s := to(q.p[0], q.p[2]); draw_circle(s, 8, Style.CREAM); draw_circle(s, 6.5, BigMap.FAC[q.t][1]); draw_string(f, s + Vector2(-4, 5), BigMap.FAC[q.t][0], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Style.CREAM)
 	var m: Vector3 = main.missions.marker; if m != Vector3.INF: draw_circle(to(m.x, m.z), 8, Style.VERM, false, 3)
 	var p: Vector3 = main.player.global_position; var c := to(p.x, p.z); draw_circle(c, 9, Style.INK); draw_circle(c, 7, Style.CREAM); draw_circle(c, 5, Style.VERM)
 func _streets(P: Place) -> void:
