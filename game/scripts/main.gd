@@ -25,6 +25,8 @@ var force := Force.new()
 var garage := Garage.new()
 var kerb := Kerb.new()                  # vehicles that stand along every street
 var holes := Potholes.new()
+var stunts := Stunts.new()
+var arms_yellow := DiggerArms.new()   # shovel and arm of the yellow digger
 var own := OwnPlaces.new()              # mall, park, garage hall and what else the game adds to a town
 var garage_page := GaragePage.new()
 var cabin := Cabin.new()
@@ -109,7 +111,7 @@ func _ready() -> void:
 	outdoors.main = self; outdoors.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(outdoors); sport.main = self; add_child(sport); contest.main = self; add_child(contest); social.main = self; add_child(social); firms.main = self; add_child(firms); tutor.main = self; add_child(tutor); film.main = self; add_child(film); growth.main = self; add_child(growth)
 	living.main = self; living.process_mode = Node.PROCESS_MODE_PAUSABLE; player.living = living; add_child(living); house.main = self; house.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(house)
 	for n in [arms, force, garage, cabin, body, play, journey, work, heist, fair]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
-	for n in [kerb, holes]: n.main = self; n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
+	for n in [kerb, holes, stunts, arms_yellow]: n.main = self; n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
 	own.main = self; own.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(own); garage_page.main = self; add_child(garage_page)
 	arrive.main = self; guide.main = self; warm.main = self; arrive.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(arrive); add_child(guide); add_child(warm)
 	add_child(reply); bag.main = self; typing.main = self; add_child(bag); add_child(typing); Profiles.use()
@@ -156,7 +158,7 @@ func spawn_point() -> Vector3: var q: Array = World.P.head.spawn; return Vector3
 ## Leaves an auto, a scooter, a car and a bus of yours beside real streets near the start.
 func _park() -> void:
 	var P := World.P; var c := spawn_point(); var used: Array[Vector3] = []
-	for q in [["hatch", 18.0, Color(0.70, 0.05, 0.05)], ["moped", 9.0, Color(0.10, 0.22, 0.45)], ["suv", 60.0, Color(0.10, 0.10, 0.11)], ["auto", 10.0, Color.WHITE], ["scooter", 6.0, Color(0.55, 0.05, 0.05)], ["car", 26.0, Color(0.86, 0.86, 0.84)], ["auto", 45.0, Color.WHITE], ["bus", 70.0, Color.WHITE], ["scooter", 120.0, Color(0.08, 0.32, 0.30)], ["car", 160.0, Color(0.45, 0.05, 0.06)], ["bike", 14.0, Color(0.05, 0.05, 0.06)], ["sport", 34.0, Color(0.62, 0.02, 0.02)]]:
+	for q in [["hatch", 18.0, Color(0.70, 0.05, 0.05)], ["moped", 9.0, Color(0.10, 0.22, 0.45)], ["suv", 60.0, Color(0.10, 0.10, 0.11)], ["auto", 10.0, Color.WHITE], ["scooter", 6.0, Color(0.55, 0.05, 0.05)], ["car", 26.0, Color(0.86, 0.86, 0.84)], ["auto", 45.0, Color.WHITE], ["bus", 70.0, Color.WHITE], ["scooter", 120.0, Color(0.08, 0.32, 0.30)], ["car", 160.0, Color(0.45, 0.05, 0.06)], ["bike", 14.0, Color(0.05, 0.05, 0.06)], ["sport", 34.0, Color(0.62, 0.02, 0.02)], ["digger", 90.0, Color.WHITE]]:
 		for i in 72:
 			var wide := i < 24; var a: float = i * TAU / 24 + q[1]; var b := P.nearest(c + Vector3(cos(a), 0, sin(a)) * (q[1] + (0.0 if wide else 40.0 * (i / 24))), (5 if wide else 8) if q[0] != "bus" else 3, 3); if b[0] < 0 or P.ebridge(b[0]) or P.elen[b[0]] < 14 or P.ewidth(b[0]) < ((5.0 if wide else 3.9) if q[0] != "bus" else 7.0): continue
 			var at := P.along(b[0], clampf(b[1], 6, P.elen[b[0]] - 6)); var t: Vector3 = at[1]; var sz: Vector3 = Vehicle.SPECS[q[0]].size; var p: Vector3 = at[0] + Vector3.UP.cross(t).normalized() * (P.ewidth(b[0]) / 2 - sz.x / 2 - 0.35); p.y = P.height(p.x, p.z) + 0.05
@@ -311,7 +313,7 @@ func _interact() -> void:
 		for v in vehicles: if is_instance_valid(v): var d := _gap(v, p); if d < vb: vb = d; veh = v
 		if not veh: for c in traffic.cars: if c.speed < 7: var d := _gap(c, p); if d < vb: vb = d; jack = c
 		var say := ""
-		if veh: say = ({"scooter": "Ride ", "moped": "Ride ", "bike": "Ride ", "police_bike": "Ride ", "surf": "Take the ", "jetski": "Ride ", "cycle": "Ride ", "horse": "Ride ", "escooter": "Ride ", "cruiser": "Ride ", "streetbike": "Ride ", "racer": "Ride "}.get(veh.kind, "Drive ")) + veh.spec.name
+		if veh: say = ({"scooter": "Ride ", "moped": "Ride ", "vandi": "Ride ", "bike": "Ride ", "police_bike": "Ride ", "surf": "Take the ", "jetski": "Ride ", "cycle": "Ride ", "horse": "Ride ", "escooter": "Ride ", "cruiser": "Ride ", "streetbike": "Ride ", "racer": "Ride "}.get(veh.kind, "Drive ")) + veh.spec.name
 		elif jack: say = "Take the " + jack.prompt_name()
 		if say == "" and not _near and offer.is_empty() and pets.mine and pets.mine.visible and pets.mine.global_position.distance_to(p) < 1.6 and player.pace() < 0.3: say = "[N]  " + String(pets.mine.own.name)
 		if say.begins_with("[N]"): hud.set_prompt(""); hud.say_prompt(say)

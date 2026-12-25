@@ -107,8 +107,9 @@ func places() -> Array:
 func find(t: String, most := 12) -> Array:
 	t = t.strip_edges().to_lower(); if t.length() < 2: return []
 	var p := here(); var a := []; var L := places(); var ks := {}
-	for k in WORDS: for w in WORDS[k].split(" "): if w.begins_with(t) or t.length() > 3 and t.begins_with(w) and w.length() > 3 or t.contains(" ") and t.split(" ").has(w): ks[k] = 0.0 if WORDS[k].begins_with(t) or t.begins_with(k) or w == t else 1.0; break
+	for k in WORDS: for w in WORDS[k].split(" "): if w.begins_with(t) or t.length() > 3 and t.begins_with(w) and w.length() > 3 or t.contains(" ") and t.split(" ").has(w) and not w in ["shop", "station", "market"]: ks[k] = 0.0 if WORDS[k].begins_with(t) or t.begins_with(k) or w == t else 1.0; break
 	for k in Life.TITLE: if Life.TITLE[k].to_lower().contains(t): ks[k] = 0.0
+	if t.contains("mall"): ks = {"mall": 0.0}
 	for q in L:
 		var n: String = q[1].to_lower(); var by := n.contains(t); if not by and not ks.has(q[0]): continue
 		var d := _flat(p, q[2]); a.append([q[0], q[1], q[2], d, d + (0.0 if by or ks[q[0]] == 0.0 else 600.0)])

@@ -1,9 +1,9 @@
 class_name TrafficCar extends AnimatableBody3D
 ## Drives the real street network on the left, slows for bends, queues, yields at junctions and has a driver with a mind.
-const CRUISE := {"auto": 9.0, "car": 13.0, "bus": 9.5, "scooter": 11.0, "bike": 13.0, "sport": 14.0, "hatch": 13.0, "suv": 13.5, "taxi": 12.0, "moped": 10.5, "lorry": 9.0, "pickup": 10.0, "tractor": 5.5, "digger": 5.0, "cycle": 4.2, "escooter": 11.0, "cruiser": 11.5, "streetbike": 13.5, "racer": 14.0, "sedan": 13.0, "luxury": 13.5, "van": 10.5, "tipper": 8.0, "coach": 10.0}
+const CRUISE := {"raja": 11.0, "rani": 12.5, "kutti": 12.0, "jeep": 12.0, "vandi": 10.0, "auto": 9.0, "car": 13.0, "bus": 9.5, "scooter": 11.0, "bike": 13.0, "sport": 14.0, "hatch": 13.0, "suv": 13.5, "taxi": 12.0, "moped": 10.5, "lorry": 9.0, "pickup": 10.0, "tractor": 5.5, "digger": 5.0, "cycle": 4.2, "escooter": 11.0, "cruiser": 11.5, "streetbike": 13.5, "racer": 14.0, "sedan": 13.0, "luxury": 13.5, "van": 10.5, "tipper": 8.0, "coach": 10.0}
 const STREET := [16.0, 12.5, 11.0, 9.5, 8.0, 6.5, 5.0]
-const HALF := {"scooter": 1, "bike": 1, "moped": 1, "cycle": 1, "escooter": 1, "cruiser": 1, "streetbike": 1, "racer": 1}      # two-wheelers slip through gaps others cannot
-const NEED := {"auto": 4.0, "car": 5.0, "bus": 7.0, "scooter": 3.2, "bike": 3.2, "sport": 5.0, "hatch": 4.6, "suv": 5.0, "taxi": 5.0, "moped": 3.2, "lorry": 7.5, "pickup": 4.6, "tractor": 5.0, "digger": 6.0, "cycle": 2.4, "escooter": 3.2, "cruiser": 3.4, "streetbike": 3.2, "racer": 3.2, "sedan": 5.0, "luxury": 5.2, "van": 5.0, "tipper": 7.0, "coach": 7.0}
+const HALF := {"vandi": 1, "scooter": 1, "bike": 1, "moped": 1, "cycle": 1, "escooter": 1, "cruiser": 1, "streetbike": 1, "racer": 1}      # two-wheelers slip through gaps others cannot
+const NEED := {"raja": 5.0, "rani": 5.0, "kutti": 4.4, "jeep": 4.8, "vandi": 3.2, "auto": 4.0, "car": 5.0, "bus": 7.0, "scooter": 3.2, "bike": 3.2, "sport": 5.0, "hatch": 4.6, "suv": 5.0, "taxi": 5.0, "moped": 3.2, "lorry": 7.5, "pickup": 4.6, "tractor": 5.0, "digger": 6.0, "cycle": 2.4, "escooter": 3.2, "cruiser": 3.4, "streetbike": 3.2, "racer": 3.2, "sedan": 5.0, "luxury": 5.2, "van": 5.0, "tipper": 7.0, "coach": 7.0}
 var kind := "auto"
 var tint := Color.WHITE
 var brain: Brain
@@ -39,13 +39,14 @@ var line := {}                  # a bus: the route it drives, from end to end an
 var heading_to := 0
 static func make(k: String, b: Brain) -> TrafficCar:
 	var c := TrafficCar.new(); c.kind = k; c.brain = b; c._rng.seed = b.id * 7 + 1; c.size = Vehicle.SPECS[k].size; var paint := [Color(0.86, 0.86, 0.84), Color(0.45, 0.05, 0.06), Color(0.08, 0.14, 0.28), Color(0.50, 0.52, 0.55), Color(0.10, 0.10, 0.11), Color(0.30, 0.10, 0.06)]
-	c.tint = paint[c._rng.randi() % 6] if k in ["car", "scooter", "bike", "hatch", "suv", "moped", "pickup", "cycle", "escooter", "cruiser", "streetbike", "racer", "sedan", "luxury", "tipper"] else Color.WHITE; c._model = Vehicle.model(k, c.tint); c.add_child(c._model); for w in c._model.find_children("wheel*", "", true, false): c._wheels.append(w)
+	c.tint = paint[c._rng.randi() % 6] if k in ["car", "scooter", "bike", "hatch", "suv", "moped", "pickup", "cycle", "escooter", "cruiser", "streetbike", "racer", "sedan", "luxury", "tipper"] else Color.WHITE; c.tint = Livery.common(k, c._rng, c.tint); c._model = Vehicle.model(k, c.tint); c.add_child(c._model); for w in c._model.find_children("wheel*", "", true, false): c._wheels.append(w)
 	var r := driver(k, b.id); if r: c.add_child(r)
 	return c
 ## Whoever sits at the wheel, dressed from a number so the same driver always looks the same.
 static func driver(k: String, sd: int) -> CharacterRig:
 	var seat = Vehicle.SPECS[k].seat; if seat == null: return null
-	var g := RandomNumberGenerator.new(); g.seed = sd; var r := CharacterRig.make("man_shirt" if k == "auto" or g.randf() < 0.5 else "man_formal", {"skin": Npc.SKINS[g.randi() % 4], "top": Color(0.80, 0.68, 0.42) if k == "auto" else Npc.LOOKS.man_shirt.top[g.randi() % 5], "bottom": Color(0.2, 0.2, 0.24), "plain": k == "auto"}); r.name = "driver"; r.transform = Vehicle.seat_xf(k); r.sit = 1; r.ready.connect(func(): r.animate(0.25); r.skel.force_update_all_bone_transforms())      # bones only take a pose inside the scene
+	var g := RandomNumberGenerator.new(); g.seed = sd; var r := CharacterRig.make("man_shirt" if k == "auto" or g.randf() < 0.5 else "man_formal", {"skin": Npc.SKINS[g.randi() % 4], "top": Color(0.80, 0.68, 0.42) if k == "auto" else Npc.LOOKS.man_shirt.top[g.randi() % 5], "bottom": Color(0.2, 0.2, 0.24), "plain": k == "auto"}); r.name = "driver"; r.transform = Vehicle.seat_xf(k); r.sit = 1; r.ride = Stunts.pose(k); if r.ride.size() > 0: r.position.z += r.ride.fwd; r.ride.hand = r.transform.affine_inverse() * r.ride.hand
+	r.ready.connect(func(): r.animate(0.25); r.skel.force_update_all_bone_transforms())      # bones only take a pose inside the scene
 	r.lite.visibility_range_end = 60; return r
 func _ready() -> void:
 	sync_to_physics = false; collision_layer = 8; collision_mask = 0; add_to_group("traffic"); physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; var c := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = size; c.shape = b; c.position.y = size.y / 2 + 0.3; add_child(c)
@@ -127,7 +128,7 @@ func _shout() -> void:
 func busy() -> bool: return is_instance_valid(fare) or _rider != null or halted > 0
 ## Speed allowed by a passenger waving, or by a bus stop on this side of the road.
 func _stop_for(left: float) -> float:
-	if _park_t > 0 and yielding <= 0 and left > 12 and kind in ["car", "hatch", "suv", "sedan", "luxury", "van"] and _gap > 8 and World.P.ewidth(e) >= 8 and _rng.randf() < 0.0012: _park_t = -60.0; halted = _rng.randf_range(8, 18); var w := World.P.ewidth(e); _lat_to = clampf(w / 2 - size.x / 2 - 0.15 - minf(w * 0.25, w / 2 - size.x / 2 - 0.2), 0.0, 1.6); mgr.stats["parked"] = mgr.stats.get("parked", 0) + 1; return maxf(speed - 1.0, 0.0)
+	if _park_t > 0 and yielding <= 0 and left > 12 and kind in ["car", "hatch", "suv", "sedan", "luxury", "van", "raja", "rani", "kutti", "jeep"] and _gap > 8 and World.P.ewidth(e) >= 8 and _rng.randf() < 0.0012: _park_t = -60.0; halted = _rng.randf_range(8, 18); var w := World.P.ewidth(e); _lat_to = clampf(w / 2 - size.x / 2 - 0.15 - minf(w * 0.25, w / 2 - size.x / 2 - 0.2), 0.0, 1.6); mgr.stats["parked"] = mgr.stats.get("parked", 0) + 1; return maxf(speed - 1.0, 0.0)
 	_park_t += 0.016
 	if kind == "auto" and fare != null:
 		if not is_instance_valid(fare) or not fare.state in ["act", "board"] or fare.state == "act" and fare.action != "hail_auto": fare = null; return 99.0

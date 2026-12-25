@@ -126,3 +126,62 @@ func v9_w_holes() -> void:
 		var s := P.along(best[0], best[1] - 11.0); var d: Vector3 = ((best[2][0] as Vector3) - s[0]) * Vector3(1, 0, 1); d = d.normalized(); var side: Vector3 = Vector3.UP.cross(d) * (0.0 if k == "bike" else Vehicle.SPECS[k].size.x * 0.4); var o: Vector3 = best[2][0] - d * 11.0 - side; await at(o + Vector3.UP * 0.3); var v := Vehicle.make(k, Transform3D(Basis(Vector3.UP, atan2(d.x, d.z)), o + Vector3.UP * 0.1)); main.add_child(v); main.vehicles.append(v); Garage.state(v).on = true; Cabin.st(v).fuel = 1.0; await secs(0.2); main.player.enter_vehicle(v); await secs(0.2)
 		var h0 := H.hits; var low := 99.0; var hop := 0.0; v.speed = 8.0; for i in 150: await get_tree().physics_frame; low = minf(low, v.speed) if H.hits > h0 else low; hop = maxf(hop, absf(v._hop)); if v.global_position.distance_to(o) > 16: break
 		ok(H.hits > h0 and hop > 0.02, "%s is shaken by the hole" % k, [H.hits - h0, hop, low]); main.player.leave_vehicle(); main.vehicles.erase(v); v.queue_free()
+
+# --- old saloons, jeep, scooter, liveries, bike tricks, digger -----------------------------------------------------------
+func _long() -> Array:      # a straight, wide enough street to drive on: [start, direction, edge]
+	var P := World.P; var b := []; var bl := 0.0
+	for e in P.elen.size():
+		if P.ebridge(e) or P.ecls(e) > 7 or P.ecls(e) == 0 or P.ewidth(e) < 5.0 or P.elen[e] < 70: continue
+		var a := P.along(e, 4.0); var z := P.along(e, P.elen[e] - 4.0); var st: float = a[0].distance_to(z[0]) / (P.elen[e] - 8.0); var s: float = P.elen[e] if st > 0.995 and P.elen[e] < 400 else 0.0; if s > bl: bl = s; b = [a[0], (z[0] - a[0]).normalized(), e]
+	return b
+func _sit(k: String, o: Vector3, d: Vector3, tint := Color.WHITE) -> Vehicle:
+	await at(o + Vector3.UP * 0.3); var v := Vehicle.make(k, Transform3D(Basis(Vector3.UP, atan2(d.x, d.z)), Vector3(o.x, World.ground(o + Vector3.UP), o.z)), tint); main.add_child(v); main.vehicles.append(v); Garage.state(v).on = true; Cabin.st(v).fuel = 1.0; await secs(0.2); main.player.enter_vehicle(v); await secs(0.3); return v
+func _off(v: Vehicle) -> void: GameInput.virtual.clear(); if main.player.vehicle: main.player.leave_vehicle()
+func v9_w_cars() -> void:
+	Settings.v.npcs = 0; Settings.v.traffic = 0; main.life.leave_place(); var s := _long(); ok(s.size() > 0, "a straight street"); if s.is_empty(): return
+	for k in ["raja", "rani", "kutti", "jeep", "vandi"]:
+		var v: Vehicle = await _sit(k, s[0], s[1], Color(0.6, 0.05, 0.05)); var a := v.global_position; GameInput.virtual = {"forward": 1.0}; await secs(4.0); var d := v.global_position.distance_to(a); GameInput.virtual.clear(); var need: bool = Motors.CAT.keys().any(func(i): return Motors.CAT[i][2] == k)
+		var hd: Vector3 = main.player.rig.skel.global_transform * main.player.rig.skel.get_bone_global_pose(main.player.rig._b.head).origin; ok(d > 14 and v._wheels.size() >= 2 and need, "%s drives and is in the showroom" % k, [d, v._wheels.size(), need, v.to_local(hd)]); _off(v); main.vehicles.erase(v); v.queue_free()
+	var g := Vehicle.make("auto", Transform3D(), Livery.GREEN); main.add_child(g); var y := Vehicle.make("auto", Transform3D(), Color.WHITE); main.add_child(y); var col := func(v: Vehicle) -> Color:
+		var c := Color.BLACK; var n := 0
+		for mi in v._model.find_children("*", "MeshInstance3D", true, false):
+			for i in mi.mesh.get_surface_count():
+				if mi.mesh.surface_get_material(i) and mi.mesh.surface_get_material(i).resource_name == "paint" and mi.name != "lite": for q in mi.mesh.surface_get_arrays(i)[Mesh.ARRAY_COLOR]: c += q; n += 1
+		return c / maxf(n, 1)
+	var cg: Color = col.call(g); var cy: Color = col.call(y); ok(cg.g > cg.r * 1.5 and cy.r > cy.g, "green auto beside the yellow one", [cg, cy]); g.queue_free(); y.queue_free(); var J := 0; var r := RandomNumberGenerator.new(); r.seed = 3; for i in 40: J += int(Livery.same(Livery.common("bus", r, Color.WHITE), Livery.BLUE))
+	ok(J > 8 and J < 32, "some buses are blue and white", J)
+func v9_w_bike() -> void:
+	Settings.v.npcs = 14; Settings.v.traffic = 0; main.life.leave_place(); var s := _long(); var ST: Stunts = main.stunts; var P: Player = main.player
+	for k in ["bike", "scooter", "vandi", "racer", "cruiser", "streetbike", "cycle", "moped"]:
+		var v: Vehicle = await _sit(k, s[0], s[1]); await secs(0.4); var worst := 0.0
+		for sd in ["L", "R"]: var hand: Vector3 = P.rig.skel.global_transform * P.rig.skel.get_bone_global_pose(P.rig._b["hand_" + sd]).origin; var g: Vector3 = Stunts.GRIP[k] * Vector3(1.0 if sd == "L" else -1.0, 1, 1); worst = maxf(worst, (v.global_transform * v.sway() * g).distance_to(hand))
+		ok(worst < 0.17, "hands on the bars of the " + k, worst); _off(v); main.vehicles.erase(v); v.queue_free()
+	var v: Vehicle = await _sit("bike", s[0], s[1]); GameInput.virtual = {"forward": 1.0}; await secs(2.6); GameInput.virtual = {"forward": 1.0, "dodge_left": 1.0}; await secs(0.65); var hi := v.lift; var wf: Node3D = v._wheels.filter(func(w): return w.name == "wheel_f")[0]; var h := wf.global_position.y - World.ground(wf.global_position); GameInput.virtual = {"forward": 0.6}; await secs(0.9); ok(hi > 0.5 and h > 0.75 and absf(v.lift) < 0.05 and P.vehicle == v, "front wheel up and down again", [hi, h, v.lift]); ok(ST.tricks().wheelie > 4.0, "metres are counted", ST.tricks())
+	v.speed = 14.0; GameInput.virtual = {"dodge_right": 1.0}; await secs(0.45); ok(v.lift < -0.35, "on the front wheel", v.lift); GameInput.virtual.clear(); await secs(1.0)
+	v.global_position = s[0] + Vector3.UP * 0.1; v.rotation.y = atan2(s[1].x, s[1].z); v.speed = 9.0; GameInput.virtual = {"dodge_left": 1.0, "forward": 1.0}; await secs(2.2); ok(P.vehicle == null and int(ST.tricks().falls) >= 1, "held too long: it goes over", [ST.tricks()]); GameInput.virtual.clear(); await secs(0.5)
+func v9_w_digger() -> void:
+	Settings.v.npcs = 20; Settings.v.traffic = 0; main.life.leave_place(); var s := _long(); var D: DiggerArms = main.arms_yellow; var v: Vehicle = await _sit("digger", s[0] + s[1] * 20.0, s[1]); var A := DiggerArms.parts(v); await secs(0.3)
+	var tip := func() -> float: return A.n_shovel.global_position.y - v.global_position.y
+	var y0: float = tip.call(); GameInput.virtual = {"dodge_left": 1.0}; await secs(2.0); GameInput.virtual.clear(); await secs(0.1); ok(tip.call() > y0 + 1.0, "the front shovel goes up", [y0, tip.call()]); GameInput.virtual = {"dodge_right": 1.0}; await secs(2.6); GameInput.virtual.clear(); await secs(0.1); ok(tip.call() < y0 + 0.1, "and down", tip.call())
+	for n in main.traffic.people: if n.global_position.distance_to(v.global_position) < 6: n.global_position += Vector3(9, 0, 0)
+	GameInput.virtual = {"stance!": 1.0}; await secs(0.1); GameInput.virtual.clear(); await secs(0.1); ok(A.rear, "X changes to the back arm"); var low := 99.0; GameInput.virtual = {"kick!": 1.0}; await secs(0.1); GameInput.virtual.clear(); var seen := false; var look := 0
+	for i in 160: await secs(0.1); low = minf(low, A.n_scoop.global_position.y - v.global_position.y); seen = seen or A.load_back.visible; look = maxi(look, main.traffic.people.filter(func(n): return is_instance_valid(n) and n.state in ["watch", "film"]).size()); if D.step < 0 and i > 20: break
+	ok(low < 0.45 and seen and D.heaps.size() == 1 and D.holes.size() == 1 and D.step < 0, "it digs: scoop in the ground, earth in it, a heap beside", [low, seen, D.heaps.size(), D.holes.size(), D.step]); ok(look >= 1, "people stand and look", [look, main.traffic.people.size()])
+	GameInput.virtual = {"stance!": 1.0}; await secs(0.1); GameInput.virtual.clear(); var h: Vector3 = D.heaps[0][0].global_position; var d: Vector3 = s[1]; v.global_position = Vector3(h.x, v.global_position.y, h.z) - d * 6.0; v.rotation.y = atan2(d.x, d.z); GameInput.virtual = {"dodge_right": 1.0, "forward": 0.6}; for i in 60: await secs(0.1); if A.front_load > 0.3: break
+	GameInput.virtual.clear(); ok(A.front_load > 0.3, "the shovel takes the heap", A.front_load); v.speed = 0.0; GameInput.virtual = {"kick!": 1.0}; await secs(0.1); GameInput.virtual.clear(); await secs(0.5); ok(A.front_load == 0.0 and D.heaps.size() >= 1 and A.tip > 0.4, "K tips it out", [A.front_load, D.heaps.size(), A.tip]); _off(v)
+# --- the map and its search ----------------------------------------------------------------------------------------------
+func v9_w_map() -> void:
+	Settings.v.npcs = 0; Settings.v.traffic = 0; await at(main.spawn_point(), 0.0); await secs(2.0); var N: Compass = main.nav
+	ok(N.close.size() >= 3 and N.close.all(func(q): return q.size() >= 3), "the small map has places around you", N.close.size()); main.pause(); main.menu.open("map"); for i in 12: await get_tree().process_frame
+	var M: Menu = main.menu; var B: BigMap = M._big; ok(B.z > 1000.0 and B.at.distance_to(B.here()) < 0.02 if "at" in B else B.z > 1000.0, "opens where you are, streets readable", B.z); B.look_at_km(B.here() + Vector2(300, 200), 20.0); for i in 4: await get_tree().process_frame
+	var e := InputEventKey.new(); e.pressed = true; e.keycode = KEY_HOME; e.physical_keycode = KEY_HOME; Input.parse_input_event(e); for i in 90: await get_tree().process_frame
+	ok(B.z > 1000.0, "the key brings you back to your place", B.z); B.look_at_km(B.here() + Vector2(300, 200), 20.0); var btn := B.find_children("*", "", true, false).filter(func(n): return n is BaseButton and n.is_visible_in_tree()); ok(btn.size() > 0, "the round button is there"); if btn.size() > 0: btn[0].pressed.emit(); for i in 90: await get_tree().process_frame
+	ok(B.z > 1000.0, "the button too", B.z)
+	for q in [["shopping mall", ["mall"]], ["gym", ["gym"]], ["petrol", ["fuel"]]]:
+		M._search(q[0]); await get_tree().process_frame; var F: Array = M._side.get_children().filter(func(c): return c.has_meta("found")).map(func(c): return c.get_meta("found")); var towns := {}; for f in F: towns[f[3]] = 1
+		ok(towns.size() >= 15 and F.all(func(f): return f[0] in q[1]) and N.find(q[0]).all(func(f): return f[0] in q[1] or f[1].to_lower().contains(q[0])), "search '%s' finds it in many towns" % q[0], [towns.size(), F.size(), N.find(q[0]).map(func(f): return f[0])])
+	var all := Kinds.find(["mall"], "", true, "", 5); var have := {}; for f in all: have[f[3]] = 1
+	ok(have.size() == Place.index().size(), "every town has its own mall in the list", [have.size(), Place.index().size()]); M._f_city.select(M._towns.find("madurai")); M._f_kind.select(1); M._filter(); await get_tree().process_frame; var G: Array = M._side.get_children().filter(func(c): return c.has_meta("found")); ok(G.size() > 0 and G.all(func(c): return c.get_meta("found")[3] == "madurai" and c.get_meta("found")[0] == "mall"), "town and kind filter", G.size())
+	M._f_own.button_pressed = true; M._f_kind.select(0); M._filter(); G = M._side.get_children().filter(func(c): return c.has_meta("found")); ok(B.only_own and G.size() >= 6 and G.all(func(c): return c.get_meta("found")[4]), "only the special places", G.size()); if G.size() > 0: G[0].pressed.emit(); for i in 60: await get_tree().process_frame
+	ok(GameState.pin != Vector2.INF and B.z > 900, "a result jumps there and sets the mark", [GameState.pin, B.z]); main.resume(); main.open_menu(); main.menu.open("map"); for i in 6: await get_tree().process_frame
+	main.menu._search("shopping mall"); await get_tree().process_frame; ok(main.menu._side.get_children().any(func(c): return c.has_meta("found")), "also from the main menu")

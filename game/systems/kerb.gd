@@ -14,7 +14,7 @@ func clear() -> void:
 	for q in parked: if is_instance_valid(q[0]): main.vehicles.erase(q[0]); q[0].queue_free()
 	parked.clear(); gone.clear()
 static func pick(P: Place, w: float, x: float) -> String:
-	var L: Array = ["scooter", "moped", "bike", "scooter", "cycle", "bike"] if w < 4.6 else (["scooter", "auto", "bike", "hatch", "moped", "car", "auto", "bike", "cruiser"] if w < 7.0 else ["car", "hatch", "auto", "bike", "suv", "sedan", "scooter", "taxi", "pickup", "van", "cruiser", "car"])
+	var L: Array = ["scooter", "moped", "bike", "scooter", "cycle", "bike", "vandi"] if w < 4.6 else (["scooter", "auto", "bike", "hatch", "moped", "car", "auto", "bike", "cruiser", "kutti", "vandi", "raja"] if w < 7.0 else ["car", "hatch", "auto", "bike", "suv", "sedan", "scooter", "taxi", "pickup", "van", "cruiser", "car", "raja", "rani", "kutti", "jeep"])
 	if P.head.kind in ["village", "hill"] and x > 0.88 and w >= 4.6: return "tractor"
 	return L[int(x * 0.999 * L.size())]
 ## The places on one street: [distance along it, side, kind, colour]
@@ -51,7 +51,9 @@ func _physics_process(dt: float) -> void:
 			best = d; pick_ = [q, [e, i]]
 	_fresh -= 1; if pick_.is_empty(): return
 	var T: Transform3D = pick_[0][0]; if get_tree().get_nodes_in_group("drivable").any(func(o): return o.global_position.distance_to(T.origin) < 5.5): gone[pick_[1]] = true; return
-	var v := Vehicle.make(pick_[0][1], T, pick_[0][2] if not pick_[0][1] in ["auto", "taxi", "tractor"] else Color.WHITE); v.process_mode = Node.PROCESS_MODE_PAUSABLE; main.add_child(v); main.vehicles.append(v); parked.append([v, pick_[1], T.origin])
+	var v := Vehicle.make(pick_[0][1], T, _tint(pick_[0][1], pick_[0][2], T)); v.process_mode = Node.PROCESS_MODE_PAUSABLE; main.add_child(v); main.vehicles.append(v); parked.append([v, pick_[1], T.origin])
 var _of := {}
 var _fresh := 12                   # just arrived: the first ones may stand close by
 func arrive() -> void: clear(); _of.clear(); _fresh = 14
+static func _tint(k: String, c: Color, T: Transform3D) -> Color:
+	var r := RandomNumberGenerator.new(); r.seed = hash(T.origin.snapped(Vector3.ONE)); return Livery.common(k, r, c if not k in ["auto", "taxi", "tractor", "bus"] else Color.WHITE)

@@ -2,7 +2,7 @@ class_name Cabin extends CanvasLayer
 ## Sitting in a vehicle: the key and the starter, fuel, battery, seat belt, lamps low and high, wipers, horns, seat, the panel in front of the driver,
 ## help on the road, and what happens when somebody takes your vehicle. The values live in the vehicle's own state (Garage.state).
 const TANK := 60.0                 # kilometres on a full tank
-const LITRES := {"bus": 160.0, "coach": 200.0, "lorry": 160.0, "tipper": 160.0, "fire_engine": 120.0, "suv": 55.0, "luxury": 60.0, "sport": 55.0, "auto": 9.0, "bike": 12.0, "scooter": 5.0, "moped": 6.0}
+const LITRES := {"raja": 45.0, "rani": 50.0, "kutti": 28.0, "jeep": 50.0, "vandi": 7.0, "bus": 160.0, "coach": 200.0, "lorry": 160.0, "tipper": 160.0, "fire_engine": 120.0, "suv": 55.0, "luxury": 60.0, "sport": 55.0, "auto": 9.0, "bike": 12.0, "scooter": 5.0, "moped": 6.0}
 const HORNS := {"": ["The one it came with", 0], "horn_car": ["Two-tone car horn", 250], "horn_air": ["Air horn", 900], "horn_tune": ["Lorry tune, eight notes", 700], "horn_beep": ["Electric beep", 200], "horn_bell": ["Bell", 80]}
 const NEW := {"fuel": 1.0, "bat": 100.0, "belt": false, "beam": 1, "wipe": 0, "horn": "", "puc": 0, "seat_z": 0.0, "seat_y": 0.0, "hand": false, "inside": false}
 const WIPE := ["off", "now and then", "slow", "fast"]
@@ -64,7 +64,7 @@ static func horn(v: Vehicle) -> String:
 	if v.kind == "cycle": return "horn_bell"
 	if v is Horse: return "neigh"
 	if v.kind == "escooter": return "horn_beep"
-	return v.spec.horn if v.size.x > 2.2 or v.kind in ["auto", "bike", "scooter", "moped", "racer", "streetbike", "cruiser"] or v is Boat or v is Aeroplane else "horn_car"
+	return v.spec.horn if v.size.x > 2.2 or v.kind in ["auto", "bike", "scooter", "moped", "vandi", "racer", "streetbike", "cruiser"] or v is Boat or v is Aeroplane else "horn_car"
 func _physics_process(dt: float) -> void:
 	if main.state != main.PLAY or not World.P: _dial.visible = false; return
 	var v := player.vehicle; if v and not runs(v): v = null
