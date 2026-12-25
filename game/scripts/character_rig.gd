@@ -36,6 +36,7 @@ var _punch := -1.0
 var _punch_side := "R"
 var _flinch := 0.0
 var _kick := -1.0
+var ear := false             # the phone in the right hand is held to the ear, also while walking
 var guard := 0.0             # both arms up in front of the face
 var rag: Ragdoll             # set while the body falls freely
 var _from := []              # the pose the body fell into, blended out while getting up
@@ -258,6 +259,7 @@ func animate(dt: float) -> void:
 		var up := Vector3(sx * (0.17 + 0.05 * run), -cos(sw), sin(sw)); var fo := Vector3(sx * lerpf(0.07, -0.18, run), -cos(sw + bend), sin(sw + bend)); var fi := lerpf(0.25, 0.8, run)
 		if talking > 0 and side == "R": var w := talking * (0.5 + 0.5 * sin(_t * 2.6)); up = up.lerp(Vector3(-0.35, -0.8, 0.4), w); fo = fo.lerp(Vector3(-0.1, 0.35, 0.9), w); fi = 0.1
 		if gw > 0 and G.has(side.to_lower()): var g: Array = G[side.to_lower()]; up = up.lerp(g[0], gw); fo = fo.lerp(g[1], gw); fi = lerpf(fi, g[2], gw)
+		if ear and side == "R" and sit < 0.5: up = Vector3(-0.42, -0.62, 0.42); fo = Vector3(0.20, 0.95, -0.12); fi = 0.8
 		if _held_n == "umbrella" and side == "R": up = Vector3(-0.16, -0.95, 0.22); fo = Vector3(0.16, 0.80, 0.52); fi = 0.95
 		if carry > 0: up = up.lerp(Vector3(sx * 0.15, -0.85, 0.35), carry); fo = fo.lerp(Vector3(-sx * 0.22, -0.05, 1.0), carry)
 		if airborne > 0: up = up.lerp(Vector3(sx * 0.75, -0.45, 0.2), airborne); fo = fo.lerp(Vector3(sx * 0.6, 0.0, 0.7), airborne)

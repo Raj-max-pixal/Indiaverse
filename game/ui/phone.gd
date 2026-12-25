@@ -39,18 +39,17 @@ const NOTES := ["Did you eat?", "Saw somebody who walks exactly like you. It was
 const CALLS := ["Nothing, nothing. I just called to hear if you are alive.", "Guess who got the corner seat in the bus? Me!", "Are you free on Sunday? We need one more for cricket.", "I made too much sambar. Bring a vessel."]
 func _friends(dt: float) -> void:
 	if ringing.size() > 0:
-		_ring_t -= dt; if fmod(_ring_t, 3.0) < dt: Sfx.play("ring", -8)
-		if _ring_t <= 0: msg(ringing.name, "Missed call. I tried you, nanba."); ringing = {}
+		_ring_t -= dt; if _ring_t <= 0: msg(ringing.name, "Missed call. I tried you, nanba."); main.culture.calls.missed(ringing); ringing = {}
 		return
 	var h := int(GameState.hour); if h == _hr or main.state != main.PLAY: return
-	_hr = h; var c := Reply.contacts(); if h < 8 or h > 21 or c.is_empty() or randf() > 0.12 or main.race.active() or main.life.room and main.life.room.kind == "station": return
-	hail(c.pick_random(), randf() < 0.45)
+	_hr = h; var c := Reply.contacts(); if h < 8 or h > 21 or c.is_empty() or randf() > 0.12 or not main.culture.calls.free_() or main.race.active() or main.life.room and main.life.room.kind == "station": return
+	hail(c.pick_random(), false)      # calls come from systems/culture/calls.gd
 func hail(c: Dictionary, call_: bool) -> void:
-	if call_: ringing = c; _ring_t = 15.0; GameState.toast.emit("%s is calling" % c.name, "O answers the phone")
+	if call_: ringing = c; _ring_t = 15.0; GameState.toast.emit("%s is calling" % c.name, "Enter answers, Backspace refuses")
 	else: var t: String = NOTES.pick_random(); msg(c.name, t); Sfx.play("coin", -14, 1.6); GameState.toast.emit("Message from " + c.name, t)
 var _since := 0
 func open(a := "") -> void:
-	main.living.did("phone")
+	main.living.did("phone"); if a == "" and ringing.has("tree"): main.culture.calls.answer(); return
 	if on: return
 	var P: Player = main.player; if P.vehicle and absf(P.vehicle.speed) > 3: GameState.toast.emit("Not while driving", "Stop first, then take out the phone."); return
 	on = true; _since = Engine.get_process_frames(); main.busy(true); _root.show(); _slide = 0; Sfx.play("click", -10, 1.3); _hand(true); show_app(a)
@@ -182,6 +181,7 @@ func _app_call() -> void:
 	var v := _title("Phone"); var L: Life = main.life; var law = main.traffic.law
 	_btn(v, "Police  100", func(): close(); _police(), "Report a person who hit you, or pay a fine" if law.stars() == 0 else "Settle this for ₹%d" % (150 * law.stars()))
 	_btn(v, "Fire  101", func(): close(); (func(): if main.force.fires.is_empty(): GameState.toast.emit("Fire service", "No fire near you. Do not call for fun.") else: main.force.send("fire_engine", main.force.fires[0].global_position); GameState.toast.emit("Fire service", "The engine is on its way.")).call(), "When something burns")
+	main.culture.calls.rows(self, v)
 	for q in Reply.contacts(): _btn(v, "%s" % q.name, _ring.bind(q), "%s, %s    %s" % [q.job, Place.index().get(q.place, {"name": ""}).name, q.num])
 	_btn(v, "Ambulance  108", func(): close(); L.hospital("The ambulance came in six minutes."), "Takes you to the nearest hospital")
 	for q in [["scooter", 150], ["bike", 300], ["car", 700], ["auto", 250], ["sport", 4000], ["bus", 1200]]: _btn(v, "Rent: " + Vehicle.SPECS[q[0]].name, func(): _bring(q[0], q[1]), "Brought beside you    ₹%d" % q[1])

@@ -337,7 +337,7 @@ func hospital(why: String) -> void:
 	main.race.stop(); main.sky_dive.stop(); main.fly.stop(); main.end_talk(); main.tasks.leave(); main.missions._clear(); close(); flight = null; if shift.size() > 0: _end_shift(false, "")
 	player.air = null; player.leave_vehicle(); GameState.health = 55; main.living.restore("hospital"); main.living.book().wounds = []; main.traffic.law.clear(); main.force.clear(); main.traffic.closed = false
 	var h := nearest("hospital", player.global_position); if h.is_empty(): var s: Vector3 = main.spawn_point(); h = {"t": "hospital", "n": "First-aid post", "p": [s.x, s.y, s.z], "yaw": PI - deg_to_rad(World.P.head.look), "guess": 1}
-	var fee := mini(have(), 120); var c := mini(fee, GameState.coins); GameState.coins -= c; if fee > c: GameState.bank.balance -= fee - c; note("Hospital bill", c - fee)
+	var fee := 0 if int(PhoneCalls.book().policy) >= GameState.day else mini(have(), 120); var c := mini(fee, GameState.coins); GameState.coins -= c; if fee > c: GameState.bank.balance -= fee - c; note("Hospital bill", c - fee)
 	skip(3.0); go_in(h); player.set_physics_process(false); player.global_position = room.position + room.bed + Vector3(0, 0, 0.92); player.velocity = Vector3.ZERO; player.heading = 0.0; player.reset_physics_interpolation(); player.cam.yaw = 0.55; player.cam.pitch = -0.35; player.cam.snap(); _wake = 3.6; Sfx.play("fail", -8)
 	GameState.toast.emit(title(h), "%s You were brought here and treated. Bill: ₹%d." % [why, fee])
 

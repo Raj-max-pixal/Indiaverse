@@ -1,0 +1,12 @@
+class_name Culture extends Node
+## Holds what belongs together: calls, meetings, the dating app, temples, restaurants, farewells, the beach.
+var main: Node
+var calls := PhoneCalls.new()
+var meet := Meet.new()
+var parts: Array[Node] = []
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_PAUSABLE; calls.name = "Calls"; meet.name = "Meet"; parts.append_array([meet, calls])
+	for n in parts: n.set("main", main); add_child(n)
+## Another place is opened: people who waited are gone, a talk ends.
+func arrive() -> void:
+	TalkScene.drop(); for n in parts: if n.has_method("arrive"): n.arrive()
