@@ -196,7 +196,7 @@ func _front(a: Vector3, b: Vector3, L: float, ref: float, top: float, flags: int
 	for f in range(1 if shop else 0, fl):
 		for i in bays:
 			var q := Vector3(-L / 2 + (i + 0.5) * bw, f * FH, 0); if f == 0 and not shop and own.any(func(e): return e.front.k == i): continue
-			if f == 0 and i == int(bays * 0.5): if not shop: detail.box("concrete", q + Vector3(0, 2.32, 0.45), Vector3(1.7, 0.09, 0.9), trim, "ftdlr"); base.box("concrete", q + Vector3(0, 0.04, 0.4), Vector3(1.6, 0.24, 0.8), trim.darkened(0.25), "ftlr"); continue
+			if f == 0 and i == int(bays * 0.5): if not shop: detail.box("concrete", q + Vector3(0, 2.32, 0.45), Vector3(1.7, 0.09, 0.9), trim, "ftdlr"); base.box("concrete", q + Vector3(0, 0.04, 0.4), Vector3(1.6, 0.24, 0.8), trim.darkened(0.25), "ftlr"); _doorstep(q, sd, L, bays); continue
 			if f == 0 and shop: continue
 			if (f > 1 or f == 1 and not shop and own.is_empty()) and balc < 2 and (i + balc) % 2 == 0 and bw > 2.3: _balcony(q, bw, trim, col, sd + i)
 			else:
@@ -206,6 +206,21 @@ func _front(a: Vector3, b: Vector3, L: float, ref: float, top: float, flags: int
 	if style in [0, 1, 7]: Regional.dress(self, L, top - ref, shop or own.size() > 0, bays, bw, sd, col, trim, style != 1)
 	if L > 5: detail.box("flat", Vector3(L / 2 - 0.3, (top - ref) / 2 + (1.6 if shop else 0.0), 0.06), Vector3(0.10, top - ref - (3.2 if shop else 0.0), 0.10), Color(0.52, 0.50, 0.47), "flr")
 	base.xf = Transform3D(); detail.xf = base.xf
+## What stands before a house door: a kolam drawn with rice flour in the south, slippers, flower pots, a tulsi stand, water pots. Small things cast no shadow and end early.
+const SOUTH := ["Tamil Nadu", "Puducherry", "Kerala", "Andhra Pradesh", "Telangana", "Karnataka"]
+func _doorstep(q: Vector3, sd: int, L: float, bays: int) -> void:
+	var at := base.xf * (q + Vector3(0, 0, 1.55)); if P.on_road(O + at, 0.25): return
+	var o := base.xf; var y: float = H(at.x, at.z) - o.origin.y + (0.155 if P.on_road(O + at, 1.7) else 0.02); if absf(y) > 0.7: return
+	var g := q + Vector3(0, y, 0); var k := sd % 7
+	if P.head.state in SOUTH and k != 3: var z := 0.42 + 0.10 * (sd % 3); detail.quad("kolam", g + Vector3(-z, 0.012, 1.55 + z), g + Vector3(z, 0.012, 1.55 + z), g + Vector3(z, 0.012, 1.55 - z), g + Vector3(-z, 0.012, 1.55 - z), Color(1, 1, 1) if sd % 4 else Color(1.0, 0.72, 0.80))
+	for i in sd % 4: var x := 0.98 + 0.26 * i; var c: Color = [Color(0.35, 0.20, 0.12), Color(0.10, 0.10, 0.11), Color(0.15, 0.28, 0.55), Color(0.62, 0.12, 0.14)][(sd + i) % 4]; for s in 2: detail.box("flat", g + Vector3(x + s * 0.11, 0.025, 0.42 + 0.05 * s), Vector3(0.085, 0.03, 0.25), c, "ftlr")
+	if bays < 2 and L < 4.2: return
+	if k in [0, 2, 5]:      # flower pots along the wall
+		for i in 1 + sd % 3:
+			var x := -1.10 - 0.42 * i; if x < -L / 2 + 0.25: break
+			var v := g + Vector3(x, 0, 0.30); var r_ := 0.13 + 0.02 * ((sd + i) % 3); detail.lathe("paint", v, [Vector2(r_ * 0.70, 0), Vector2(r_, r_ * 1.7), Vector2(r_ * 1.12, r_ * 1.75), Vector2(r_ * 1.12, r_ * 2.0)], 9, [Color(0.60, 0.27, 0.15), Color(0.86, 0.84, 0.78), Color(0.18, 0.36, 0.52)][(sd + i) % 3]); add("bougain", o * (v + Vector3(0, r_ * 1.9, 0)), sd + i, 0.17 + 0.05 * ((sd + i) % 3))
+	if k == 1 and L > 5.0: var t := g + Vector3(minf(1.75, L / 2 - 0.4), 0, 0.55); detail.box("paint", t + Vector3(0, 0.12, 0), Vector3(0.52, 0.24, 0.52), Color(0.80, 0.30, 0.18), "ftlrb"); detail.box("paint", t + Vector3(0, 0.46, 0), Vector3(0.36, 0.46, 0.36), Color(0.93, 0.80, 0.42), "ftlrb"); detail.box("paint", t + Vector3(0, 0.72, 0), Vector3(0.44, 0.08, 0.44), Color(0.80, 0.30, 0.18), "ftlrb"); add("bougain", o * (t + Vector3(0, 0.72, 0)), sd, 0.24)      # tulsi
+	if k in [3, 4, 6]: for i in 1 + sd % 3: var x := 1.42 + 0.34 * i; if x < L / 2 - 0.2: detail.lathe("gloss", g + Vector3(x, 0, 0.34), [Vector2(0.09, 0), Vector2(0.16, 0.10), Vector2(0.16, 0.20), Vector2(0.07, 0.29), Vector2(0.09, 0.34)], 10, [Color(0.85, 0.35, 0.10), Color(0.12, 0.42, 0.62), Color(0.16, 0.52, 0.26), Color(0.72, 0.12, 0.30)][(sd + i) % 4])
 ## What makes a flat wall look built and lived in: floor edges, corner piers, window cages, cable bundles, meter boxes, posters, painted advertisements and dishes.
 func _dress(L: float, ref: float, top: float, shop: bool, bays: int, bw: float, balc: int, trim: Color, col: Color, sd: int, flat: bool) -> void:
 	var h := top - ref; var fl := int((h + 0.1) / FH); var edge := trim.lerp(col, 0.35)

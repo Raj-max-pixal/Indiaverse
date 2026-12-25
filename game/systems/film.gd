@@ -129,12 +129,20 @@ func mood_now() -> Array:
 	var L: Law = main.traffic.law; if L.stars() >= 2: return ["song_chase", 0.42]
 	if main.race.active(): return ["song_beat", 0.40]
 	if L.stars() == 1 or GameState.health < 22 or robbing(): return ["song_tense", 0.45]
+	var hd: float = GameState.hour; if hd >= 4.8 and hd < 6.7 and Weather.rain < 0.4 and hymn() > 0.0: return ["suprabhatam", hymn()]
 	if main.life.room: return ["song_flute", 0.16] if main.life.room.f.t == "temple" else ["", 0.0]
 	var h: float = GameState.hour
 	if h >= 5.2 and h < 7.2 and Weather.rain < 0.2: return ["song_dawn", 0.22]
 	if Weather.rain > 0.5 and not main.player.vehicle: return ["song_flute", 0.13]
 	if main.player.vehicle and World.night > 0.6 and absf(main.player.vehicle.speed) > 8: return ["song_night", 0.20]
 	return ["", 0.0]
+## The morning hymn comes from the loudspeaker of the nearest temple: loud before it, faint two streets away, soft at home.
+var _hy := [0.0, -9.0]
+func hymn() -> float:
+	if _t - _hy[1] < 1.0: return _hy[0]
+	_hy[1] = _t; var v := 0.0; if main.life.room: v = 0.16 if main.life.room.kind in ["home", "flat", "villa", "pent"] else 0.0; _hy[0] = v; return v
+	var p: Vector3 = main.player.global_position; var d := 999.0; for f in World.P.head.get("facilities", []): if f.t == "temple": d = minf(d, Vector2(f.p[0] - p.x, f.p[2] - p.z).length())
+	v = 0.5 * clampf(1.0 - d / 190.0, 0.0, 1.0); _hy[0] = v if v > 0.03 else 0.0; return _hy[0]
 func _music(dt: float) -> void:
 	var q := mood_now(); var to: float = float(q[1]) * float(Settings.v.music) if q[0] == piece else 0.0
 	vol = move_toward(vol, to, dt * 0.16); if vol <= 0.001 and q[0] != piece: piece = q[0]; _a.stop(); if piece != "": _a.stream = Sfx.stream(piece); _a.play()

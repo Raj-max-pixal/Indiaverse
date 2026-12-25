@@ -10,6 +10,7 @@ func _ready() -> void:
 		var p := AudioStreamPlayer.new(); p.stream = stream(n); p.volume_db = -80; add_child(p); _beds[n] = p
 func stream(n: String) -> AudioStream:
 	if not _s.has(n):
+		if not ResourceLoader.exists("res://assets/audio/%s.wav" % n): var o: AudioStream = load("res://assets/audio/%s.ogg" % n) if ResourceLoader.exists("res://assets/audio/%s.ogg" % n) else null; _s[n] = o; return o      # long pieces are ogg
 		var w: AudioStreamWAV = load("res://assets/audio/%s.wav" % n)
 		if n in LOOPS: w.loop_mode = AudioStreamWAV.LOOP_FORWARD; w.loop_begin = 0; w.loop_end = int(w.get_length() * w.mix_rate)
 		_s[n] = w

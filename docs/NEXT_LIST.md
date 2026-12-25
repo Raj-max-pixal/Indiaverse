@@ -21,7 +21,7 @@ Many people in India and all over the world cannot buy a PS5 or a strong compute
 - [~] Picture and speed watcher: lowers or raises the quality by itself, so that the game stays smooth
 
 ## New name: MAZINDI, a game by MULTIMAX (decided; wait for "start")
-- [~] In the game: start menu, loading, pause, phone, credits, window title, program file, icon and own logo **Name done everywhere in the game. Own logo picture still to do.**
+- [x] In the game: start menu, loading, pause, phone, credits, window title, program file, icon and own logo **Name done everywhere in the game. Own logo: two temple towers and a road make an M.**
 - [x] Opening film: "MULTIMAX presents", then "MAZINDI", own design and own music
 - [ ] Zip names, PLAY.txt, README, pictures, animations and all documents
 - [~] GitHub: name and About text of the project. The name itself is changed by the owner in Settings **Name changed by the owner to MazIndi. About text is still open.**

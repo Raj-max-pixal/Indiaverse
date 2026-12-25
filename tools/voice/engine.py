@@ -9,7 +9,7 @@ class Stub(importlib.abc.MetaPathFinder, importlib.abc.Loader):      # parts tha
 sys.meta_path.append(Stub())
 import json, os
 def engine(folder):
-    import torch; torch.set_num_threads(1); from TTS.utils.synthesizer import Synthesizer
+    os.environ["LRU_CACHE_CAPACITY"] = "1"; os.environ["ONEDNN_PRIMITIVE_CACHE_CAPACITY"] = "0"; import torch; torch.set_num_threads(1); torch.set_grad_enabled(False); torch.backends.mkldnn.set_flags(False) if hasattr(torch.backends.mkldnn, "set_flags") else None; from TTS.utils.synthesizer import Synthesizer
     s = Synthesizer(tts_checkpoint=folder + '/fastpitch/small.pth', tts_config_path=folder + '/fastpitch/c2.json', vocoder_checkpoint=folder + '/hifigan/small.pth', vocoder_config=folder + '/hifigan/config.json', use_cuda=False)
     def say(t, who, path): s.save_wav(s.tts(t, speaker_name=who, split_sentences=len(t) > 90), path)
     return say
