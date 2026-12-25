@@ -23,6 +23,8 @@ var robot := Playtester.new()
 var arms := Arms.new()
 var force := Force.new()
 var garage := Garage.new()
+var kerb := Kerb.new()                  # vehicles that stand along every street
+var holes := Potholes.new()
 var own := OwnPlaces.new()              # mall, park, garage hall and what else the game adds to a town
 var garage_page := GaragePage.new()
 var cabin := Cabin.new()
@@ -107,6 +109,7 @@ func _ready() -> void:
 	outdoors.main = self; outdoors.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(outdoors); sport.main = self; add_child(sport); contest.main = self; add_child(contest); social.main = self; add_child(social); firms.main = self; add_child(firms); tutor.main = self; add_child(tutor); film.main = self; add_child(film); growth.main = self; add_child(growth)
 	living.main = self; living.process_mode = Node.PROCESS_MODE_PAUSABLE; player.living = living; add_child(living); house.main = self; house.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(house)
 	for n in [arms, force, garage, cabin, body, play, journey, work, heist, fair]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
+	for n in [kerb, holes]: n.main = self; n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
 	own.main = self; own.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(own); garage_page.main = self; add_child(garage_page)
 	arrive.main = self; guide.main = self; warm.main = self; arrive.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(arrive); add_child(guide); add_child(warm)
 	add_child(reply); bag.main = self; typing.main = self; add_child(bag); add_child(typing); Profiles.use()
@@ -133,7 +136,7 @@ func _load_then(f: Callable) -> void:
 			_load_then(open_menu); return
 	if not World.P or World.P.id != GameState.place:
 		for v in vehicles: if is_instance_valid(v): v.queue_free()
-		tasks.leave(); vehicles.clear(); traffic.clear(); force.clear(); world.open(GameState.place); Venues.add(World.P, life); Shops.find(World.P); hubs.open(World.P); fair.open(World.P); own.open(World.P); identity.open(World.P); morning.open(World.P); haul.open(World.P); stands.open(World.P); traffic.settle(World.P); _park(); missions.people_here()
+		tasks.leave(); vehicles.clear(); traffic.clear(); force.clear(); world.open(GameState.place); Venues.add(World.P, life); Shops.find(World.P); hubs.open(World.P); fair.open(World.P); kerb.arrive(); holes.arrive(); own.open(World.P); identity.open(World.P); morning.open(World.P); haul.open(World.P); stands.open(World.P); traffic.settle(World.P); _park(); missions.people_here()
 	life.arrive(); town.arrive(); season.arrive(); street.arrive(); civic.arrive(); growth.arrive(); outdoors.arrive(); shade.arrive(); pairs.arrive(); buddy.arrive(); rounds.arrive(); politics.arrive(); whispers.arrive(); customs.arrive(); around.arrive(); ventures.arrive(); wild.arrive(); forest.stop(); if go_to != Vector2.INF: _at_pin()
 	if GameState.position == Vector3.ZERO: GameState.position = spawn_point(); GameState.yaw = PI - deg_to_rad(World.P.head.look)
 	player.respawn = spawn_point(); player.teleport(GameState.position, GameState.yaw); focus.position = GameState.position; world.focus = focus; _t = 0; traffic.fresh = 2.5; _after_load = f

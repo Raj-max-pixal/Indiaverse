@@ -90,6 +90,7 @@ static func _in_box(b: Array, x: float, z: float, g: float) -> bool: var d := Ve
 ## Is this spot kept free for something of the town? Asked by the street builder for lamps, trees, walls and boxes.
 static func keep(list: Array, x: float, z: float) -> bool:
 	for b in list: if absf(b[0] - x) < 24 and absf(b[2] - z) < 24 and _in_box(b, x, z, 0.5): return true
+	for b in list: if b[4] in ["garage", "vyard"]: var d := Vector2(x - b[0], z - b[2]).rotated(b[3]); if absf(d.x) < 4.6 and d.y > 0 and d.y < b[6] + 6.0: return true      # the way in stays open
 	return false
 static func near_chunk(p: Place, c: Vector3) -> Array: return ((p.head.get("civic", []) as Array) + (p.head.get("own", []) as Array)).filter(func(b): return absf(b[0] - c.x) < 78 and absf(b[2] - c.z) < 78 and not b[4] == "toll")
 

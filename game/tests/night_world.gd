@@ -97,3 +97,32 @@ func v9_w_fly() -> void:
 				if gap > 1.0 and gap < Flyover.LOW and not Flyover.wet(P, c) and not Flyover.street(P, c, 0.6, e) and Flyover.under(P, e, P.ep[i], P.ep[i + 1], run - l).is_empty(): bare += l
 		print("NOTE ", id, " bridges ", int(all), " m, walls ", walls, " piers ", piers, " bare ramp ", int(bare), " ms ", Time.get_ticks_msec() - t); if bare > 1.0: worst.append([id, bare]); await get_tree().process_frame
 	print("NOTE hanging ", hang.size(), " ", hang.slice(0, 14)); ok(worst.is_empty(), "every low ramp stands on walls and earth", worst); ok(hang.is_empty(), "every ramp meets the street", hang.size())
+
+# --- vehicles to find, and holes in the road -----------------------------------------------------------------------
+func v9_w_kerb() -> void:
+	Settings.v.npcs = 0; Settings.v.traffic = 7; var few := []; main.life.leave_place()
+	for id in ["chennai", "munnar", "ethamozhi", "rameswaram"]:
+		await _open(id); Settings.v.traffic = 7; var P := World.P; var c := Vector3(P.head.spawn[0], 0, P.head.spawn[2]); var r := RandomNumberGenerator.new(); r.seed = 4; var t := 0
+		for i in 60:
+			var e := r.randi() % P.elen.size(); var a := P.along(e, P.elen[e] * 0.5); if t >= 4 or P.ecls(e) < 5 or P.ecls(e) > 8 or P.ebridge(e) or P.elen[e] < 30 or a[0].distance_to(c) > 1100: continue
+			t += 1; await at(Vector3(a[0].x, P.height(a[0].x, a[0].z) + 0.2, a[0].z), 0.0); await secs(7.0); var n: int = main.vehicles.filter(func(v): return is_instance_valid(v) and not v is Boat and not v is Aeroplane and v.global_position.distance_to(main.player.global_position) < 140).size()
+			print("NOTE ", id, " street class ", P.ecls(e), " width ", P.ewidth(e), " parked near ", n, " driving ", main.traffic.cars.filter(func(x): return x.global_position.distance_to(main.player.global_position) < 200).size()); if n < 3: few.append([id, a[0], n])
+	ok(few.size() <= 1, "vehicles stand near you in small streets too", few)
+	var K: Kerb = main.kerb; var q: Array = K.parked[0] if K.parked.size() > 0 else []; ok(q.size() > 0, "one to take"); if q.is_empty(): return
+	var v: Vehicle = q[0]; main.player.teleport(v.global_position + Vector3(1.6, 0.2, 0), 0.0); await secs(0.4); main.player.enter_vehicle(v); await secs(0.6); ok(main.player.vehicle == v and not K.parked.any(func(m): return is_instance_valid(m[0]) and m[0] == v), "taken: it is not cleared away any more")
+func v9_w_holes() -> void:
+	Settings.v.npcs = 0; Settings.v.traffic = 0; var N := {}
+	for id in ["chennai", "nagercoil", "ethamozhi", "munnar"]:
+		var P := Place.load_place(id); var n := 0; var wet := 0; var len_ := 0.0
+		for e in P.elen.size():
+			if P.ecls(e) <= 8 and P.ecls(e) > 0: len_ += P.elen[e]
+			for q in Potholes.of(P, e): n += 1; wet += int(q[3])
+		N[id] = n / len_ * 100.0; print("NOTE holes ", id, " ", n, " wet ", wet, " per 100 m ", snappedf(N[id], 0.01))
+	ok(N["ethamozhi"] > N["chennai"] * 2.5, "many in the village, few in the city", N); await _open("ethamozhi"); var P := World.P
+	var H: Potholes = main.holes; var best := []
+	for e in P.elen.size(): if best.is_empty() and P.ewidth(e) >= 4.5 and P.elen[e] > 60: for q in Potholes.of(P, e): var a := P.nearest(q[0], 8, 1); if a[0] == e and a[1] > 25 and a[1] < P.elen[e] - 25: best = [e, a[1], q]
+	ok(best.size() > 0, "a hole on a longer street"); if best.is_empty(): return
+	for k in ["hatch", "bike"]:
+		var s := P.along(best[0], best[1] - 11.0); var d: Vector3 = ((best[2][0] as Vector3) - s[0]) * Vector3(1, 0, 1); d = d.normalized(); var side: Vector3 = Vector3.UP.cross(d) * (0.0 if k == "bike" else Vehicle.SPECS[k].size.x * 0.4); var o: Vector3 = best[2][0] - d * 11.0 - side; await at(o + Vector3.UP * 0.3); var v := Vehicle.make(k, Transform3D(Basis(Vector3.UP, atan2(d.x, d.z)), o + Vector3.UP * 0.1)); main.add_child(v); main.vehicles.append(v); Garage.state(v).on = true; Cabin.st(v).fuel = 1.0; await secs(0.2); main.player.enter_vehicle(v); await secs(0.2)
+		var h0 := H.hits; var low := 99.0; var hop := 0.0; v.speed = 8.0; for i in 150: await get_tree().physics_frame; low = minf(low, v.speed) if H.hits > h0 else low; hop = maxf(hop, absf(v._hop)); if v.global_position.distance_to(o) > 16: break
+		ok(H.hits > h0 and hop > 0.02, "%s is shaken by the hole" % k, [H.hits - h0, hop, low]); main.player.leave_vehicle(); main.vehicles.erase(v); v.queue_free()

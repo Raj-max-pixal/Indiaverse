@@ -191,6 +191,12 @@ func _physics_process(dt: float) -> void:
 static func spin(w: Node3D, moved: float, st: float) -> void:
 	var a: float = w.get_meta("a", 0.0) + moved / maxf(w.position.y, 0.2); w.set_meta("a", a); w.basis = Basis(Vector3.UP, st) * Basis(Vector3.RIGHT, a)
 
+func is_on_street() -> bool: return not water_() and not self is Horse and World.P != null
+## A knock from below: the whole body jumps a little and comes down on its springs.
+var _hop := 0.0
+func _jolt(k: float) -> void:
+	if _hop > 0.0: return
+	_hop = 0.001; var t := create_tween(); t.tween_property(self, "_hop", -0.05 * minf(k, 1.4), 0.06); t.tween_property(self, "_hop", 0.07 * minf(k, 1.4), 0.10).set_trans(Tween.TRANS_SINE); t.tween_property(self, "_hop", 0.0, 0.22).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 ## The body sinks at the nose when braking, squats when pulling away and leans out of a bend.
 func _springs(dt: float, yaw: float) -> void:
 	var acc := clampf((speed - _was_speed) / maxf(dt, 0.001), -40, 40); _was_speed = speed; var soft: float = {"sport": 0.55, "suv": 1.25, "bus": 1.3, "auto": 1.3, "lorry": 1.2}.get(kind, 1.0); var to := Vector2(-acc * 0.0055, 0.0 if size.x < 1.0 else yaw * speed * 0.0062) * soft
@@ -199,7 +205,7 @@ func _springs(dt: float, yaw: float) -> void:
 	for c in _model.get_children():
 		if not c is Node3D or c.name.begins_with("wheel"): continue
 		if not c.has_meta("rest"): c.set_meta("rest", c.transform)
-		else: c.transform = Transform3D(Basis.from_euler(Vector3(_lean.x, 0, _lean.y)), Vector3.ZERO) * (c.get_meta("rest") as Transform3D)
+		else: c.transform = Transform3D(Basis.from_euler(Vector3(_lean.x, 0, _lean.y)), Vector3(0, _hop, 0)) * (c.get_meta("rest") as Transform3D)
 ## One blow: momentum is shared by mass, the ground and the thing that was hit take the rest. True when it was more than leaning on a wall.
 func _strike(o: Object, p: Vector3, n: Vector3, come: Vector3, f: Vector3) -> bool:
 	var m: float = MASS.get(kind, 1200.0); var ov := Vector3.ZERO; var om := INF

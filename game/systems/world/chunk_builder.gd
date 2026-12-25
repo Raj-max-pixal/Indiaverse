@@ -269,6 +269,7 @@ func _streets() -> void:
 	for e in es:
 		var cls := P.ecls(e); var L := P.elen[e]; var w := P.ewidth(e); var paved := P.epaved(e); _paved = paved; var rr := RandomNumberGenerator.new(); rr.seed = hash(e) + 7
 		if P.ebridge(e): _bridge(e)
+		Potholes.draw(self, e)
 		if cls <= 3 and w > 7 and not P.eoneway(e):      # centre line
 			for m in range(0, int((L - 6) / 6) + 1): var p: Vector3 = P.along(e, 3 + m * 6.0)[0] - O; if _in(p): _dash(e, 3 + m * 6.0, 2.6, 0.0, 0.07, Color(0.84, 0.82, 0.76))
 		if cls <= 2: 
