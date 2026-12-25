@@ -54,8 +54,8 @@ Many people in India and all over the world cannot buy a PS5 or a strong compute
 - [ ] Mumbai: bike race beside the train, police jeeps behind, jump into the train door
 - [ ] People hanging from the train and sitting on its roof
 - [ ] Jaipur: police elephant with a light bar chases a thief through the pink gate
-- [ ] Delhi: funny roadside barber, wild hair and beard colours
-- [ ] Delhi: steal an auto, seen from the driver's seat
+- [~] Delhi: funny roadside barber, wild hair and beard colours **A salon with haircuts and beards is there; the roadside barber is not**
+- [~] Delhi: steal an auto, seen from the driver's seat **Any auto can be taken and driven from the driver's seat**
 - [ ] Varanasi: cycle delivery with a huge tower of boxes that can fall
 - [ ] Crowded old streets: cows, stalls, wires, dust, puddles, golden haze. Normal city areas stay clean
 - [x] Emoji reactions above people's heads **Done.**
@@ -96,7 +96,7 @@ Many people in India and all over the world cannot buy a PS5 or a strong compute
 - [x] Dry leaves and flower petals on the ground, newspapers thrown in the air **six newspapers to throw onto balconies, ₹25 each**
 **Hero, light, screen**
 - [ ] Hero: short black hair, plain grey T-shirt, black sling bag that swings, blue jeans, white shoes, wrist watch; natural run
-- [ ] Low golden sun at the end of the street, haze, leaf shadows on the road, long shadows, dark to bright when the door opens
+- [~] Low golden sun at the end of the street, haze, leaf shadows on the road, long shadows, dark to bright when the door opens **Low sun, haze and falling leaves; the dark-to-bright moment is open**
 - [ ] Round map with a thick orange route, time, yellow diamond markers with distance, box "MORNING ROUTINE: Head out of the society"
 
 ## Video 3: Krishnagiri (looks AI-made)
@@ -211,7 +211,7 @@ Many people in India and all over the world cannot buy a PS5 or a strong compute
 ## Video 8: Delivery rider in Tamil Nadu (AI look, a political advert)
 **We take the street and the actions only: no party names, flags, leaders or faces**
 - [ ] Rider: yellow helmet, mustard shirt, dark sleeves, big square bag with a silver strip, black jeans, gloves, watch, black motorbike
-- [ ] Camera right behind the bag; moves to the side when he slows; the helmet stays on when he walks and runs
+- [~] Camera right behind the bag; moves to the side when he slows; the helmet stays on when he walks and runs **The helmet and bag stay on**
 - [~] Street fight beside parked bikes: men pull, push and swing sticks, shop shutter falls, dust; ride around it. "Side quest: Get home safe" **Mission "Get Home Safe": three deliveries and a gang on the way**
 - [~] Mother in a green sari with a "Missing" paper stops him, crying; black van drives away. "Find the missing child": follow, call the police, child comes home safe **Mission "The Boy with the Blue Bag": the boy is found safe**
 - [~] Two men on a bike snatch a gold chain and race off. "Protect the gold": chase and bring it back **Mission "Protect the Gold": follow the car, fight, catch the one with the chain. A car, not a bike**
@@ -238,8 +238,8 @@ The post says Opus 5.6 made them. How strong the computers were is not told.
 **City by bike (post: over 100 helpers coded Manhattan)**
 - [~] Start of the game, after dying, and after travel: camera begins high in the clouds, sees the whole city, dives down between the houses and stops behind the player **Done for start and travel. After dying: still to do.**
 - [ ] Take a cycle from a hire stand: hold the handle, pull it out, swing a leg over, ride, front wheel up
-- [ ] Rider's view: hands, handlebar, speed number; own shadow on the road; wind and speed blur
-- [ ] Close things in every street: doors, flower pots, steps, railings, window boxes, lamps, name boards, roof tanks, street trees, crossing lights
+- [~] Rider's view: hands, handlebar, speed number; own shadow on the road; wind and speed blur **Handlebar with hands, speed, wind blur at speed**
+- [~] Close things in every street: doors, flower pots, steps, railings, window boxes, lamps, name boards, roof tanks, street trees, crossing lights **Kolams, slippers, flower pots, tulsi stands and water pots before the doors**
 - [ ] Famous places shown from the air between the rides, then ridden through: for us arches, bridges, temples, markets
 **Desert ride (post: ride giant sandworms, hooks, boss fight)**
 - [ ] Rajasthan desert: dunes, red rocks, sand cloud behind, red cloth in the wind, long shadows. Ride a camel or jeep; a dream mission with an own giant creature, rope hook and big fight (no Dune names)
@@ -293,7 +293,7 @@ The post says Opus 5.6 made them. How strong the computers were is not told.
 - [ ] Browser version stays at 0.11.0 until told otherwise
 - [~] Normal / Premium choice in the menu of the downloaded game. Button begun, not finished
 - [ ] Video 4 quality first, in one full street made in our own Godot game; Premium needs no Unreal install
-- [ ] Many costumes, hairstyles, beards and tattoos to choose, from the heroes above
+- [~] Many costumes, hairstyles, beards and tattoos to choose, from the heroes above **More than 40 outfits, haircuts and beards; tattoos are still open**
 - [ ] Study free references (Wikipedia, open photos) for clothes, temples, flats and stations of each state
 - [ ] Premium in Unreal: later, only if a PC with enough storage and Unreal is there. The plugin alone cannot make pictures
 - [~] Jaipur and Varanasi maps. Baked, not yet checked in the game
@@ -305,8 +305,8 @@ Written from the long message and its two documents. Same wishes are joined into
     [x] in the game already (0.11.0): check it again and make it look better
 
 ## Every city must have
-- [ ] At least one each of: park, theatre, mall, gym, petrol bunks (several), hospital, police station, vehicle showroom, arms shop, used-vehicle buyer, club, bar, play ground, library, school, college, bus stand, railway station, pet centre, animal doctor, couples' place. Now 31 of 65 places have a mall, 32 a cinema, 45 a petrol bunk
-- [ ] Beach where there is sea; lake, river bank or water park where there is none
+- [~] At least one each of: park, theatre, mall, gym, petrol bunks (several), hospital, police station, vehicle showroom, arms shop, used-vehicle buyer, club, bar, play ground, library, school, college, bus stand, railway station, pet centre, animal doctor, couples' place. Now 31 of 65 places have a mall, 32 a cinema, 45 a petrol bunk
+- [~] Beach where there is sea; lake, river bank or water park where there is none **Every town with an own water side**
 - [ ] Places added by us stand on free land and are marked as made by the game
 - [~] Every one on the map with its own picture (gun shop a gun, theatre a film reel and so on), all can be used. C for the cape and S for the hospital stay
 - [~] Mall floor 1: clothes for men and women, dresses, innerwear, shoes, bags, watches, ties, ID cards. Floor 2: TV, fridge, washing machine, computer, laptop, keyboard, mouse, headphones, phones, tube lights, vessels. Other floors: games, restaurants, cafes, cinema, children's play area
@@ -323,7 +323,7 @@ Written from the long message and its two documents. Same wishes are joined into
 - [~] Temple visits: go inside, pray, bell, festival; more temple functions. Churches and mosques too **Inside, bell, prayer, flowers and food done; no festival, no churches or mosques yet.**
 - [~] Milk, newspaper and food delivery, guards, mechanics, farmers, fishermen, builders at work
 - [~] People washing vehicles, taking selfies and group photos, exercising in the park, families shopping **Washing, group photos and exercise done.**
-- [ ] Rich people: own clothes, large houses, costly cars of our own design; poor and middle families too
+- [~] Rich people: own clothes, large houses, costly cars of our own design; poor and middle families too **Clothes done**
 - [ ] Mothers take children to school in the morning and fetch them at 3; a child cries, the mother scolds and comforts; a lost child is found. Children cross roads safely and are never beaten or hurt
 - [~] More than 6000 movements for people, step by step: walks, sitting, dancing, greeting, work. Counted honestly
 - [~] Talk choices: greet, calm, tease, provoke; people remember
@@ -333,12 +333,12 @@ Written from the long message and its two documents. Same wishes are joined into
 ## Love and family
 - [x] Couples everywhere: beach, park, theatre, mall, cafe, station: talk, hold hands, laugh, quarrel, make up. No kissing **Done: one or two pairs near you, outdoors.**
 - [x] One person proposes to another in public; people around clap **Done, at most once a day; a no is respected.**
-- [~] Dating app: look at profiles, message, ask to meet, she calls, meet and talk. Friend, close friend, love, each step takes time
+- [x] Dating app: look at profiles, message, ask to meet, she calls, meet and talk. Friend, close friend, love, each step takes time
 - [~] She can say yes, no, "I have a boyfriend", or "give me time"; some come to the player by themselves and propose
 - [x] Dating places: cafe, beach, park, film, dinner, long ride **Done: six real outings.**
 - [~] Girlfriend or boyfriend plays along: rides behind, helps in missions and robberies; switch between the two **Walks, rides, fights and warns; switching between the two people is still open.**
 - [~] Engagement, wedding, child, birthdays, family trips. All of it is a choice
-- [ ] Everybody in dating is an adult; a no is a no; nobody is bought. Beach clothes are normal, people joke with each other, no harassment
+- [x] Everybody in dating is an adult; a no is a no; nobody is bought. Beach clothes are normal, people joke with each other, no harassment
 
 ## Player, body, clothes
 - [~] More hairstyles, beards, face, skin, body types, make-up, tattoos, hats, masks, wings, watches, glasses
@@ -346,7 +346,7 @@ Written from the long message and its two documents. Same wishes are joined into
 - [~] Footprints and sand on shoes **Footprints are done.**
 - [~] Gym with 16 exercises: treadmill, weights, bench press, dumbbells, squats, push-ups, pull-ups, cycle, yoga, stretching, boxing, skipping, plank, legs, stomach, meditation; yoga mat at home and in the park
 - [~] Own uniform for each job
-- [ ] More dances and gestures
+- [~] More dances and gestures **11 dance steps**
 
 ## Home
 - [x] Wake, brush, wash, cook, fridge, washing machine, TV, floors, walls, furniture
@@ -635,7 +635,7 @@ Every point has its own line. The mark `[~]` comes from reading the code, not fr
 - [x] Number of people and traffic in the city changes **Done: from day to day, within what your computer can hold.**
 - [~] Festival and season decorations come and go
 - [~] Finished missions change what happens later **People speak about it and shops in the three story towns get cheaper; no new branches in the story yet.**
-- [ ] More characters with new faces that do not repeat; modern, traditional, new Indian and American clothes. Two people with the same face are never next to each other
+- [~] More characters with new faces that do not repeat; modern, traditional, new Indian and American clothes. Two people with the same face are never next to each other **People near each other never look the same**
 - [ ] More clothes and accessories for the player: modern, traditional, Indian and American
 
 ## Reported by the player on 25 December
@@ -669,44 +669,44 @@ Every point the player reported on 25 December 2026, after playing 0.12.0. Bugs 
 Written down as told. The work on it starts after the player's next list. Pictures and videos come into the folders `references from internet` and `references for player`.
 
 **Bugs first**
-- [ ] Bug: a cap sits on the side of the head. It must sit on top, on every hero and hairstyle
-- [ ] Bug: spectacles show on one eye only. Both glasses must be seen
-- [ ] Bug: while choosing a dress in a shop the hero moves and jumps. He must stand still
-- [ ] Bug: a person who is shot does not go down. A shot must always count: the first ones injure (slow, limping, ambulance), more of them kill. Children are never hurt
-- [ ] Bug: people only run away in a fight. Some must hit back and really fight, both sides can win
-- [ ] Bug: the metro runs, but nobody can get into it
+- [x] Bug: a cap sits on the side of the head. It must sit on top, on every hero and hairstyle
+- [x] Bug: spectacles show on one eye only. Both glasses must be seen
+- [x] Bug: while choosing a dress in a shop the hero moves and jumps. He must stand still
+- [x] Bug: a person who is shot does not go down. A shot must always count: the first ones injure (slow, limping, ambulance), more of them kill. Children are never hurt
+- [x] Bug: people only run away in a fight. Some must hit back and really fight, both sides can win
+- [x] Bug: the metro runs, but nobody can get into it **Token, platform, ride, any station. Hyderabad has only one station on our map, so no ride there**
 - [x] Bug: caught fish cannot be kept. They must go into the backpack **Fish, squid and prawns lie in the bag (Food) and are saved. 14 checks.**
-- [ ] Bug: the vehicle workshop says "bring your vehicle", but it is a house and no vehicle can get in. Make a real garage: wide door, drive in, the vehicle stands inside while it is changed, drive out again
+- [x] Bug: the vehicle workshop says "bring your vehicle", but it is a house and no vehicle can get in. Make a real garage: wide door, drive in, the vehicle stands inside while it is changed, drive out again
 
 **Our hero, clothes and looks**
 - [ ] The hero looks like the picture that the player puts into `references for player` (to be done last)
-- [ ] Hoodies, Gen Z T-shirts and baggy trousers for the hero
-- [ ] Many more modern clothes for the hero and for the people
-- [ ] Many more traditional clothes, also old styles, for the hero and for the people
-- [ ] More shoes and accessories
-- [ ] More beards, spectacles and caps, all sitting right
+- [x] Hoodies, Gen Z T-shirts and baggy trousers for the hero **34 new outfits in the shops**
+- [x] Many more modern clothes for the hero and for the people
+- [x] Many more traditional clothes, also old styles, for the hero and for the people
+- [x] More shoes and accessories **About 45 caps, glasses, shoes and other things**
+- [x] More beards, spectacles and caps, all sitting right
 - [x] Views changed with one key: first person, second person (camera in front, looking at the hero), third person near and far, eagle eye from high above **V goes round: near, far, through the eyes, from the front, eagle eye.**
 
 **People**
-- [ ] Visitors from other countries: different faces, hair, clothes and ways of speaking, in the streets, at sights, hotels and beaches
-- [ ] Injured people walk slowly, hold the place that hurts and ask for help
-- [ ] People call the ambulance for somebody injured, or the injured person calls; it comes, treats them and takes them away
-- [ ] Girls and boys dance in the street
-- [ ] School and college functions with a stage; the player can go and dance too
-- [ ] Many more dance steps, own ones
+- [~] Visitors from other countries: different faces, hair, clothes and ways of speaking, in the streets, at sights, hotels and beaches **Faces, hair, clothes, bags and cameras are done; own ways of speaking are open**
+- [x] Injured people walk slowly, hold the place that hurts and ask for help
+- [x] People call the ambulance for somebody injured, or the injured person calls; it comes, treats them and takes them away
+- [x] Girls and boys dance in the street
+- [x] School and college functions with a stage; the player can go and dance too
+- [~] Many more dance steps, own ones **11 own steps**
 
 **Eating**
-- [ ] In a restaurant: go in, sit down at any table, order; after a moment the waiter brings the food to the table
-- [ ] People at the tables nearby talk to the player: how are you, where are you from
-- [ ] Eating always while sitting, in restaurants and at home
-- [ ] Tea and coffee made by the player at home: check what is there and make it complete
+- [x] In a restaurant: go in, sit down at any table, order; after a moment the waiter brings the food to the table
+- [x] People at the tables nearby talk to the player: how are you, where are you from
+- [~] Eating always while sitting, in restaurants and at home **In restaurants and at home; snacks from the bag can still be eaten standing**
+- [x] Tea and coffee made by the player at home: check what is there and make it complete
 
 **Temple**
-- [ ] A god's figure in every temple, shown with respect
-- [ ] Temple festival with the rope pulled by many people: the player can pull too
-- [ ] A queue for darshan; famous temples have a long one
-- [ ] After praying sometimes food is given, or a garland is put around the neck
-- [ ] Money can be given to the temple (game money)
+- [~] A god's figure in every temple, shown with respect **In the new temple of 27 towns; the other towns are still to be checked**
+- [x] Temple festival with the rope pulled by many people: the player can pull too
+- [x] A queue for darshan; famous temples have a long one
+- [x] After praying sometimes food is given, or a garland is put around the neck
+- [x] Money can be given to the temple (game money)
 
 **Animals, hunting, selling**
 - [x] Monkeys, peacocks, elephants, deer, cows, hens and horses live free where they belong, not only in the zoo **Forest, fields and towns have their own animals. They run from people and from shots.**
@@ -717,15 +717,15 @@ Written down as told. The work on it starts after the player's next list. Pictur
 - [x] Auction: buy and sell anything, others bid too **An auction yard in every place: four lots a day, sell things from the bag, others bid too.**
 
 **City and vehicles**
-- [ ] Metro like the railway: buy a ticket, go in, sit, order something, look out, get out at each station
+- [x] Metro like the railway: buy a ticket, go in, sit, order something, look out, get out at each station
 - [~] Indian architecture much better: house shapes, temples, carved fronts, old and new parts of town, different in each region **House fronts differ in nine ways by state: tiled verandas, carved windows, arches, crests, shutters. A People's Hall in every capital**
-- [ ] Indian culture seen in the streets: customs, art, music, markets, festivals
-- [ ] More cars, after the pictures in `references from internet`, as own designs without real badges
+- [~] Indian culture seen in the streets: customs, art, music, markets, festivals **Temple customs, kolams before the doors, festivals, markets, stage and street dance; more to come**
+- [x] More cars, after the pictures in `references from internet`, as own designs without real badges
 - [ ] Real companies and shops that the open map has, each at its true place, name written in own letters without logos
 
 **Your own face in the game (to be done last)**
-- [ ] Face and hair shop (salon): shave, beard, hairstyle, and a new choice "Change face"
-- [ ] "Create a face": sliders for face shape, eyes, nose, mouth, chin, skin, and also for the body
+- [x] Face and hair shop (salon): shave, beard, hairstyle, and a new choice "Change face"
+- [x] "Create a face": sliders for face shape, eyes, nose, mouth, chin, skin, and also for the body **15 for the face, one for the body**
 - [ ] "Upload a photo": every player can take a photo of their own face, and the game makes a hero that looks similar
 - [ ] The photo is worked on only on the player's own computer, is never sent anywhere, and can be deleted with one button
 - [ ] The result can be corrected with the same sliders; without a clear photo the game says so and keeps the old face
@@ -738,62 +738,62 @@ Written down as told. The work starts when the player says so.
 - [x] Bug: "Exit" in the main menu is too low and out of the screen. Everything in the menu must be seen and clickable on every screen size, with Exit in easy reach **Exit is red, fixed at the bottom of the start menu and the Escape menu; it saves and closes. Checked on seven screen sizes.**
 - [x] Bug: the parachute opens inside the shopping mall and in houses. It must never open in a room **The cause: rooms stand high above the map, so a small fall looked like a fall from 3 km. No parachute in rooms or from low balconies any more.**
 - [x] Bug: there is no way to drop the parachute. One key lets it go, and the key is shown on the screen **F lets it go; the key is on the screen. High up it can be opened again.**
-- [ ] Bug: the marked gym in Chennai (name begins with B or V) stands inside another building and nobody can get in. Check the door of every gym, shop and office in every city, and move what cannot be reached
-- [ ] Bug: flyovers and bridges over roads seem to float. The ramp must meet the ground, with pillars, side walls and earth below; the bend at the start is good. Bridges over rivers are fine
-- [ ] Bug: a stolen vehicle cannot be brought in to be sold. A yard with a wide gate: drive in, get an offer, sell
-- [ ] Bug: vehicles are hard to find in some places. More parked and driving ones everywhere, also in small streets, still smooth on a weak laptop
+- [x] Bug: the marked gym in Chennai (name begins with B or V) stands inside another building and nobody can get in. Check the door of every gym, shop and office in every city, and move what cannot be reached **Checked in all 65 towns**
+- [~] Bug: flyovers and bridges over roads seem to float. The ramp must meet the ground, with pillars, side walls and earth below; the bend at the start is good. Bridges over rivers are fine **Walls down to the ground and pillars are built and measured; still to be looked at closely in the game**
+- [x] Bug: a stolen vehicle cannot be brought in to be sold. A yard with a wide gate: drive in, get an offer, sell
+- [x] Bug: vehicles are hard to find in some places. More parked and driving ones everywhere, also in small streets, still smooth on a weak laptop
 
 **Map**
-- [ ] The map opens at the player's own place, not with all of India
-- [ ] A round blue button at the lower right: goes to the player's exact place
-- [ ] The small map shows places with their signs: shops, food, hospital, petrol and so on
-- [ ] Search finds kinds of places everywhere, also from the main menu: "shopping mall" shows malls, not only towns
-- [ ] A filter beside the search: choose the city and the kind of place, then see the list
-- [ ] The mall is easy to find: one big sign of its own on the map, the small map and in the street
-- [ ] Every city has at least one mall, beach or lake side, park, theatre and secret dealer made by the game. These have their own special signs, different from the ordinary ones, and can be shown alone
+- [x] The map opens at the player's own place, not with all of India
+- [x] A round blue button at the lower right: goes to the player's exact place
+- [x] The small map shows places with their signs: shops, food, hospital, petrol and so on
+- [x] Search finds kinds of places everywhere, also from the main menu: "shopping mall" shows malls, not only towns
+- [x] A filter beside the search: choose the city and the kind of place, then see the list
+- [x] The mall is easy to find: one big sign of its own on the map, the small map and in the street
+- [x] Every city has at least one mall, beach or lake side, park, theatre and secret dealer made by the game. These have their own special signs, different from the ordinary ones, and can be shown alone
 
 **People and streets**
-- [ ] Rich people: asked for before and still missing; also written under "Streets and people". Fine clothes, large houses, costly cars
-- [ ] Beach like Marina: games, food stalls, rides, horses, kites, things to do, families and couples
-- [ ] More couples, on the beach and in local streets
-- [ ] Now and then people quarrel and fight in the street
-- [ ] A man proposes to a woman, both adults, and her mother comes and chases him with a slipper. Funny, not cruel
-- [ ] Funeral, with respect: the family cries before the house, the player can join and mourn, help to carry, and go along to the burning ground or the burial ground
+- [~] Rich people: asked for before and still missing; also written under "Streets and people". Fine clothes, large houses, costly cars **Clothes and people are done; large houses with costly cars before them are open**
+- [x] Beach like Marina: games, food stalls, rides, horses, kites, things to do, families and couples **In the sea towns. Horses, wheel, games, food, kites, families**
+- [~] More couples, on the beach and in local streets **On the beach; in ordinary streets not tested yet**
+- [x] Now and then people quarrel and fight in the street
+- [x] A man proposes to a woman, both adults, and her mother comes and chases him with a slipper. Funny, not cruel
+- [x] Funeral, with respect: the family cries before the house, the player can join and mourn, help to carry, and go along to the burning ground or the burial ground
 
 **Food**
-- [ ] Bananas, apples, oranges, grapes, orange juice and fruit juice in the shops: check what is there and add what is missing
-- [ ] Every food shop asks "Eat here or parcel?". Parcels, snacks and juice go into the bag and can be eaten later
+- [x] Bananas, apples, oranges, grapes, orange juice and fruit juice in the shops: check what is there and add what is missing
+- [x] Every food shop asks "Eat here or parcel?". Parcels, snacks and juice go into the bag and can be eaten later
 
 **Temple sound**
-- [ ] Suprabhatam in the morning: the old Sanskrit text in our own recording, not a singer's recording
-- [ ] Drums and nadaswaram at temple festivals, own recording
-- [ ] Bells that the player can ring, and the bells and lamp of the evening prayer
+- [x] Suprabhatam in the morning: the old Sanskrit text in our own recording, not a singer's recording **Our own chanting, made on the computer; near temples and softly at home from 5 to half past 6**
+- [~] Drums and nadaswaram at temple festivals, own recording **Own sounds, made on the computer; no real players recorded**
+- [x] Bells that the player can ring, and the bells and lamp of the evening prayer
 
 ## From the temple video (a friend's Bengaluru game) and the message with it
 Written down as told. Looked at for ideas only: name, temple, faces and words are our own. The work starts when the player says so.
 
 **Phone calls**
-- [ ] Bug: hardly anybody ever calls. Only saved contacts can call, and the chance is very small. Amma and Appa must call from the first day, without being saved
-- [ ] The phone rises at the side of the screen when it rings: picture or first letter, name, green button to answer, red one to refuse, a key for each. No need to stop walking
-- [ ] A ringtone that can be heard; choice of own ringtones, louder, quieter, silent
-- [ ] During the call: spoken words with subtitles, a clock, a red button that ends the call at any moment
-- [ ] Friends, the lover and family members call with a reason: come home, where are you, buy something, meet me
-- [ ] Office calls: electricity bill is open, pay now or later; the lines are repaired after a power cut
-- [ ] Advertising calls: "take this policy", loan, credit card. Listen, say no or cut the call
-- [ ] Calls lead to something: go there, meet the person, talk, and it counts for the friendship
+- [x] Bug: hardly anybody ever calls. Only saved contacts can call, and the chance is very small. Amma and Appa must call from the first day, without being saved
+- [x] The phone rises at the side of the screen when it rings: picture or first letter, name, green button to answer, red one to refuse, a key for each. No need to stop walking
+- [x] A ringtone that can be heard; choice of own ringtones, louder, quieter, silent
+- [x] During the call: spoken words with subtitles, a clock, a red button that ends the call at any moment
+- [x] Friends, the lover and family members call with a reason: come home, where are you, buy something, meet me
+- [x] Office calls: electricity bill is open, pay now or later; the lines are repaired after a power cut
+- [x] Advertising calls: "take this policy", loan, credit card. Listen, say no or cut the call
+- [x] Calls lead to something: go there, meet the person, talk, and it counts for the friendship
 
 **Dating app**
-- [ ] An own dating app with its own sign on the phone, grown-ups only: profiles, like or pass, chat, ask to meet, calls; a no is a no
+- [x] An own dating app with its own sign on the phone, grown-ups only: profiles, like or pass, chat, ask to meet, calls; a no is a no **"Inai"**
 
 **Temple, close to this quality**
-- [ ] Tall entrance tower: grey stone below, red upper floors full of figures, name board in two languages, leaf and flower garland over the gate
-- [ ] A painted guardian figure on each side of the gate
-- [ ] Slippers off at the gate: they stay on a rack, the hero walks barefoot, and puts them on again when leaving
-- [ ] Big stone yard with a small hall, flag post, railings, a brass vessel and a flower rangoli
-- [ ] Pillared hall: carved stone pillars, marigold garlands, hanging bells, tall brass lamps, warm light, people sitting on the floor
-- [ ] Innermost room: the god's figure with garlands, small lamps, the priest showing the flame; everybody folds their hands
-- [ ] Worshippers in sari, veshti and shirt, old and young, each different, with flowers in the hair
-- [ ] Mission: Amma calls, wait at the temple, find her in the hall, talk with camera changes and subtitles, see the flame together
+- [x] Tall entrance tower: grey stone below, red upper floors full of figures, name board in two languages, leaf and flower garland over the gate
+- [x] A painted guardian figure on each side of the gate
+- [x] Slippers off at the gate: they stay on a rack, the hero walks barefoot, and puts them on again when leaving
+- [x] Big stone yard with a small hall, flag post, railings, a brass vessel and a flower rangoli
+- [x] Pillared hall: carved stone pillars, marigold garlands, hanging bells, tall brass lamps, warm light, people sitting on the floor
+- [x] Innermost room: the god's figure with garlands, small lamps, the priest showing the flame; everybody folds their hands
+- [x] Worshippers in sari, veshti and shirt, old and young, each different, with flowers in the hair
+- [x] Mission: Amma calls, wait at the temple, find her in the hall, talk with camera changes and subtitles, see the flame together
 - [ ] Street before the temple: own Indian scooters and motorbikes, building fence, unfinished house, wires, people talking in groups
 
 **Picture quality**
@@ -809,17 +809,17 @@ Written down as told. Looked at for ideas only: name, temple, faces and words ar
 Watched from beginning to end. Made in our own way, with own names, faces and places. Stills are in `references from internet`.
 
 **Garage and changing vehicles**
-- [ ] Drive into the garage; the vehicle stands on a turning round plate in a dark hall with spotlights, doors open, lamps on
-- [ ] Workers in the garage: one welds, one paints, one changes a wheel, one talks to the customer
-- [ ] Three pages: My garage, Showroom, Repair; row of small pictures below, price and big button at the right, "It is yours!" at the end
-- [ ] Changing as in big games: colour, wheels, lamps, bumper, spoiler, horn, seat, window tint, engine, brakes, number plate. Seen at once on the vehicle, and kept
-- [ ] Damaged vehicles show their condition in percent and can be repaired
+- [x] Drive into the garage; the vehicle stands on a turning round plate in a dark hall with spotlights, doors open, lamps on
+- [x] Workers in the garage: one welds, one paints, one changes a wheel, one talks to the customer
+- [x] Three pages: My garage, Showroom, Repair; row of small pictures below, price and big button at the right, "It is yours!" at the end
+- [x] Changing as in big games: colour, wheels, lamps, bumper, spoiler, horn, seat, window tint, engine, brakes, number plate. Seen at once on the vehicle, and kept
+- [x] Damaged vehicles show their condition in percent and can be repaired
 
 **Vehicles, own designs with invented names**
-- [ ] Old round saloon car, old long saloon in red, small white family car, jeep, white police jeep with red-blue lamp, scooter as seen everywhere in India, blue-white city bus, green-black auto
-- [ ] Yellow digger to drive: front shovel and rear arm move, people stand and look
-- [ ] Bikes: wheelie and other stunts, the rider leans and sits firmly
-- [ ] Filling petrol: stand beside the bike, hold the hose, numbers run on the pump
+- [x] Old round saloon car, old long saloon in red, small white family car, jeep, white police jeep with red-blue lamp, scooter as seen everywhere in India, blue-white city bus, green-black auto
+- [x] Yellow digger to drive: front shovel and rear arm move, people stand and look
+- [x] Bikes: wheelie and other stunts, the rider leans and sits firmly
+- [x] Filling petrol: stand beside the bike, hold the hose, numbers run on the pump
 
 **Music**
 - [x] A folder "My music": the player puts own songs in, the car radio plays them. Nothing is uploaded or shared **Phone, Music, My music: mp3, ogg, wav. Nothing is uploaded.**
@@ -827,18 +827,18 @@ Watched from beginning to end. Made in our own way, with own names, faces and pl
 - [x] The name of the song is shown above the small map when it begins **Also shown for own songs.**
 
 **Body and fighting**
-- [ ] Hero with a stronger body: broad shoulders, firm arms, upright walk; the body still changes with training and food
-- [ ] Punch, heavy punch (hold and let go), kick, block, dodge, keep looking at one opponent; a short lesson in the first fight
-- [ ] Arms, hips and legs really work together; the one who is hit staggers, falls, crawls away or gets up
-- [ ] Take and use what lies about: stick, bat, golf club, chair
-- [ ] Grab, throw to the ground, hold down, finish: several different ones. Grown-ups only, never children, no gore
-- [ ] Red edge of the screen when hurt, comic word with each hard hit, count of hits in a row
-- [ ] People nearby shout, run, film with the phone or call the police
+- [x] Hero with a stronger body: broad shoulders, firm arms, upright walk; the body still changes with training and food
+- [x] Punch, heavy punch (hold and let go), kick, block, dodge, keep looking at one opponent; a short lesson in the first fight
+- [x] Arms, hips and legs really work together; the one who is hit staggers, falls, crawls away or gets up
+- [x] Take and use what lies about: stick, bat, golf club, chair
+- [x] Grab, throw to the ground, hold down, finish: several different ones. Grown-ups only, never children, no gore
+- [x] Red edge of the screen when hurt, comic word with each hard hit, count of hits in a row
+- [x] People nearby shout, run, film with the phone or call the police
 
 **People**
-- [ ] Women and men of all faiths: Muslim women in burqa or headscarf, Muslim men with cap, Christian women in dress or sari with a small cross, Sikhs with turban, Hindus. All with the same respect, as neighbours, never as a joke
-- [ ] Modern young women: skirt and top, jeans, long kurta; office worker with ID card on a red ribbon, glasses, loose hair
-- [ ] People carry things: sack, basket on the head, plastic pot, tiffin, umbrella, shopping, suitcase, gas cylinder
+- [x] Women and men of all faiths: Muslim women in burqa or headscarf, Muslim men with cap, Christian women in dress or sari with a small cross, Sikhs with turban, Hindus. All with the same respect, as neighbours, never as a joke
+- [x] Modern young women: skirt and top, jeans, long kurta; office worker with ID card on a red ribbon, glasses, loose hair
+- [~] People carry things: sack, basket on the head, plastic pot, tiffin, umbrella, shopping, suitcase, gas cylinder **All but the umbrella on a dry day**
 
 **Streets and places**
 - [x] Narrow market street: shade cloths, umbrellas, baskets, sacks, tyres, crates, wires, strong light and shade **Market lane with twelve stalls, shade cloths, bulbs, goat and hens in the towns**
@@ -858,12 +858,12 @@ Watched from beginning to end. Made in our own way, with own names, faces and pl
 - [x] People speak while the vehicle drives: passenger complains, people on the street shout after a crash **Passengers speak about road, rain and your driving; people shout after a crash**
 
 **Picture**
-- [ ] One street brought to this level first: sun, dark shade, dust in the air, soft far distance, blur at speed, many small things. Then the others. Each step measured on a weak laptop
+- [~] One street brought to this level first: sun, dark shade, dust in the air, soft far distance, blur at speed, many small things. Then the others. Each step measured on a weak laptop **Dust in the air, soft far distance, blur at speed, flowering trees and many small things; not measured on the weak laptop yet**
 
 ## Wishes of the last talk (26 December 2026)
 
 - [x] Quality levels: low on a weak laptop, high clarity on a strong PC; chosen by itself at the first start, can be changed **Very low, Low, Medium, High, Ultra and Premium; first start chooses by graphics card, then goes up or down by itself.**
 - [~] The game sometimes hangs, lags and stutters: find the causes, measure on the weak laptop **"Very low" and "Steady 30" added, textures that were missing found and repaired. Still to be measured on the weak laptop.**
 - [~] Real houses and shops, as the open map knows them, each looking different **Real names and outlines from the open map; fronts now differ by state; a player can make their own real house or shop**
-- [~] Own songs, made for this game, instead of famous ones **Nine songs for the radio. No singing yet.**
+- [~] Own songs, made for this game, instead of famous ones **Nine songs for the radio. No singing yet.** **Nine pieces for the radio; two of them are sung in Tamil by a computer voice**
 - [~] More things of our own, beyond the list **Films with F9, the vote, the People's Hall, your own place, real Tamil voices**

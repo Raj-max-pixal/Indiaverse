@@ -247,6 +247,5 @@ func _play(id: String) -> void:
 func v9_chapter() -> void:
 	await _town("nagercoil"); for id in ["020", "021", "022", "023"]: await _play(id)
 func v9_hymn() -> void:
-	await _town("madurai", 5.4); var f := []; for q in World.P.head.facilities: if q.t == "temple": f.append(q)
-	ok(f.size() > 0, "a temple in the town", f.size()); if f.is_empty(): return
-	P.teleport(Life.front(f[0], 4.0) + Vector3.UP * 0.4); await secs(2.5); GameState.hour = 5.4; ok(main.film.mood_now()[0] == "suprabhatam", "the hymn at the temple", main.film.mood_now()); await secs(3.0); ok(main.film.piece == "suprabhatam" and main.film._a.playing, "it sounds"); GameState.hour = 11.0; ok(main.film.mood_now()[0] != "suprabhatam", "not at noon")
+	await _town("madurai", 5.4); var T := TempleSite.here(main); ok(T != null, "a temple in the town"); if T == null: return
+	P.teleport(T.at(0, 24) + Vector3.UP * 0.6); await secs(2.5); GameState.hour = 5.4; ok(main.film.mood_now()[0] == "suprabhatam", "the hymn at the temple", main.film.mood_now()); await secs(3.0); ok(main.film.piece == "suprabhatam" and main.film._a.playing, "it sounds"); GameState.hour = 11.0; ok(main.film.mood_now()[0] != "suprabhatam", "not at noon")

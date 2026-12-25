@@ -35,7 +35,7 @@ func _ready() -> void:
 	var top := Panel.new(); top.add_theme_stylebox_override("panel", Style.box(Color(Style.INK, 0.72), 0, 0)); _root.add_child(top); top.anchor_right = 1; top.offset_bottom = 58; top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_tabs); _tabs.position = Vector2(20, 9); _tabs.add_theme_constant_override("separation", 8); _root.add_child(_cash); _cash.anchor_left = 1; _cash.anchor_right = 1; _cash.offset_left = -420; _cash.offset_right = -22; _cash.offset_top = 15; _cash.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_root.add_child(_cats); _cats.position = Vector2(20, 70); _cats.add_theme_constant_override("separation", 3)
-	_root.add_child(_sc); _sc.anchor_top = 1; _sc.anchor_bottom = 1; _sc.anchor_right = 1; _sc.offset_top = -132; _sc.offset_bottom = -14; _sc.offset_left = 20; _sc.offset_right = -330; _sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; _sc.follow_focus = true; _sc.add_child(_strip); _strip.add_theme_constant_override("separation", 8)
+	_root.add_child(_sc); _sc.anchor_top = 1; _sc.anchor_bottom = 1; _sc.anchor_right = 1; _sc.offset_top = -134; _sc.offset_bottom = -12; _sc.offset_left = 20; _sc.offset_right = -330; _sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; _sc.follow_focus = true; _sc.add_child(_strip); _strip.add_theme_constant_override("separation", 8)
 	var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", Style.box(Color(Style.INK, 0.82), 10, 16)); _root.add_child(p); p.anchor_left = 1; p.anchor_right = 1; p.anchor_top = 1; p.anchor_bottom = 1; p.offset_left = -314; p.offset_right = -18; p.offset_top = -330; p.offset_bottom = -14; p.grow_vertical = Control.GROW_DIRECTION_BEGIN; p.add_child(_side); _side.add_theme_constant_override("separation", 6)
 	_root.add_child(_hello); _hello.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP); _hello.anchor_left = 0; _hello.anchor_right = 1; _hello.offset_left = 0; _hello.offset_right = 0; _hello.offset_top = 90; _hello.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _hello.mouse_filter = Control.MOUSE_FILTER_IGNORE; _hello.add_theme_constant_override("outline_size", 12); _hello.add_theme_color_override("font_outline_color", Color(0.1, 0.02, 0.02, 0.9))
 func car() -> Vehicle: return hall.bay if hall and is_instance_valid(hall.bay) else null
@@ -209,7 +209,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 class Tile extends Button:
 	var page: GaragePage; var i := 0
 	func _ready() -> void:
-		custom_minimum_size = Vector2(124, 104); focus_mode = Control.FOCUS_ALL; for n in ["normal", "hover", "pressed", "focus"]: add_theme_stylebox_override(n, StyleBoxEmpty.new())
+		custom_minimum_size = Vector2(124, 98); focus_mode = Control.FOCUS_ALL; for n in ["normal", "hover", "pressed", "focus"]: add_theme_stylebox_override(n, StyleBoxEmpty.new())
 		pressed.connect(func(): page.pick(i)); mouse_entered.connect(queue_redraw); mouse_exited.connect(queue_redraw)
 	func _draw() -> void:
 		if i >= page.tiles.size(): return
@@ -221,9 +221,9 @@ class Tile extends Button:
 			"paint": draw_circle(c, 27, Color(0, 0, 0, 0.4)); draw_circle(c, 25, P[1]); draw_arc(c, 20, PI * 1.05, PI * 1.55, 14, Color(1, 1, 1, 0.55), 5.0, true)
 			"horn": draw_colored_polygon(PackedVector2Array([c + Vector2(-20, -5), c + Vector2(-6, -5), c + Vector2(12, -17), c + Vector2(12, 17), c + Vector2(-6, 5), c + Vector2(-20, 5)]), w); for k in 3: draw_arc(c + Vector2(12, 0), 8.0 + k * 6, -0.8, 0.8, 10, Color("ffd23c"), 3.0, true)
 			"engine": draw_rect(Rect2(c + Vector2(-20, -12), Vector2(40, 26)), w); draw_rect(Rect2(c + Vector2(-12, -20), Vector2(24, 8)), w); draw_rect(Rect2(c + Vector2(20, -5), Vector2(8, 12)), w); for k in P[1]: draw_rect(Rect2(c + Vector2(-16 + k * 12, -6), Vector2(8, 14)), Style.VERM)
-			"fix": _fix(c, P[1]); draw_rect(Rect2(14, 70, size.x - 28, 5), Color(1, 1, 1, 0.15)); draw_rect(Rect2(14, 70, (size.x - 28) * P[2] / 100.0, 5), Color(0.35, 0.8, 0.4) if P[2] > 70 else (Color(0.95, 0.7, 0.2) if P[2] > 35 else Color(0.9, 0.25, 0.2)))
+			"fix": _fix(c, P[1]); draw_rect(Rect2(14, 65, size.x - 28, 4), Color(1, 1, 1, 0.15)); draw_rect(Rect2(14, 65, (size.x - 28) * P[2] / 100.0, 5), Color(0.35, 0.8, 0.4) if P[2] > 70 else (Color(0.95, 0.7, 0.2) if P[2] > 35 else Color(0.9, 0.25, 0.2)))
 			"kit": _kit(c, P[1], P[2])
-		var f := Style.font(false, 700); draw_string(f, Vector2(4, 88), q.n, HORIZONTAL_ALIGNMENT_CENTER, size.x - 8, 13, w); draw_string(f, Vector2(4, 101), "₹" + Store.money(q.p) if q.p > 0 else ("%d%%" % P[2] if P[0] == "fix" else ""), HORIZONTAL_ALIGNMENT_CENTER, size.x - 8, 12, Color("ffd23c"))
+		var f := Style.font(false, 700); draw_string(f, Vector2(4, 82), q.n, HORIZONTAL_ALIGNMENT_CENTER, size.x - 8, 13, w); draw_string(f, Vector2(4, 94), "₹" + Store.money(q.p) if q.p > 0 else ("%d%%" % P[2] if P[0] == "fix" else ""), HORIZONTAL_ALIGNMENT_CENTER, size.x - 8, 12, Color("ffd23c"))
 	func _fix(c: Vector2, k: String) -> void:
 		var w := Style.CREAM; match k:
 			"engine": draw_rect(Rect2(c + Vector2(-18, -10), Vector2(36, 22)), w); draw_rect(Rect2(c + Vector2(-10, -18), Vector2(20, 8)), w); draw_rect(Rect2(c + Vector2(18, -4), Vector2(8, 10)), w)

@@ -142,6 +142,7 @@ func hymn() -> float:
 	if _t - _hy[1] < 1.0: return _hy[0]
 	_hy[1] = _t; var v := 0.0; if main.life.room: v = 0.16 if main.life.room.kind in ["home", "flat", "villa", "pent"] else 0.0; _hy[0] = v; return v
 	var p: Vector3 = main.player.global_position; var d := 999.0; for f in World.P.head.get("facilities", []): if f.t == "temple": d = minf(d, Vector2(f.p[0] - p.x, f.p[2] - p.z).length())
+	var ts := TempleSite.here(main); if ts: d = minf(d, Vector2(ts.global_position.x - p.x, ts.global_position.z - p.z).length())
 	v = 0.5 * clampf(1.0 - d / 190.0, 0.0, 1.0); _hy[0] = v if v > 0.03 else 0.0; return _hy[0]
 func _music(dt: float) -> void:
 	var q := mood_now(); var to: float = float(q[1]) * float(Settings.v.music) if q[0] == piece else 0.0
