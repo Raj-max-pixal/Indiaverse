@@ -171,7 +171,8 @@ func _stove(q: Array) -> void:
 	for r in near: o.append(["%s  (needs %s)" % [r[0], str(Goods.info(can_cook(r)[0]).n).get_slice(",", 0).to_lower()], func(): GameState.toast.emit(r[0], "Still missing: %s." % Goods.info(can_cook(r)[0]).n)])
 	L._list("Stove", "%d dishes possible with what is in the house." % ready.size(), o)
 func cook(r: Array, q: Array) -> void:
-	var L: Life = main.life; if not can_cook(r).is_empty(): return
+	var L: Life = main.life; if not can_cook(r).is_empty() or not main.rounds.flame(): return
+	main.rounds.cooked()
 	for id in r[1]: use_up(id, int(r[1][id]))
 	GameState.count("cook"); L._do("sweep", 5.0, func():
 		L.skip(0.6); var B := book(); B.fridge[r[2]] = int(B.fridge.get(r[2], 0)) + int(r[3])

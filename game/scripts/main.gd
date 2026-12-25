@@ -40,6 +40,8 @@ var motors := Motors.new()              # showroom, papers, exchange
 var mirror := Mirror.new()
 var vault := Vault.new()                # the bank from inside
 var identity := Identity.new()          # what only this city has
+var rounds := Rounds.new()              # rubbish vehicle, gas delivery, recycling yard
+var politics := Politics.new()          # invented parties: posters, meetings, marches, a vote
 var growth := Growth.new()              # prices, crowds, public works, children who grow
 var film := Film.new()                  # shots, faces while talking, music that fits
 var season := Season.new()              # the year, decorations
@@ -78,7 +80,9 @@ func _ready() -> void:
 	arms.main = self; arms.player = player; force.main = self; force.player = player; garage.main = self; garage.player = player; cabin.main = self; cabin.player = player; body.main = self; body.player = player
 	for n in [play, journey, work, heist, fair, civic, dwell, shows, trade, motors, mirror, learn, kin, kids, vault, town, identity, season, street, board]: n.main = self
 	for n in [civic, dwell, shows, trade, motors, mirror, learn, kin, kids, vault, town, identity, season, street]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
-	add_child(board); add_child(photo); dive.main = self; dive.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(dive); outdoors.main = self; outdoors.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(outdoors); sport.main = self; add_child(sport); contest.main = self; add_child(contest); social.main = self; add_child(social); firms.main = self; add_child(firms); tutor.main = self; add_child(tutor); film.main = self; add_child(film); growth.main = self; add_child(growth)
+	add_child(board); add_child(photo); dive.main = self; dive.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(dive)
+	for n in [rounds, politics]: n.main = self; n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
+	outdoors.main = self; outdoors.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(outdoors); sport.main = self; add_child(sport); contest.main = self; add_child(contest); social.main = self; add_child(social); firms.main = self; add_child(firms); tutor.main = self; add_child(tutor); film.main = self; add_child(film); growth.main = self; add_child(growth)
 	living.main = self; living.process_mode = Node.PROCESS_MODE_PAUSABLE; player.living = living; add_child(living); house.main = self; house.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(house)
 	for n in [arms, force, garage, cabin, body, play, journey, work, heist, fair]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
 	arrive.main = self; guide.main = self; warm.main = self; arrive.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(arrive); add_child(guide); add_child(warm)
@@ -106,7 +110,7 @@ func _load_then(f: Callable) -> void:
 	if not World.P or World.P.id != GameState.place:
 		for v in vehicles: if is_instance_valid(v): v.queue_free()
 		tasks.leave(); vehicles.clear(); traffic.clear(); force.clear(); world.open(GameState.place); Venues.add(World.P, life); Shops.find(World.P); hubs.open(World.P); fair.open(World.P); identity.open(World.P); stands.open(World.P); traffic.settle(World.P); _park(); missions.people_here()
-	life.arrive(); town.arrive(); season.arrive(); street.arrive(); civic.arrive(); growth.arrive(); outdoors.arrive(); if go_to != Vector2.INF: _at_pin()
+	life.arrive(); town.arrive(); season.arrive(); street.arrive(); civic.arrive(); growth.arrive(); outdoors.arrive(); rounds.arrive(); politics.arrive(); if go_to != Vector2.INF: _at_pin()
 	if GameState.position == Vector3.ZERO: GameState.position = spawn_point(); GameState.yaw = PI - deg_to_rad(World.P.head.look)
 	player.respawn = spawn_point(); player.teleport(GameState.position, GameState.yaw); focus.position = GameState.position; world.focus = focus; _t = 0; traffic.fresh = 2.5; _after_load = f
 var touch := Touch.new()
@@ -327,7 +331,7 @@ func converse(n: Npc) -> void:
 	player.cam.side = 1.15; player.cam._want = 2.7; partner = n; _ask = []; Sfx.play("talk", -6, 1.0); var b := n.brain; var hi: String = Brain.HELLO.get(World.P.head.state, "Namaste")
 	var first := social.opening(n); _said(first if first != "" else b.line() if absf(b.opinion) > 0.5 else "%s! I'm %s." % [hi, b.name]); _choices()
 ## Midnight has passed.
-func new_day() -> void: force.morning(); cabin.morning(); firms.morning(); social.morning(); fair.new_day(); dwell.morning(); trade.morning(); kin.morning(); vault.morning(); town.morning(); growth.morning(); season.morning(); Deeds.new_day()
+func new_day() -> void: force.morning(); cabin.morning(); firms.morning(); social.morning(); fair.new_day(); dwell.morning(); trade.morning(); kin.morning(); vault.morning(); town.morning(); growth.morning(); rounds.morning(); politics.morning(); season.morning(); Deeds.new_day()
 ## The story is spoken, each person with one voice, while two black bars close in.
 func _speak(who: String, t: String) -> void: hud.film(t != ""); if t != "": var n: Npc = missions.people.get(who); Voice.say(t, absi(hash(who.get_slice(",", 0))) % 97, n.brain.look.begins_with("woman") if n else who.begins_with("Lakshmi"), 1.0, true)
 func _said(t: String) -> void: hud.set_dialogue("%s, %s" % [partner.brain.full if partner.brain.full != "" else partner.brain.name, partner.brain.job], t); film.chat(partner, t); Voice.say(t, partner.brain.id, partner.brain.look.begins_with("woman"), 1.0, true)

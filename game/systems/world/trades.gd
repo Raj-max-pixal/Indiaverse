@@ -177,7 +177,7 @@ func _live(dt: float) -> void:
 func _announce(t: Dictionary) -> void:
 	t.t = randf_range(35, 60); var L: Array = SPEAK.duplicate(); var f := Fair.festival(GameState.day + 1); if f != "": L.append("Tomorrow is %s. The whole town is invited." % f)
 	L.append_array(news()); var s: String = L[randi() % L.size()]; t.bub.put(s, 7.0); Sfx.at("beep", t.n.global_position + Vector3.UP * 4, -10, 0.8); if main.partner == null: Voice.say(s, 33, true, 0.8); _served("spoken")
-func news() -> Array: return []      # more for the loudspeaker, see Politics
+func news() -> Array: return main.politics.lines()
 ## One buyer after the other: walks up, talks about the price, waits for the parcel, goes home with it.
 func _deal(t: Dictionary, dt: float) -> void:
 	if not t.has("cust"):

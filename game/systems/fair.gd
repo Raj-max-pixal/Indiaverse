@@ -64,7 +64,7 @@ func free_land(r: float, near_: float, far_: float, slope := 0.10) -> Vector3:
 	return Vector3.INF
 func open(P: Place) -> void:
 	clear(); _r.seed = hash(P.id) + 31; if P.head.kind in ["ruins", "island"]: return
-	for q in [["farm", 13.0], ["fishmarket", 7.0], ["cricket", 14.0], ["zoo", 17.0], ["stage", 9.0], ["wedding", 8.0], ["club", 12.0], ["stable", 11.0], ["camp", 11.0]]:
+	for q in [["farm", 13.0], ["fishmarket", 7.0], ["cricket", 14.0], ["zoo", 17.0], ["stage", 9.0], ["wedding", 8.0], ["club", 12.0], ["stable", 11.0], ["camp", 11.0], ["yard", 9.0]]:
 		var at := free_land(q[1], 60, 900); if at == Vector3.INF: at = free_land(q[1] * 0.75, 60, 1300)
 		if at == Vector3.INF and q[0] in ["stable", "camp"]: at = free_land(q[1], 60, 1300, 0.34)      # hill towns have no level ground, and a camp needs none
 		if at == Vector3.INF: continue
@@ -177,6 +177,7 @@ func _make_club(s: Site) -> void:
 	_voice(s, a, "One short! Who is coming?|That was out. OUT!|Loser buys the tea!|Next game in two minutes!"); var S: Sport = main.sport; var H := [6, 21]
 	_spot(s, -5 * k, -3.0, "Play badminton · ₹20", S.begin.bind("badminton", "Sana", 0.5), H); _spot(s, -5 * k + 1.8, 3.0, "Play volleyball", S.begin.bind("volleyball", "The other side", 0.5), H); _spot(s, 3 * k - 2.0, -5 * k, "Play table tennis · ₹10", S.begin.bind("tabletennis", "Imran", 0.5), H)
 	_spot(s, 4 * k - 1.4, 4 * k - 1.2, "Play chess with Selvam", S.begin.bind("chess", "Selvam", 0.55), H); _spot(s, 4 * k + 1.4, 4 * k - 1.2, "Play carrom · ₹10", S.begin.bind("carrom", "Mani", 0.5), H); _spot(s, 0, 2.4, "Archery · ₹30", S.begin.bind("archery", "Vetri", 0.5), H)
+func _make_yard(s: Site) -> void: main.rounds.make_yard(s)
 func _make_stable(s: Site) -> void: main.outdoors.make_stable(s)
 func _make_camp(s: Site) -> void: main.outdoors.make_camp(s)
 func _make_zoo(s: Site) -> void:

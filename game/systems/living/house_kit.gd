@@ -101,3 +101,9 @@ static func pot(k: String, g: float, dry: bool) -> MeshInstance3D:
 			b.lathe("gloss" if k in ["tomato", "brinjal"] else "flat", p - Vector3(0, s, 0), [Vector2(0, 0), Vector2(s * 0.8, s * 0.35), Vector2(s, s), Vector2(s * 0.7, s * 1.7), Vector2(0, s * 2.0)], 8, q[3] if g >= 1.0 or k in ["jasmine", "roses", "marigold"] else Color(0.40, 0.56, 0.16))
 	return _far(b)
 static func _far(b: MeshBuilder) -> MeshInstance3D: var m := node(b); m.visibility_range_end = 45.0; return m
+
+## The two buckets by the door, and the bags that wait in them.
+static func bin(n: int) -> MeshInstance3D:
+	var b := MeshBuilder.new(); for s in [-1, 1]: b.lathe("paint", Vector3(s * 0.17, 0, 0), [Vector2(0, 0), Vector2(0.12, 0), Vector2(0.155, 0.40), Vector2(0.14, 0.40), Vector2(0.11, 0.06), Vector2(0, 0.06)], 14, Color(0.10, 0.50, 0.20) if s < 0 else Color(0.10, 0.28, 0.66))
+	for i in mini(n, 5): b.lathe("cloth", Vector3(-0.17 + 0.34 * (i % 2), 0.22 + 0.13 * (i / 2), 0.02 * i), [Vector2(0, 0), Vector2(0.13, 0.05), Vector2(0.12, 0.17), Vector2(0.03, 0.24), Vector2(0.05, 0.29), Vector2(0, 0.29)], 9, Color(0.16, 0.17, 0.18) if i % 2 else Color(0.22, 0.30, 0.20))
+	return node(b)

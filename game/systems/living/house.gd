@@ -201,6 +201,7 @@ func _dress() -> void:
 	_add(_room.bed + Vector3(0.95, -0.63, 0.95), "h_sheet", "Change the bedsheet")
 	var ky := HouseKit.keys(); ky.position = Vector3(-0.85, 1.45, Interior.SIZE[_room.kind].z / 2 - 0.03); ky.rotation.y = PI; _room.add_child(ky); _things["keys"] = ky
 	var drip := CPUParticles3D.new(); drip.amount = 3; drip.lifetime = 0.32; drip.position = _kit.tap; drip.direction = Vector3.DOWN; drip.spread = 0; drip.initial_velocity_min = 0.2; drip.initial_velocity_max = 0.3; var sm := SphereMesh.new(); sm.radius = 0.009; sm.height = 0.024; sm.radial_segments = 6; sm.rings = 3; var mt := StandardMaterial3D.new(); mt.albedo_color = Color(0.75, 0.90, 1.0); mt.roughness = 0.1; sm.material = mt; drip.mesh = sm; drip.emitting = false; _room.add_child(drip); _things["drip"] = drip
+	var bn := HouseKit.bin(int(Rounds.book().trash)); bn.position = Vector3(0.95, 0, Interior.SIZE[_room.kind].z / 2 - 0.3); _room.add_child(bn); _things["bin"] = bn; _add(bn.position + Vector3(0, 0, -0.4), "h_bin", "Take the rubbish out")
 	_add(_kit.by_tap + Vector3(0, 0, 0.35), "h_fix", ""); _rack(); _cover(); _tick()
 func _add(p: Vector3, what: String, label: String, more = null) -> void: _room.spots.append([p, what, label, more, 0.0])
 func _rack() -> void:
@@ -363,6 +364,7 @@ func open_door() -> void:
 	if bell.is_empty(): L.close(); return
 	_view.close(); Sfx.play("lock", -8, 1.2); bell.t = 60.0; var w: String = bell.who
 	match bell.kind:
+		"gas": main.rounds.handover(_say, _no_bell)
 		"worker": var b := bell; _no_bell(); _come_in(b); _say(w, "Good day. Where does it hurt?", [["This way, please", L.close]])
 		"seller":
 			var s: Array = bell.more.s; var buys := func():
@@ -471,6 +473,10 @@ func page() -> void:
 	rows.append(bill)
 	var tank := {"n": "Water tank", "p": "₹350", "d": "%d of %d litres.%s\nA tanker fills it to the top" % [int(B.tank), int(full()), " No town water today." if dry_day(GameState.day) else ""], "f": func(): if L.pay(350, "Water tanker"): B.tank = full(); GameState.toast.emit("The tank is full", "The tanker needed five minutes and half the street."); page()}; if float(B.tank) > full() * 0.9: tank["off"] = "It is full"
 	rows.append(tank)
+	var G := Rounds.book(); var gas := {"n": "Gas cylinder", "p": "₹%d" % Rounds.GAS, "d": "%d %% left, about %d dishes" % [roundi(float(G.gas) * 100), int(float(G.gas) / Rounds.COOKS)], "f": func(): main.board.close(); main.rounds.order()}; if G.has("gas_at"): gas["off"] = "On its way"
+	rows.append(gas)
+	var rub := {"n": "Rubbish", "p": "Carry it out", "d": "%d bag%s. The vehicle with the tune comes between seven and eleven" % [int(G.trash), "" if int(G.trash) == 1 else "s"], "f": func(): main.board.close(); main.rounds.take_out()}; if int(G.trash) == 0: rub["off"] = "The bin is empty"
+	rows.append(rub)
 	rows.append({"n": "Front door", "d": "It locks when you go out" if B.locked else "It stays open when you go out. Thieves like that", "p": "Lock it" if not B.locked else "Leave open", "f": func(): B.locked = not B.locked; Sfx.play("lock", -8); page()})
 	if not B.spare: rows.append({"n": "Spare key for next door", "p": "₹60", "d": "Lakshmi keeps it, in case you lose yours", "f": func(): if L.pay(60, "Spare key"): B.spare = true; page()})
 	if B.log.size() > 0: rows.append({"n": "Who was at the door", "d": "\n".join(B.log.slice(0, 4).map(func(q): return "Day %d, %02d:%02d  %s" % [int(q[0]) + 1, int(q[1]), int(fmod(q[1], 1) * 60), q[2]]))})
