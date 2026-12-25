@@ -28,8 +28,10 @@ static func win(name_: String, why: String) -> void:
 
 # --- which houses there are -----------------------------------------------------------------------------
 func more_homes(H: Array) -> void:
-	for h in H: h["rk"] = "home"
-	var d: Array = main.life.doors(14, 35, 640, 311, 2600.0); var want := ["flat", "villa", "pent"]
+	var bought: Array = main.life._bought()      # a bought villa stays a villa, also when it is first in the list after loading
+	for h in H:
+		h["rk"] = "home"; for b in bought: if Vector2(h.p[0] - b.x, h.p[2] - b.z).length() < 1.6: var k: String = {130: "flat", 1450: "villa", 2300: "pent"}.get(int(b.get("rent", 0)), "home"); if k != "home": h["rk"] = k; h["rent"] = int(b.rent)
+	var d: Array = main.life.doors(14, 35, 640, 311, 2600.0); var want := ["flat", "villa", "pent"].filter(func(k): return not H.any(func(h): return h.rk == k))
 	for q in d:
 		if want.is_empty(): break
 		if H.any(func(h): return Vector2(h.p[0] - q.p[0], h.p[2] - q.p[2]).length() < 30) or World.P.head.get("facilities", []).any(func(f): return Vector2(f.p[0] - q.p[0], f.p[2] - q.p[2]).length() < 8): continue

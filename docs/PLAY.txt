@@ -1,4 +1,4 @@
-MAZINDI v0.12.0
+MAZINDI v0.13.0
 
 START
 1. Put MAZINDI-FIX.bat, part 1 and part 2 into one folder and double-click MAZINDI-FIX.bat.
@@ -16,7 +16,7 @@ KEYS
 WASD move, mouse look, Shift sprint, Space jump, C crouch, E talk, buy or sit,
 F get in or out (it brakes for you), or take a vehicle from traffic, left click punch, K or right click kick, hold X to block,
 Q/R dodge, Y radio and Z passengers in a vehicle,
-B dance, wave, greet, M map, T list of places, G sky view, J races and sea, L whistle for your pet,
+B dance, wave, greet, M map, N your pet, T list of places, G sky view, J races and sea, L whistle for your pet,
 TAB or O phone, F1 the helper, V view through your eyes, F2 keyboard or webcam, Esc pause.
 Full list: Controls in the menu.
 

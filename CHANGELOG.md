@@ -5,8 +5,9 @@ New: the pet has its own key (N), a corner in every home with bed and bowls, and
 New: a map like on a phone, with a blue line, a red pin, metres and minutes. The line goes away when you arrive. Search finds every kind of place. Picture signs over the main places.
 New: a wedding meal on a banana leaf, fish to see, catch, grill and sell, morning exercise, star ratings, passengers in the bus you drive, a dealer who also sells.
 New: a food cart that grows into a restaurant, an old motorbike to repair, animals to save from the flood, a temple car festival, coconut trees to climb, basketball, footprints, feelings above the heads.
+New: dolphins, turtles, butterflies and a crocodile, each in its own place. Wet evenings with frogs, paper boats and hot bajji. A film set where you begin as an extra. Weddings with a band, a guest book and gifts.
 Changed: shops are open day and night. Bullets and guns cost much less. Sand and grass slow a vehicle down.
-Fixed: getting into a vehicle after a crash, far falls after small touches, street lights that did not break, passengers who ran behind, stalls without E, drinks that did not help against thirst, senseless answers, streets that stood still after a crash.
+Fixed: getting into a vehicle after a crash, far falls after small touches, street lights that did not break, passengers who ran behind, stalls without E, drinks that did not help against thirst, senseless answers, streets that stood still after a crash, waking up in the wrong house after loading.
 New: towns that change. Prices of homes and shops follow how well the town does, streets are fuller on some days, trees, squares, lamps and pumps get built, your children grow up and find work, people remember what you did in the story.
 
 New: everybody walks in an own way; heavy parcels slow you down. Seven voices for yourself. Photos remember place, day and friends.

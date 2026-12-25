@@ -1,6 +1,6 @@
 # Known issues and limits
 
-- 0.12.0 was tested by script and by pictures on a computer without a graphics card. The speed on a real laptop is not measured.
+- 0.13.0 was tested by script and by pictures on a computer without a graphics card. The speed on a real laptop is not measured.
 - New people take longer to build when they first appear; on a slow PC this can be a short stop.
 - Some shop boards show names from the open map data, among them real ones.
 - Bald heads show a faint line at the back, and some cloth edges are rough at the waist.
@@ -29,7 +29,7 @@
 - Browser version: tested only in Chromium on a machine without a graphics card. The first visit downloads about 85 MB, then 3 to 13 MB for each place. Webcam control and the World Maker work only in the Windows version. Phones have finger controls, tried only in an emulated phone; real phones are not tested yet.
 - ULTRA was checked for correct pictures with a software renderer, never for speed on a real graphics card.
 - The test robot inside the game only reports faults. Repairs are made by tools/agents, which work on the project folder, not on the finished exe. Their recipes cure a few well-known kinds of fault; everything else needs Claude Code, and a passed check does not prove that a repair is the best one. In hilly places it still finds a person floating about a metre up now and then, and rarely a vehicle under a low ramp.
-- Pets do not come into shops or on boats and planes; they wait and return to you afterwards.
+- Pets do not come into shops or on boats and planes; they wait and return to you afterwards. On a bike and in a car they sit with you.
 - The World Maker was run on Linux and under Wine, not on a real Windows PC. It needs the internet, and villages with little map data come out nearly empty.
 - Houses look South Indian everywhere, also in the north. Landmarks other than the listed ones are plain buildings.
 - Under the city centre of Delhi, Chennai and Hyderabad the metro is underground: you can buy a ticket and ride, but there is no platform to walk on.

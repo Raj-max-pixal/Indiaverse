@@ -595,8 +595,8 @@ func _trains() -> void:
 func _bigmap() -> void:
 	await _open("nagercoil"); ok(Place.index().size() >= 35, "places on the map", Place.index().size()); main.pause(); main.menu.open("map"); await secs(0.5); var b: BigMap = main.menu._big; ok(b != null, "the map opens"); ok(Geo.search("Nagercoil").size() > 0, "search finds Nagercoil", Geo.search("Nagercoil").slice(0, 2))
 	for q in [["Chennai", 13.0362, 80.2735, "chennai"], ["Agra", 27.1740, 78.0421, "agra"], ["Ethamozhi", 8.1215, 77.3880, "ethamozhi"], ["empty country", 9.3, 77.9, ""]]: var ll := Vector2(q[1], q[2]); var u := Geo.km(ll.x, ll.y); var v := Geo.latlon(u); ok(v.distance_to(ll) < 0.0005 and Place.at_latlon(ll) == q[3], "pin on " + q[0], [v, Place.at_latlon(ll)])
-	var u := Geo.km(8.0866, 77.5508); b.set_pin(u, "Test"); await secs(0.2); ok(main.travel_pin(GameState.pin), "travel to the pin"); await secs(0.3); while main.state != 2: await get_tree().process_frame
-	await secs(0.5); var w := World.P.from_latlon(GameState.pin); ok(World.P.id == "kanyakumari" and Vector2(w.x - P.global_position.x, w.z - P.global_position.z).length() < 60 and P.is_on_floor(), "standing at the pin", "%.0f m from it" % Vector2(w.x - P.global_position.x, w.z - P.global_position.z).length())
+	var u := Geo.km(8.0866, 77.5508); b.set_pin(u, "Test"); var pin := GameState.pin; await secs(0.2); ok(main.travel_pin(GameState.pin), "travel to the pin"); await secs(0.3); while main.state != 2: await get_tree().process_frame
+	await secs(0.5); var w := World.P.from_latlon(pin); ok(World.P.id == "kanyakumari" and Vector2(w.x - P.global_position.x, w.z - P.global_position.z).length() < 60 and P.is_on_floor(), "standing at the pin", "%.0f m from it" % Vector2(w.x - P.global_position.x, w.z - P.global_position.z).length())
 func _lives() -> void:
 	Settings.v.npcs = 20; await _open("nagercoil"); await secs(3); var T: Traffic = main.traffic; var w := 0; var h := 0
 	for b in T.residents: w += int(b.work.size() > 0); h += int(b.home != Vector3.INF)

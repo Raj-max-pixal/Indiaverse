@@ -30,6 +30,24 @@ static func leaf_mesh() -> ArrayMesh:
 	b.box("gloss", Vector3(0, 0.008, 0), Vector3(0.63, 0.008, 0.010), Color(0.52, 0.66, 0.26), "fbt"); return b.commit()
 static func heap(q: Array) -> MeshInstance3D:
 	var b := MeshBuilder.new(); var r: float = q[2]; b.lathe("dirt", Vector3(q[0], 0.008, q[1]), [Vector2(r, 0), Vector2(r * 0.82, r * 0.26), Vector2(r * 0.4, r * 0.42), Vector2(0, r * 0.46)], 12, q[3]); var m := MeshInstance3D.new(); m.mesh = b.commit(); return m
+## Gifts: something from your bag, or an envelope. They remember who came, and thank you some days later.
+static func book() -> Dictionary: return GameState.more.get_or_add("weddings", {"list": [], "gift": -1, "thanks": []})
+func bless() -> void:
+	var L: Life = main.life; var B := book(); if int(B.gift) == GameState.day: L.ask("Bride", "You gave already! Now eat, please. My uncle counts the leaves.", [["I will", L.close]]); return
+	var o := []; for id in GameState.bag: if Goods.info(id).get("slot", "") == "gift" and o.size() < 2: o.append(["Give the %s" % str(Goods.info(id).n).to_lower(), give.bind(id, 0)])
+	o.append(["Envelope with ₹101", give.bind("", 101)]); o.append(["Envelope with ₹1001", give.bind("", 1001)]); if o.size() < 5: o.append(["Only my blessing", give.bind("", 0)])
+	L.ask("Bride and groom", "They stand under the flowers since six in the morning, and still smile. The photographer waves you nearer.", o)
+func give(id: String, n: int) -> void:
+	var L: Life = main.life; if n > 0 and not L.pay(n, "Wedding gift"): return
+	if id != "": Goods.take(id)
+	L.close(); var B := book(); B.gift = GameState.day; GameState.count("wedding"); if id != "" or n > 0: B.thanks.append([GameState.day + 2, World.P.head.name, Goods.info(id).n if id != "" else "envelope"]); Deeds.add(1)
+	L._do("pray", 2.4, func(): Sfx.play("click", -6); GameState.toast.emit("In the wedding photo", "She smiles. He forgot your name, and thanks you twice." if n < 1000 else "The father sees the envelope and calls for a second chair."), Vector3.INF, INF, "You bless the couple")
+func guests() -> void:
+	var L: Life = main.life; var B := book(); var here := [World.P.id, GameState.day]; var nm: String = GameState.more.get("name", "Nanba"); if B.list.any(func(q): return q[0] == here[0] and int(q[1]) == here[1]): L.ask("Guest book", "Number %d: %s. Your line is still wet. \"%s\"" % [B.list.size(), nm, B.list[-1][2]], [["Close the book", L.close]]); return
+	var o := []; for w in ["Eighty years together, and one bathroom each.", "May your rice never burn.", "I came for the food. I stay for the love."]: o.append([w, func(): B.list.append([here[0], here[1], w]); L.close(); GameState.toast.emit("Written", "The aunt sprinkles rose water on you and gives you a sweet."); L.eat(0.1, 3)])
+	L.ask("Aunt at the gate", "Rose water, sandal, sugar candy! Bride side? Groom side? Both is also a side. Write something for them.", o)
+func new_day() -> void:
+	var B := book(); for q in B.thanks.duplicate(): if int(q[0]) <= GameState.day: B.thanks.erase(q); Phone.msg("The new couple", "Thank you for coming in %s, and for the %s! We watched the film of the wedding. You are in it four times, always eating." % [q[1], str(q[2]).to_lower()])
 ## seat: where you sit; yaw: which way you look (over the table).
 func begin(seat: Vector3, yaw: float) -> void:
 	if on: return

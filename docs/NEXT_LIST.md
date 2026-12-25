@@ -343,7 +343,7 @@ Written from the long message and its two documents. Same wishes are joined into
 ## Player, body, clothes
 - [~] More hairstyles, beards, face, skin, body types, make-up, tattoos, hats, masks, wings, watches, glasses
 - [~] Body becomes fat, thin or strong from food and training; tired face after nights without sleep; sweat, mud, wet clothes
-- [ ] Footprints and sand on shoes
+- [~] Footprints and sand on shoes **Footprints are done.**
 - [~] Gym with 16 exercises: treadmill, weights, bench press, dumbbells, squats, push-ups, pull-ups, cycle, yoga, stretching, boxing, skipping, plank, legs, stomach, meditation; yoga mat at home and in the park
 - [~] Own uniform for each job
 - [ ] More dances and gestures
@@ -389,7 +389,7 @@ Written from the long message and its two documents. Same wishes are joined into
 - [x] Shopping, warnings of rain, storm and flood, city news on phone and TV **Done.**
 
 ## Nature and fun
-- [ ] Crocodiles, dolphins, turtles, more birds and butterflies, each in its own place
+- [~] Crocodiles, dolphins, turtles, more birds and butterflies, each in its own place **Dolphins jump off the coast, a turtle digs on the beach at night and small ones run to the sea, butterflies over grass by day, a crocodile at some rivers that snaps when you go near. No new kinds of birds yet.**
 - [~] Diving: caves, sunken ships, crash sites, metal detector, treasure, underwater photos
 - [x] Fishing and selling, coconuts fall and can be eaten, parachute, surfing, pets, cricket
 - [x] Climb coconut trees **Done.**
@@ -410,23 +410,23 @@ Written from the long message and its two documents. Same wishes are joined into
 - [x] New name everywhere: the game is MAZINDI, the company is MULTIMAX (see the section at the top) **Done.**
 
 ## Added by Intern 
-- [ ] Wedding hall: guest list, food on banana leaf, band, gifts
+- [x] Wedding hall: guest list, food on banana leaf, band, gifts **Guest book, meal on the leaf, band with sound, a gift from your bag or an envelope; the couple thanks you two days later. In the open, under a wedding roof.**
 - [x] Tea stall talk: hear news, rumours and secret missions **Done: what they say is true in the game.**
 - [x] Ration shop, post office and government office with queue and tokens **Done, in the government office and the post office of towns that have them.**
 - [x] Share autos and night buses with their own characters **Done as share autos by day and night; the town bus also runs at night.**
 - [x] Street cricket league between areas, with a cup **Done.**
 - [x] Jallikattu, boat race, kite festival and kabaddi, each in its own state; animals not hurt **Done: bull in Tamil Nadu, snake boats in Kerala, kites in the north, kabaddi in the states between.**
 - [x] Temple car festival pulled by hundreds of people **Done, on its day in the festival calendar, with more than sixty people on the ropes.**
-- [ ] Monsoon evening: tin roof sound, frogs, paper boats, hot bajji
+- [x] Monsoon evening: tin roof sound, frogs, paper boats, hot bajji **Frogs call, drops drum when you stand under a roof, paper boats run along the kerb, and the stalls fry chilli bajji while it rains.**
 - [ ] Railway journey with tea sellers, window seat, tunnels and station food
 - [x] Neighbours visit, borrow sugar, bring sweets on festivals **Done.**
 - [x] Grandparents tell stories that open old treasure missions **Done: a story marks a hidden place, one holds a box with an old letter to deliver.**
 - [ ] Lorry journey over the ghats by night, with dhaba stops
 - [x] Cook own dishes and open a food cart that grows into a restaurant **Done: cart, stall with tables, restaurant with a cook and a waitress.**
-- [ ] Film shooting in the city: be an extra, a stunt rider, later the hero
+- [x] Film shooting in the city: be an extra, a stunt rider, later the hero **A film set in towns with free ground: walk past as an extra, ride the stunt, then three acted scenes as the hero.**
 - [~] Lost phone, lost dog, blood donation and other small helping missions **All three are in; more to come.**
 - [ ] Forest guard: count elephants, stop poachers
-- [ ] Old vehicle found in a shed: repair it part by part
+- [x] Old vehicle found in a shed: repair it part by part **Done: eight steps, some of them only the next day; then it is yours.**
 - [x] Traffic police day: guide the crossing by hand signs **Done.**
 - [x] Album: every city, food, festival and animal the player has seen **Done: the Collection app.**
 - [x] Easy, normal and real life mode: choose how much food, sleep and bills matter **Easy, Normal, Real life for food, rest and hits.**

@@ -42,6 +42,9 @@ var vault := Vault.new()                # the bank from inside
 var identity := Identity.new()          # what only this city has
 var rounds := Rounds.new()              # rubbish vehicle, gas delivery, recycling yard
 var whispers := Whispers.new()          # tea stall talk, hidden places, offices, letters, the street cup
+var shoot := Shoot.new()                # a film is made in the town
+var wild := Wild.new()                  # dolphins, turtles, butterflies, crocodile
+var monsoon := Monsoon.new()            # frogs, tin roofs, paper boats, hot bajji
 var ventures := Ventures.new()          # food cart, the old motorbike, animals in the flood
 var around := Around.new()              # faces above heads, footprints, palm climbing, the plaza, basketball
 var customs := Customs.new()            # what each state is known for, share autos, a day as traffic police
@@ -96,7 +99,7 @@ func _ready() -> void:
 	for n in [play, journey, work, heist, fair, civic, dwell, shows, trade, motors, mirror, learn, kin, kids, vault, town, identity, season, street, board]: n.main = self
 	for n in [civic, dwell, shows, trade, motors, mirror, learn, kin, kids, vault, town, identity, season, street]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
 	add_child(board); add_child(photo); dive.main = self; dive.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(dive)
-	for n in [feed, times, herald, seen, shade, pairs, buddy, rounds, politics, whispers, customs, around, ventures]: n.main = self; n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
+	for n in [feed, times, herald, seen, shade, pairs, buddy, rounds, politics, whispers, customs, around, ventures, wild, monsoon, shoot]: n.main = self; n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
 	outdoors.main = self; outdoors.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(outdoors); sport.main = self; add_child(sport); contest.main = self; add_child(contest); social.main = self; add_child(social); firms.main = self; add_child(firms); tutor.main = self; add_child(tutor); film.main = self; add_child(film); growth.main = self; add_child(growth)
 	living.main = self; living.process_mode = Node.PROCESS_MODE_PAUSABLE; player.living = living; add_child(living); house.main = self; house.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(house)
 	for n in [arms, force, garage, cabin, body, play, journey, work, heist, fair]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
@@ -126,7 +129,7 @@ func _load_then(f: Callable) -> void:
 	if not World.P or World.P.id != GameState.place:
 		for v in vehicles: if is_instance_valid(v): v.queue_free()
 		tasks.leave(); vehicles.clear(); traffic.clear(); force.clear(); world.open(GameState.place); Venues.add(World.P, life); Shops.find(World.P); hubs.open(World.P); fair.open(World.P); identity.open(World.P); morning.open(World.P); stands.open(World.P); traffic.settle(World.P); _park(); missions.people_here()
-	life.arrive(); town.arrive(); season.arrive(); street.arrive(); civic.arrive(); growth.arrive(); outdoors.arrive(); shade.arrive(); pairs.arrive(); buddy.arrive(); rounds.arrive(); politics.arrive(); whispers.arrive(); customs.arrive(); around.arrive(); ventures.arrive(); if go_to != Vector2.INF: _at_pin()
+	life.arrive(); town.arrive(); season.arrive(); street.arrive(); civic.arrive(); growth.arrive(); outdoors.arrive(); shade.arrive(); pairs.arrive(); buddy.arrive(); rounds.arrive(); politics.arrive(); whispers.arrive(); customs.arrive(); around.arrive(); ventures.arrive(); wild.arrive(); if go_to != Vector2.INF: _at_pin()
 	if GameState.position == Vector3.ZERO: GameState.position = spawn_point(); GameState.yaw = PI - deg_to_rad(World.P.head.look)
 	player.respawn = spawn_point(); player.teleport(GameState.position, GameState.yaw); focus.position = GameState.position; world.focus = focus; _t = 0; traffic.fresh = 2.5; _after_load = f
 var touch := Touch.new()
@@ -295,6 +298,7 @@ func _interact() -> void:
 		if not _near: offer = sealife.offer()
 		if not _near and offer.is_empty():
 			for q in World.spots: if q[0] in ["tea", "stall", "shop", "trade", "bench"] and q[1].distance_to(p) < 1.7: offer = _offer(q); break
+			if offer.is_empty(): offer = monsoon.offer()
 		var veh: Vehicle = null; var vb := 2.6; var jack: TrafficCar = null
 		for v in vehicles: if is_instance_valid(v): var d := _gap(v, p); if d < vb: vb = d; veh = v
 		if not veh: for c in traffic.cars: if c.speed < 7: var d := _gap(c, p); if d < vb: vb = d; jack = c
@@ -320,7 +324,7 @@ func _offer(q: Array) -> Dictionary:
 	match q[0]:
 		"bench": return {"label": "Sit down", "bench": q}
 		"tea": return {"label": "%s · ₹10" % f[0], "price": 10, "wet": 0.4, "heal": 40, "name": f[0], "reply": "Strong, sweet and boiling hot. You feel better.", "tea": true}
-		"stall": return {"label": "%s · ₹20" % f[1], "price": 20, "heal": 55, "name": f[1], "reply": "Straight from the pan, with a glass of water.", "wet": 0.15}
+		"stall": return Monsoon.stall({"label": "%s · ₹20" % f[1], "price": 20, "heal": 55, "name": f[1], "reply": "Straight from the pan, with a glass of water.", "wet": 0.15})
 		"shop", "trade": if q.size() > 3 and COUNTERS.has(q[3]): return {"label": COUNTERS[q[3]][0], "store": COUNTERS[q[3]][1], "price": 0}
 	return {"label": "Cold drink · ₹25", "price": 25, "wet": 0.5, "heal": 60, "name": "Cold drink", "reply": "Ice cold. Exactly what you needed."}
 ## The shops along the street sell over the counter, each its own things.
@@ -361,7 +365,7 @@ func converse(n: Npc) -> void:
 	player.cam.side = 1.15; player.cam._want = 2.7; partner = n; _ask = []; Sfx.play("talk", -6, 1.0); var b := n.brain; var hi: String = Brain.HELLO.get(World.P.head.state, "Namaste")
 	var first := social.opening(n); _said(first if first != "" else b.line() if absf(b.opinion) > 0.5 else "%s! I'm %s." % [hi, b.name]); _choices()
 ## Midnight has passed.
-func new_day() -> void: force.morning(); cabin.morning(); firms.morning(); social.morning(); fair.new_day(); dwell.morning(); trade.morning(); kin.morning(); vault.morning(); town.morning(); growth.morning(); rounds.morning(); politics.morning(); whispers.morning(); season.morning(); ventures.new_day(); Deeds.new_day()
+func new_day() -> void: force.morning(); cabin.morning(); firms.morning(); social.morning(); fair.new_day(); dwell.morning(); trade.morning(); kin.morning(); vault.morning(); town.morning(); growth.morning(); rounds.morning(); politics.morning(); whispers.morning(); season.morning(); ventures.new_day(); feast.new_day(); Deeds.new_day()
 ## The story is spoken, each person with one voice, while two black bars close in.
 func _speak(who: String, t: String) -> void: hud.film(t != ""); if t != "": var n: Npc = missions.people.get(who); Voice.say(t, absi(hash(who.get_slice(",", 0))) % 97, n.brain.look.begins_with("woman") if n else who.begins_with("Lakshmi"), 1.0, true)
 func _said(t: String) -> void: hud.set_dialogue("%s, %s" % [partner.brain.full if partner.brain.full != "" else partner.brain.name, partner.brain.job], t); film.chat(partner, t); Voice.say(t, partner.brain.id, partner.brain.look.begins_with("woman"), 1.0, true)

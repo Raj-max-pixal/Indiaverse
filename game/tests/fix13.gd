@@ -154,7 +154,7 @@ func v9_sea13() -> void:
 		if S.catch_().size() > 0: got = true; break
 		var f: Array = S.fish.filter(func(x): return x[0].visible)[0]; f[0].global_position = P.global_position + Vector3(0.6, 0.5, 0); S._miss = 0.0; await tap("interact"); await secs(0.2)
 	ok(got, "one caught by hand", S.catch_()); Goods.give("net"); for k in 5: S.add(k)
-	var b := sh; for i in 40: if Sea.shore(b) > -9: b -= o * 1.0
+	var b := sh; for i in 40: if SeaLife.edge(b, 8.0) < 9.0: b -= o * 1.0
 	await at(Vector3(b.x, World.ground(b) + 0.2, b.z), atan2(o.x, o.z)); await secs(1.2); ok(S.offer().get("label", "").begins_with("Your catch"), "on the sand: your catch", S.offer()); GameState.hunger = 0.9; S.grill(); await secs(7.5); ok(GameState.hunger < 0.5, "grilled and eaten", GameState.hunger); await secs(3.5)
 	var c := GameState.coins; var had := S.catch_().size(); S.sell(); await secs(40.0); ok(S.catch_().size() < had and GameState.coins > c, "people come and buy", [had, S.catch_().size(), GameState.coins - c]); S.pack(); ok(S.stall.is_empty(), "packed up")
 func v9_morning13() -> void:
@@ -188,3 +188,37 @@ func v9_flood() -> void:
 	P.teleport(V.stranded[0][3] + Vector3.UP * 0.5, 0); await secs(4.0)
 	for i in 3: var q: Array = V.stranded[i]; main.fair.flood = 0.9; P.teleport(q[2].global_position + Vector3.UP * 0.3, 0); await secs(2.0); ok(main._near == q[2], "reachable %d" % i, [main._near, P.global_position - q[2].global_position, P.vehicle, main.life.busy]); V.lift(q); ok(V.held != null and P.carrying, "carried"); await secs(0.3); P.teleport(V.man.global_position + Vector3(2.0, 0.4, 0), 0); await secs(0.4); V.hand()
 	ok(V.saved == 3 and not P.carrying, "all three safe", V.saved)
+func v9_wild() -> void:
+	Settings.v.npcs = 0; Settings.v.traffic = 0; await _open("chennai"); var W: Wild = main.wild; GameState.hour = 21.5; var sh := SeaLife.beach(Vector3.ZERO); var o := Sea.out(sh); await at(near(sh - o * 12.0), atan2(o.x, o.z))
+	for i in 60:
+		if W.turtle and W.pod[0][0].visible: break
+		W._look(P.global_position, true)
+		await secs(0.5)
+	print("NOTE hour ", GameState.hour, " shore ", Sea.shore(P.global_position), " side ", Sea.shore(P.global_position + o.cross(Vector3.UP) * 14.0), " q ", Sea.shore(P.global_position + o.cross(Vector3.UP) * 14.0 - o * 10.0), " out ", o, " ", Sea.out(P.global_position), " room ", main.life.room, " state ", main.state); ok(W.pod[0][0].visible, "dolphins far out"); var hi := -9.0; for i in 40: await secs(0.1); hi = maxf(hi, W.pod[0][0].global_position.y - Sea.height(W.pod[0][0].global_position))
+	ok(hi > 0.5, "they jump", hi); ok(W.turtle != null, "a turtle on the night beach"); if W.turtle: await at(near(W.turtle.global_position + Vector3(1.0, 0, 0.6))); await secs(1.6); ok(W._spot.label != "", "watch her"); W._use(); await secs(7.0); ok(W.babies.size() > 0, "small ones run to the sea", W.babies.size()); await secs(3.0)
+	GameState.hour = 11.0; await street(); await secs(4.0); var n := W.flies.filter(func(f): return f[0].visible).size(); print("NOTE butterflies in the street ", n); var g := Vector3.INF; var P0 := World.P; for i in 900: var q := Vector3(randf_range(-600, 600), 0, randf_range(-600, 600)); if P0.land_at(q.x, q.z) & 15 == 1 and not P0.on_road(q, 8) and not Arrive.inside(P0, q) and P0.height(q.x, q.z) > 1.0: g = q; break
+	await at(near(g)); await secs(8.0); n = W.flies.filter(func(f): return f[0].visible).size(); ok(n >= 3, "butterflies over the grass", n)
+func v9_croc() -> void:
+	Settings.v.npcs = 0; Settings.v.traffic = 0; var W: Wild = main.wild; var ids := Place.index().keys().filter(func(id): return absi(hash(id)) % 3 == 0 and FileAccess.file_exists(Place.path_of(id, ".sea"))); print("NOTE towns ", ids); var n := 0
+	for id in ids:
+		if W.croc or n > 3: break
+		n += 1; await _open(id); print("NOTE ", id, " water ", Sea.kind, " croc ", W.croc)
+	ok(W.croc != null, "a crocodile at some river"); if W.croc: var h := GameState.health; await at(W.croc.global_position + Vector3(1.6, 0.4, 0)); await secs(1.5); ok(GameState.health < h, "it is dangerous", GameState.health)
+func v9_wetday() -> void:
+	Settings.v.npcs = 0; Settings.v.traffic = 0; await street(); GameState.hour = 18.0; main.weather.set_rain(true, true); ok(Monsoon.wet(), "it rains"); var M: Monsoon = main.monsoon; var side: Vector3 = Vector3.UP.cross(road.d); await at(near(road.p + side * (World.P.ewidth(road.e) / 2 + 0.3))); await secs(0.5); ok(M.offer().get("label", "").begins_with("Fold"), "a paper boat at the kerb", M.offer())
+	M.fold(); await secs(3.6); ok(M.boats.size() == 1, "it sails"); if M.boats.size() > 0: var a: Vector3 = M.boats[0][0].global_position; await secs(3.0); ok(M.boats[0][0].global_position.distance_to(a) > 2.0, "down the water", M.boats[0][0].global_position.distance_to(a))
+	ok(Monsoon.stall({"label": "x"}).has("bajji"), "hot bajji"); main.weather.set_rain(false, true); ok(not Monsoon.stall({"label": "x"}).has("bajji"), "only when it rains")
+func v9_shoot() -> void:
+	Settings.v.npcs = 0; Settings.v.traffic = 0; for id in ["chennai", "madurai", "kochi"]:
+		await _open(id); if main.fair.site("shoot"): break
+	var S0: Shoot = main.shoot; var s: Fair.Site = main.fair.site("shoot"); ok(s != null, "a film set"); if not s: return
+	await at(near(s.global_position + Vector3(2.0, 0, 3.9))); var c := GameState.coins; S0.ask(); await _answer("Yes! As extra"); ok(S0.take.get("k", -1) == 0, "action"); main.cam.yaw = P.heading + PI
+	await hold({"forward": 1.0}, 1.0); for i in 14: if S0.take.size() > 0: main.cam.yaw = atan2(S0.take.to.x - P.global_position.x, S0.take.to.z - P.global_position.z) + PI; await hold({"forward": 1.0}, 0.7)
+	ok(S0.take.is_empty() and GameState.coins == c + 400, "walked past, paid", [GameState.coins - c, S0.take]); S0.ask(); ok(main.life._dlg.size() == 1, "one film a day"); main.life.close()
+	Shoot.book().done = 2; Shoot.book().day = -1; S0.start(1); ok(S0.take.get("k", -1) == 1 and P.vehicle != null, "the stunt", S0.take.keys()); if S0.take.size() > 0: S0.take.top = 70.0; await secs(0.5); P.vehicle.global_position = S0.take.to + Vector3.UP * 0.3; await secs(0.5); ok(GameState.coins == c + 2200, "stunt paid", GameState.coins - c)
+	if P.vehicle: P.vehicle.speed = 0; P.leave_vehicle()
+	Shoot.book().done = 5; Shoot.book().day = -1; await secs(0.6); S0.start(2); for i in 3: await secs(0.4); ok(main.life.asking(), "scene %d" % (i + 1)); var m: String = S0.take.q[1]; S0._said(m); await secs(2.9)
+	ok(S0.take.is_empty() and GameState.coins == c + 8700 and Shoot.book().list.size() == 1, "the hero", GameState.coins - c)
+func v9_guests() -> void:
+	Settings.v.npcs = 0; Settings.v.traffic = 0; await street(); GameState.coins = 5000; GameState.bag = {}; Goods.give("teddy"); var F: Feast = main.feast; F.bless(); ok(main.life._dlg.size() == 4, "gifts to choose", main.life._dlg.size()); await _answer("Give the teddy"); await secs(2.8); ok(Goods.count("teddy") == 0 and Feast.book().thanks.size() == 1, "given"); F.bless(); ok(main.life._dlg.size() == 1, "once a day"); main.life.close()
+	F.guests(); await _answer("May your rice"); ok(Feast.book().list.size() == 1, "in the guest book"); GameState.day += 2; F.new_day(); ok(Feast.book().thanks.is_empty(), "thanks by phone")

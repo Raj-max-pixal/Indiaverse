@@ -8,7 +8,7 @@
 <a href="CHANGELOG.md"><img src="assets%202/button-new.svg" height="52" alt="What is new"></a>
 <a href="docs/PLAY.txt"><img src="assets%202/button-keys.svg" height="52" alt="How to play"></a>
 
-Version 0.12.0 for Windows, 0.11.0 in the browser · made with Godot 4.7.2
+Version 0.13.0 for Windows, 0.11.0 in the browser · made with Godot 4.7.2
 
 **[Play now](https://rajasaranya.me/MazIndi/)** · [See it move](#see-it-move) · [What you can do](#what-you-can-do) · [Keys](#keys) · [Pictures](#pictures) · [Build it](#build-it-yourself) · [What is missing](#what-is-missing)
 
@@ -50,14 +50,17 @@ These are recordings of the running game, not trailers.
 | 🛺 **Drive** | 29 original vehicles in the showroom, from cycles to supercars. Start them with the key, fill petrol, use belt, lights and wipers. Buy, paint, tune, insure. Crashes dent, tyres wear, rain makes roads slippery |
 | 🏁 **Race** | Autos, scooters, motorbikes, street cars and supercars against five rivals |
 | 🪂 **Fly and dive** | Fly a small plane or an airliner, skydive, open the parachute |
-| 🌊 **Go to sea** | Surf, swim, ride a water scooter, take out fishing boats and houseboats |
+| 🌊 **Go to sea** | Surf, swim, ride a water scooter, take out fishing boats and houseboats. Catch fish by hand, with a net or a rod, grill them or sell them on the sand |
 | 🏠 **Live** | Rent or buy a home, cook, wash, iron, sleep, decorate, pay the bills, open the door to visitors. Hotels too |
-| 👨‍👩‍👧 **Have a family** | Dates, a wedding, children, birthdays, pets that follow you |
+| 👨‍👩‍👧 **Have a family** | Dates, a wedding, children, birthdays. Pets have their own key, a corner at home, and ride along in front of you on the bike |
 | 🎓 **Study and work** | College with exams, laptop courses, IT careers, farming, taxi, parcels |
 | 🏪 **Run a business** | Own shops, a restaurant or a hotel; taxi, delivery and rental companies with your own vehicles. Staff, menus, bookings, complaints, tax |
 | 🛍️ **Shop** | A mall, a cinema and shops that each sell their own goods. Prices move with what people buy |
 | 🚨 **Get into trouble** | Seven stars, police who drive to you from the station, witnesses, a cell, a fine |
 | 🪔 **Celebrate** | Ten festivals with decorated streets, four seasons, monsoon rain and winter fog |
+| 🍌 **Eat like a guest** | A free wedding meal on a banana leaf, course after course; a food cart of your own that can grow into a restaurant |
+| 🗺️ **Find your way** | A map like on a phone: search "hospital" or "food", a red pin, a blue line, metres and minutes left |
+| ⭐ **Give and get stars** | Shops, stalls and drivers ask for a rating, and passengers rate you |
 | 🎯 **Play** | Chess, pool, carrom, bowling, archery, badminton, table tennis and volleyball with real rules; one competition a day |
 | 💬 **Meet people** | 120 people in every place, each with a home, a job, a plan for the day and a memory of you. They keep promises, quarrel, say sorry, fall ill and change jobs |
 | 💡 **Ask for help** | Press `F1` and ask in English or Tamil. The answer comes from your own PC, without the internet |
@@ -80,6 +83,7 @@ These are recordings of the running game, not trailers.
 | `E` | talk, buy, sit, go in | `Shift`+`Ctrl` | bag |
 | `F` | get in or out | `G` | view from the sky |
 | `U` | vehicle menu | `Esc` | pause |
+| `N` | your pet | `L` | whistle for the pet |
 | `F1` | ask the helper | `V` | view through your eyes |
 | `'` | engine on and off | `;` | seat belt |
 | `]` | wipers | `I` | low and high beam |
@@ -181,7 +185,7 @@ Streets, building outlines, water, land use, railways, runways and hills come fr
 
 ## What is missing
 
-There is no online play. Cutscenes, moving faces and branching missions are not made yet. Speed has not been measured on a real graphics card. The [checklist](docs/CHECKLIST.md) and the [known issues](docs/KNOWN_ISSUES.md) list the rest.
+There is no online play. Stories with many endings are only partly made. Speed has not been measured on a real graphics card. The [checklist](docs/CHECKLIST.md) and the [known issues](docs/KNOWN_ISSUES.md) list the rest.
 
 ## Contributors
 

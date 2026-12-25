@@ -34,7 +34,7 @@ const OF := {"shout": "angry", "fight": "angry", "chase": "angry", "flee": "shoc
 static func of(act: String) -> String: return OF.get(act, "")
 
 # --- footprints, trees ----------------------------------------------------------------------------------------------
-static func on_sand(p: Vector3) -> bool: return World.P != null and World.P.sea and p.y < 3.2 and p.y > -0.6 and absf(Sea.shore(p)) < 38.0 and not World.P.paved(p)
+static func on_sand(p: Vector3) -> bool: return World.P != null and World.P.sea and p.y < 3.2 and p.y > -0.6 and not World.P.paved(p) and SeaLife.edge(p, 36.0) < INF
 func _process(dt: float) -> void:
 	if main.state != main.PLAY or World.P == null: return
 	var P: Player = main.player; if climb.size() > 0: _climbing(dt); return

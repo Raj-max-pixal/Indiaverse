@@ -23,6 +23,14 @@ func _ready() -> void:
 	var M := []; for k in KINDS.size(): M.append(_mesh(k, 0.72))      # the water makes everything pale
 	for i in N: var k := [0, 1, 2, 5, 3, 4, 0][i / 3] as int; var m := MeshInstance3D.new(); m.mesh = M[k]; m.scale = Vector3.ONE * 1.8; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.visibility_range_end = 60; m.hide(); add_child(m); fish.append([m, k, randf() * TAU, 0.5, 0.25, -1.0])
 func wet(p: Vector3) -> float: return Sea.height(p) - World.ground(p)
+## Metres from p to water that is deep enough to stand in, up to far; INF when there is none. (Sea.shore knows distances only out at sea.)
+static func edge(p: Vector3, far := 40.0) -> float:
+	if Sea.kind <= 0: return INF
+	var r := 0.0
+	while r <= far:
+		for i in 1 if r == 0.0 else 12: if Sea.depth(p + Vector3(cos(i * TAU / 12), 0, sin(i * TAU / 12)) * r) > 0.3: return r
+		r += 4.0
+	return INF
 func _put(f: Array) -> bool:
 	var p: Vector3 = main.player.global_position; var at := fish.find(f); var mate: Array = fish[at - at % 3]
 	if at % 3 > 0 and mate[0].visible:      # three of a kind keep together
@@ -54,9 +62,7 @@ func _process(dt: float) -> void:
 		n.global_position = Vector3(to.x, y, to.z); n.rotation = Vector3(tilt, f[2] + sin(Time.get_ticks_msec() * 0.012 * float(f[3]) + i) * 0.16, 0)
 func _water_near(p: Vector3) -> bool:
 	if Sea.kind <= 0: return false
-	if Sea.shore(p) > -14.0: return true
-	for i in 4: if wet(p + Vector3(cos(i * PI / 2), 0, sin(i * PI / 2)) * 12.0) > 0.5: return true
-	return false
+	return edge(p, 20.0) < INF
 ## The nearest flat place at the water's edge around p, or INF.
 static func beach(p: Vector3) -> Vector3:
 	var P := World.P; if Sea.kind <= 0: return Vector3.INF
@@ -78,9 +84,14 @@ func offer() -> Dictionary:
 		var f := closest(); return {"label": "Catch the %s" % KINDS[f[1]][0].to_lower().trim_suffix("s"), "call": grab.bind(f)} if f.size() > 0 else ({"label": "Throw the net", "call": net} if Goods.count("net") > 0 else {})
 	if stall.size() > 0: return {"label": "Pack up the fish", "call": pack}
 	if P.pace() > 0.4: return {}
-	if catch_().size() > 0 and Sea.shore(P.global_position) > -40: return {"label": "Your catch: %d fish" % catch_().size(), "call": menu}
+	if catch_().size() > 0 and _near_beach(P.global_position): return {"label": "Your catch: %d fish" % catch_().size(), "call": menu}
 	if Goods.count("net") > 0 and wet(P.global_position + _ahead(5)) > 0.4: return {"label": "Throw the net", "call": net}
 	return {}
+var _bt := 0
+var _bv := false
+func _near_beach(p: Vector3) -> bool:      # asked every frame, looked up twice a second
+	if Time.get_ticks_msec() > _bt: _bt = Time.get_ticks_msec() + 500; _bv = edge(p, 40.0) < INF
+	return _bv
 func _ahead(d: float) -> Vector3: var h: float = main.player.heading; return Vector3(sin(h), 0, cos(h)) * d
 func add(k: int, s := 1.0) -> void: var L := catch_(); var q: Array = KINDS[k]; L.append([q[0], int(q[1] * randf_range(0.8, 1.15) * s)]); GameState.more["fish"] = L; GameState.count("fish")
 func grab(f: Array) -> void:

@@ -71,7 +71,7 @@ func free_land(r: float, near_: float, far_: float, slope := 0.10) -> Vector3:
 	return Vector3.INF
 func open(P: Place) -> void:
 	clear(); _r.seed = hash(P.id) + 31; if P.head.kind in ["ruins", "island"]: return
-	for q in [["farm", 13.0], ["fishmarket", 7.0], ["cricket", 14.0], ["zoo", 17.0], ["stage", 9.0], ["wedding", 8.0], ["club", 12.0], ["stable", 11.0], ["camp", 11.0], ["yard", 9.0], ["custom", 10.0], ["love", 8.0], ["court", 7.0], ["cart", 6.0], ["shed", 5.0]]:
+	for q in [["farm", 13.0], ["fishmarket", 7.0], ["cricket", 14.0], ["zoo", 17.0], ["stage", 9.0], ["wedding", 8.0], ["club", 12.0], ["stable", 11.0], ["camp", 11.0], ["yard", 9.0], ["custom", 10.0], ["love", 8.0], ["court", 7.0], ["cart", 6.0], ["shed", 5.0], ["shoot", 7.0]]:
 		var at := free_land(q[1], 60, 900); if at == Vector3.INF: at = free_land(q[1] * 0.75, 60, 1300)
 		if at == Vector3.INF and q[0] in ["stable", "camp"]: at = free_land(q[1], 60, 1300, 0.34)      # hill towns have no level ground, and a camp needs none
 		if at == Vector3.INF: continue
@@ -82,6 +82,7 @@ func _level(s: Site) -> void:
 	if not s.kind in ["love", "court", "custom", "shed"] and not (s.kind == "cart" and Ventures.level() >= 2): return
 	var n := int(s.r / P.G) + 1; var cx := roundi((o.x + P.R) / P.G); var cz := roundi((o.z + P.R) / P.G); for x in range(-n, n + 1): for z in range(-n, n + 1): if Vector2(x, z).length() * P.G < s.r and cx + x >= 0 and cz + z >= 0 and cx + x < P.N and cz + z < P.N: P.hard[(cz + z) * P.N + cx + x] = 16
 func _make_love(s: Site) -> void: Around.make_love(self, s)
+func _make_shoot(s: Site) -> void: Shoot.make_set(self, s)
 func _make_cart(s: Site) -> void: Ventures.make_cart(self, s)
 func _make_shed(s: Site) -> void: Ventures.make_shed(self, s)
 func _make_court(s: Site) -> void: Around.make_court(self, s)
@@ -221,7 +222,14 @@ func _make_wedding(s: Site) -> void:
 	b.lathe("metal", Vector3(0, y + 0.2, -2.0), [Vector2(0, 0), Vector2(0.35, 0.0), Vector2(0.40, 0.22), Vector2(0.30, 0.22), Vector2(0, 0.10)], 14, Color(0.72, 0.42, 0.16)); for i in 8: b.box("cloth", Vector3(-4.6 + (i % 4) * 3.0, _y(s, 0, 2.6) + 0.22, 2.2 + int(i / 4) * 1.8), Vector3(1.6, 0.44, 0.44), Color(0.75, 0.10, 0.16), "fblrt")
 	_mesh(s, b); var g := _man(s, -0.5, -3.2, 0, "man_veshti", "", 0, {"top": Color(0.95, 0.88, 0.70), "bottom": Color(0.96, 0.93, 0.84)}); var bride := _man(s, 0.5, -3.2, 0, "woman_sari", "", 0, {"top": Color(0.70, 0.05, 0.10), "bottom": Color(0.75, 0.06, 0.12), "accent": Color(0.90, 0.68, 0.20)}); for q in [g, bride]: q.position.y += 0.2; q.player = null
 	for i in 10: _man(s, -4 + (i % 5) * 2.0, 1.4 + int(i / 5) * 1.8, PI, "", ["clap", "", "film", "talk"][i % 4]); var uncle := _man(s, s.r * 0.6, 4.4, -PI / 2, "man_formal", "greet"); _voice(s, uncle, "Come, come! First eat, then bless them!|Bride side or groom side? Never mind, sit!|More payasam for this table!"); _sign(s, "Subha Muhurtham · all are welcome", 0, s.r * 0.8, 0, 3.6)
-	_spot(s, 0, -0.7, "Bless the couple with a gift · ₹101", func(): if main.life.pay(101, "Wedding gift"): GameState.count("wedding"); GameState.toast.emit("God bless", "She smiles. He forgot your name, and thanks you twice."))
+	_spot(s, 0, -0.7, "Bless the couple", main.feast.bless)
+	# the band beside the stage: two reeds, two drums, and a table with the guest book at the gate
+	for q in [[-4.6, -1.4, "sing"], [-5.4, -2.1, "sing"], [-4.5, -2.8, "drum"], [-5.6, -3.3, "drum"]]: var mu := _man(s, q[0], q[1], 0.9, "man_veshti", "", 1.0, {"top": Color(0.96, 0.94, 0.88), "skin": Npc.SKINS[2]}); mu.player = null; mu.act = "pray" if q[2] == "sing" else "clap"
+	var bb := MeshBuilder.new(); for q in [[-4.6, -1.4], [-5.4, -2.1]]: var by := _y(s, q[0], q[1]); bb.xf = Transform3D(Basis(Vector3.UP, 0.9) * Basis(Vector3.RIGHT, 1.9), Vector3(q[0] + 0.22, by + 0.98, q[1] + 0.18)); bb.lathe("wood", Vector3.ZERO, [Vector2(0.012, 0), Vector2(0.022, 0.45), Vector2(0.075, 0.62), Vector2(0.0, 0.56)], 10, Color(0.16, 0.08, 0.05))
+	for q in [[-4.5, -2.8], [-5.6, -3.3]]: var by := _y(s, q[0], q[1]); bb.xf = Transform3D(Basis(Vector3.UP, 0.9) * Basis(Vector3.BACK, PI / 2), Vector3(q[0] + 0.32, by + 0.52, q[1] + 0.25)); bb.lathe("wood", Vector3(0, -0.28, 0), [Vector2(0, 0), Vector2(0.13, 0), Vector2(0.18, 0.28), Vector2(0.12, 0.56), Vector2(0, 0.56)], 14, Color(0.50, 0.24, 0.10))
+	bb.xf = Transform3D(); var gy := _y(s, 5.4, 2.2); bb.box("cloth", Vector3(5.4, gy + 0.72, 2.2), Vector3(1.3, 0.04, 0.6), Color(0.70, 0.05, 0.20), "fblrtd"); bb.box("cloth", Vector3(5.4, gy + 0.36, 2.2), Vector3(1.24, 0.7, 0.54), Color(0.62, 0.04, 0.18), "fblr"); bb.box("flat", Vector3(5.3, gy + 0.76, 2.2), Vector3(0.40, 0.03, 0.30), Color(0.95, 0.93, 0.86), "fblrt"); bb.lathe("metal", Vector3(5.85, gy + 0.74, 2.2), [Vector2(0, 0), Vector2(0.14, 0.01), Vector2(0.17, 0.05), Vector2(0, 0.03)], 14, Color(0.80, 0.62, 0.25)); _mesh(s, bb)
+	var host := _man(s, 5.4, 1.4, 0, "woman_sari", "greet", 0, {"top": Color(0.10, 0.42, 0.28), "bottom": Color(0.12, 0.46, 0.30)}); host.player = null; _spot(s, 5.4, 3.0, "Write in the guest book", main.feast.guests)
+	var mus := AudioStreamPlayer3D.new(); mus.stream = Sfx.stream("procession"); mus.max_distance = 60; mus.unit_size = 6; mus.volume_db = -10; mus.position = Vector3(-5, 1.5, -2.4); s.add_child(mus); mus.autoplay = true; mus.play.call_deferred()
 	# the dining table: guests on one side, the servers walk on the other
 	var tb := MeshBuilder.new(); var ty := _y(s, -6.1, 0); tb.box("cloth", Vector3(-6.2, ty + 0.735, 0), Vector3(0.72, 0.03, 6.6), Color(0.94, 0.93, 0.90), "fblrtd"); for z in [-3.0, -1.0, 1.0, 3.0]: tb.box("paint", Vector3(-6.2, ty + 0.36, z), Vector3(0.5, 0.72, 0.05), Color(0.36, 0.37, 0.40), "fblr")
 	tb.box("wood", Vector3(-5.35, ty + 0.42, 0), Vector3(0.32, 0.05, 6.6), Color(0.46, 0.30, 0.17), "fblrtd"); for z in [-3.0, 0.0, 3.0]: tb.box("wood", Vector3(-5.35, ty + 0.2, z), Vector3(0.28, 0.4, 0.05), Color(0.40, 0.26, 0.15), "fblr")
