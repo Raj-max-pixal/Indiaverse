@@ -76,7 +76,7 @@ func log_(t: String) -> void: var B: Array = book().log; B.push_front([GameState
 func _process(dt: float) -> void:
 	if main.state != main.PLAY or not World.P: return
 	var id := L.room.get_instance_id() if L.room != null else 0; if id != _rid: _rid = id; _moved()
-	_time(); _slow -= dt; if _slow <= 0.0: _slow = 0.3; _tick()
+	_time(); _slow -= dt; if _slow <= 0.0: _slow = 0.3; TvMore.soon = main.weather.target; _tick()
 	if home():
 		_windows(dt); _people(dt); _flicker(dt); if mine() and Settings.persist: _process_bell(dt)
 		if bell.size() > 0:
@@ -191,7 +191,7 @@ func _dress() -> void:
 		for s in 2:
 			var c := HouseKit.curtain(w / 2 + 0.16, h + 0.22, cols[i % 4]); c.position = Vector3((-1 if s == 0 else 1) * (w / 2 + 0.16), 0, 0); half.append(c); n.add_child(c)
 			if s: c.rotation.y = PI; c.position.z = 0.27
-		var lf: MeshInstance3D = null; if q.size() < 4: lf = HouseKit.leaf(w / 2, h); lf.position = Vector3(-w / 2, 0, 0.06); n.add_child(lf)
+		var lf: MeshInstance3D = null; if q.size() < 4: lf = HouseKit.leaf(w / 2, h); lf.position = Vector3(-w / 2, 0, 0.06); lf.set_meta("far", 1.25 if w < 1.5 else asin(minf(1.0, 1.0 / w))); n.add_child(lf)
 		var k := 1.0 if S.shut.get(str(i), false) else 0.0; _shades.append([half[0], half[1], lf, k, k, 0.0]); var at := T * Vector3(0, 0, 0.95); _add(Vector3(at.x, floorf((at.y) / 3.0) * 3.0 if _room.kind == "villa" else 0.0, at.z), "h_win", "Window and curtains", i)
 	if _kit.ac != Vector3.INF and has_up("ac"): var m := HouseKit.ac_box(); m.position = _kit.ac; m.rotation.y = _kit.ac_yaw; _room.add_child(m)
 	var led := Label3D.new(); led.font_size = 40; led.pixel_size = 0.0016; led.modulate = Color(0.45, 1.0, 0.6); led.position = (_kit.ac if _kit.ac != Vector3.INF else Vector3(-4.35, 2.45, -5.08)) + Basis(Vector3.UP, _kit.ac_yaw) * Vector3(0.30, 0.02, 0.118); led.rotation.y = _kit.ac_yaw; _room.add_child(led); _things["led"] = led; led.hide()
@@ -246,7 +246,7 @@ func _windows(dt: float) -> void:
 	var S := of(_room.f); for i in _shades.size():
 		var q: Array = _shades[i]; q[3] = move_toward(q[3], q[4], dt * 0.9); var o: bool = S.open.get(str(i), false); q[5] = move_toward(q[5], 1.0 if o else 0.0, dt * 1.4); var k := lerpf(0.24, 1.0, smoothstep(0, 1, q[3])); var blow: float = 0.05 * q[5] * sin(Time.get_ticks_msec() * 0.0017 + i)
 		for s in 2: q[s].scale = Vector3(k * (1.0 + blow), 1, 1.0 + 6.0 * absf(blow)); q[s].rotation.x = blow * 1.2 * (-1 if s else 1)
-		if q[2]: q[2].rotation.y = -1.25 * smoothstep(0, 1, q[5]); q[2].visible = q[5] > 0.01
+		if q[2]: q[2].rotation.y = -float(q[2].get_meta("far")) * smoothstep(0, 1, q[5]); q[2].visible = q[5] > 0.01
 func _switches(lamps: Array) -> void:
 	var S := of(_room.f); var r: String = _kit.lamps[lamps[0]]; var on := lamps.any(func(i): return not S.dark.get(str(i), false)); var o := [["Light %s" % ("off" if on else "on"), func(): _light(lamps, not on)]]
 	var fans: Array = lamps.map(func(i): return _kit.lamps[i]).filter(func(n): return n in _kit.fans); if fans.size() > 0: var v := int(S.fan.get(fans[0], 0)); o.append(["Fan: %s" % ["off, make it slow", "slow, make it faster", "medium, make it fast", "fast, switch it off"][v], func(): S.fan[fans[0]] = (v + 1) % 4; Sfx.play("click", -10, 0.9); _tick(); _switches(lamps)])

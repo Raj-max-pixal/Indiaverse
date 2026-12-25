@@ -1,6 +1,6 @@
 class_name TvSet extends Node3D
 ## A television or a cinema screen that really shows something: a news room, a cricket match, a song and a film, played live by the game's own people.
-const CHANNELS := ["News", "Cricket", "Songs", "Film"]
+const CHANNELS := ["News", "Cricket", "Songs", "Film", "Weather", "Cooking", "Exercise"]
 var channel := -1
 var size := Vector2(1.1, 0.62)
 var _vp := SubViewport.new()
@@ -36,6 +36,7 @@ func show_channel(i: int) -> void:
 		1: _sound("city", -10)
 		2: _stage(); _sound("song_beat", -4)
 		3: _film(); _sound("song_flute", -6)
+		_: TvMore.make(self)
 func _sound(n: String, db: float) -> void: _snd.stream = Sfx.stream(n); _snd.volume_db = db; _snd.play()
 func _person(k: String, p: Vector3, yaw: float, act: String, tint := {}) -> CharacterRig:
 	var t := {"skin": Npc.SKINS[_who.size() % 4]}; t.merge(tint); var r := CharacterRig.make(k, t); _set.add_child(r); r.position = p; r.rotation.y = yaw; r.act = act; _who.append(r); return r
@@ -62,6 +63,7 @@ func _process(dt: float) -> void:
 	_t += dt; _over.queue_redraw(); if not _snd.playing: _snd.play()
 	for r in _who: r.animate(dt)
 	match channel:
+		4, 5, 6: TvMore.step(self)
 		0: var a := int(_t / 6) % 2; for i in _who.size(): _who[i].act = "talk" if i == a else ""
 		1: _match(dt)
 		2: _cam.transform = Transform3D(Basis(), Vector3(sin(_t * 0.35) * 2.2, 1.5 + 0.4 * sin(_t * 0.21), 4.6 + 0.9 * sin(_t * 0.27))).looking_at(Vector3(0, 0.95, 0)); _glow.light_color = Color.from_hsv(fmod(_t * 0.12, 1), 0.4, 1)
@@ -80,6 +82,7 @@ func _match(_dt: float) -> void:
 func _paint() -> void:
 	var c := _over; var s := c.size; var f := Style.font(false, 700)
 	match channel:
+		4, 5, 6: TvMore.paint(self)
 		0:
 			c.draw_rect(Rect2(0, s.y - 62, s.x, 34), Color(0.70, 0.06, 0.08)); c.draw_rect(Rect2(0, s.y - 28, s.x, 28), Color(0.02, 0.04, 0.10)); c.draw_rect(Rect2(0, s.y - 62, 92, 34), Color(1, 0.75, 0.1)); c.draw_string(f, Vector2(9, s.y - 38), "KUMARI 24", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.1, 0.05, 0.1))
 			var P: Dictionary = World.P.head if World.P else {"name": "Nagercoil", "facilities": []}; var N := ["Good day from %s" % P.name, "Fares on town buses stay at ten rupees", "%s expected today" % ("Rain" if Weather.rain > 0.3 else "A bright day is"), "Traders in %s report a busy week" % P.name]; c.draw_string(f, Vector2(102, s.y - 38), N[int(_t / 6) % N.size()], HORIZONTAL_ALIGNMENT_LEFT, s.x - 110, 17, Color.WHITE)

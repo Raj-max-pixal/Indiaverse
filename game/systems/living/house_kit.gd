@@ -39,7 +39,7 @@ static func curtain(w: float, h: float, c: Color) -> MeshInstance3D:
 	var b := MeshBuilder.new(); var n := maxi(6, int(w / 0.09))
 	for i in n:
 		var x := (i + 0.5) * w / n
-		b.box("linen", Vector3(x, 0, 0.13 + 0.035 * (i % 2)), Vector3(w / n + 0.004, h, 0.03), c * (0.82 if i % 2 else 1.0), "flrb", true)
+		b.box("linen", Vector3(x, 0, 0.13 + 0.035 * (i % 2)), Vector3(w / n + 0.035, h, 0.045), c * (0.82 if i % 2 else 1.0), "flrb", true)
 	return node(b)
 static func rail(w: float, h: float) -> MeshInstance3D:
 	var b := MeshBuilder.new(); b.box("rail", Vector3(0, h / 2 + 0.06, 0.14), Vector3(w + 0.5, 0.03, 0.03), Color(0.70, 0.55, 0.30), "fblrtd"); return node(b)

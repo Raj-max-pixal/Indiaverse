@@ -16,7 +16,7 @@ func v9_light() -> void:
 	await go("h_light"); await _answer("Fan"); await secs(0.4); ok(L.room.fan_any and float(L.room._fans[0].get_meta("v", 0.0)) > 0, "the fan turns", L.room._fans[0].get_meta("v", 0.0)); L.close()
 	await go("h_light"); await _answer("Air"); await secs(0.4); L.close(); H.warm = 34.0; H._hours(2.0); ok(H.warm < 26, "the AC cools", H.warm); H._all_off(House.of(f)); ok(not H.lit(0) and not House.of(f).ac, "everything off")
 	var w := H._shades.size(); ok(w > 0, "windows", w); for i in w: await go("h_win", i); ok(L.asking(), "window %d answers" % i); L.close()
-	await go("h_win"); var a: float = H._shades[0][0].scale.x; await _answer("Close the curtains"); await secs(1.6); ok(H._shades[0][0].scale.x > a + 0.5, "curtains close", [a, H._shades[0][0].scale.x]); L.close(); await go("h_win"); await _answer("Open the window"); await secs(1.2); ok(H._shades[0][2].rotation.y < -1.0, "the window swings open", H._shades[0][2].rotation.y); L.close()
+	await go("h_win"); var a: float = H._shades[0][0].scale.x; await _answer("Close the curtains"); await secs(1.6); ok(H._shades[0][0].scale.x > a + 0.5, "curtains close", [a, H._shades[0][0].scale.x]); L.close(); await go("h_win"); await _answer("Open the window"); await secs(1.2); ok(H._shades[0][2].rotation.y < -0.4, "the window swings open", H._shades[0][2].rotation.y); L.close()
 	L.go_out(); await secs(1.5); ok(House.glow == 1.0 and H._room == null, "outside nothing is left over", [House.glow, H._room, L.room]); L.go_in(f); await secs(0.5); ok(House.of(f).open.size() == 1 and not L.room.lamps[1].visible, "the house remembers")
 func v9_kinds() -> void:
 	await own()
@@ -59,3 +59,8 @@ func v9_pots() -> void:
 	var n: House.Pot = H._pots.get_child(0); ok(n.prompt().begins_with("Plant"), "empty pot", n.global_position); n.interact(P); await secs(0.2); await _answer("Spinach"); await secs(3.6); ok(n.q.k != "", "planted", n.q)
 	var q0: Dictionary = n.q; for i in 6: q0.wet = GameState.day; GameState.day += 1; H._day = GameState.day; H._morning(); await secs(0.4)
 	n = H._pots.get_child(0); ok(float(n.q.g) >= 1.0, "it has grown", n.q); var had := Goods.count(HouseKit.PLANTS[n.q.k][2]); n.interact(P); await secs(3.0); ok(Goods.count(HouseKit.PLANTS[n.q.k][2]) > had, "picked", HouseKit.PLANTS[n.q.k][2])
+func v9_tv() -> void:
+	await own(); var T: TvSet = L.room.tvs[0]; L._watch(false); await secs(1.0)
+	for i in TvSet.CHANNELS.size(): T.show_channel(i); await secs(1.5); ok(T.channel == i and T._snd.stream != null and (T._who.size() > 0 or i == 1), "channel " + TvSet.CHANNELS[i], T._who.size())
+	GameState.day = 3; while not House.dry_day(GameState.day + 1): GameState.day += 1
+	ok(TvMore.notices()[1].contains("no town water"), "the weather channel tells of the real water cut", TvMore.notices()); House.book().off = true; await secs(0.6); ok(T.channel < 0, "no power, no television")
