@@ -15,6 +15,25 @@ static func pic(k: String) -> AtlasTexture:
 	if _cut.has(k): return _cut[k]
 	if not _sheet: _sheet = load("res://assets/signs.png")
 	var i := maxi(KINDS.find(k), 0); var a := AtlasTexture.new(); a.atlas = _sheet; a.region = Rect2(i % 10 * 64, i / 10 * 64, 64, 64); _cut[k] = a; return a
+static var _gold := {}
+## The board of a place that the game made itself: golden ring, dark red star field, larger in the street.
+static func gold(k: String) -> Texture2D:
+	k = OwnPlaces.SIGN.get(k, k); if _gold.has(k): return _gold[k]
+	var im: Image = (load("res://assets/signs_street.png") as Texture2D).get_image(); if im.is_compressed(): im.decompress()
+	im.convert(Image.FORMAT_RGBA8); var i := maxi(KINDS.find(k), 0); im = im.get_region(Rect2i(i % 10 * 96, i / 10 * 116, 96, 116))
+	for y in 116:
+		for x in 96:
+			var c := im.get_pixel(x, y); var d := Vector2(x - 47.5, y - 47.5).length(); if c.a < 0.05: continue
+			if d <= 38.5 and y <= 86: continue
+			var g := Color("ffd23c").lerp(Color("c8780a"), clampf(y / 116.0, 0, 1))
+			if d > 44.5 and y < 88: g = Color("7a1420")
+			g.a = c.a; im.set_pixel(x, y, g)
+	im.resize(192, 232, Image.INTERPOLATE_CUBIC); im.generate_mipmaps(); _gold[k] = ImageTexture.create_from_image(im); return _gold[k]
+## Drawn on a map: a golden disc with a star at its shoulder.
+static func own(c: CanvasItem, s: Vector2, k: String, r := 14.0) -> void:
+	c.draw_circle(s, r + 3.4, Color("7a1420")); c.draw_circle(s, r + 2.0, Color("ffc62e")); c.draw_circle(s, r - 0.6, Color("fff8e6")); c.draw_texture_rect(pic(OwnPlaces.SIGN.get(k, k)), Rect2(s - Vector2.ONE * r * 0.72, Vector2.ONE * r * 1.44), false)
+	var o := s + Vector2(r * 0.86, -r * 0.86); var p := PackedVector2Array(); for i in 10: p.append(o + Vector2(0, -1).rotated(i * TAU / 10) * r * (0.56 if i % 2 == 0 else 0.25))
+	c.draw_circle(o, r * 0.50, Color("7a1420")); c.draw_colored_polygon(p, Color("ffd23c"))
 ## The red pin of a marked place, its tip at s.
 static func pin(c: CanvasItem, s: Vector2, r := 11.0) -> void:
 	var red := Color("ea4335"); var o := s + Vector2(0, -r * 2.1); c.draw_circle(s, r * 0.42, Color(0, 0, 0, 0.28))

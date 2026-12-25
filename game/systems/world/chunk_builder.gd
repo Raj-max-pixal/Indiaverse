@@ -285,7 +285,7 @@ func _streets() -> void:
 	for e in es:
 		var cls := P.ecls(e); var L := P.elen[e]; var w := P.ewidth(e); var paved := P.epaved(e); _paved = paved; var rr := RandomNumberGenerator.new(); rr.seed = hash(e) + 7
 		if P.ebridge(e): _bridge(e)
-		if paved: Holes.draw(self, e)
+		Holes.draw(self, e)
 		if cls <= 3 and w > 7 and not P.eoneway(e):      # centre line
 			for m in range(0, int((L - 6) / 6) + 1): var p: Vector3 = P.along(e, 3 + m * 6.0)[0] - O; if _in(p): _dash(e, 3 + m * 6.0, 2.6, 0.0, 0.07, Color(0.84, 0.82, 0.76))
 		if cls <= 2: 
@@ -378,9 +378,10 @@ func _wires(a: Vector3, b: Vector3, n: Vector3) -> void:
 		var p: Vector3 = a + Vector3.UP * h[0] + n * h[1]; var q: Vector3 = b + Vector3.UP * h[0] + n * h[1]
 		for k in 6: var t0 := k / 6.0; var t1 := (k + 1) / 6.0; var s := 0.9 * 4; var q0 := p.lerp(q, t0) - Vector3.UP * s * t0 * (1 - t0); var q1 := p.lerp(q, t1) - Vector3.UP * s * t1 * (1 - t1); detail.quad("wire", q0, q1, q1 + Vector3.UP * 0.03, q0 + Vector3.UP * 0.03, Color(0.05, 0.05, 0.05))
 func _bridge(e: int) -> void:
-	var o := P.ei[e * 8 + 2]; var n := P.ei[e * 8 + 3]; var w := P.ewidth(e) / 2 + 0.3; var big := P.ecls(e) < 9
+	var o := P.ei[e * 8 + 2]; var n := P.ei[e * 8 + 3]; var w := P.ewidth(e) / 2 + 0.3; var big := P.ecls(e) < 9; var run := 0.0
 	for i in range(o, o + n - 1):
-		var a := P.ep[i] - O; var b := P.ep[i + 1] - O; if not _in((a + b) / 2): continue
+		run += Vector2(P.ep[i].x - P.ep[i + 1].x, P.ep[i].z - P.ep[i + 1].z).length(); var a := P.ep[i] - O; var b := P.ep[i + 1] - O; if not _in((a + b) / 2): continue
+		Flyover.build(self, e, P.ep[i], P.ep[i + 1], run - Vector2(P.ep[i].x - P.ep[i + 1].x, P.ep[i].z - P.ep[i + 1].z).length())
 		var na := ((P.ep[i + 1] - P.ep[maxi(i - 1, o)]) * Vector3(1, 0, 1)).normalized().cross(Vector3.UP); var nb := ((P.ep[mini(i + 2, o + n - 1)] - P.ep[i]) * Vector3(1, 0, 1)).normalized().cross(Vector3.UP); var u := Vector3(0, 0.06, 0); var A := a + na * w + u; var B := b + nb * w + u; var D := b - nb * w + u; var E := a - na * w + u; var dn := Vector3(0, 0.7 if big else 0.3, 0)
 		base.quad("asphalt" if big else "concrete", A, E, D, B, Color(0.55, 0.55, 0.56)); base.quad("concrete", B - dn, A - dn, A, B); base.quad("concrete", E - dn, D - dn, D, E); base.quad("concrete", A - dn, B - dn, D - dn, E - dn, Color(0.5, 0.5, 0.5)); floor_.append_array([A, E, D, A, D, B, A, D, E, A, B, D])
 		for s in [[A, B, na, nb], [D, E, -nb, -na]]:

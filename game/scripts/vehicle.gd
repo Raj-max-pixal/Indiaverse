@@ -30,6 +30,11 @@ const SPECS := {
 	"van": {"size": Vector3(1.75, 1.8, 4.1), "top": 21.0, "acc": 4.8, "brake": 13.0, "base": 2.55, "steer": 0.58, "seat": null, "cam_dist": 6.9, "cam_height": 2.3, "engine": "engine_bus", "horn": "horn_auto", "name": "delivery van"},
 	"tipper": {"size": Vector3(2.45, 2.6, 6.7), "top": 16.0, "acc": 2.4, "brake": 9.0, "base": 4.3, "steer": 0.6, "seat": null, "cam_dist": 10.0, "cam_height": 3.4, "engine": "engine_bus", "horn": "horn_bus", "name": "tipper lorry"},
 	"coach": {"size": Vector3(2.55, 2.9, 10.3), "top": 21.0, "acc": 2.8, "brake": 9.0, "base": 5.9, "steer": 0.66, "seat": null, "cam_dist": 12.5, "cam_height": 3.9, "engine": "engine_bus", "horn": "horn_bus", "name": "private coach"},
+	"raja": {"size": Vector3(1.64, 1.5, 4.2), "top": 21.0, "acc": 4.6, "brake": 12.0, "base": 2.52, "steer": 0.56, "seat": Vector3(-0.36, 0.56, -0.18), "recline": 0.16, "fit": 0.95, "cam_dist": 6.2, "cam_height": 1.95, "engine": "engine_car", "horn": "horn_auto", "name": "old saloon Raja"},
+	"rani": {"size": Vector3(1.68, 1.33, 4.6), "top": 27.0, "acc": 6.4, "brake": 14.0, "base": 2.74, "steer": 0.54, "seat": Vector3(-0.36, 0.52, -0.18), "recline": 0.28, "fit": 0.90, "cam_dist": 6.5, "cam_height": 1.8, "engine": "engine_car", "horn": "horn_auto", "name": "long saloon Maharani"},
+	"kutti": {"size": Vector3(1.44, 1.3, 3.3), "top": 22.0, "acc": 6.6, "brake": 14.0, "base": 2.07, "steer": 0.62, "seat": Vector3(-0.36, 0.52, -0.14), "recline": 0.24, "fit": 0.88, "cam_dist": 5.5, "cam_height": 1.75, "engine": "engine_auto", "horn": "horn_auto", "name": "small car Kutti 800"},
+	"jeep": {"size": Vector3(1.72, 1.65, 3.9), "top": 24.0, "acc": 6.4, "brake": 13.0, "base": 2.46, "steer": 0.58, "seat": Vector3(-0.36, 0.67, -0.18), "recline": 0.12, "fit": 0.93, "cam_dist": 6.0, "cam_height": 2.0, "engine": "engine_bus", "horn": "horn_auto", "name": "open jeep Kaadan", "open": true},
+	"vandi": {"size": Vector3(0.66, 1.2, 1.85), "top": 18.0, "acc": 5.0, "brake": 10.0, "base": 1.25, "steer": 0.6, "seat": Vector3(0, -0.11, -0.34), "cam_dist": 4.2, "cam_height": 1.7, "engine": "engine_auto", "horn": "horn_auto", "name": "geared scooter Singaram"},
 	"plane": {"fly": true, "size": Vector3(2.4, 2.9, 10.4), "top": 74.0, "acc": 4.0, "brake": 7.0, "base": 4.0, "steer": 0.5, "seat": null, "cam_dist": 15.0, "cam_height": 3.6, "engine": "engine_prop", "horn": "horn_auto", "name": "small plane"},
 	"airliner": {"fly": true, "size": Vector3(4.2, 5.2, 37.0), "top": 190.0, "acc": 3.0, "brake": 7.0, "base": 14.0, "steer": 0.5, "seat": null, "cam_dist": 42.0, "cam_height": 9.0, "engine": "engine_jet", "horn": "horn_bus", "name": "airliner"},
 	# things that float: draft = water needed to stay afloat, keel = how high the hull rests on sand
@@ -54,11 +59,11 @@ var sliding := false
 var tune := 0              # 0..3, worked on in the garage
 var bumped_ := false       # hit something since somebody last looked
 ## Kilograms, ready to drive. Every crash is worked out from these.
-const MASS := {"auto": 450.0, "car": 1150.0, "sport": 1400.0, "bike": 250.0, "scooter": 190.0, "moped": 180.0, "bus": 9500.0, "hatch": 980.0, "suv": 1900.0, "taxi": 1150.0, "police": 1800.0, "police_bike": 270.0, "ambulance": 2800.0, "lorry": 9000.0, "fire_engine": 11000.0, "digger": 7500.0, "tractor": 2300.0, "pickup": 1250.0, "cycle": 85.0, "escooter": 190.0, "cruiser": 290.0, "streetbike": 235.0, "racer": 240.0, "sedan": 1350.0, "luxury": 1950.0, "van": 1700.0, "tipper": 9500.0, "coach": 11500.0}
+const MASS := {"auto": 450.0, "car": 1150.0, "sport": 1400.0, "bike": 250.0, "scooter": 190.0, "moped": 180.0, "bus": 9500.0, "hatch": 980.0, "raja": 1150.0, "rani": 1250.0, "kutti": 660.0, "jeep": 1350.0, "vandi": 200.0, "suv": 1900.0, "taxi": 1150.0, "police": 1800.0, "police_bike": 270.0, "ambulance": 2800.0, "lorry": 9000.0, "fire_engine": 11000.0, "digger": 7500.0, "tractor": 2300.0, "pickup": 1250.0, "cycle": 85.0, "escooter": 190.0, "cruiser": 290.0, "streetbike": 235.0, "racer": 240.0, "sedan": 1350.0, "luxury": 1950.0, "van": 1700.0, "tipper": 9500.0, "coach": 11500.0}
 ## A change of speed in m/s: below SLIP a rider on two wheels only wobbles, below THROW they fall over beside it, above it they fly.
 const SLIP := 9.0
 const THROW := 15.0
-const HOLD := {"sport": 1.15, "bus": 0.72, "lorry": 0.70, "fire_engine": 0.68, "digger": 0.65, "tractor": 0.7, "auto": 0.82, "bike": 0.95, "scooter": 0.85, "moped": 0.85, "cycle": 0.75, "escooter": 0.85, "cruiser": 0.9, "racer": 1.02, "luxury": 1.0, "van": 0.85, "tipper": 0.68, "coach": 0.7}      # tyre grip on dry tar
+const HOLD := {"raja": 0.85, "rani": 0.92, "kutti": 0.9, "jeep": 0.9, "vandi": 0.82, "sport": 1.15, "bus": 0.72, "lorry": 0.70, "fire_engine": 0.68, "digger": 0.65, "tractor": 0.7, "auto": 0.82, "bike": 0.95, "scooter": 0.85, "moped": 0.85, "cycle": 0.75, "escooter": 0.85, "cruiser": 0.9, "racer": 1.02, "luxury": 1.0, "van": 0.85, "tipper": 0.68, "coach": 0.7}      # tyre grip on dry tar
 const TIP := {"auto": 5.0, "bus": 9.0, "lorry": 9.0, "suv": 8.5, "digger": 8.0, "tractor": 6.5, "ambulance": 8.5, "pickup": 7.5, "van": 8.0, "tipper": 8.5, "coach": 8.8}      # sideways push, in m/s, that puts it on its side
 var push := Vector3.ZERO   # sliding left over from a blow, not along the wheels
 var spin_ := 0.0           # and turning
@@ -82,7 +87,7 @@ var _lamp: SpotLight3D
 static var _paint := {}
 
 static func model(k: String, tint := Color.WHITE, glow := true) -> Node3D:
-	var m: Node3D = load("res://assets/vehicles/%s.glb" % k).instantiate(); Livery.paint(m, k)
+	var m: Node3D = load("res://assets/vehicles/%s.glb" % Livery.file(k)).instantiate(); Livery.paint(m, k, tint); var tag := Livery.tag(k, tint); tint = Livery.over(k, tint)
 	for mi: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false):
 		for i in mi.mesh.get_surface_count():
 			var n: String = mi.mesh.surface_get_material(i).resource_name
@@ -93,7 +98,7 @@ static func model(k: String, tint := Color.WHITE, glow := true) -> Node3D:
 				var key := n + (tint.to_html() if n == "paint" else "")
 				if not _paint.has(key): var q: StandardMaterial3D = mi.mesh.surface_get_material(i).duplicate(); q.vertex_color_use_as_albedo = true; q.vertex_color_is_srgb = true; q.albedo_color = tint if n == "paint" else Color.WHITE; _paint[key] = q
 				mi.set_surface_override_material(i, _paint[key])
-	if glow and SPECS.has(k) and not SPECS[k].has("water") and not SPECS[k].has("fly"): Lite.vehicle(m, k, tint)
+	if glow and SPECS.has(k) and not SPECS[k].has("water") and not SPECS[k].has("fly"): Lite.vehicle(m, k, tint, tag)
 	if glow and SPECS.has(k) and not SPECS[k].has("water") and not SPECS[k].has("fly"):       # light thrown on the road by the lamps: soft when dry, long and bright on wet asphalt
 		var z: float = SPECS[k].size.z; var x: float = SPECS[k].size.x
 		for q in [[z / 2 + 3.6, 7.2, maxf(x * 1.5, 1.6), Color(1.0, 0.86, 0.60), 0.0], [-z / 2 - 1.7, 3.4, maxf(x * 1.05, 0.7), Color(1.0, 0.07, 0.03), 1.0]]:
@@ -112,7 +117,7 @@ static func make(k: String, xf: Transform3D, tint := Color.WHITE) -> Vehicle:
 
 var tint := Color.WHITE
 func repaint(c: Color) -> void:
-	tint = c; if has_meta("mats"): for m in [get_meta("mats")[0]] + get_meta("mats")[2].values(): m.set_shader_parameter("tint", c)
+	tint = c; c = Livery.over(kind, c); if has_meta("mats"): for m in [get_meta("mats")[0]] + get_meta("mats")[2].values(): m.set_shader_parameter("tint", c)
 	if has_meta("mats"): return
 	for mi: MeshInstance3D in _model.find_children("*", "MeshInstance3D", true, false):
 		for i in mi.mesh.get_surface_count(): if mi.mesh.surface_get_material(i) and mi.mesh.surface_get_material(i).resource_name == "paint": mi.set_surface_override_material(i, Mats.car("paint", c))
@@ -139,9 +144,9 @@ func _physics_process(dt: float) -> void:
 	var gr := 1.0; if driver and not frozen and not water_() and get_parent().get("garage"):
 		var G: Garage = get_parent().garage; th *= G.strength(self); st = clampf(st + G.pull(self) * clampf(absf(speed) / 6.0, 0, 1), -1, 1); gr = G.grip(self); soft_ = G.soft(self)
 	if tipped != 0.0: th = 0.0; st = 0.0; speed = move_toward(speed, 0, 7.0 * dt)
-	var mu: float = HOLD.get(kind, 0.95) * gr; var stop: float = minf(spec.brake, 12.5 * mu) if not water_() else spec.brake      # tyres hold only so much, less in rain
+	var mu: float = HOLD.get(kind, 0.95) * gr; var stop: float = minf(spec.brake, 12.5 * mu) * Tuning.brakes(self) if not water_() else spec.brake      # tyres hold only so much, less in rain
 	var hand := driver != null and (GameInput.held("jump") or driver.want_out)
-	var drift := hand and not driver.want_out and absf(st) > 0.25 and speed > 7 and kind in ["car", "sport", "auto", "hatch", "suv", "taxi", "police", "sedan", "luxury"]
+	var drift := hand and not driver.want_out and absf(st) > 0.25 and speed > 7 and kind in ["car", "sport", "auto", "hatch", "suv", "taxi", "police", "sedan", "luxury", "raja", "rani", "kutti", "jeep"]
 	if drift: speed = move_toward(speed, 0, stop * 0.28 * dt)
 	elif hand: speed = move_toward(speed, 0, stop * 1.2 * gr * dt)
 	elif boost > 0 and th > -0.05: speed = move_toward(speed, spec.top * 1.22, spec.acc * 1.5 * dt)
@@ -174,14 +179,15 @@ func _physics_process(dt: float) -> void:
 	if h.max() - h.min() > near:
 		var c := World.surface(global_position, up, 6.0); if c == INF: c = World.ground(global_position)
 		for i in 4: if absf(h[i] - c) > near: h[i] = c
-	if driver and not water_() and not frozen: _potholes(dt, h, b, hx, hz)
 	var a := 1 - exp(-16 * dt); var want: float = (h[0] + h[1] + h[2] + h[3]) / 4; var nose := clampf((h[0] + h[1] - h[2] - h[3]) / 2, -hz, hz); y += nose / (hz * 2) * (global_position - before).dot(f)      # climbs and dives with the slope instead of trailing behind it
 	if want < y - 0.5 and want > y - 30: _fall += 18.0 * dt; y = maxf(want, y - _fall * dt)      # off an edge: it drops
 	else: _fall = 0.0; y = want if absf(want - y) > 2.0 else lerpf(y, want, a)
 	global_position.y = y
 	if not water_(): _springs(dt, yaw)
 	var roll := _steer * speed * (0.11 if size.x < 1.0 else 0.035)
-	_model.rotation.x = lerp_angle(_model.rotation.x, -atan2(nose, hz * 2), a); _model.rotation.z = lerp_angle(_model.rotation.z, clampf(atan2((h[0] + h[2] - h[1] - h[3]) / 2, hx * 2), -0.5, 0.5) + (-roll if size.x < 1.0 else roll), a)
+	_model.rotation.x = lerp_angle(_model.rotation.x + _lifted, -atan2(nose, hz * 2), a); _model.rotation.z = lerp_angle(_model.rotation.z, clampf(atan2((h[0] + h[2] - h[1] - h[3]) / 2, hx * 2), -0.5, 0.5) + (-roll if size.x < 1.0 else roll), a)
+	if lift != 0.0 or _lifted != 0.0: _lifted = lift; var pv := Vector3(0, 0, -spec.base / 2 if lift > 0 else spec.base / 2); _model.rotation.x -= lift; _model.position = pv - Basis(Vector3.RIGHT, -lift) * pv
+	if size.x < 1.0 and not water_(): for c in get_children(): if c is CharacterRig and c.has_meta("seat"): var q: int = c.get_meta("seat"); if q != Seats.HIDDEN: c.transform = sway() * Seats.xf(self, q)      # who sits behind leans too
 	if _roll_over > 0.001 or tipped != 0.0: _roll_over = move_toward(_roll_over, absf(tipped), dt * 1.9); var s2 := signf(tipped) if tipped != 0 else signf(_model.rotation.z); _model.rotation.z = s2 * _roll_over * PI / 2 * (0.86 if size.x < 1.0 else 1.0); _model.position.y = _roll_over * size.x * 0.46
 	var moved := (global_position - before).dot(f)
 	if driver and size.x < 3: if not _fx: _fx = VehicleFx.new(); _fx.v = self; add_child(_fx)
@@ -189,22 +195,19 @@ func _physics_process(dt: float) -> void:
 	for w in _wheels: spin(w, moved, _steer if w.name.begins_with("wheel_f") else 0.0)
 	global_position = World.clamp_pos(global_position)
 
-var _he := [-1, 0.0]             # the street under the wheels, and how long it is known
-var _in_hole := false
-## A wheel that rolls into a pothole drops, the vehicle rocks and loses speed; a fast one is a hard knock.
-func _potholes(dt: float, h: Array[float], b: Basis, hx: float, hz: float) -> void:
-	_he[1] -= dt; if _he[1] <= 0: _he[1] = 0.12; var n: Array = World.P.nearest(global_position, 7, 0); _he[0] = n[0] if n[2] < 9.0 else -1
-	if _he[0] < 0: _in_hole = false; return
-	var deep := 0.0; var o := [Vector3(hx, 0, hz), Vector3(-hx, 0, hz), Vector3(hx, 0, -hz), Vector3(-hx, 0, -hz)]; for i in 4: var p: Vector3 = global_position + b * o[i]; if absf(h[i] - World.ground(p)) < 0.3: var d := Holes.depth(_he[0], p); h[i] -= d; deep = maxf(deep, d)
-	if deep > 0.03 and not _in_hole and absf(speed) > 2.0:
-		var hit := clampf(absf(speed) / 16.0, 0.15, 1.0) * clampf(deep / 0.09, 0.4, 1.2); speed *= 1.0 - 0.16 * hit; _lean_v += Vector2(0.55, 0.45 * (1.0 if randf() < 0.5 else -1.0)) * hit; Sfx.at("hit", global_position, -16.0 + 9.0 * hit, 0.62); holes_hit += 1
-		if Holes.wet(_he[0], global_position + b * o[0]) or Holes.wet(_he[0], global_position + b * o[1]): Sfx.at("splash", global_position, -10.0 + 6.0 * hit, 1.2)
-		if hit > 0.6 and get_parent().get("garage") and get_parent().garage.has_method("dent"): get_parent().garage.dent(self, 1.4 * hit)
-	_in_hole = deep > 0.02
-var holes_hit := 0
 static func spin(w: Node3D, moved: float, st: float) -> void:
 	var a: float = w.get_meta("a", 0.0) + moved / maxf(w.position.y, 0.2); w.set_meta("a", a); w.basis = Basis(Vector3.UP, st) * Basis(Vector3.RIGHT, a)
 
+func is_on_street() -> bool: return not water_() and not self is Horse and World.P != null
+var lift := 0.0                    # front wheel up (+) or back wheel up (-), in radians
+var _lifted := 0.0
+## How the body sits on its wheels at this moment, for whoever sits in it.
+func sway() -> Transform3D: return _model.transform * Transform3D(Basis.from_euler(Vector3(_lean.x, 0, _lean.y)), Vector3(0, _hop, 0))
+## A knock from below: the whole body jumps a little and comes down on its springs.
+var _hop := 0.0
+func _jolt(k: float) -> void:
+	if _hop > 0.0: return
+	_hop = 0.001; var t := create_tween(); t.tween_property(self, "_hop", -0.05 * minf(k, 1.4), 0.06); t.tween_property(self, "_hop", 0.07 * minf(k, 1.4), 0.10).set_trans(Tween.TRANS_SINE); t.tween_property(self, "_hop", 0.0, 0.22).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 ## The body sinks at the nose when braking, squats when pulling away and leans out of a bend.
 func _springs(dt: float, yaw: float) -> void:
 	var acc := clampf((speed - _was_speed) / maxf(dt, 0.001), -40, 40); _was_speed = speed; var soft: float = {"sport": 0.55, "suv": 1.25, "bus": 1.3, "auto": 1.3, "lorry": 1.2}.get(kind, 1.0); var to := Vector2(-acc * 0.0055, 0.0 if size.x < 1.0 else yaw * speed * 0.0062) * soft
@@ -213,7 +216,7 @@ func _springs(dt: float, yaw: float) -> void:
 	for c in _model.get_children():
 		if not c is Node3D or c.name.begins_with("wheel"): continue
 		if not c.has_meta("rest"): c.set_meta("rest", c.transform)
-		else: c.transform = Transform3D(Basis.from_euler(Vector3(_lean.x, 0, _lean.y)), Vector3.ZERO) * (c.get_meta("rest") as Transform3D)
+		else: c.transform = Transform3D(Basis.from_euler(Vector3(_lean.x, 0, _lean.y)), Vector3(0, _hop, 0)) * (c.get_meta("rest") as Transform3D)
 ## One blow: momentum is shared by mass, the ground and the thing that was hit take the rest. True when it was more than leaning on a wall.
 func _strike(o: Object, p: Vector3, n: Vector3, come: Vector3, f: Vector3) -> bool:
 	var m: float = MASS.get(kind, 1200.0); var ov := Vector3.ZERO; var om := INF

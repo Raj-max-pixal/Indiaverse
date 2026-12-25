@@ -150,7 +150,7 @@ var loose: Loose
 ## Knocked off the feet: the body falls by itself, then the player gets up where it came to rest.
 func tumble(v: Vector3, blow := Vector3.ZERO, lie := 1.1) -> void:
 	if rig.rag or air or DayNight.indoors: return
-	if vehicle: var q := vehicle; vehicle = null; q.driver = null; want_out = false; _col.disabled = false; rig.sit = 0; rig.act = ""; cam.follow_player(); global_position = q.global_position + Vector3.UP * 0.5; rig.position = Vector3.UP * 0.2; rig.basis = Basis(Vector3.UP, q.rotation.y)
+	if vehicle: var q := vehicle; vehicle = null; q.driver = null; want_out = false; _col.disabled = false; rig.sit = 0; rig.ride = {}; rig.act = ""; cam.follow_player(); global_position = q.global_position + Vector3.UP * 0.5; rig.position = Vector3.UP * 0.2; rig.basis = Basis(Vector3.UP, q.rotation.y)
 	resting = []; rig.visible = true; rig.hold(""); _emote = ""; _set_crouch(false); velocity = Vector3.ZERO; rig.top_level = true; rig.force_update_transform(); _tumble = lie; Ragdoll.start(rig, v, blow)
 func _tumbling(dt: float) -> void:
 	var d := rig.rag; d.tick(dt); var c := d.pelvis(); var y := World.surface(c + Vector3.UP * 0.5, 0.8, 5.0); global_position = Vector3(c.x, y if y != INF else World.ground(c), c.z)
@@ -194,7 +194,7 @@ func enter_vehicle(v: Vehicle) -> void:
 	vehicle = v; v.driver = self; want_out = false; velocity = Vector3.ZERO; _col.disabled = true; _set_crouch(false); _parcel.visible = false; cam.follow_vehicle(v); Sfx.play("click"); if get_parent().get("film"): get_parent().film.board(v)
 func leave_vehicle() -> void:
 	if not vehicle: return
-	var v := vehicle; vehicle = null; v.driver = null; v.speed = 0; want_out = false; _col.disabled = false; rig.visible = true; rig.astride = 0; rig.sit = 0; rig.act = ""; rig.position = Vector3.ZERO
+	var v := vehicle; vehicle = null; v.driver = null; v.speed = 0; want_out = false; _col.disabled = false; rig.visible = true; rig.astride = 0; rig.sit = 0; rig.ride = {}; rig.act = ""; rig.position = Vector3.ZERO
 	rig.basis = Basis(Vector3.UP, v.rotation.y); teleport_near(v); cam.follow_player(); if get_parent().get("film"): get_parent().film.leave(v)
 func teleport_near(v: Vehicle) -> void:
 	var sp := get_world_3d().direct_space_state
@@ -204,10 +204,16 @@ func teleport_near(v: Vehicle) -> void:
 		if sp.intersect_shape(q, 1).is_empty(): var y := cam.yaw; teleport(p, v.rotation.y); cam.yaw = y; return
 	teleport(v.global_position + Vector3.UP * (v.size.y + 0.4), v.rotation.y)
 
+var _pedal := 0.0
 func _ride() -> void:
 	global_position = vehicle.global_position; heading = vehicle.rotation.y; rig.visible = vehicle.spec.seat != null
 	if rig.visible:
-		var dt := get_physics_process_delta_time(); var b := vehicle as Boat; var sx := b.seat() if b else Vehicle.seat_xf(vehicle.kind); var stand: bool = vehicle.spec.has("stand"); rig.position = vehicle.basis * sx.origin; rig.basis = vehicle.basis * sx.basis; rig.act = "helm" if stand else ("rein" if vehicle is Horse else ""); rig.astride = 1.0 if vehicle is Horse else 0.0; rig.sit = 0 if stand else 1
+		var dt := get_physics_process_delta_time(); var b := vehicle as Boat; var sx := b.seat() if b else Vehicle.seat_xf(vehicle.kind); var stand: bool = vehicle.spec.has("stand"); rig.position = vehicle.basis * sx.origin; rig.basis = vehicle.basis * sx.basis; rig.act = "helm" if stand else ("rein" if vehicle is Horse else ""); rig.astride = 1.0 if vehicle is Horse else 0.0; rig.sit = 0 if stand else 1; rig.ride = Stunts.pose(vehicle.kind)
+		if not b and vehicle.kind in Vehicle.SPECS and not vehicle is Horse: var T := vehicle.sway(); rig.position = vehicle.basis * (T * sx.origin); rig.basis = vehicle.basis * T.basis * sx.basis      # the rider goes with the body: leans into the bend, rises with the front wheel
+		if rig.ride.size() > 0:
+			var up: float = get_parent().stunts.stand; var gr: Vector3 = Basis(Vector3.UP, vehicle._steer * 0.8) * (rig.ride.hand - Vector3(0, 0, 0.30)) + Vector3(0, 0, 0.30); var off := Vector3(0, 0.36, 0.06) * up + Vector3(0, 0, float(rig.ride.fwd)); rig.position += rig.basis * off; rig.ride.th = lerpf(rig.ride.th, 0.42, up); rig.ride.sh = lerpf(rig.ride.sh, 0.62, up); rig.ride.lean = lerpf(rig.ride.lean, 0.55, up) + clampf(vehicle.speed / 60.0, 0.0, 0.16)
+			rig.ride.hand = sx.affine_inverse() * gr - off
+			if vehicle.kind == "cycle": _pedal += vehicle.speed * dt * 1.6; rig.ride.pedal = _pedal; if absf(vehicle.speed) < 0.2: rig.ride.erase("pedal")
 		if vehicle is Horse: rig.position.y += vehicle.bob
 		if vehicle.kind == "surf": _prone = move_toward(_prone, 0.0 if b.riding else 1.0, dt * 3.5); rig.sit = 0; rig.act = "surf" if b.riding else "paddle"; rig.position += rig.basis * Vector3(0, 0.13, -0.98) * _prone; rig.basis = rig.basis * Basis(Vector3.RIGHT, _prone * PI / 2) * Basis(Vector3.UP, -1.05 * (1 - _prone))
 		rig.speed = 0; rig.airborne = 0; rig.crouch = 0; rig.stance = 0; rig.carry = 0; rig.override_w = 0; rig.lean = 0; rig.animate(dt)

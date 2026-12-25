@@ -21,6 +21,8 @@ var carry := 0.0
 var footstep := Callable()
 var act := ""                 # named gesture from _gesture(), blended in and out
 var down := 0.0             # 0 standing, 1 lying on the ground
+## On a two-wheeler: {hand: grip of the left hand in this figure's space, th, sh, splay, lean}. Empty when not riding.
+var ride := {}
 var astride := 0.0          # sitting with a leg on each side of something wide
 var cross := 0.0            # legs folded while sitting on the ground
 var _act_w := 0.0
@@ -132,6 +134,7 @@ func _gesture(n: String) -> Dictionary:
 		"paddle": return {"r": [Vector3(-0.55, 0.35 + 0.4 * a, 0.35 - 0.5 * absf(a)), Vector3(-0.15, 0.4 * a, 0.85), 0.2], "l": [Vector3(0.55, 0.35 - 0.4 * a, 0.35 - 0.5 * absf(a)), Vector3(0.15, -0.4 * a, 0.85), 0.2], "head": Vector2(0, -0.55)}
 		"climb": return {"r": [Vector3(-0.28, 0.72 + 0.22 * a, 0.40), Vector3(0.05, 0.92, 0.35), 0.9], "l": [Vector3(0.28, 0.72 - 0.22 * a, 0.40), Vector3(-0.05, 0.92, 0.35), 0.9], "crouch": 0.45, "bend": -0.05, "head": Vector2(0, -0.55)}
 		"hang": return {"r": [Vector3(-0.10, 0.85, 0.35), Vector3(0.05, 0.95, 0.10), 0.9], "l": [Vector3(0.12, 0.55, 0.55), Vector3(-0.05, 0.9, 0.2), 0.9], "crouch": 0.25, "head": Vector2(0, -0.3)}
+		"fill": return {"r": [Vector3(-0.10, -0.80, 0.52), Vector3(0.10, -0.02, 0.98), 0.95], "head": Vector2(0.1 * a, 0.22), "bend": 0.06}
 		"rein": return {"r": [Vector3(-0.16, -0.80, 0.45), Vector3(0.10, 0.05, 0.95), 0.9], "l": [Vector3(0.16, -0.80, 0.45), Vector3(-0.10, 0.05, 0.95), 0.9]}
 		"surf": return {"r": [Vector3(-0.95, 0.10 + 0.12 * a, 0.15), Vector3(-0.75, 0.25 + 0.1 * a, 0.45), 0.1], "l": [Vector3(0.95, 0.02 - 0.12 * a, 0.10), Vector3(0.80, 0.10 - 0.1 * a, 0.40), 0.1], "crouch": 0.62, "bend": 0.28, "head": Vector2(0.75, -0.05)}
 		"helm": return {"r": [Vector3(-0.22, -0.72, 0.60), Vector3(0.05, 0.05, 0.98), 0.9], "l": [Vector3(0.22, -0.72, 0.60), Vector3(-0.05, 0.05, 0.98), 0.9], "head": Vector2(a * 0.15, 0)}
@@ -168,6 +171,7 @@ func hold(n: String) -> void:
 		var b := MeshBuilder.new(); var f := Color(0.93, 0.90, 0.82)
 		match n:
 			"phone": b.box("flat", Vector3(0, 0.03, 0), Vector3(0.076, 0.155, 0.010), phone_col); b.box("interior", Vector3(0, 0.03, 0.006), Vector3(0.068, 0.142, 0.002), Color(0.55, 0.75, 1.0), "f")
+			"nozzle": b.box("flat", Vector3(0, 0.02, 0.02), Vector3(0.04, 0.17, 0.05), Color(0.05, 0.35, 0.14)); b.box("metal", Vector3(0, 0.17, 0.03), Vector3(0.022, 0.16, 0.022), Color(0.7, 0.7, 0.72))
 			"glass": b.lathe("metal", Vector3(0, -0.05, 0), [Vector2(0.0, 0), Vector2(0.028, 0.0), Vector2(0.036, 0.10), Vector2(0.032, 0.10), Vector2(0.0, 0.085)], 10, Color(0.80, 0.80, 0.78))
 			"bucket": b.lathe("metal", Vector3(0, -0.34, 0), [Vector2(0.0, 0), Vector2(0.10, 0.0), Vector2(0.13, 0.22), Vector2(0.12, 0.22), Vector2(0.10, 0.17), Vector2(0.0, 0.17)], 14, Color(0.74, 0.75, 0.77)); for s in [-1, 1]: b.box("wire", Vector3(s * 0.062, -0.06, 0), Vector3(0.13, 0.008, 0.008), Color(0.6, 0.6, 0.62), "fblrtd")
 			"plate": b.lathe("metal", Vector3(0, -0.01, 0), [Vector2(0.0, 0), Vector2(0.085, 0.0), Vector2(0.11, 0.02), Vector2(0.09, 0.012), Vector2(0.0, 0.03)], 14, Color(0.78, 0.76, 0.70))
@@ -200,6 +204,11 @@ func _rx(b: String, a: float) -> void: _q(b, Quaternion(Vector3.RIGHT, a))
 static func _arc(a: Vector3, b: Vector3) -> Quaternion:
 	return Quaternion(Vector3.UP, PI) if a.dot(b) < -0.9999 else Quaternion(a, b)
 
+## Directions of upper arm and forearm that bring the palm to a point given in this figure's own space.
+func reach(s: String, p: Vector3) -> Array:
+	var t: Vector3 = (global_transform.affine_inverse() * skel.global_transform).affine_inverse() * p; var A := skel.get_bone_global_pose(_b["upperarm_" + s]).origin; var L1 := skel.get_bone_rest(_b["forearm_" + s]).origin.length(); var L2 := skel.get_bone_rest(_b["hand_" + s]).origin.length() + 0.07
+	var d := t - A; var l := clampf(d.length(), absf(L1 - L2) + 0.02, (L1 + L2) * 0.992); d = d.normalized(); var a := acos(clampf((L1 * L1 + l * l - L2 * L2) / (2 * L1 * l), -1, 1)); var out := Vector3(0.75 if s == "L" else -0.75, -0.75, -0.2); out = (out - d * out.dot(d)).normalized()
+	var u := d * cos(a) + out * sin(a); var f := (d * l - u * L1).normalized(); var C := skel.get_bone_parent(_b["upperarm_" + s]); var R := (skel.get_bone_global_pose(C).basis.orthonormalized() * skel.get_bone_global_rest(C).basis.orthonormalized().inverse()).inverse(); return [R * u, R * f]
 func _arm(s: String, up: Vector3, fo: Vector3, fi: float) -> void:
 	var gu := _arc(_dir["u" + s], up.normalized()); var gf := _arc(_dir["f" + s], fo.normalized())
 	_q("upperarm_" + s, gu); _q("forearm_" + s, gu.inverse() * gf)
@@ -234,7 +243,8 @@ func animate(dt: float) -> void:
 			if side == "R": th = lerpf(th, lerpf(1.35, 1.62, x), a); sh = lerpf(sh, lerpf(1.9, 0.10, x), a)
 			else: th = lerpf(th, 0.12, a); sh = lerpf(sh, 0.34, a)
 		th = lerpf(th, 1.45, sit); sh = lerpf(sh, 1.45 + cross * 0.95, sit); if astride > 0: th = lerpf(th, 0.80, astride); sh = lerpf(sh, 1.00, astride)
-		var ft := clampf(sh - th - 0.25 * run * maxf(0.0, -q), -0.5, 0.6); var splay := (0.035 - _splay if side == "L" else _splay - 0.035) + (0.10 if side == "L" else -0.10) * (cr + stance * 0.7 + sit * 0.8 + cross * 7.0 + astride * 3.6)
+		if ride.size() > 0: th = ride.th; sh = ride.sh; if ride.has("pedal"): var pw := sin(float(ride.pedal) + (0.0 if side == "L" else PI)); th += 0.34 * pw; sh += 0.42 * cos(float(ride.pedal) + (0.0 if side == "L" else PI))
+		var ft := clampf(sh - th - 0.25 * run * maxf(0.0, -q), -0.5, 0.6); var splay := (0.035 - _splay if side == "L" else _splay - 0.035) + (0.10 if side == "L" else -0.10) * (cr + stance * 0.7 + sit * 0.8 + cross * 7.0 + astride * 3.6) + (float(ride.get("splay", 0.0)) * (1.0 if side == "L" else -1.0))
 		_q("thigh_" + side, Quaternion(Vector3.BACK, splay) * Quaternion(Vector3.RIGHT, -th)); _rx("shin_" + side, sh); _q("foot_" + side, Quaternion(Vector3.RIGHT, th - sh + (sh - th - ft) * 0.6) * Quaternion(Vector3.BACK, -splay))
 		var rest_a := (sh - th - ft) * 0.6
 		var ay := -_thigh * cos(th) - _shin * cos(sh - th); low = minf(low, minf(ay - _ankle, ay + _foot.y * cos(rest_a) - _foot.z * sin(rest_a) - (_ankle + _foot.y)))
@@ -244,7 +254,7 @@ func animate(dt: float) -> void:
 	hy += (0.05 * run + gait[4]) * mv * absf(c)
 	skel.set_bone_pose_position(_b.hips, _hips0 + Vector3(0, lerpf(hy, 0.0, sit), 0))
 	_flinch = maxf(0.0, _flinch - dt * 2.0)
-	var tw := s * lerpf(0.10, 0.20, run) * mv; var fwd: float = lerpf(0.03, 0.20, run) * mv + 0.12 * spr + float(gait[3]) * (1.0 - run) * (1.0 - sit) - 0.15 * burden + 0.55 * cr + 0.12 * stance - 0.5 * _flinch - 0.42 * (sin(clampf(_kick, 0, 1) * PI) if _kick >= 0 else 0.0) + br + G.get("bend", 0.0) * gw
+	var tw := s * lerpf(0.10, 0.20, run) * mv; var fwd: float = lerpf(0.03, 0.20, run) * mv + 0.12 * spr + float(gait[3]) * (1.0 - run) * (1.0 - sit) - 0.15 * burden + 0.55 * cr + 0.12 * stance - 0.5 * _flinch - 0.42 * (sin(clampf(_kick, 0, 1) * PI) if _kick >= 0 else 0.0) + br + G.get("bend", 0.0) * gw + float(ride.get("lean", 0.0))
 	var gt: float = G.get("twist", 0.0) * gw; var gs: float = G.get("side", 0.0) * gw; var gh: Vector2 = G.get("head", Vector2.ZERO) * gw
 	if _punch >= 0:
 		_punch += dt * 3.2
@@ -265,6 +275,7 @@ func animate(dt: float) -> void:
 		if stance > 0: up = up.lerp(Vector3(sx * 0.30, -0.75, 0.45), stance); fo = fo.lerp(Vector3(-sx * 0.25, 0.75, 0.60), stance); fi = lerpf(fi, 1.0, stance)
 		if guard > 0: up = up.lerp(Vector3(sx * 0.22, -0.42, 0.88), guard); fo = fo.lerp(Vector3(-sx * 0.34, 1.0, 0.12), guard); fi = lerpf(fi, 1.0, guard)
 		if sit > 0: var sw2 := sit * (1.0 - gw * float(G.has(side.to_lower()))); up = up.lerp(Vector3(sx * 0.18, -0.62, 0.62), sw2); fo = fo.lerp(Vector3(-sx * 0.05, 0.12, 1.0), sw2); fi = lerpf(fi, 0.8, sw2)
+		if ride.size() > 0 and not (gw > 0 and G.has(side.to_lower())): var h := reach(side, ride.hand * Vector3(sx, 1, 1)); up = h[0]; fo = h[1]; fi = 0.95
 		if _punch >= 0 and side == _punch_side: up = up.lerp(Vector3(-sx * 0.05, 0.02, 1.0), pk); fo = fo.lerp(Vector3(-sx * 0.22, 0.05, 1.0), pk); fi = 1.0
 		if _flinch > 0: up = up.lerp(Vector3(sx * 0.3, -0.1, 0.9), _flinch); fo = fo.lerp(Vector3(-sx * 0.3, 0.9, 0.3), _flinch)
 		var k: String = side.to_lower()

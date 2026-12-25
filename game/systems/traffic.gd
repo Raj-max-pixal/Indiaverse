@@ -188,7 +188,7 @@ func _physics_process(dt: float) -> void:
 		if away > 85 or people.size() > Settings.v.npcs + 3 * law.stars() and (away > 30 or Settings.v.npcs == 0): o._leave(); o.brain.npc = null; citizens.gone(o); o.queue_free(); people.remove_at(i)
 	for k in taken.keys(): if not is_instance_valid(taken[k]): taken.erase(k)
 	if closed: law.clear()
-	elif cars.size() - mini(dead, 6) < roundi(Settings.v.traffic * Growth.crowd()) + (6 if _signals.hand.size() > 0 and Settings.v.traffic > 0 else 0): _add_car(p)
+	elif cars.size() - mini(dead, 6) < roundi(Settings.v.traffic * Growth.crowd()) + (6 if _signals.hand.size() > 0 and Settings.v.traffic > 0 else 0): for i in (4 if cars.size() < Settings.v.traffic * 0.7 else 1): _add_car(p)
 	fresh -= 0.15; for i in (12 if fresh > 0 else 1): if people.size() < roundi(Settings.v.npcs * Growth.crowd()): _add_visitor(p) if law.stars() == 0 and _rng.randf() < 0.5 and people.filter(func(o): return o.brain.visitor).size() < Settings.v.npcs * 0.55 else _add_npc(p)
 	if _event <= 0: _event = 90.0 + 80.0 * _rng.randf(); if law.stars() == 0 and not closed and not player.air and not player.vehicle and GameState.playtime > 60: start_theft()
 	for c in cars:
@@ -219,12 +219,12 @@ func _add_visitor(p: Vector3) -> void:
 	b.visitor = true; var n := Npc.make(b); n.mgr = self; n.player = player; add_child(n); people.append(n); n.e = -1; n.goal = q[1]; n.global_position = q[1]; n._heading = q[2]; n._think(); n.acted.connect(func(a): stats[a] = stats.get(a, 0) + 1)
 func _edge(p: Vector3, r: float) -> int:
 	var q := p + Vector3(_rng.randf_range(-r, r), 0, _rng.randf_range(-r, r)); var g: PackedInt32Array = World.P.grid.get(Vector2i(floori(q.x / 50), floori(q.z / 50)), PackedInt32Array()); return g[_rng.randi() % g.size()] if g.size() > 0 else -1
-const MIX := ["auto", "auto", "auto", "car", "hatch", "hatch", "suv", "taxi", "scooter", "moped", "moped", "bike", "bike", "bus", "bus", "lorry", "pickup", "tractor", "digger", "cycle", "cycle", "escooter", "cruiser", "streetbike", "racer", "sedan", "van", "tipper", "coach"]
+const MIX := ["auto", "auto", "auto", "car", "hatch", "hatch", "suv", "taxi", "scooter", "moped", "moped", "bike", "bike", "bus", "bus", "lorry", "pickup", "tractor", "digger", "cycle", "cycle", "escooter", "cruiser", "streetbike", "racer", "sedan", "van", "tipper", "coach", "raja", "raja", "kutti", "kutti", "rani", "jeep", "vandi", "vandi"]
 func _add_car(p: Vector3) -> void:
 	var P := World.P; var k: String = MIX[_rng.randi() % MIX.size()]; var e := _edge(p, 170); if e < 0 or P.elen[e] < 12: return
 	if _signals.hand.size() > 0: var near := P.nearest(P.npos[_signals.hand.k] + Vector3(_rng.randf_range(-1, 1), 0, _rng.randf_range(-1, 1)) * 110.0, 6, 3); if near[0] >= 0 and P.elen[near[0]] > 12: e = near[0]      # whoever comes near a crossing that is directed by hand wants to cross it
 	var d := 0 if P.eoneway(e) or _rng.randf() < 0.5 else 1; if not TrafficCar.usable(P, e * 2 + d, k): return
-	var f := _rng.randf(); var at := P.along(e, P.elen[e] * f, 1 if d == 0 else -1); var far: float = at[0].distance_to(p); if far < (30 if cars.size() < 4 or _signals.hand.size() > 0 else 65) or far > 185: return
+	var f := _rng.randf(); var at := P.along(e, P.elen[e] * f, 1 if d == 0 else -1); var far: float = at[0].distance_to(p); if far < (30 if cars.size() < 4 or _signals.hand.size() > 0 else (65 if _in_view(at[0]) else 45)) or far > 185: return
 	for c in cars: if c.global_position.distance_to(at[0]) < 13: return
 	for o in get_tree().get_nodes_in_group("drivable"): if o.global_position.distance_to(at[0]) < 9: return
 	var c := TrafficCar.make(k, Brain.make(_rng.randi() & 0xffffff, P.head.state, "driver"))

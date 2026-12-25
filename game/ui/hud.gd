@@ -168,6 +168,10 @@ class MiniMap extends Control:
 				var mine: bool = main.life.is_mine(f); var q: Vector2 = to.call(f.p[0], f.p[2]); if q.length() > R - 12: if mine: q = q.limit_length(R - 12)
 				if q.length() <= R - 11.9: var hc: Color = Color("3fd07a") if mine else Color("ffb45a"); var hp := c + q; draw_colored_polygon(PackedVector2Array([hp + Vector2(-10, 0), hp + Vector2(0, -10), hp + Vector2(10, 0), hp + Vector2(7, 0), hp + Vector2(7, 8), hp + Vector2(-7, 8), hp + Vector2(-7, 0)]), Style.INK); draw_colored_polygon(PackedVector2Array([hp + Vector2(-7, -1), hp + Vector2(0, -7.5), hp + Vector2(7, -1), hp + Vector2(5, -1), hp + Vector2(5, 6), hp + Vector2(-5, 6), hp + Vector2(-5, -1)]), hc)
 			for l in P.head.landmarks: if l.name != "": var q: Vector2 = to.call(l.p[0], l.p[2]); if q.length() < R - 8: draw_circle(c + q, 5, Style.INK); draw_circle(c + q, 3.5, Style.TEAL.lightened(0.3))
+		for q in main.nav.close:
+			var v: Vector2 = to.call(q[1].x, q[1].z); if v.length() > R - 12: if not q[2]: continue
+			v = v.limit_length(R - 13); if q[2]: Signs.own(self, c + v, q[0], 11.0 if q[0] == "mall" else 9.0)
+			else: draw_circle(c + v, 9.5, Color(0, 0, 0, 0.35)); draw_circle(c + v, 8.6, Color.WHITE); draw_texture_rect(Signs.pic(q[0]), Rect2(c + v - Vector2(6.6, 6.6), Vector2(13.2, 13.2)), false)
 		for o in main.traffic.people: if o.brain.job == "police" and main.traffic.law.stars() > 0 or o.stolen: var q: Vector2 = to.call(o.global_position.x, o.global_position.z); if q.length() < R - 5: draw_circle(c + q, 4, Color(0.35, 0.6, 1.0) if not o.stolen else Style.VERM)
 		for v in main.vehicles: if is_instance_valid(v): var q: Vector2 = to.call(v.global_position.x, v.global_position.z); if q.length() < R - 6 and v != main.player.vehicle: draw_rect(Rect2(c + q - Vector2(3, 3), Vector2(6, 6)), Style.CREAM)
 		var m: Vector3 = main.sky_dive.target if main.player.air else (Vector3.INF if main.race.active() else main.missions.marker)

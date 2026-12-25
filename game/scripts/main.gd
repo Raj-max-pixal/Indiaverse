@@ -23,6 +23,13 @@ var robot := Playtester.new()
 var arms := Arms.new()
 var force := Force.new()
 var garage := Garage.new()
+var kerb := Kerb.new()                  # vehicles that stand along every street
+var holes := Potholes.new()
+var stunts := Stunts.new()
+var petrol := Petrol.new()
+var arms_yellow := DiggerArms.new()   # shovel and arm of the yellow digger
+var own := OwnPlaces.new()              # mall, park, garage hall and what else the game adds to a town
+var garage_page := GaragePage.new()
 var cabin := Cabin.new()
 var body := Body.new()
 var play := Play.new()
@@ -111,6 +118,8 @@ func _ready() -> void:
 	outdoors.main = self; outdoors.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(outdoors); sport.main = self; add_child(sport); contest.main = self; add_child(contest); social.main = self; add_child(social); firms.main = self; add_child(firms); tutor.main = self; add_child(tutor); film.main = self; add_child(film); growth.main = self; add_child(growth)
 	living.main = self; living.process_mode = Node.PROCESS_MODE_PAUSABLE; player.living = living; add_child(living); house.main = self; house.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(house)
 	for n in [arms, force, garage, cabin, body, play, journey, work, heist, fair]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
+	for n in [kerb, holes, stunts, arms_yellow, petrol]: n.main = self; n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
+	own.main = self; own.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(own); garage_page.main = self; add_child(garage_page)
 	arrive.main = self; guide.main = self; warm.main = self; arrive.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(arrive); add_child(guide); add_child(warm)
 	add_child(reply); bag.main = self; typing.main = self; add_child(bag); add_child(typing); Profiles.use()
 	var pict := Picture.new(); pict.main = self; add_child(pict); var air_ := Air.new(); air_.main = self; air_.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(air_); add_child(maker); player.sky = sky_dive; var ls := Loose.new(self); ls.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(ls); player.loose = ls; wreck = Wreck.new(self); wreck.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(wreck); weather.sky = sky; add_child(weather)
@@ -136,7 +145,7 @@ func _load_then(f: Callable) -> void:
 			_load_then(open_menu); return
 	if not World.P or World.P.id != GameState.place:
 		for v in vehicles: if is_instance_valid(v): v.queue_free()
-		tasks.leave(); vehicles.clear(); traffic.clear(); force.clear(); world.open(GameState.place); Venues.add(World.P, life); Shops.find(World.P); hubs.open(World.P); fair.open(World.P); identity.open(World.P); morning.open(World.P); haul.open(World.P); stands.open(World.P); traffic.settle(World.P); _park(); missions.people_here()
+		tasks.leave(); vehicles.clear(); traffic.clear(); force.clear(); world.open(GameState.place); Venues.add(World.P, life); Shops.find(World.P); hubs.open(World.P); fair.open(World.P); kerb.arrive(); holes.arrive(); petrol.arrive(); own.open(World.P); identity.open(World.P); morning.open(World.P); haul.open(World.P); stands.open(World.P); traffic.settle(World.P); _park(); missions.people_here()
 	life.arrive(); town.arrive(); season.arrive(); street.arrive(); civic.arrive(); flagday.arrive(); growth.arrive(); outdoors.arrive(); shade.arrive(); pairs.arrive(); buddy.arrive(); rounds.arrive(); politics.arrive(); whispers.arrive(); customs.arrive(); around.arrive(); ventures.arrive(); wild.arrive(); forest.stop(); if go_to != Vector2.INF: _at_pin()
 	if GameState.position == Vector3.ZERO: GameState.position = spawn_point(); GameState.yaw = PI - deg_to_rad(World.P.head.look)
 	player.respawn = spawn_point(); player.teleport(GameState.position, GameState.yaw); focus.position = GameState.position; world.focus = focus; _t = 0; traffic.fresh = 2.5; _after_load = f
@@ -156,7 +165,7 @@ func spawn_point() -> Vector3: var q: Array = World.P.head.spawn; return Vector3
 ## Leaves an auto, a scooter, a car and a bus of yours beside real streets near the start.
 func _park() -> void:
 	var P := World.P; var c := spawn_point(); var used: Array[Vector3] = []
-	for q in [["hatch", 18.0, Color(0.70, 0.05, 0.05)], ["moped", 9.0, Color(0.10, 0.22, 0.45)], ["suv", 60.0, Color(0.10, 0.10, 0.11)], ["auto", 10.0, Color.WHITE], ["scooter", 6.0, Color(0.55, 0.05, 0.05)], ["car", 26.0, Color(0.86, 0.86, 0.84)], ["auto", 45.0, Color.WHITE], ["bus", 70.0, Color.WHITE], ["scooter", 120.0, Color(0.08, 0.32, 0.30)], ["car", 160.0, Color(0.45, 0.05, 0.06)], ["bike", 14.0, Color(0.05, 0.05, 0.06)], ["sport", 34.0, Color(0.62, 0.02, 0.02)]]:
+	for q in [["hatch", 18.0, Color(0.70, 0.05, 0.05)], ["moped", 9.0, Color(0.10, 0.22, 0.45)], ["suv", 60.0, Color(0.10, 0.10, 0.11)], ["auto", 10.0, Color.WHITE], ["scooter", 6.0, Color(0.55, 0.05, 0.05)], ["car", 26.0, Color(0.86, 0.86, 0.84)], ["auto", 45.0, Color.WHITE], ["bus", 70.0, Color.WHITE], ["scooter", 120.0, Color(0.08, 0.32, 0.30)], ["car", 160.0, Color(0.45, 0.05, 0.06)], ["bike", 14.0, Color(0.05, 0.05, 0.06)], ["sport", 34.0, Color(0.62, 0.02, 0.02)], ["digger", 90.0, Color.WHITE]]:
 		for i in 72:
 			var wide := i < 24; var a: float = i * TAU / 24 + q[1]; var b := P.nearest(c + Vector3(cos(a), 0, sin(a)) * (q[1] + (0.0 if wide else 40.0 * (i / 24))), (5 if wide else 8) if q[0] != "bus" else 3, 3); if b[0] < 0 or P.ebridge(b[0]) or P.elen[b[0]] < 14 or P.ewidth(b[0]) < ((5.0 if wide else 3.9) if q[0] != "bus" else 7.0): continue
 			var at := P.along(b[0], clampf(b[1], 6, P.elen[b[0]] - 6)); var t: Vector3 = at[1]; var sz: Vector3 = Vehicle.SPECS[q[0]].size; var p: Vector3 = at[0] + Vector3.UP.cross(t).normalized() * (P.ewidth(b[0]) / 2 - sz.x / 2 - 0.35); p.y = P.height(p.x, p.z) + 0.05
@@ -238,12 +247,12 @@ var _handed := -9          # the picture in which a menu, the bag or the phone w
 ## A browser gives the mouse only after a click, and takes it back with Esc without telling the game.
 func _web_mouse() -> void:
 	if Touch.on: return
-	if store.on or phone.on or bag.on or typing.on or helper.ui.on: _held = false; return      # these free the mouse themselves: that is not Esc
+	if store.on or phone.on or bag.on or typing.on or helper.ui.on or garage_page.on: _held = false; return      # these free the mouse themselves: that is not Esc
 	var c := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	if c: _held = true
 	elif _held: _held = false; pause()
 	elif Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not hud.on_phone_icon(): Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-func can_phone() -> bool: return state == PLAY and not (store.on or board.on or sport.on or phone.on or bag.on or typing.on or helper.ui.on or race.active() or fly.on or player.air or life.busy.size() > 0 or missions.talking() or partner or life.asking())
+func can_phone() -> bool: return state == PLAY and not (store.on or board.on or garage_page.on or sport.on or phone.on or bag.on or typing.on or helper.ui.on or race.active() or fly.on or player.air or life.busy.size() > 0 or missions.talking() or partner or life.asking())
 func pause() -> void: state = PAUSED; get_tree().paused = true; GameInput.enabled = false; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; menu.open("pause")
 ## A shop or the phone takes the keys and shows the mouse; the street goes on.
 func busy(yes: bool) -> void: _handed = Engine.get_process_frames(); GameInput.enabled = not yes; if not Touch.on: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if yes else Input.MOUSE_MODE_CAPTURED
@@ -256,7 +265,7 @@ func _keep(dt: float) -> void:
 	_kept += dt; if _kept > 300.0 and Settings.persist and player.air == null and not race.active() and GameState.health > 20 and traffic.law.stars() == 0 and not life.asking() and not player.vehicle: save()
 func _notification(w: int) -> void:
 	if w == NOTIFICATION_WM_CLOSE_REQUEST and state in [PLAY, PAUSED]: save()
-	if w == NOTIFICATION_APPLICATION_FOCUS_OUT and state == PLAY and Settings.persist and not (store.on or phone.on or bag.on or typing.on or helper.ui.on): pause()
+	if w == NOTIFICATION_APPLICATION_FOCUS_OUT and state == PLAY and Settings.persist and not (garage_page.on or store.on or phone.on or bag.on or typing.on or helper.ui.on): pause()
 
 func _process(dt: float) -> void:
 	_t += dt; var pl := state == PLAY; if pl: _keep(dt)
@@ -273,7 +282,7 @@ func _process(dt: float) -> void:
 			if Web.on(): _web_mouse(); if state != PLAY: return
 			GameState.playtime += dt; _autosave += dt; if _autosave > 60 and player.is_on_floor() and not race.active() and not player.air and not fly.on: _autosave = 0; save()
 			var vv := player.vehicle; hud.rush(0.0 if not vv or vv is Aeroplane else clampf((absf(vv.speed) - 20) / 22.0, 0, 1) * 0.8 + vv.boost * 0.6, race.boost if race.state in [Race.RUN, Race.COUNT] else -1.0)
-			if store.on or phone.on or bag.on or typing.on or helper.ui.on or dive.t >= 0: hud.set_prompt(""); return
+			if store.on or phone.on or bag.on or typing.on or helper.ui.on or garage_page.on or dive.t >= 0: hud.set_prompt(""); return
 			if Engine.get_process_frames() - _handed < 2: return
 			if Input.is_action_just_pressed("pause"): pause(); return
 			if GameInput.just("phone"):
@@ -307,7 +316,7 @@ func _interact() -> void:
 	else:
 		var best := 2.0; _near = null; var p := player.global_position; var offer := {}
 		for n in get_tree().get_nodes_in_group("interactable"): var d: float = n.global_position.distance_to(p); if d < best and n.prompt() != "": best = d; _near = n
-		if not _near: offer = sealife.offer()
+		if not _near: offer = petrol.offer(); if offer.is_empty(): offer = sealife.offer()
 		if not _near and offer.is_empty():
 			for q in World.spots: if q[0] in ["tea", "stall", "shop", "trade", "bench"] and q[1].distance_to(p) < 1.7: offer = _offer(q); break
 			if offer.is_empty(): offer = monsoon.offer()
@@ -315,7 +324,7 @@ func _interact() -> void:
 		for v in vehicles: if is_instance_valid(v): var d := _gap(v, p); if d < vb: vb = d; veh = v
 		if not veh: for c in traffic.cars: if c.speed < 7: var d := _gap(c, p); if d < vb: vb = d; jack = c
 		var say := ""
-		if veh: say = ({"scooter": "Ride ", "moped": "Ride ", "bike": "Ride ", "police_bike": "Ride ", "surf": "Take the ", "jetski": "Ride ", "cycle": "Ride ", "horse": "Ride ", "escooter": "Ride ", "cruiser": "Ride ", "streetbike": "Ride ", "racer": "Ride "}.get(veh.kind, "Drive ")) + veh.spec.name
+		if veh: say = ({"scooter": "Ride ", "moped": "Ride ", "vandi": "Ride ", "bike": "Ride ", "police_bike": "Ride ", "surf": "Take the ", "jetski": "Ride ", "cycle": "Ride ", "horse": "Ride ", "escooter": "Ride ", "cruiser": "Ride ", "streetbike": "Ride ", "racer": "Ride "}.get(veh.kind, "Drive ")) + veh.spec.name
 		elif jack: say = "Take the " + jack.prompt_name()
 		if say == "" and not _near and offer.is_empty() and pets.mine and pets.mine.visible and pets.mine.global_position.distance_to(p) < 1.6 and player.pace() < 0.3: say = "[N]  " + String(pets.mine.own.name)
 		if say.begins_with("[N]"): hud.set_prompt(""); hud.say_prompt(say)

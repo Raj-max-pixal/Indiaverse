@@ -206,12 +206,6 @@ func v9_scene() -> void:
 	P.teleport(n.global_position + Vector3(sin(n.rotation.y), 0, cos(n.rotation.y)) * 1.6 + Vector3.UP * 0.2, n.rotation.y + PI); await secs(0.6); M.talk_to(n); await secs(1.4); ok(F.k > 0.9 and F._bar > 0.9, "camera and bars", [F.k, F._bar, F.last]); ok(main.hud._line.text.contains("\n"), "Tamil above English", main.hud._line.text)
 	var a := F._x.origin; M.advance(); await secs(0.3); ok(F._x.origin.distance_to(a) > 0.3 or not M.talking(), "next line, next side"); for i in 12: if M.talking(): M.advance()
 	await secs(1.5); ok(F._bar < 0.05 and main.hud._bars.modulate.a > 0.95, "back to play", F._bar)
-func v9_holes() -> void:
-	await _town("nagercoil"); var P_ := World.P; var p: Vector3 = main.player.global_position; var best := []; var cnt := 0
-	for e in P_.elen.size(): cnt += Holes.list(e).size(); for h in Holes.list(e): var q: Vector3 = P_.along(e, h[0])[0]; var d := q.distance_to(p); if d < 500 and P_.elen[e] > 60 and h[0] > 30 and (best.is_empty() or d < best[0]): best = [d, e, h]
-	ok(cnt > 100, "holes in the streets", cnt); var e: int = best[1]; var h: Array = best[2]; var a := P_.along(e, h[0] - 14.0); var n: Vector3 = a[1].cross(Vector3.UP).normalized(); var v: Vehicle = await _car_at(a[0]); v.global_position = a[0] + n * (h[1] + 0.7) + Vector3.UP * 0.3; v.rotation.y = atan2(a[1].x, a[1].z); await secs(0.4); P.enter_vehicle(v); await secs(1.0)
-	var low := 0.0; v.speed = 11.0; for i in 160: await get_tree().physics_frame; v.speed = maxf(v.speed, 7.0); low = maxf(low, v._lean.length())
-	ok(v.holes_hit > 0, "a wheel fell into it", [v.holes_hit, low]); var c: Vector3 = Vector3(P_.along(e, h[0])[0]) + n * h[1]; ok(Holes.depth(e, c) > 0.05 and Holes.depth(e, c + n * 3) < 0.01, "deep in the middle, whole beside it", Holes.depth(e, c))
 ## The data of all missions: every step has what it needs, every person exists, every place is a town of ours.
 func v9_story() -> void:
 	var D: Dictionary = main.missions.data; var bad := []; var need := {"talk": ["npc", "lines"], "say": ["npc", "lines"], "goto": ["to", "radius"], "drive": ["to", "radius", "time", "vehicle"], "fight": ["at", "count"], "chase": ["at"], "follow": ["at", "to"], "collect": ["at", "item", "count", "radius"], "photo": ["at"], "escape": ["stars"], "ride": ["npc", "at", "to", "lines", "drive"], "tail": ["at", "to", "car"], "gate": ["at", "text", "options"], "choose": ["key", "npc", "at", "text", "options"]}

@@ -64,13 +64,14 @@ func free_land(r: float, near_: float, far_: float, slope := 0.10) -> Vector3:
 		var ok := true; for x in [-1, 0, 1]: for z in [-1, 0, 1]: var ck := P.chunk_of(p + Vector3(x, 0, z) * (r + 14.0)); if ok and P.has_chunk(ck) and P.corners_near(ck, Vector2(p.x, p.z), r + 10.0) > 0: ok = false
 		if not ok or P.head.facilities.any(func(f): return Vector2(f.p[0] - p.x, f.p[2] - p.z).length() < r + 12): continue
 		if P.head.get("landmarks", []).any(func(l): return Vector2(l.p[0] - p.x, l.p[2] - p.z).length() < r + 45): continue
-		if P.head.get("civic", []).any(func(b): return Vector2(b[0] - p.x, b[2] - p.z).length() < r + Vector2(b[5], b[6]).length() + 2.0): continue
+		if (P.head.get("civic", []) + P.head.get("own", [])).any(func(b): return Vector2(b[0] - p.x, b[2] - p.z).length() < r + Vector2(b[5], b[6]).length() + 2.0): continue
 		var e := P.nearest(p, 8, 2); if e[0] < 0 or e[2] > 90: continue
 		if _lake(p, r + 3.0): continue
 		p.y = hi; return p
 	return Vector3.INF
 func open(P: Place) -> void:
-	clear(); _r.seed = hash(P.id) + 31; if P.head.kind in ["ruins", "island"]: return
+	clear(); _r.seed = hash(P.id) + 31; if OwnPlaces.beach_at(P).size() > 0: taken.append([OwnPlaces.beach_at(P)[0], 11.0])
+	if P.head.kind in ["ruins", "island"]: return
 	for q in [["farm", 13.0], ["fishmarket", 7.0], ["cricket", 14.0], ["zoo", 17.0], ["stage", 9.0], ["wedding", 8.0], ["club", 12.0], ["stable", 11.0], ["camp", 11.0], ["yard", 9.0], ["custom", 10.0], ["love", 8.0], ["court", 7.0], ["cart", 6.0], ["shed", 5.0], ["shoot", 7.0], ["broker", 6.0], ["auction", 7.0], ["colony", 15.0]]:
 		var at := free_land(q[1], 60, 900, 0.05 if q[0] == "colony" else 0.10); if at == Vector3.INF: at = free_land(q[1] * (1.0 if q[0] == "colony" else 0.75), 60, 1300)
 		if q[0] == "colony" and (at == Vector3.INF or P.head.kind == "village"): at = Vector3.INF; continue

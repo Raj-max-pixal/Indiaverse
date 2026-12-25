@@ -7,6 +7,7 @@ const FAC := {"dealer": ["$", Color("5a2f10")], "hide": ["Q", Color("2c3b2c")], 
 var main: Node
 var at := Vector2.ZERO           # map km in the middle of the view
 var z := 60.0                    # pixels per map km
+var only_own := false            # show only what the game made itself
 var pin := Vector2.INF
 var pin_name := ""
 var streets := MapView.new()
@@ -24,18 +25,36 @@ func _ready() -> void:
 	clip_contents = true; mouse_filter = Control.MOUSE_FILTER_STOP; set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); Geo.ready(); var h: Dictionary = World.P.head
 	_relief = load("res://places/india/relief.jpg"); var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://places/india/relief.json")); _rr = Rect2(j.min[0], j.min[1], j.max[0] - j.min[0], j.max[1] - j.min[1])
 	_home = Geo.km(h.lat, h.lon); _sc = Geo.scale(h.lat); at = here(); streets.main = main; streets.under = true; add_child(streets); streets.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); streets.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(over); over.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); over.mouse_filter = Control.MOUSE_FILTER_IGNORE; over.draw.connect(_over); _sync(); resized.connect(_sync)
+	add_child(mine); mine.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT); mine.offset_left = -84; mine.offset_top = -92; mine.offset_right = -22; mine.offset_bottom = -30; mine.pressed.connect(func(): Sfx.play("click", -10); me())
 	if GameState.pin != Vector2.INF: pin = Geo.km(GameState.pin.x, GameState.pin.y); pin_name = GameState.pin_name
 func here() -> Vector2: var p: Vector3 = main.player.global_position; return _home + Vector2(p.x, p.z) / _sc
 func to(k: Vector2) -> Vector2: return (k - at) * z + size / 2
 func from(s: Vector2) -> Vector2: return (s - size / 2) / z + at
 func metres(k: Vector2) -> Vector3: var q := (k - _home) * _sc; return Vector3(q.x, 0, q.y)
 func inside(k: Vector2) -> bool: var m := metres(k); return absf(m.x) < World.P.R and absf(m.z) < World.P.R
+var _fly: Tween                    # the flight that runs now: a new one stops the old one
 func look_at_km(k: Vector2, zoom: float) -> void:
-	var tw := create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT); var a0 := at; var z0 := z; var far := a0.distance_to(k) * minf(z0, zoom) > 2500.0; var mid := minf(minf(z0, zoom), 900.0 / maxf(a0.distance_to(k), 0.01)) if far else 0.0
+	if _fly: _fly.kill()
+	var tw := create_tween(); _fly = tw; tw.set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT); var a0 := at; var z0 := z; var far := a0.distance_to(k) * minf(z0, zoom) > 2500.0; var mid := minf(minf(z0, zoom), 900.0 / maxf(a0.distance_to(k), 0.01)) if far else 0.0
 	tw.tween_method(func(t: float): z = exp(lerpf(log(z0), log(zoom), t)) if not far else exp(lerpf(log(z0), log(mid), minf(t * 2, 1)) if t < 0.5 else lerpf(log(mid), log(zoom), t * 2 - 1)); at = a0.lerp(k, t if not far else smoothstep(0.3, 0.7, t)); _sync(), 0.0, 1.0, 0.45 if not far else 1.1)
 func india() -> void: look_at_km(Geo.km(22.3, 82.0), size.y / 3500.0)
 func district() -> void: var d: Dictionary = Geo.detail.kanyakumari; look_at_km(Vector2(d.min[0], d.min[1]) + Vector2.ONE * d.size / 2, size.y / float(d.size) * 1.02)
+const CLOSE := 1350.0            # near enough to read the names of the streets
 func home() -> void: look_at_km(here(), 420.0)
+## Straight to where you stand, without a flight over the country.
+func me(fast := false) -> void:
+	if fast and _fly: _fly.kill()
+	if fast: z = CLOSE; at = here(); _sync()
+	else: look_at_km(here(), maxf(z, CLOSE) if z < 4000.0 else CLOSE)
+## The round blue button at the lower right.
+class Mine extends Button:
+	func _init() -> void:
+		custom_minimum_size = Vector2(62, 62); focus_mode = Control.FOCUS_NONE; tooltip_text = "Where am I?  [C]"; mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND; for n in ["normal", "hover", "pressed", "focus"]: add_theme_stylebox_override(n, StyleBoxEmpty.new())
+		mouse_entered.connect(queue_redraw); mouse_exited.connect(queue_redraw)
+	func _draw() -> void:
+		var c := size / 2; var w := Color.WHITE; draw_circle(c + Vector2(0, 2), 30, Color(0, 0, 0, 0.35)); draw_circle(c, 29, w); draw_circle(c, 26.5, Signs.BLUE.lightened(0.15) if is_hovered() else Signs.BLUE)
+		draw_arc(c, 11, 0, TAU, 32, w, 3.0, true); draw_circle(c, 5, w); for k in 4: var d := Vector2(0, -1).rotated(k * PI / 2); draw_line(c + d * 11, c + d * 18, w, 3.0, true)
+var mine := Mine.new()
 func zoom_by(k: float, m := Vector2.INF) -> void: var c := size / 2 if m == Vector2.INF else m; var q := from(c); z = clampf(z * k, size.y / 4600.0, 6000.0); at = q - (c - size / 2) / z; _sync()
 func _sync() -> void:
 	at = at.clamp(_rr.position, _rr.end); streets.visible = z > 55 and Rect2(Vector2.ZERO, size).intersects(_square(World.P.head)); streets.at = (at - _home) * _sc; streets.zoom = z / _sc; streets.queue_redraw(); queue_redraw(); over.queue_redraw()
@@ -95,8 +114,14 @@ func _open_air() -> Array: return main.fair.sites.map(func(s): return {"t": s.ki
 func _over() -> void:
 	var view := Rect2(Vector2(-10, -10), size + Vector2(20, 20)); var taken: Array[Rect2] = []; var f := Style.font(false, 700); _hits.clear(); var lo := from(Vector2.ZERO); var hi := from(size); var ix := Place.index()
 	var gp: PackedVector3Array = main.way; if gp.size() > 1 and streets.visible: var pts := PackedVector2Array(); for q in gp: pts.append(to(_home + Vector2(q.x, q.z) / _sc)); over.draw_polyline(pts, Signs.EDGE, 9, true); over.draw_polyline(pts, Color("4c9bff"), 6, true)
-	if streets.visible and z > 260:
+	if streets.visible and z > 90:      # what the game made itself comes first and larger
+		for q in OwnPlaces.list(World.P):
+			var k := _home + Vector2(q.p[0], q.p[2]) / _sc; var s := to(k); if not view.has_point(s): continue
+			var big := 17.0 if q.t == "mall" else 14.0; if z < 260: big *= 0.75
+			taken.append(Rect2(s - Vector2.ONE * big, Vector2.ONE * big * 2)); Signs.own(over, s, q.t, big); _hits.append([s, q.n, k]); if z > 420: _name(f, s + Vector2(big - 2, 0), q.n, 15, Color("ffe27a"), taken)
+	if streets.visible and z > 260 and not only_own:
 		for q in World.P.head.get("facilities", []) + main.life.homes() + _open_air():
+			if q is Dictionary and q.get("own", false): continue
 			if not FAC.has(q.t) and not Signs.has(q.t) or q.t == "atm" and z < 900: continue
 			var k := _home + Vector2(q.p[0], q.p[2]) / _sc; var s := to(k); if not view.has_point(s): continue
 			var r := Rect2(s - Vector2(11, 11), Vector2(22, 22)); if taken.any(func(o): return o.intersects(r)): continue

@@ -112,6 +112,6 @@ func p_look() -> void:
 ## A pothole from near, dry and wet, and a street with potholes.
 func p_holes() -> void:
 	await _start("nagercoil", 9.0); var P := World.P; var p: Vector3 = main.player.global_position; var best := []
-	for e in P.elen.size(): for h in Holes.list(e): var q: Vector3 = P.along(e, h[0])[0]; var d := q.distance_to(p); if h[2] > 0.45 and (best.is_empty() or d < best[0]): best = [d, e, h]
-	var a := P.along(best[1], best[2][0]); var c: Vector3 = a[0] + a[1].cross(Vector3.UP).normalized() * best[2][1]; main.player.teleport(c + a[1] * 6.0 + Vector3.UP * 0.4, 0.0); await get_tree().create_timer(5.0).timeout; c.y = World.ground(c)
+	for e in P.elen.size(): for h in Potholes.of(P, e): var d: float = h[0].distance_to(p); if h[1] > 0.45 and (best.is_empty() or d < best[0]): best = [d, e, h]
+	var c: Vector3 = best[2][0]; var a := P.along(best[1], P.nearest(c, 8, 1)[1]); main.player.teleport(c + a[1] * 6.0 + Vector3.UP * 0.4, 0.0); await get_tree().create_timer(5.0).timeout; c.y = World.ground(c)
 	_look(c - a[1] * 2.6 + Vector3.UP * 1.5, c, 60); await shot("hole_a"); _look(c - a[1] * 9.0 + Vector3.UP * 1.7, c + a[1] * 6.0 + Vector3.UP * 0.8, 62); await shot("hole_b")

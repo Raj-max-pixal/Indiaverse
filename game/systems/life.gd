@@ -235,6 +235,7 @@ func homes() -> Array:
 		if best.is_empty() or best[2].dot(g - best[1]) < 0.5: continue
 		var p: Vector2 = best[1] + best[2] * 0.7; var w: Vector2 = best[1] + best[2] * 1.6; var ch := P.chunk_of(Vector3(w.x, 0, w.y)); if not P.has_chunk(ch) or P.corners_near(ch, w, 0.9) > 0 or P.on_road(Vector3(p.x, 0, p.y), 0.2) or _homes.any(func(h): return Vector2(h.p[0], h.p[2]).distance_to(p) < 40): continue
 		var y := P.height(p.x, p.y); if absf(P.height(w.x, w.y) - y) > 0.6 or P.sea and y < 0.6: continue
+		if Doors.why(P, Vector3(p.x, y, p.y), atan2(best[2].x, best[2].y)) != "": continue
 		_homes.append({"t": "home", "n": "", "p": [p.x, y, p.y], "yaw": atan2(best[2].x, best[2].y), "rent": int(roundf((140 + absf(area) * 1.6) / 10) * 10), "c": [mid.x, mid.y], "guess": 1})
 	main.dwell.more_homes(_homes); MyPlace.more(_homes); _keep_bought(); return _homes
 ## The houses in this town that are yours: the one you live in and those you own besides.
@@ -270,6 +271,7 @@ func doors(n_want: int, near_: float, far_: float, sd: int, big := 900.0) -> Arr
 		if best.is_empty() or best[2].dot(g - best[1]) < 0.5: continue
 		var p: Vector2 = best[1] + best[2] * 0.7; var w: Vector2 = best[1] + best[2] * 1.6; var ch := P.chunk_of(Vector3(w.x, 0, w.y)); if not P.has_chunk(ch) or P.corners_near(ch, w, 0.9) > 0 or P.on_road(Vector3(p.x, 0, p.y), 0.2) or _out.any(func(h): return Vector2(h.p[0], h.p[2]).distance_to(p) < 45) or P.head.get("facilities", []).any(func(h): return Vector2(h.p[0], h.p[2]).distance_to(p) < 9): continue
 		var y := P.height(p.x, p.y); if absf(P.height(w.x, w.y) - y) > 0.6 or P.sea and y < 0.6: continue
+		if Doors.why(P, Vector3(p.x, y, p.y), atan2(best[2].x, best[2].y)) != "": continue      # the step before it may lie inside the house next door
 		_out.append({"p": [p.x, y, p.y], "yaw": atan2(best[2].x, best[2].y), "c": [mid.x, mid.y], "far": mid.distance_to(c), "area": absf(area)})
 	return _out
 func is_mine(f: Dictionary) -> bool:
@@ -504,6 +506,7 @@ func routes(t: String) -> Array:
 	var P := World.P; var o := []; var ix := Place.index(); var me := Vector2(P.head.lat, P.head.lon); for id in ix: if id != P.id and (t in ix[id].get("has", []) or t == "bus"): var km := Geo.dist(me, Vector2(ix[id].lat, ix[id].lon)); if km > 3 and km < {"bus": 420.0, "ferry": 60.0, "airport": 4000.0}.get(t, 4000.0): o.append([id, ix[id].name, km * (1.25 if t != "airport" else 1.0)])
 	o.sort_custom(func(a, b): return a[2] < b[2]); return o
 func tickets(t: String) -> void:
+	if t == "metro" and main.journey.wants(): main.journey.metro.counter(); return
 	var T: Array = TRANSIT[t]; var o := []; var P := World.P; var p := player.global_position if not room else out_at
 	if t in ["rail", "metro", "bus"]:
 		for f in facilities(t): if f.n != "" and Vector2(f.p[0] - p.x, f.p[2] - p.z).length() > 250: var km: float = Vector2(f.p[0] - p.x, f.p[2] - p.z).length() / 1000.0; o.append(["%s · %.1f km · ₹%d" % [f.n, km, T[3]], _ride_to.bind(f, T[3], 0.1 + km / T[2], t)])
