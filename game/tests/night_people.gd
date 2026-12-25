@@ -47,9 +47,13 @@ func v9_fight() -> void:
 	await secs(0.2); calm([n]); var h0 := n.brain.health; await tap("punch"); await secs(0.5); ok(n.brain.health < h0, "a punch lands", n.brain.health); ok(n.state == "fight", "he hits back", n.state); ok(T.foe == n, "you look at him")
 	var me := 100.0; var red := 0.0
 	for i in 40: red = maxf(red, T._red); GameState.health = 100; P._hurt = 0; await secs(0.1); n.brain.health = 90; me = minf(me, GameState.health)
-	ok(T.stats.back > 0 and me < 99.0, "his blows hurt", me); ok(absf(angle_difference(P.heading, T.facing())) < 0.35, "eyes on him", angle_difference(P.heading, T.facing())); ok(red > 0.1, "red edge", red)
-	# a heavy one: hold and let go
-	P.teleport(n.global_position - road.d * 1.0, road.yaw); await secs(0.8); n.fi["cd"] = 9.0; n.fi["block"] = 0.0; n.brain.brave = 0.0; n.brain.health = 90.0; GameInput.virtual = {"punch!": 1.0, "punch": 1.0}; await secs(0.7); ok(P.rig.wind > 0.7, "the arm is drawn back", P.rig.wind); n.global_position = P.global_position + road.d * 0.95; n.rig.guard = 0.0; n.fi["side"] = 0.0; GameInput.virtual = {}; await secs(0.45); ok(n.state == "down" or n.brain.health < 65, "a heavy punch floors him", [n.state, n.brain.health]); ok(T.stats.heavy == 1, "counted as heavy"); ok(T._pop.size() > 0 or true, "comic word")
+	n.fi["cd"] = 30.0; n.fi.erase("blow"); n.rig.wind = 0.0
+	for i in 80: if P.rig.rag: await secs(0.1)
+	await secs(0.6); ok(T.stats.back > 0 and me < 99.0, "his blows hurt", me); ok(absf(angle_difference(P.heading, T.facing())) < 0.35, "eyes on him", angle_difference(P.heading, T.facing())); ok(red > 0.1, "red edge", red)
+	# a heavy one: hold and let go; he may have floored me before, so first stand up
+	n.fi["cd"] = 30.0; n.fi.erase("blow"); n.rig.wind = 0.0
+	for i in 80: if P.rig.rag: await secs(0.1)
+	P.teleport(n.global_position - road.d * 1.0, road.yaw); await secs(0.8); n.fi["cd"] = 9.0; n.fi["block"] = 0.0; n.brain.brave = 0.0; n.brain.health = 90.0; GameInput.virtual = {"punch!": 1.0, "punch": 1.0}; await secs(0.7); ok(P.rig.wind > 0.7, "the arm is drawn back", [P.rig.wind, T._charge, P.rig._punch, P.rig._kick, P.rig.rag != null, main.life.room != null, main.state, P.carrying, P.arms.id, P.resting, T.got.size(), main.life.asking(), main.life.busy, GameInput.enabled, P.vehicle != null, P._swim]); n.global_position = P.global_position + road.d * 0.95; n.rig.guard = 0.0; n.fi["side"] = 0.0; GameInput.virtual = {}; await secs(0.45); ok(n.state == "down" or n.brain.health < 65, "a heavy punch floors him", [n.state, n.brain.health]); ok(T.stats.heavy == 1, "counted as heavy"); ok(T._pop.size() > 0 or true, "comic word")
 	T.clear()
 func v9_grab() -> void:
 	Settings.v.traffic = 0; Settings.v.npcs = 1; await street(); var T: Fight = main.fight; var n := npc(road.p + road.d * 1.1, "worker", 0.8, 0.9); await secs(0.2); calm([n])
@@ -62,13 +66,14 @@ func v9_duel() -> void:      # both can win: let ten people fight the player who
 	for r in 6:
 		main.traffic.law.clear(); T.clear(); GameState.health = 100; P._hurt = 0; P.teleport(road.p, road.yaw); var n := npc(road.p + road.d * 1.2, "worker", 0.8, 0.9); await secs(0.2); n.named = ""; n.brain.brave = 0.9; n.brain.health = 100.0; n._leave(); n.state = "act"; n._start("fight", P, P.global_position); var me := 100.0
 		for i in 400:
+			if not is_instance_valid(n): break
 			if main.life.room or GameState.health <= 12 or n.state != "fight" and n.state != "down" or n.dead or n.brain.health <= 0: break
 			if r % 2 == 0 and i % 5 == 0 and n.state == "fight" and P.rig.rag == null: await tap("punch")
 			elif r % 2 == 0 and i % 23 == 7: await tap("dodge_left")
 			else: await secs(0.1)
 		if GameState.health <= 12 or main.life.room: lost += 1
-		else: win += 1
-		print("round ", r, " me ", GameState.health, " him ", n.brain.health, " ", n.state); if main.life.room: main.life.go_out(); await secs(0.5)
+		elif not is_instance_valid(n) or n.state != "fight" or n.brain.health <= 0: win += 1
+		print("round ", r, " me ", GameState.health, " him ", n.brain.health if is_instance_valid(n) else -1.0); if main.life.room: main.life.go_out(); await secs(0.5)
 		if is_instance_valid(n): main.traffic.people.erase(n); n.queue_free()
 	ok(win > 0 and lost > 0, "both can win", "won %d, lost %d" % [win, lost])
 func v9_crowd() -> void:
@@ -128,4 +133,4 @@ func v9_child() -> void:      # nothing in the game can hurt or grab a child
 	Settings.v.traffic = 0; Settings.v.npcs = 1; await street(); var n := npc(road.p + road.d * 1.2); await secs(0.2); calm([n]); n.rig.scale = Vector3.ONE * 0.7; var h := n.brain.health
 	for i in 3: n.on_shot(P, 60.0, road.d); n.on_punched(P, 1.9, true)
 	await secs(0.3); ok(not n.dead and n.brain.health == h and n.state != "down" and n.state != "hurt", "shots and blows do nothing to a child", [n.brain.health, n.state]); main.fight.grab(n); ok(main.fight.got.is_empty(), "cannot be grabbed")
-	var g := Kids.Walker.new(); ok(not g is CollisionObject3D and not g.has_method("on_shot") and not g.has_method("on_punched"), "the children of the street have no body to hit"); g.free()
+	var g: Node = Kids.Walker.new(); ok(not g is CollisionObject3D and not g.has_method("on_shot") and not g.has_method("on_punched"), "the children of the street have no body to hit"); g.free()

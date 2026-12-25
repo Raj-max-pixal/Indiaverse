@@ -49,7 +49,7 @@ func next() -> void:      # the other one, when there are more
 	foe = L[(L.find(foe) + 1) % L.size()]; Sfx.play("click", -12, 1.4)
 func facing() -> float: var d: Vector3 = foe.global_position - main.player.global_position; return atan2(d.x, d.z)
 ## Asked by the player's body every step: may I turn where I like, or do I keep looking at somebody?
-func locks() -> bool: return is_instance_valid(foe) and not foe.dead and not GameInput.running() and foe.global_position.distance_to(main.player.global_position) < 7.0 and main.player.arms != null and not main.player.arms.drawn()
+func locks() -> bool: return is_instance_valid(foe) and foe.state in ["fight", "held", "down", "arrest"] and not foe.dead and not GameInput.running() and foe.global_position.distance_to(main.player.global_position) < 7.0 and main.player.arms != null and not main.player.arms.drawn()
 
 # --- your hands -----------------------------------------------------------------------------------
 ## The punch button. True when this class has dealt with it.

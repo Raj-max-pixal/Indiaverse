@@ -715,7 +715,7 @@ func _towns() -> void:
 func _dummy(p: Vector3) -> Npc:
 	var b := main.traffic.residents[3] as Brain; var n := Npc.make(b); n.mgr = main.traffic; n.player = P; main.traffic.add_child(n); n.global_position = near(p); n.state = "act"; n.action = "stand"; n._t = 99; b.health = 100; return n
 func _fight() -> void:
-	Settings.v.npcs = 0; Settings.v.traffic = 0; await at(road.p, road.yaw); await secs(0.5); var f := Vector3(sin(P.heading), 0, cos(P.heading)); var n := _dummy(P.global_position + f * 1.1); await secs(0.4)
+	Settings.v.npcs = 0; Settings.v.traffic = 0; await at(road.p, road.yaw); await secs(0.5); var f := Vector3(sin(P.heading), 0, cos(P.heading)); var n := _dummy(P.global_position + f * 1.1); n.brain.brave = 0.0; await secs(0.4)      # one who does not hit back: those are tested in night_people
 	var h0 := n.brain.health; await tap("kick"); await secs(0.25); var mid := P.rig.kicking(); await secs(0.35); var fell := n.rig.rag != null; var top := 0.0; var sunk := 0.0; var bad := false; var from := n.global_position; var was := n.rig.rag; await secs(0.1)
 	for i in 120:
 		await get_tree().physics_frame
