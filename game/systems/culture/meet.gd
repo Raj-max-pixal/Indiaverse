@@ -18,6 +18,7 @@ func arrive() -> void: _clear()
 ## A place of that kind within a walk or a short ride: [where, name]. Empty when there is none.
 func find(kind: String) -> Array:
 	var p: Vector3 = main.life.out_at if main.life.room and main.life.out_at is Vector3 else main.player.global_position; var L: Array = []
+	if kind == "temple": var T := TempleSite.here(main); if T: var g := Pairs.room_at(T.at(2.6, 17.5)); return [g if g != Vector3.INF else Cast.ground(T.at(2.6, 17.5)), T.name_]
 	for t in PLACES.get(kind, ["food"]): for f in main.life.facilities(t): var d := Vector2(f.p[0] - p.x, f.p[2] - p.z).length(); if d > 45 and d < 1500: L.append([d, f])
 	L.sort_custom(func(a, b): return a[0] < b[0])
 	for q in L.slice(0, 6): var s := Pairs.room_at(Life.front(q[1], 2.6)); if s != Vector3.INF: return [s, Life.title(q[1])]

@@ -72,7 +72,7 @@ func _room(u: float, v: float, r: float) -> Vector2:
 	return Vector2.INF
 func _man(u: float, v: float, turn: float, look: String, act := "", sit := 0.0, tint := {}, kid := false) -> Interior.Person:
 	var p := loc(u, v); var q: Interior.Person = main.fair._man(s, p.x, p.z, yaw + turn, look, act, sit, tint); if sit > 0.0: q.drop = 0.80; q.rig.cross = 1.0
-	if kid: q.rig.scale = Vector3.ONE * 0.64; q.drop = 0.52
+	if kid: Kin.small(q.rig, 0.64); q.drop = 0.52
 	return q
 func _spot(u: float, v: float, l: String, f: Callable) -> void: var p := loc(u, v); main.fair._spot(s, p.x, p.z, l, f, [6, 22])
 func _label(p: Vector3, turn: float, t: String, w: float, c: Color, far := 45.0) -> void: var l := Label3D.new(); l.text = t; l.font = Style.font(true, 800); l.font_size = 60; l.pixel_size = minf(0.006, w / maxf(1.0, l.font.get_string_size(t, 0, -1, 60).x)); l.modulate = c; l.outline_size = 0; l.double_sided = false; l.position = p; l.rotation.y = yaw + turn; l.visibility_range_end = far; s.add_child(l)

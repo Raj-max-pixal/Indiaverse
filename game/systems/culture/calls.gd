@@ -64,6 +64,7 @@ func _tick(dt: float) -> void:
 func choose_call() -> Array:
 	var B := book(); var n := int(B.n); if n == 0: return [AMMA, _first]
 	if n == 1: return [APPA, _appa]
+	if n > 2 and int(AmmaTemple.book().n) == 0 and main.culture.way_home.free_(): return [AMMA, main.culture.way_home.call_]
 	var o: Array = []; var H := House.book(); var D: Dictionary = B.day
 	var today := func(k: String) -> bool: return int(D.get(k, -1)) == GameState.day
 	if int(H.owe) > 0 and not today.call("bill"): return [OFFICE, _bill]
