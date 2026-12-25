@@ -61,6 +61,9 @@ func _pick() -> void:
 		o.append(q); var n: Vector3 = P.along(q / 2, 0, 1 if q % 2 == 0 else -1)[1]; if n.dot(t) > 0.8: o.append(q); 
 		if P.ecls(q / 2) <= P.ecls(e): o.append(q)
 	nxt = o[_rng.randi() % o.size()] if o.size() > 0 else back
+	var hk: int = mgr._signals.hand.get("k", -1); if hk >= 0 and o.size() > 0 and not has_meta("over"):
+		if P.enode(e, 1 if dirn > 0 else 0) == hk: set_meta("over", true)
+		else: o.sort_custom(func(a, b): return P.npos[P.enode(a / 2, 1 - a % 2)].distance_to(P.npos[hk]) < P.npos[P.enode(b / 2, 1 - b % 2)].distance_to(P.npos[hk])); nxt = o[0]
 	if line.is_empty() or o.is_empty(): return
 	var at_ := P.enode(e, 1 if dirn > 0 else 0); if at_ == line.nodes[heading_to]: heading_to = 1 - heading_to; mgr.stats["terminus"] = mgr.stats.get("terminus", 0) + 1
 	var to: Dictionary = line.to[heading_to]; var bd := INF; for q in o: var d: float = to.get(P.enode(q / 2, 1 - q % 2), INF) + P.elen[q / 2]; if d < bd: bd = d; nxt = q

@@ -11,6 +11,7 @@ var hold := 0.0                     # seconds it still stands; whoever works the
 var speed := 0.0
 var top := 7.5
 var life := 0.0
+var mine := false                    # the player sits inside
 var leaving := false
 var _way := PackedVector3Array()
 var _i := 0

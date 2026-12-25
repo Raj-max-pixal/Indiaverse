@@ -526,7 +526,8 @@ func _town_bus() -> void:
 		var f: Dictionary = nearest(t, p); if t == "home": for h in homes(): if is_mine(h): f = h
 		if not f.is_empty() and Vector2(f.p[0] - p.x, f.p[2] - p.z).length() > 150: o.append(["Home" if t == "home" else title(f), _ride_to.bind(f, 10, 0.25)]); seen[title(f)] = true
 	for q in World.P.head.stops: var n: String = str(q[4]); if n != "" and not seen.has(n) and Vector2(q[0] - p.x, q[2] - p.z).length() > 200: seen[n] = true; o.append([n, _ride_to.bind({"t": "bus", "n": n, "p": [q[0], q[1], q[2]], "yaw": q[3]}, 10, 0.2)])
-	if o.is_empty(): GameState.toast.emit("No bus now", "This stop has no other service."); return
+	o.push_front(["A share auto with others", main.customs.share_menu])
+	if o.size() < 2: GameState.toast.emit("No bus now", "This stop has no other service."); return
 	_list("Town bus", "Where to? ₹10 anywhere in town.", o)
 ## Called when a place opens: stand at the right station, terminal or pin.
 func arrive() -> void:

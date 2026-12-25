@@ -20,6 +20,10 @@ const GAMES := {
 	"code": {"n": "Fixing the bug", "act": "type", "of": 6, "speed": 1.5, "win": 0, "good": "Test passes.", "bad": "It works on your machine only."},
 	"stir": {"n": "At the stove", "act": "sweep", "hold": "rod", "of": 5, "speed": 1.2, "good": "It smells right.", "bad": "Too long. A little burnt."},
 	"drums": {"n": "Procession drum", "act": "drum", "of": 8, "speed": 1.7, "win": 80, "good": "Dhum dhaka dhum!", "bad": "The others turned to look."},
+	"kabaddi": {"n": "The raid", "act": "ready", "of": 5, "speed": 1.7, "fit": 0.02, "tired": 0.05, "good": "Touched! Kabaddi, kabaddi...", "bad": "Somebody has your ankle. Pull!"},
+	"kites": {"n": "Kite fight", "act": "lookup", "of": 5, "speed": 1.5, "good": "Cut! It sails away over the roofs.", "bad": "Too much string. It hangs."},
+	"bull": {"n": "Hold the hump", "act": "hang", "of": 3, "speed": 2.2, "fit": 0.02, "tired": 0.06, "good": "It jumps, and you are still there!", "bad": "You sit in the straw. It looks at you kindly."},
+	"row": {"n": "Snake boat", "act": "hands", "hold": "rod", "of": 12, "speed": 1.8, "fit": 0.03, "tired": 0.07, "good": "Thi thi thara, thi thi thai!", "bad": "Your oar hits the one in front."},
 	"safe": {"n": "The old safe", "act": "kneel", "of": 4, "speed": 2.1, "good": "Click.", "bad": "Nothing. Again."},
 }
 var main: Node
@@ -61,6 +65,7 @@ func hit(x: float) -> void:
 	var G: Dictionary = GAMES[id]; _ok = x >= zone.x and x <= zone.y; _flash_ = 0.9; _wait = 0.75; turn += 1; if _ok: got += 1
 	Sfx.play({"cricket": "bat", "football": "ball", "pool": "ball", "drums": "hit"}.get(id, "coin") if _ok else "fail", -8, 1.0 + 0.05 * got); if id in ["cricket", "football", "concert", "sing"] and _ok: Sfx.play("cheer", -10)
 	if id == "football": main.player.rig.kick()
+	if id == "row": main.customs.stroke(_ok)
 	main.hud.set_dialogue(G.n, G.good if _ok else G.bad)
 	if turn >= int(G.of): _finish()
 	else: _next()

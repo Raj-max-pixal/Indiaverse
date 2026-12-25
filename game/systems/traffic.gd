@@ -139,7 +139,7 @@ func gap_ahead(c: Node3D, f: Vector3, shift := 0.0) -> float:
 	var sd := f.cross(Vector3.UP); var best := 99.0; var p := c.global_position + sd * shift; var hz: float = c.size.z / 2; var hx: float = c.size.x / 2
 	var chk := func(q: Vector3, l: float, w: float) -> float: var d := q - p; var z := d.dot(f); return z - hz - l if z > 0 and z < 30 and absf(d.dot(sd)) < hx + w and absf(d.y) < 4 else 99.0
 	for o in cars: if o != c: var same := absf(f.dot(Vector3(sin(o.rotation.y), 0, cos(o.rotation.y)))); best = minf(best, chk.call(o.global_position, lerpf(o.size.x, o.size.z, same) / 2, lerpf(o.size.z, o.size.x, same) / 2 + 0.2))
-	if player.vehicle == null: best = minf(best, chk.call(player.global_position, 0.8, 0.6))
+	if player.vehicle == null and not (c is Errand and c.mine): best = minf(best, chk.call(player.global_position, 0.8, 0.6))
 	for o in get_tree().get_nodes_in_group("drivable"): if o.global_position.distance_squared_to(p) < 1200: best = minf(best, chk.call(o.global_position, o.size.z / 2, o.size.x / 2))
 	for o in get_tree().get_nodes_in_group("animals"): if o.global_position.distance_squared_to(p) < 900: best = minf(best, chk.call(o.global_position, o.half, 0.35))
 	var wk: Node3D = get_parent().fair.works if get_parent().get("fair") else null; if wk and is_instance_valid(wk): best = minf(best, chk.call(wk.global_position, 5.0, 1.1))
@@ -183,7 +183,7 @@ func _physics_process(dt: float) -> void:
 		if away > 85 or people.size() > Settings.v.npcs + 3 * law.stars() and (away > 30 or Settings.v.npcs == 0): o._leave(); o.brain.npc = null; citizens.gone(o); o.queue_free(); people.remove_at(i)
 	for k in taken.keys(): if not is_instance_valid(taken[k]): taken.erase(k)
 	if closed: law.clear()
-	elif cars.size() < roundi(Settings.v.traffic * Growth.crowd()): _add_car(p)
+	elif cars.size() < roundi(Settings.v.traffic * Growth.crowd()) + (6 if _signals.hand.size() > 0 and Settings.v.traffic > 0 else 0): _add_car(p)
 	fresh -= 0.15; for i in (12 if fresh > 0 else 1): if people.size() < roundi(Settings.v.npcs * Growth.crowd()): _add_visitor(p) if law.stars() == 0 and _rng.randf() < 0.5 and people.filter(func(o): return o.brain.visitor).size() < Settings.v.npcs * 0.55 else _add_npc(p)
 	if _event <= 0: _event = 90.0 + 80.0 * _rng.randf(); if law.stars() == 0 and not closed and not player.air and not player.vehicle and GameState.playtime > 60: start_theft()
 	for c in cars:
@@ -217,8 +217,9 @@ func _edge(p: Vector3, r: float) -> int:
 const MIX := ["auto", "auto", "auto", "car", "hatch", "hatch", "suv", "taxi", "scooter", "moped", "moped", "bike", "bike", "bus", "bus", "lorry", "pickup", "tractor", "digger", "cycle", "cycle", "escooter", "cruiser", "streetbike", "racer", "sedan", "van", "tipper", "coach"]
 func _add_car(p: Vector3) -> void:
 	var P := World.P; var k: String = MIX[_rng.randi() % MIX.size()]; var e := _edge(p, 170); if e < 0 or P.elen[e] < 12: return
+	if _signals.hand.size() > 0: var near := P.nearest(P.npos[_signals.hand.k] + Vector3(_rng.randf_range(-1, 1), 0, _rng.randf_range(-1, 1)) * 110.0, 6, 3); if near[0] >= 0 and P.elen[near[0]] > 12: e = near[0]      # whoever comes near a crossing that is directed by hand wants to cross it
 	var d := 0 if P.eoneway(e) or _rng.randf() < 0.5 else 1; if not TrafficCar.usable(P, e * 2 + d, k): return
-	var f := _rng.randf(); var at := P.along(e, P.elen[e] * f, 1 if d == 0 else -1); var far: float = at[0].distance_to(p); if far < (30 if cars.size() < 4 else 65) or far > 185: return
+	var f := _rng.randf(); var at := P.along(e, P.elen[e] * f, 1 if d == 0 else -1); var far: float = at[0].distance_to(p); if far < (30 if cars.size() < 4 or _signals.hand.size() > 0 else 65) or far > 185: return
 	for c in cars: if c.global_position.distance_to(at[0]) < 13: return
 	for o in get_tree().get_nodes_in_group("drivable"): if o.global_position.distance_to(at[0]) < 9: return
 	var c := TrafficCar.make(k, Brain.make(_rng.randi() & 0xffffff, P.head.state, "driver"))

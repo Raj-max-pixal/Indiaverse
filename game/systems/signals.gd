@@ -5,6 +5,7 @@ const AMBER := 2.5
 var P: Place
 var axis := {}                  # node -> direction that is phase 0
 var _at := {}                   # node -> the drawn posts
+var hand := {}                  # {k, side}: somebody directs this junction by hand
 var _tick := 0.0
 var _lamp: Array[StandardMaterial3D] = []
 var _dark: StandardMaterial3D
@@ -18,6 +19,7 @@ func open(p: Place) -> void:
 func _dir(q: int) -> Vector3: return P.along(q / 2, 2.0, 1 if q % 2 == 0 else -1)[1]
 ## 0 green, 1 amber, 2 red for traffic heading f into node k. Junctions close together change together.
 func light(k: int, f: Vector3) -> int:
+	if hand.get("k", -1) == k: return 0 if (absf(axis[k].dot(f)) > 0.7) == (int(hand.side) == 0) else 2
 	var c: float = get_parent().clock; var p: Vector3 = P.npos[k]; c += (int(floorf(p.x / 90)) * 7 + int(floorf(p.z / 90)) * 11) % 31; var t := fposmod(c, 2 * (GREEN + AMBER)); var mine: bool = absf(axis[k].dot(f)) > 0.7; if not mine: t = fmod(t + GREEN + AMBER, 2 * (GREEN + AMBER))
 	return 0 if t < GREEN else (1 if t < GREEN + AMBER else 2)
 func go(k: int, f: Vector3) -> bool: return not axis.has(k) or light(k, f) == 0

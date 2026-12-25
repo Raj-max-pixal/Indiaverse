@@ -90,7 +90,7 @@ func _plane(s: Vector2, k: float, a: float, c: Color) -> void:
 	for i in range(half.size() - 2, 0, -1): pts.append(s + Vector2(-half[i][0], half[i][1]).rotated(a) * k)
 	over.draw_colored_polygon(pts, c)
 const SITES := {"farm": "Paddy farm", "fishmarket": "Fish market", "cricket": "Playground", "zoo": "Zoo", "stage": "Concert stage", "wedding": "Wedding", "club": "Club", "stable": "Riding school", "camp": "Camp and climbing", "yard": "Recycling yard"}
-func _open_air() -> Array: return main.fair.sites.map(func(s): return {"t": s.kind, "n": SITES.get(s.kind, s.kind), "p": [s.position.x, s.position.y, s.position.z]})
+func _open_air() -> Array: return main.fair.sites.map(func(s): return {"t": s.kind, "n": SITES.get(s.kind, Customs.NAME.get(main.customs.what, "Playground")) if s.kind != "custom" or main.customs.what != "" else "Meadow", "p": [s.position.x, s.position.y, s.position.z]})
 func _over() -> void:
 	var view := Rect2(Vector2(-10, -10), size + Vector2(20, 20)); var taken: Array[Rect2] = []; var f := Style.font(false, 700); _hits.clear(); var lo := from(Vector2.ZERO); var hi := from(size); var ix := Place.index()
 	var gp: PackedVector3Array = main.way; if gp.size() > 1 and streets.visible: var pts := PackedVector2Array(); for q in gp: pts.append(to(_home + Vector2(q.x, q.z) / _sc)); over.draw_polyline(pts, Style.INK, 8); over.draw_polyline(pts, Color("3fa7ff"), 5)

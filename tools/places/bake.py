@@ -21,7 +21,8 @@ CFG = json.loads((HERE / "places.json").read_text()) if (HERE / "places.json").e
 CH = 100.0      # chunk size
 G = 4.0         # terrain grid
 FINE = 2.0      # planning raster
-CLASS = {"motorway": (0, 13), "trunk": (0, 13), "primary": (1, 12), "secondary": (2, 10), "tertiary": (3, 8), "unclassified": (4, 6), "residential": (5, 5.6), "living_street": (6, 4.6), "unknown": (6, 4.4), "service": (7, 4.0), "pedestrian": (8, 5.0), "track": (9, 3.0), "footway": (10, 2.2), "path": (10, 1.8), "cycleway": (10, 2.2), "steps": (11, 2.4), "bridleway": (10, 2.0)}
+# metres of asphalt: two vehicles must pass each other in every street that is not an alley, main roads have room for a parked one as well
+CLASS = {"motorway": (0, 14), "trunk": (0, 14), "primary": (1, 13), "secondary": (2, 11.4), "tertiary": (3, 9.4), "unclassified": (4, 7.6), "residential": (5, 7.0), "living_street": (6, 5.8), "unknown": (6, 5.6), "service": (7, 5.0), "pedestrian": (8, 5.0), "track": (9, 3.0), "footway": (10, 2.2), "path": (10, 1.8), "cycleway": (10, 2.2), "steps": (11, 2.4), "bridleway": (10, 2.0)}
 LAND = {"dirt": 0, "grass": 1, "forest": 2, "tea": 3, "field": 4, "sand": 5, "rock": 6, "paved": 7, "wet": 8, "park": 9}
 
 PUBLIC = {"hindu_place_of_worship": "temple", "christian_place_of_worship": "church", "muslim_place_of_worship": "mosque", "historic_site": "sight", "museum": "sight", "beach": "beach", "park": "park", "public_transit_facility_or_service": "station", "movie_theater": "cinema", "shopping_mall": "market", "high_school": "school", "college_university": "school", "police_station": "police", "hospital": "hospital"}
@@ -163,8 +164,8 @@ class Bake:
             cn = sorted({round(q["at"], 6): q["connector_id"] for q in r["connectors"]}.items())
             if len(cn) < 2: continue
             code, w = CLASS[r["class"]]
-            if r.get("subclass") in ("link",): w = 6
-            if r.get("subclass") in ("alley",): w = 3.2
+            if r.get("subclass") in ("link",): w = 6.6
+            if r.get("subclass") in ("alley",): w = 3.4
             one = any(a.get("access_type") == "denied" and (a.get("when") or {}).get("heading") == "backward" for a in (r.get("access_restrictions") or []))
             for (a, i), (b, j) in zip(cn, cn[1:]):
                 if flag("is_tunnel", a, b) or flag("is_under_construction", a, b): continue

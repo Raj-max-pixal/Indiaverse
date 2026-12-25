@@ -64,11 +64,12 @@ func free_land(r: float, near_: float, far_: float, slope := 0.10) -> Vector3:
 	return Vector3.INF
 func open(P: Place) -> void:
 	clear(); _r.seed = hash(P.id) + 31; if P.head.kind in ["ruins", "island"]: return
-	for q in [["farm", 13.0], ["fishmarket", 7.0], ["cricket", 14.0], ["zoo", 17.0], ["stage", 9.0], ["wedding", 8.0], ["club", 12.0], ["stable", 11.0], ["camp", 11.0], ["yard", 9.0]]:
+	for q in [["farm", 13.0], ["fishmarket", 7.0], ["cricket", 14.0], ["zoo", 17.0], ["stage", 9.0], ["wedding", 8.0], ["club", 12.0], ["stable", 11.0], ["camp", 11.0], ["yard", 9.0], ["custom", 10.0]]:
 		var at := free_land(q[1], 60, 900); if at == Vector3.INF: at = free_land(q[1] * 0.75, 60, 1300)
 		if at == Vector3.INF and q[0] in ["stable", "camp"]: at = free_land(q[1], 60, 1300, 0.34)      # hill towns have no level ground, and a camp needs none
 		if at == Vector3.INF: continue
 		var s := Site.new(); s.kind = q[0]; s.r = q[1]; s.fair = self; s.position = at; s.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(s); sites.append(s); call("_make_" + q[0], s)
+func _make_custom(_s: Site) -> void: pass      # filled by Customs with what this state is known for
 func site(k: String) -> Site:
 	for s in sites: if s.kind == k: return s
 	return null
