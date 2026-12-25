@@ -637,3 +637,30 @@ Every point has its own line. The mark `[~]` comes from reading the code, not fr
 - [~] Finished missions change what happens later **People speak about it and shops in the three story towns get cheaper; no new branches in the story yet.**
 - [ ] More characters with new faces that do not repeat; modern, traditional, new Indian and American clothes. Two people with the same face are never next to each other
 - [ ] More clothes and accessories for the player: modern, traditional, Indian and American
+
+## Reported by the player on 25 December
+Every point the player reported on 25 December 2026, after playing 0.12.0. Bugs first.
+- [ ] Bug: F does not get into the vehicle, above all after a crash or a fall
+- [ ] Bug: the rider is thrown far away by every small touch. Small hit: wobble. Medium: a slight fall. Only a hard hit at high speed throws the rider
+- [ ] Bug: hitting a street light with a vehicle must break it and let it fall
+- [ ] Bug: people who get a ride run behind the vehicle. In a car they sit beside the driver, on a bike behind the rider
+- [ ] Bug: vehicles of other people do not drive by day and by night
+- [ ] Bug: E does nothing at market stalls: fruit, vegetables, spices
+- [ ] Bug: juice, tea and every other drink must fill the thirst bar, from a shop, a stall and the bag
+- [ ] Bug: the work as a bus driver does not work; riding a bus as a passenger must work too
+- [ ] Bug: glitches when people talk to the player
+- [ ] Bug: search finds only place names, not "hospital" and other kinds of places
+- [ ] Bug: the way to a marked place stays on the map after arriving
+- [ ] Map like a phone map: red pin on the goal, blue line for the way, metres left and time, own position
+- [ ] Sand and grass: vehicles are slower and softer there than on the road, each kind of vehicle in its own way
+- [ ] Shops and everything else open every day at every time
+- [ ] Bullets and guns cost much less
+- [ ] Dealer in old and secret things: sell to them and also buy from them
+- [ ] An own key for the pet
+- [ ] A place for the pet in every rented and own house: bed, bowl, water; pet food in the grocery shop
+- [ ] The pet rides along: in front on a bike, on the seat beside the driver in a car. A child sits in front too, slowly and with a helmet
+- [ ] Wedding meal for free, served as in India: banana leaf, dish after dish
+- [ ] Ratings: shops, food and rides ask for stars; the player also rates drivers, shops and passengers, and good or bad behaviour counts
+- [ ] Emoji signs for the main places and things: park, beach, temple, hospital, food, work and so on
+- [ ] Fish in the sea to see and catch; eat them, or sell them to people who come and buy
+- [ ] Morning exercise
