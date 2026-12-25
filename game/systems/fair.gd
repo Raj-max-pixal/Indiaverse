@@ -70,16 +70,17 @@ func free_land(r: float, near_: float, far_: float, slope := 0.10) -> Vector3:
 		p.y = hi; return p
 	return Vector3.INF
 func open(P: Place) -> void:
-	clear(); _r.seed = hash(P.id) + 31; if P.head.kind in ["ruins", "island"]: _temple(); return
+	clear(); _r.seed = hash(P.id) + 31; if P.head.kind in ["ruins", "island"]: return
 	for q in [["farm", 13.0], ["fishmarket", 7.0], ["cricket", 14.0], ["zoo", 17.0], ["stage", 9.0], ["wedding", 8.0], ["club", 12.0], ["stable", 11.0], ["camp", 11.0], ["yard", 9.0], ["custom", 10.0], ["love", 8.0], ["court", 7.0], ["cart", 6.0], ["shed", 5.0], ["shoot", 7.0], ["colony", 15.0]]:
 		var at := free_land(q[1], 60, 900, 0.05 if q[0] == "colony" else 0.10); if at == Vector3.INF: at = free_land(q[1] * (1.0 if q[0] == "colony" else 0.75), 60, 1300)
 		if q[0] == "colony" and (at == Vector3.INF or P.head.kind == "village"): at = Vector3.INF; continue
 		if at == Vector3.INF and q[0] in ["stable", "camp"]: at = free_land(q[1], 60, 1300, 0.34)      # hill towns have no level ground, and a camp needs none
 		if at == Vector3.INF: continue
 		var s := Site.new(); s.kind = q[0]; s.r = q[1]; s.fair = self; s.position = at; s.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(s); sites.append(s); _level(s); call("_make_" + q[0], s)
-	_temple()
-## Every city has a temple. It looks for its land last, so that everything else keeps the place it had.
+## Every city has a temple. It is called when all others have their land (Culture.arrive), and it leaves the dice as they were: everything else keeps the place it had.
 func _temple() -> void:
+	var dice := _r.state; _place_temple(); _r.state = dice
+func _place_temple() -> void:
 	_r.seed = hash(World.P.id) + 777; var at := Vector3.INF; for q in [[50.0, 600.0, 0.10], [50.0, 700.0, 0.24], [60.0, 1500.0, 0.14], [60.0, 2600.0, 0.24], [40.0, 4000.0, 0.40]]: if at == Vector3.INF: at = free_land(17.5, q[0], q[1], q[2])
 	if at == Vector3.INF: print("no land for a temple in ", World.P.id); return
 	var s := Site.new(); s.kind = "temple"; s.r = 17.5; s.fair = self; s.position = at; s.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(s); sites.append(s); _level(s); TempleSite.make(self, s)

@@ -40,6 +40,7 @@ static func free_(p: Vector3, r: float) -> Vector3:
 		var a := i * 2.4; var q := World.clamp_pos(p + Vector3(cos(a), 0, sin(a)) * (r + 1.0 + i * 0.45)); q.y = P.height(q.x, q.z); if P.on_road(q, r * 0.8) or P.sea and q.y < 1.0 or Arrive.inside(P, q): continue
 		var lo := q.y; var hi := q.y; var ok := true; for k in 8: var e := q + Vector3(cos(k * TAU / 8), 0, sin(k * TAU / 8)) * r; var y := P.height(e.x, e.z); lo = minf(lo, y); hi = maxf(hi, y); if Arrive.inside(P, e) or Sea.height(Vector3(e.x, y, e.z)) > y - 0.1: ok = false; break
 		if not ok or hi - lo > r * 0.16: continue
+		if P.head.get("civic", []).any(func(z): return Vector2(z[0] - q.x, z[2] - q.z).length() < r + Vector2(z[5], z[6]).length() + 1.5) or P.head.get("landmarks", []).any(func(l): return Vector2(l.p[0] - q.x, l.p[2] - q.z).length() < r + 30.0) or main_().fair.taken.any(func(z): return z[0].distance_to(q) < z[1] + r + 2.0) or main_().fair._busy_ground(q, r): continue
 		var c := P.chunk_of(q); if P.has_chunk(c) and P.corners_near(c, Vector2(q.x, q.z), r) > 0: continue
 		if main_().fair.sites.any(func(z): return z.position.distance_to(q) < z.r + r) or P.head.get("facilities", []).any(func(f): return Vector2(f.p[0] - q.x, f.p[2] - q.z).length() < r + 6.0): continue
 		return q

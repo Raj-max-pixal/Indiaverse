@@ -283,7 +283,7 @@ func rest() -> void:
 func flowers() -> void: main.life.ask("Flower seller", "\"Fresh, from this morning! For the god or for your hair?\"", [["Marigold garland, ₹40", _buy.bind("marigold", 40)], ["Jasmine string, ₹30", _buy.bind("jasmine", 30)], ["Lotus, ₹20", _buy.bind("lotus", 20)], ["No, thank you", main.life.close]])
 func _buy(id: String, n: int) -> void: if main.life.pay(n, Goods.info(id).n): Goods.give(id); GameState.toast.emit(Goods.info(id).n, "In your bag. Give it to the priest, or to somebody you like.")
 func water() -> void: main.living.drink(0.3); GameState.toast.emit("Cool water", "With a leaf of tulsi in it.")
-func _start_aarti() -> void: _aarti = -7.0; _bellsnd.stream = Sfx.stream("aarti"); _bellsnd.play()
+func _start_aarti() -> void: _aarti = -7.0; _bellsnd.stream = Sfx.stream("aarti"); _bellsnd.play(); Sfx.at("conch", at(0, -9.5, 1.4), -9.0)
 
 func _process(dt: float) -> void:
 	if not is_inside_tree() or main.player == null: return

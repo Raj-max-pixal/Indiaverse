@@ -14,4 +14,4 @@ func _ready() -> void:
 	for n in parts: n.set("main", main); add_child(n)
 ## Another place is opened: people who waited are gone, a talk ends.
 func arrive() -> void:
-	TalkScene.drop(); for n in parts: if n.has_method("arrive"): n.arrive()
+	main.fair._temple(); TalkScene.drop(); for n in parts: if n.has_method("arrive"): n.arrive()

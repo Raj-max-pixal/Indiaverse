@@ -43,7 +43,7 @@ func _collect() -> void:
 				q += Sea.out(q) * signf(h) * clampf(absf(h) * 7.0, 0.6, 9.0)
 			if maxf(absf(q.x), absf(q.z)) < P.R - 60.0 and absf(P.height(q.x, q.z) + 0.15) < 0.8: _look.append(q)
 static func dry(p: Vector3, r := 0.0) -> bool:
-	var P := World.P; var y := P.height(p.x, p.z); if y < 0.45 or y > 9.0 or P.on_road(p, 1.0 + r) or Arrive.inside(P, p): return false
+	var P := World.P; var y := P.height(p.x, p.z); if y < 0.45 or y > 9.0 or P.on_road(p, 1.0 + r) or Arrive.inside(P, p) or P.head.get("civic", []).any(func(z): return Vector2(z[0] - p.x, z[2] - p.z).length() < r + Vector2(z[5], z[6]).length() / 2.0 + 1.0): return false
 	for k in (4 if r > 0.0 else 0): var q := p + Vector3(cos(k * PI / 2), 0, sin(k * PI / 2)) * r; if absf(P.height(q.x, q.z) - y) > r * 0.34 or Arrive.inside(P, q): return false
 	return true
 func _judge(e: Vector3) -> void:
