@@ -217,6 +217,11 @@ func homes() -> Array:
 		if P.bi[q * 6 + 3] != 0 or P.bi[q * 6 + 2] > 3 or P.bi[q * 6 + 1] < 4: continue
 		var v := P.bv[P.bi[q * 6]]; var d := v.distance_to(c); if d > 45 and d < 520: cand.append([absf(d - 130.0) + r.randf() * 90.0, q])
 	cand.sort_custom(func(a, b): return a[0] < b[0])
+	var old := _bought(); if old.size() > 0:      # a house you have bought is always one of them
+		for k in cand:
+			var o: int = P.bi[k[1] * 6]; var n: int = P.bi[k[1] * 6 + 1]
+			for h in old: var hp := Vector2(h.x, h.z); for i in n: if Geometry2D.get_closest_point_to_segment(hp, P.bv[o + i], P.bv[o + (i + 1) % n]).distance_to(hp) < 1.6: k[0] = -999.0
+		cand.sort_custom(func(a, b): return a[0] < b[0])
 	for k in cand:
 		if _homes.size() >= 3: break
 		var q: int = k[1]; var o := P.bi[q * 6]; var n := P.bi[q * 6 + 1]; var mid := Vector2.ZERO; var area := 0.0; for i in n: mid += P.bv[o + i] / n; area += P.bv[o + i].cross(P.bv[o + (i + 1) % n]) / 2
@@ -230,7 +235,20 @@ func homes() -> Array:
 		var p: Vector2 = best[1] + best[2] * 0.7; var w: Vector2 = best[1] + best[2] * 1.6; var ch := P.chunk_of(Vector3(w.x, 0, w.y)); if not P.has_chunk(ch) or P.corners_near(ch, w, 0.9) > 0 or P.on_road(Vector3(p.x, 0, p.y), 0.2) or _homes.any(func(h): return Vector2(h.p[0], h.p[2]).distance_to(p) < 40): continue
 		var y := P.height(p.x, p.y); if absf(P.height(w.x, w.y) - y) > 0.6 or P.sea and y < 0.6: continue
 		_homes.append({"t": "home", "n": "", "p": [p.x, y, p.y], "yaw": atan2(best[2].x, best[2].y), "rent": int(roundf((140 + absf(area) * 1.6) / 10) * 10), "c": [mid.x, mid.y], "guess": 1})
-	main.dwell.more_homes(_homes); return _homes
+	main.dwell.more_homes(_homes); _keep_bought(); return _homes
+## The houses in this town that are yours: the one you live in and those you own besides.
+func _bought() -> Array:
+	var o: Array = main.dwell.book().props.filter(func(h): return h.place == World.P.id); if GameState.home.size() > 0 and GameState.home.place == World.P.id: o.append(GameState.home)
+	return o
+## When the map of a town was drawn anew, a door may have moved: your key then fits the most similar house near by.
+func _keep_bought() -> void:
+	var used := []
+	for h in _bought():
+		var hp := Vector2(h.x, h.z); var gap := func(f): return Vector2(f.p[0], f.p[2]).distance_to(hp)
+		if _homes.any(func(f): return gap.call(f) < 1.5): continue
+		var L: Array = _homes.filter(func(f): return not f in used); if L.is_empty(): continue
+		L.sort_custom(func(a, b): return gap.call(a) + absf(a.rent - h.get("rent", 200)) * 0.5 < gap.call(b) + absf(b.rent - h.get("rent", 200)) * 0.5)
+		used.append(L[0]); h.x = L[0].p[0]; h.z = L[0].p[2]
 ## Doors of real buildings around the start: [{p, yaw, c, far, area}], well apart from each other.
 func doors(n_want: int, near_: float, far_: float, sd: int, big := 900.0) -> Array:
 	var P := World.P; if P == null: return []

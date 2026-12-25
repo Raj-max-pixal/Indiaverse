@@ -318,8 +318,8 @@ Written from the long message and its two documents. Same wishes are joined into
 ## Streets and people
 - [x] Wall paintings: Pasumaiye Thunai, No Plastic, Save Water, Clean India, in the language of the place **Done: four slogans on low walls.**
 - [~] Street cleaners with their own bright uniform
-- [ ] Rubbish vehicle goes from house to house, rings the bell, asks for wet and dry waste; recycling yard
-- [ ] Politicians in every city: posters on walls, party meetings on the road, rallies, peaceful protest, elections, phone message a day before. Invented leaders and parties
+- [x] Rubbish vehicle goes from house to house, rings the bell, asks for wet and dry waste; recycling yard **Done: it comes from 7 to 11 with its tune, and you can carry out your own rubbish.**
+- [x] Politicians in every city: posters on walls, party meetings on the road, rallies, peaceful protest, elections, phone message a day before. Invented leaders and parties **Done: four invented parties, banners, meeting, march, protest, vote. The winner's promise gets built.**
 - [~] Temple visits: go inside, pray, bell, festival; more temple functions. Churches and mosques too **Inside, bell, prayer, flowers and food done; no festival, no churches or mosques yet.**
 - [~] Milk, newspaper and food delivery, guards, mechanics, farmers, fishermen, builders at work
 - [~] People washing vehicles, taking selfies and group photos, exercising in the park, families shopping **Washing, group photos and exercise done.**
@@ -407,20 +407,20 @@ Written from the long message and its two documents. Same wishes are joined into
 - [x] Save, load, player profiles, settings from Low to Ultra, controller
 - [ ] Test the Windows game by hand on the weak laptop; one bug and speed report for each version
 - [ ] Playing together: first friends in the same Wi-Fi. Over the internet needs a server, which costs money each month; accounts, cloud saves and cheat protection come only with it
-- [ ] New name everywhere: the game is MAZINDI, the company is MULTIMAX (see the section at the top)
+- [x] New name everywhere: the game is MAZINDI, the company is MULTIMAX (see the section at the top) **Done.**
 
 ## Added by Intern 
 - [ ] Wedding hall: guest list, food on banana leaf, band, gifts
-- [ ] Tea stall talk: hear news, rumours and secret missions
-- [ ] Ration shop, post office and government office with queue and tokens
+- [x] Tea stall talk: hear news, rumours and secret missions **Done: what they say is true in the game.**
+- [x] Ration shop, post office and government office with queue and tokens **Done, in the government office and the post office of towns that have them.**
 - [ ] Share autos and night buses with their own characters
-- [ ] Street cricket league between areas, with a cup
+- [x] Street cricket league between areas, with a cup **Done.**
 - [ ] Jallikattu, boat race, kite festival and kabaddi, each in its own state; animals not hurt
 - [ ] Temple car festival pulled by hundreds of people
 - [ ] Monsoon evening: tin roof sound, frogs, paper boats, hot bajji
 - [ ] Railway journey with tea sellers, window seat, tunnels and station food
 - [ ] Neighbours visit, borrow sugar, bring sweets on festivals
-- [ ] Grandparents tell stories that open old treasure missions
+- [x] Grandparents tell stories that open old treasure missions **Done: a story marks a hidden place, one holds a box with an old letter to deliver.**
 - [ ] Lorry journey over the ghats by night, with dhaba stops
 - [ ] Cook own dishes and open a food cart that grows into a restaurant
 - [ ] Film shooting in the city: be an extra, a stunt rider, later the hero
@@ -456,7 +456,7 @@ Every point has its own line. The mark `[~]` comes from reading the code, not fr
 - [x] Roadside barbers cutting hair **Done.**
 - [x] Small repair shops for electronics **Done.**
 - [~] Water-can delivery vehicles
-- [ ] LPG cylinder delivery workers
+- [x] LPG cylinder delivery workers **Done: cooking uses gas, order a new cylinder at home.**
 - [~] Street musicians and traditional performers **Musicians done, no traditional performers yet.**
 - [x] People waiting outside medical shops **Done.**
 - [x] People buying flowers before going to the temple **Done.**
@@ -577,14 +577,14 @@ Every point has its own line. The mark `[~]` comes from reading the code, not fr
 - [x] Treasure-hunt competitions **Done: four clues against the clock.**
 
 ## 9. Story and missions
-- [ ] Help an elderly person reach a hospital
+- [x] Help an elderly person reach a hospital **Done.**
 - [x] Find a lost wallet and give it back
 - [x] Help a stranded family repair their vehicle
 - [x] Bring medicine to somebody who needs it
 - [ ] Rescue animals in a flood
 - [x] Help a shopkeeper after a break-in
 - [x] Look into a mysterious empty building **As a story; the building cannot be entered.**
-- [ ] Hidden places found by talking to people
+- [x] Hidden places found by talking to people **Done: five in every town, old people and the tea stall tell of them.**
 - [x] Help a family move into a new house
 - [x] Treasure hunt across the whole city
 - [x] Help to organise a local festival

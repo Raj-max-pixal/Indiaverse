@@ -4,6 +4,9 @@
 New: towns that change. Prices of homes and shops follow how well the town does, streets are fuller on some days, trees, squares, lamps and pumps get built, your children grow up and find work, people remember what you did in the story.
 
 New: everybody walks in an own way; heavy parcels slow you down. Seven voices for yourself. Photos remember place, day and friends.
+New: listen at the tea stall, where all news is true. Old people tell of five hidden places in every town. Offices with tokens and a ration card, letters by post, a cricket cup between four streets.
+New: the rubbish vehicle with its tune, a recycling yard, gas cylinders for the kitchen. Towns vote: banners, meetings, a march, and what the winner promised is built.
+Changed: streets are about a quarter wider, so two vehicles pass each other. Every city was drawn anew for this from the open map. A house you bought stays yours.
 New: a riding school with horses, a camp site with a fire, your own tent, a rock to climb with a rope, and marked treks to the highest ground in hilly towns.
 
 ## 0.12.0
