@@ -5,9 +5,10 @@ var calls := PhoneCalls.new()
 var meet := Meet.new()
 var dating := Dating.new()
 var dining := Dining.new()
+var farewell := Farewell.new()
 var parts: Array[Node] = []
 func _ready() -> void:
-	process_mode = Node.PROCESS_MODE_PAUSABLE; calls.name = "Calls"; meet.name = "Meet"; parts.append_array([meet, calls, dating, dining])
+	process_mode = Node.PROCESS_MODE_PAUSABLE; calls.name = "Calls"; meet.name = "Meet"; parts.append_array([meet, calls, dating, dining, farewell])
 	for n in parts: n.set("main", main); add_child(n)
 ## Another place is opened: people who waited are gone, a talk ends.
 func arrive() -> void:
