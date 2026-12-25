@@ -49,9 +49,19 @@ func _ready() -> void:
 ## Another set of clothes is another model of the same person.
 func set_look(k: String, tint: Dictionary) -> void:
 	var old := rig; look = k; rig = CharacterRig.make(k, tint); add_child(rig); rig.footstep = func(): Sfx.play("step%d" % (randi() % 3), -14 if _crouch else -8, randf_range(0.9, 1.1))
-	if old: rig.transform = old.transform; rig.visible = old.visible; old.remove_child(_parcel); old.queue_free()
+	if old: rig.transform = old.transform; rig.visible = old.visible; rig.take_over(old); old.remove_child(_parcel); old.queue_free()
 	rig.add_child(_parcel)
 
+## Standing for the mirror: while clothes are tried on in a shop the body keeps its place and its pose. The only thing that moves it is pose_turn, and only here.
+var posing := false:
+	set(v):
+		if v == posing: return
+		posing = v; pose_turn = 0.0; velocity = Vector3.ZERO; _emote = ""; _stance = 0.0; _dodge = 0.0; _jump_buf = 0.0; resting = []
+		if v and rig: _set_crouch(false); rig.hold(""); rig.act = ""; rig.basis = Basis(Vector3.UP, heading); rig.position = Vector3.ZERO; reset_physics_interpolation()
+var pose_turn := 0.0
+func _pose() -> void:
+	velocity = Vector3.ZERO; rig.speed = 0.0; rig.airborne = 0.0; rig.crouch = 0.0; rig.stance = 0.0; rig.guard = 0.0; rig.lean = 0.0; rig.sit = 0.0; rig.carry = 0.0; rig.burden = 0.0; rig.act = ""; _emote = ""; _parcel.visible = false
+	rig.basis = Basis(Vector3.UP, heading + pose_turn); rig.position = Vector3.ZERO; rig.animate(get_physics_process_delta_time())
 func teleport(p: Vector3, yaw := 0.0) -> void:
 	if rig.rag: rig.rise(); rig.top_level = false; rig.position = Vector3.ZERO; rig.rotation = Vector3.ZERO
 	global_position = p; heading = yaw; rig.rotation.y = yaw; velocity = Vector3.ZERO; reset_physics_interpolation()
@@ -69,6 +79,7 @@ func _physics_process(dt: float) -> void:
 	if vehicle: resting = []; _ride(); return
 	if air: resting = []; air.tick(dt); return
 	if rig.rag: _tumbling(dt); return
+	if posing: _pose(); return
 	if resting.size() > 0:
 		var at: Vector3 = resting[1]; if GameInput.move_vector().length() > 0.3 or GameInput.just("jump"): resting = []; rig.position = Vector3.ZERO; velocity = Vector3.ZERO; global_position = at + Vector3(sin(resting_yaw), 0.1, cos(resting_yaw)) * 0.6
 		else: resting_yaw = resting[2]; global_position = at; heading = resting_yaw; rig.rotation.y = heading; rig.sit = 1; rig.position.y = -0.36; rig.speed = 0; rig.act = ""; GameState.health = maxf(GameState.health, minf(living.cap() if living else 100.0, GameState.health + 6 * dt)); rig.animate(dt); return

@@ -191,6 +191,11 @@ func flinch() -> void: _flinch = 1.0
 func kick() -> void: if _kick < 0 and _punch < 0: _kick = 0.0
 func kicking() -> bool: return _kick >= 0
 ## The fall is over: remember the pose, so that the next animation grows out of it.
+## New clothes are a new body: it goes on exactly in the pose and the step of the one before.
+func take_over(o: CharacterRig) -> void:
+	_t = o._t; _phase = o._phase; _act_n = o._act_n; _act_w = o._act_w; act = o.act; speed = o.speed; sit = o.sit; stance = o.stance; crouch = o.crouch; down = o.down; carry = o.carry; burden = o.burden; gait = o.gait
+	for i in mini(skel.get_bone_count(), o.skel.get_bone_count()): skel.set_bone_pose_rotation(i, o.skel.get_bone_pose_rotation(i))
+	if _b.has("hips") and o._b.has("hips"): skel.set_bone_pose_position(_b.hips, _hips0 + o.skel.get_bone_pose_position(o._b.hips) - o._hips0)
 func rise() -> void:
 	if not rag: return
 	rag = null; _from.clear(); _from_w = 1.0; for i in skel.get_bone_count(): _from.append(skel.get_bone_pose_rotation(i))

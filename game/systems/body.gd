@@ -53,9 +53,14 @@ func _physics_process(dt: float) -> void:
 	elif _tank and (not tank or deep < 0.3) or _tank and not is_instance_valid(_tank):
 		if is_instance_valid(_tank): _tank.queue_free();
 		_tank = null
-	_emo -= dt; if _emo < 0 and player.vehicle == null and v < 0.1 and player._emote == "" and main.life.busy.is_empty() and player.rig.act == "" and not (player.arms and player.arms.drawn()):
+	_emo -= dt; if _emo < 0 and player.vehicle == null and not player.posing and v < 0.1 and player._emote == "" and main.life.busy.is_empty() and player.rig.act == "" and not (player.arms and player.arms.drawn()):
 		_emo = randf_range(14, 30); var hot := GameState.hour > 11 and GameState.hour < 16 and out and Weather.rain < 0.1; var g: String = "wipe" if hot or player.stamina < 0.4 else ("hands" if World.night > 0.5 and wet > 0.2 or Weather.rain > 0.5 else ""); if g != "": player._emote = g; get_tree().create_timer(2.2, false).timeout.connect(func(): if player._emote == g: player._emote = "")
-	if Engine.get_physics_frames() % 30 == 0: _show()
+	if Engine.get_physics_frames() % 30 == 0: _reshape(); _show()
+var _fit := ""
+## Training and food change the body under the clothes too, a step at a time.
+func _reshape() -> void:
+	var k := Wardrobe.fit_key(); if _fit == "": _fit = k
+	if k != _fit and player.rig.rag == null and not main.store.on: _fit = k; Goods.dress(player)
 func _print(p: Vector3) -> void:
 	if player.is_on_floor(): _step = (_step + 1) % 60; var s := 0.10 if _step % 2 else -0.10; var r := Vector3(cos(player.heading), 0, -sin(player.heading)); var q := p + r * s; q.y = World.ground(q) + 0.025; _marks.multimesh.set_instance_transform(_step, Transform3D(Basis(Vector3.UP, player.heading), q))
 ## Paints it on the body: a shell of stubble on the face, longer hair, darker wet cloth, mud from the feet up.
