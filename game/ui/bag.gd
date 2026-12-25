@@ -29,7 +29,7 @@ func turn(d: int) -> void: slot = posmod(slot + d, 6); pick = 0; Sfx.play("click
 func _input(e: InputEvent) -> void:
 	if main == null or main.state != main.PLAY: return
 	if e is InputEventKey and e.pressed and not e.echo:
-		if e.keycode in [KEY_CTRL, KEY_SHIFT] and (e.keycode == KEY_CTRL and Input.is_physical_key_pressed(KEY_SHIFT) or e.keycode == KEY_SHIFT and Input.is_physical_key_pressed(KEY_CTRL)) and not main.store.on and not main.phone.on and not main.typing.on: toggle(); return
+		if e.keycode in [KEY_CTRL, KEY_SHIFT] and (e.keycode == KEY_CTRL and Input.is_physical_key_pressed(KEY_SHIFT) or e.keycode == KEY_SHIFT and Input.is_physical_key_pressed(KEY_CTRL)) and not main.store.on and not main.phone.on and not main.typing.on and not main.helper.ui.on: toggle(); return
 		if not on: return
 		match e.keycode:
 			KEY_ESCAPE: close(); get_viewport().set_input_as_handled()

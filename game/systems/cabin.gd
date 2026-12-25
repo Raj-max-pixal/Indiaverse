@@ -129,7 +129,7 @@ static func screen(v: Vehicle) -> Vector4:
 			var m := mi.mesh.surface_get_material(i); if m == null or m.resource_name != "glass": continue
 			var A := mi.mesh.surface_get_arrays(i); var V: PackedVector3Array = A[Mesh.ARRAY_VERTEX]; var N: PackedVector3Array = A[Mesh.ARRAY_NORMAL]
 			for j in V.size():
-				if N[j].z < 0.28 or V[j].z < 0.0 and v.size.x < 1.5: continue
+				if N[j].z < 0.28 or V[j].y < v.size.y * 0.56: continue      # headlamps have glass too
 				x = maxf(x, absf(V[j].x)); if V[j].y < lo: lo = V[j].y; zl = V[j].z
 				if V[j].y > hi: hi = V[j].y; zh = V[j].z
 	var r := Vector4(x, lo, hi, Vector2(hi - lo, zh - zl).length()) if hi > lo else Vector4.ZERO; v.set_meta("screen", r); return r

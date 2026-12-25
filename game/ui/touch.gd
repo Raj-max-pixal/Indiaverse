@@ -5,7 +5,7 @@ static var on := false
 const WALK := [["jump", "JUMP", 95, 95, 52], ["sprint", "RUN", 215, 75, 44], ["punch", "HIT", 90, 215, 44], ["interact", "TALK\nTAKE", 205, 190, 48], ["vehicle", "GET IN", 315, 130, 44]]
 const RIDE := [["back", "BRAKE\nBACK", 215, 85, 56], ["forward", "GO", 95, 115, 66], ["vehicle", "GET\nOUT", 75, 260, 42], ["horn", "HORN", 190, 225, 40], ["jump", "SLIDE", 320, 75, 40]]
 const FLY := [["sprint", "POWER\n+", 95, 110, 54], ["crouch", "POWER\n-", 215, 85, 50], ["vehicle", "GET\nOUT", 80, 245, 42], ["interact", "NEXT", 200, 215, 42]]
-const TOP := [["pause", "II"], ["map", "MAP"], ["phone", "PHONE"], ["travel", "GO TO"], ["events", "RACE"]]
+const TOP := [["pause", "II"], ["map", "MAP"], ["phone", "PHONE"], ["travel", "GO TO"], ["events", "RACE"], ["helper", "HELP"]]
 var main: Node
 var pad := Control.new()
 var _who := {}               # finger -> "stick", "look" or a button's action
@@ -23,7 +23,7 @@ static func say(t: String) -> String:
 func _ready() -> void:
 	layer = 3; process_mode = Node.PROCESS_MODE_ALWAYS; add_child(pad); pad.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); pad.mouse_filter = Control.MOUSE_FILTER_IGNORE; pad.draw.connect(_draw_pad)
 	on = OS.has_feature("web_android") or OS.has_feature("web_ios")
-func _live() -> bool: return on and main.state == main.PLAY and not main.store.on and (not main.phone.on or main.phone.shooting)
+func _live() -> bool: return on and main.state == main.PLAY and not main.store.on and not main.helper.ui.on and (not main.phone.on or main.phone.shooting)
 func _set_buttons() -> Array: var v = main.player.vehicle; return FLY if v is Aeroplane else (RIDE if v else WALK)
 func _spots() -> Array:
 	var r := []; var s := pad.size
@@ -55,6 +55,7 @@ func _press(a: String, finger: int) -> void:
 	match a:
 		"pause": _drop(); main.pause()
 		"map", "travel", "events": _drop(); main.pause(); main.menu.open(a)
+		"helper": _drop(); main.helper.ui.open()
 		"sprint" when not main.player.vehicle: _run = not _run
 		_: _who[finger] = a; GameInput.virtual[a + "!"] = 1.0; _edge[a + "!"] = 0.2
 func _drop() -> void:

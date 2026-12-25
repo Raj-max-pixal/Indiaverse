@@ -3,7 +3,7 @@ class_name Phone extends CanvasLayer
 const W := 330.0
 const H := 660.0
 const APPS := [["map", "Maps", Color(0.16, 0.55, 0.30)], ["shop", "Shop", Color(0.89, 0.26, 0.18)], ["food", "Food", Color(0.92, 0.45, 0.10)], ["cab", "Cab", Color(0.95, 0.72, 0.12)], ["bank", "Bank", Color(0.10, 0.35, 0.62)], ["mail", "Messages", Color(0.20, 0.62, 0.85)], ["call", "Phone", Color(0.18, 0.66, 0.32)], ["cam", "Camera", Color(0.28, 0.28, 0.32)], ["pics", "Photos", Color(0.72, 0.30, 0.62)],
-	["music", "Music", Color(0.85, 0.18, 0.42)], ["sky", "Weather", Color(0.28, 0.52, 0.86)], ["things", "My things", Color(0.55, 0.36, 0.20)], ["jobs", "Jobs", Color(0.36, 0.30, 0.68)], ["tasks", "Tasks", Color(0.85, 0.55, 0.08)], ["biz", "Business", Color(0.10, 0.42, 0.30)], ["garage", "Garage", Color(0.32, 0.34, 0.40)], ["home", "Homes", Color(0.12, 0.56, 0.54)], ["trip", "Travel", Color(0.20, 0.42, 0.72)], ["race", "Events", Color(0.14, 0.14, 0.17)], ["snake", "Snake", Color(0.40, 0.62, 0.14)], ["set", "Settings", Color(0.45, 0.46, 0.50)], ["folk", "People", Color(0.70, 0.28, 0.46)], ["kin", "Family", Color(0.78, 0.22, 0.36)], ["wall", "Wall", Color(0.90, 0.36, 0.30)], ["news", "News", Color(0.62, 0.10, 0.12)], ["me", "Me", Color(0.16, 0.50, 0.60)]]
+	["music", "Music", Color(0.85, 0.18, 0.42)], ["sky", "Weather", Color(0.28, 0.52, 0.86)], ["things", "My things", Color(0.55, 0.36, 0.20)], ["jobs", "Jobs", Color(0.36, 0.30, 0.68)], ["tasks", "Tasks", Color(0.85, 0.55, 0.08)], ["biz", "Business", Color(0.10, 0.42, 0.30)], ["garage", "Garage", Color(0.32, 0.34, 0.40)], ["home", "Homes", Color(0.12, 0.56, 0.54)], ["trip", "Travel", Color(0.20, 0.42, 0.72)], ["race", "Events", Color(0.14, 0.14, 0.17)], ["snake", "Snake", Color(0.40, 0.62, 0.14)], ["set", "Settings", Color(0.45, 0.46, 0.50)], ["folk", "People", Color(0.70, 0.28, 0.46)], ["kin", "Family", Color(0.78, 0.22, 0.36)], ["wall", "Wall", Color(0.90, 0.36, 0.30)], ["news", "News", Color(0.62, 0.10, 0.12)], ["me", "Me", Color(0.16, 0.50, 0.60)], ["help", "Help", Color(0.80, 0.55, 0.05)]]
 const SONGS := [["Kumari Beat", "song_beat"], ["Monsoon Flute", "song_flute"], ["Highway Night", "song_night"], ["Mazindi theme", "theme"], ["Sea waves", "waves"], ["Rain on the roof", "rain"]]
 const PHOTOS := "user://photos/"
 var main: Node
@@ -80,6 +80,7 @@ func show_app(a: String) -> void:
 		"trip": _leave(func(): main.pause(); main.menu.open("travel"))
 		"race": _leave(func(): main.pause(); main.menu.open("events"))
 		"set": _leave(func(): main.pause(); main.menu.open("settings"))
+		"help": _leave(func(): main.helper.ui.open())
 		"cam": _finder(true)
 		_: call("_app_" + a)
 	for c in _page.find_children("*", "Button", true, false): c.grab_focus(); break
@@ -119,6 +120,7 @@ func _icon(c: Control, k: String, col: Color) -> void:
 		"folk": for q in [[17, 21, 5], [33, 21, 5], [25, 17, 6]]: c.draw_circle(Vector2(q[0], q[1]), q[2], w); c.draw_circle(Vector2(q[0], q[1] + 17), q[2] * 1.7, w)
 		"wall": c.draw_rect(Rect2(10, 12, 30, 27), w); c.draw_circle(Vector2(17, 19), 4, col); c.draw_line(Vector2(24, 19), Vector2(36, 19), col, 2.5); for y in [27, 33]: c.draw_line(Vector2(14, y), Vector2(36, y), col, 2)
 		"news": c.draw_rect(Rect2(10, 11, 30, 29), w); c.draw_rect(Rect2(14, 15, 22, 5), col); c.draw_rect(Rect2(14, 24, 9, 11), col); for y in [25, 29, 33]: c.draw_line(Vector2(26, y), Vector2(36, y), col, 2)
+		"help": c.draw_circle(o, 15, w); c.draw_string(Style.font(true, 800), Vector2(10, 35), "?", HORIZONTAL_ALIGNMENT_CENTER, 30, 27, col)
 		"me": c.draw_circle(Vector2(25, 18), 7, w); c.draw_arc(Vector2(25, 41), 13, PI, TAU, 20, w, 8)
 		"set": c.draw_arc(o, 10, 0, TAU, 24, w, 6); for i in 8: var a := i * TAU / 8; c.draw_line(o + Vector2(cos(a), sin(a)) * 11, o + Vector2(cos(a), sin(a)) * 17, w, 5)
 func _title(t: String, sub := "") -> VBoxContainer:

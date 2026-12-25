@@ -12,9 +12,9 @@ Many people in India and all over the world cannot buy a PS5 or a strong compute
 - [ ] Desktop first. Browser version: only the new name and address (rajasaranya.me/MazIndi), no other update. Phone version later
 
 ## AI helper in the game
-- [ ] A helper to ask at any time, by typing: "how do I open the phone?", "where is the petrol bunk?", "what do I do now?". Answers in simple words, in Tamil and English first, shows the key and marks the place on the map
-- [ ] Notices when the player is stuck, does the same wrong thing again or cannot find the way, and offers help once, politely. Can be switched off
-- [ ] Works without internet and without a paid key, from the game's own knowledge: keys, missions, places, shops, rules
+- [x] A helper to ask at any time, by typing: "how do I open the phone?", "where is the petrol bunk?", "what do I do now?". Answers in simple words, in Tamil and English first, shows the key and marks the place on the map **Done: F1, about 120 topics in English, Tamil and Tamil in English letters; 8 to 9 of 10 new questions were understood in the test.**
+- [x] Notices when the player is stuck, does the same wrong thing again or cannot find the way, and offers help once, politely. Can be switched off **Done.**
+- [x] Works without internet and without a paid key, from the game's own knowledge: keys, missions, places, shops, rules **Done: offline, no language model.**
 - [ ] Later, as a choice: a real language model for free talk, only on computers strong enough for it
 - [~] Test robot plays the game by itself, finds faults and writes a report; the repair comes with the next version
 - [~] People with their own mind: job, mood, memory, plan for the day
