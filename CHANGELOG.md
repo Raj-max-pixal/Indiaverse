@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.13.0 (being made)
+## 0.13.0
 New: the pet has its own key (N), a corner in every home with bed and bowls, and rides along on the bike and in the car. Pet food in the grocery shop.
 New: a map like on a phone, with a blue line, a red pin, metres and minutes. The line goes away when you arrive. Search finds every kind of place. Picture signs over the main places.
 New: a wedding meal on a banana leaf, fish to see, catch, grill and sell, morning exercise, star ratings, passengers in the bus you drive, a dealer who also sells.
