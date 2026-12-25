@@ -85,9 +85,9 @@ func _put(t: String, L: Array) -> void:
 	for q in L: _do.add_child(_button(q[0], 18, _press.bind(q[1])))
 	_do.visible = L.size() > 0; _fit()
 func _press(d: String) -> void: var r := help.act(d, _lg); if not r.is_empty(): help.last = {}; show_answer(r, false)
-## As high as the words need, at most 40 percent of the screen, then it scrolls.
+## As high as the words need, at most 45 percent of the screen, then it scrolls.
 func _fit() -> void:
-	var f: Font = _say.get_theme_font("font"); var one := f.get_height(21); var n := ceili(f.get_multiline_string_size(_say.text, HORIZONTAL_ALIGNMENT_LEFT, 746, 21).y / one - 0.1); var h := n * (one + 4) + 4; _scroll.custom_minimum_size.y = minf(h, _root.size.y * 0.4 if _root.size.y > 0 else 290.0); _scroll.scroll_vertical = 0
+	var f: Font = _say.get_theme_font("font"); var one := f.get_height(21); var n := ceili(f.get_multiline_string_size(_say.text, HORIZONTAL_ALIGNMENT_LEFT, 746, 21).y / one - 0.1); var h := n * (one + 4) + 4; _scroll.custom_minimum_size.y = minf(h, _root.size.y * 0.45 if _root.size.y > 0 else 290.0); _scroll.scroll_vertical = 0
 
 func _input(e: InputEvent) -> void:
 	if help.main == null: return
@@ -110,6 +110,7 @@ func _card() -> void:
 func offer(words: String, topic: String, secs := 11.0) -> void:
 	_words(); _c1.text = help.text(words, _lg); _c2.text = help.text("o_key", _lg); _card_id = topic; _card_t = secs; card.modulate.a = 0; card.show(); card.reset_size(); Sfx.play("objective", -16, 1.3)
 func _process(dt: float) -> void:
+	if on: _scroll.custom_minimum_size.y = minf(_say.get_minimum_size().y + 2, _root.size.y * 0.45)      # the estimate of _fit, now exact
 	if not card.visible: return
 	if help.main.state != help.main.PLAY: card.hide(); return
 	_card_t -= dt; card.modulate.a = clampf(minf(11.0 - _card_t, _card_t) * 3, 0, 1) if _card_t < 11 else 1.0; if _card_t <= 0: card.hide()

@@ -209,7 +209,7 @@ func topic(id: String, lg: int) -> Dictionary:
 	return r
 func question(id: String, lg: int) -> String: load_book(); return book.kinds[id.substr(1)].n[lg].capitalize() if id.begins_with("@") else topics[id].q[lg]
 func _questions(C: Array, lg: int) -> Array:
-	var r: Array = []; for c in C: if r.size() < 3 and c.score > 0.1 and (c.id.begins_with("@") or not topics[c.id].has("hide")): r.append([question(c.id, lg), "ask:" + c.id])
+	var r: Array = []; for c in C: if r.size() < 3 and c.score > 0.3 and c.sure > 0.3 and (c.id.begins_with("@") or not topics[c.id].has("hide")): r.append([question(c.id, lg), "ask:" + c.id])
 	for id in say_.start: if r.size() < 3 and not r.any(func(x): return x[1] == "ask:" + id): r.append([question(id, lg), "ask:" + id])
 	return r
 func _unknown(C: Array, lg: int) -> Dictionary: return {"id": "dontknow", "kind": "dontknow", "text": text("dontknow", lg), "do": _questions(C, lg)}
@@ -230,7 +230,7 @@ func _live(k: String, r: Dictionary, lg: int) -> void:
 	if not playing(): return
 	match k:
 		"mission": r.text = mission_line(lg); if main.missions.marker == Vector3.INF or main.race.active(): r.do = []
-		"needs": L = [r.text, text("needs", lg, {"food": roundi(GameState.hunger * 100), "water": roundi(main.living.thirst() * 100), "rest": roundi(GameState.energy * 100), "health": roundi(GameState.health)})]
+		"needs": L = [r.text, text("needs", lg, {"food": roundi((1.0 - GameState.hunger) * 100), "water": roundi((1.0 - Living.thirst()) * 100), "rest": roundi(GameState.energy * 100), "health": roundi(GameState.health)})]
 		"money": var m := text("money", lg, {"cash": GameState.coins, "bank": int(GameState.bank.balance)}); L = [r.text, m] if r.text != "" else [m]
 		"police": var n: int = main.traffic.law.stars(); L = [text("stars", lg, {"n": n}) if n > 0 else text("nostars", lg), r.text]
 		"respect":
