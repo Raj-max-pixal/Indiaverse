@@ -2,7 +2,7 @@
 
 The scenes are remade in our own style: no GTA logo, music, film stars or real brands.
 
-    [x] made and tested in the game (0.12, not on the weak laptop yet)
+    [x] made and tested in the game (not on the weak laptop yet)
     [ ] to make   [~] a simple version is in the game already, to be made better
 
 ## Our goal
@@ -804,3 +804,58 @@ Written down as told. Looked at for ideas only: name, temple, faces and words ar
 - [ ] Tamil spoken as Tamil, not read with an English voice: "vanakkam, vaanga" must sound right
 - [ ] Try voices made beforehand (OmniVoice, Indic Parler-TTS and others), only when the licence allows it for our game; no copy of a real person's voice; keep the download small
 
+
+## From the long video of the Bengaluru game (4 minutes) and the message with it
+Watched from beginning to end. Made in our own way, with own names, faces and places. Stills are in `references from internet`.
+
+**Garage and changing vehicles**
+- [ ] Drive into the garage; the vehicle stands on a turning round plate in a dark hall with spotlights, doors open, lamps on
+- [ ] Workers in the garage: one welds, one paints, one changes a wheel, one talks to the customer
+- [ ] Three pages: My garage, Showroom, Repair; row of small pictures below, price and big button at the right, "It is yours!" at the end
+- [ ] Changing as in big games: colour, wheels, lamps, bumper, spoiler, horn, seat, window tint, engine, brakes, number plate. Seen at once on the vehicle, and kept
+- [ ] Damaged vehicles show their condition in percent and can be repaired
+
+**Vehicles, own designs with invented names**
+- [ ] Old round saloon car, old long saloon in red, small white family car, jeep, white police jeep with red-blue lamp, scooter as seen everywhere in India, blue-white city bus, green-black auto
+- [ ] Yellow digger to drive: front shovel and rear arm move, people stand and look
+- [ ] Bikes: wheelie and other stunts, the rider leans and sits firmly
+- [ ] Filling petrol: stand beside the bike, hold the hose, numbers run on the pump
+
+**Music**
+- [ ] A folder "My music": the player puts own songs in, the car radio plays them. Nothing is uploaded or shared
+- [ ] Radio follows the state: Tamil in Tamil Nadu, Kannada in Karnataka, Malayalam, Telugu, Hindi, and English everywhere. Own songs and free songs whose licence allows it
+- [ ] The name of the song is shown above the small map when it begins
+
+**Body and fighting**
+- [ ] Hero with a stronger body: broad shoulders, firm arms, upright walk; the body still changes with training and food
+- [ ] Punch, heavy punch (hold and let go), kick, block, dodge, keep looking at one opponent; a short lesson in the first fight
+- [ ] Arms, hips and legs really work together; the one who is hit staggers, falls, crawls away or gets up
+- [ ] Take and use what lies about: stick, bat, golf club, chair
+- [ ] Grab, throw to the ground, hold down, finish: several different ones. Grown-ups only, never children, no gore
+- [ ] Red edge of the screen when hurt, comic word with each hard hit, count of hits in a row
+- [ ] People nearby shout, run, film with the phone or call the police
+
+**People**
+- [ ] Women and men of all faiths: Muslim women in burqa or headscarf, Muslim men with cap, Christian women in dress or sari with a small cross, Sikhs with turban, Hindus. All with the same respect, as neighbours, never as a joke
+- [ ] Modern young women: skirt and top, jeans, long kurta; office worker with ID card on a red ribbon, glasses, loose hair
+- [ ] People carry things: sack, basket on the head, plastic pot, tiffin, umbrella, shopping, suitcase, gas cylinder
+
+**Streets and places**
+- [ ] Narrow market street: shade cloths, umbrellas, baskets, sacks, tyres, crates, wires, strong light and shade
+- [ ] Cloth shops with full shelves behind glass, plastic chairs, cans, a goat, wet patches, evening light
+- [ ] Main road: flyover beside it, rows of parked bikes, black-yellow posts, blue street signs, flowering trees, bus stop with green roof
+- [ ] Potholes, also with water in them: vehicles shake, slow down; many in villages, fewer in cities
+- [ ] Shop boards in the language of the state and in English, all different
+- [ ] A big palace-like public building in each capital: domes, pillars, wide steps, lawn, hedges, iron fence, visitors
+- [ ] Big bus station in the rain: long curved roofs, many buses, wet ground, passengers with umbrellas, footbridge full of people, stairs down to the platforms
+- [ ] Flag day in the street: fences on both sides, crowd with flags, police who hold people back and close the road, loudspeaker, caps and flags handed out
+- [ ] Houses for sale in the city with picture, size and price; property dealer in an office
+
+**Scenes and missions**
+- [ ] Talking scenes like a film: black bars, camera on the one who speaks, blurred background, line in the local language with English below, key for the next line
+- [ ] Name of the place in big letters with year and time at the start of a mission
+- [ ] Missions: carry a suitcase through the closed road, follow a person without being seen, follow a car in the rain, drive Amma home while she talks
+- [ ] People speak while the vehicle drives: passenger complains, people on the street shout after a crash
+
+**Picture**
+- [ ] One street brought to this level first: sun, dark shade, dust in the air, soft far distance, blur at speed, many small things. Then the others. Each step measured on a weak laptop

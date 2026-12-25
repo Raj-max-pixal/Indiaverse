@@ -115,6 +115,9 @@ These are recordings of the running game, not trailers.
 <tr><td><img src="assets%202/new/love-plaza.jpg" alt="Plaza with the name of the city"></td><td><img src="assets%202/new/temple-car.jpg" alt="Temple car festival"></td><td><img src="assets%202/new/film-set.jpg" alt="Film set"></td></tr>
 <tr><td><img src="assets%202/new/dolphins.jpg" alt="Dolphins"></td><td><img src="assets%202/new/crocodile.jpg" alt="Crocodile"></td><td><img src="assets%202/new/turtles.jpg" alt="Turtles"></td></tr>
 <tr><td><img src="assets%202/new/dhaba.jpg" alt="Dhaba for the night lorry"></td><td><img src="assets%202/new/way-on-the-road.jpg" alt="Blue line to the marked place"></td><td><img src="assets%202/new/dog-on-the-bike.jpg" alt="Friend and dog on the motorbike"></td></tr>
+<tr><td><img src="assets%202/new/passenger-in-the-auto.jpg" alt="Passenger in the auto"></td><td><img src="assets%202/new/passenger-in-the-car.jpg" alt="Passenger beside the driver"></td><td><img src="assets%202/new/family-on-the-scooter.jpg" alt="Friend and dog on the scooter"></td></tr>
+<tr><td><img src="assets%202/new/child-on-the-motorbike.jpg" alt="Child with a helmet on the motorbike"></td><td><img src="assets%202/new/map-hospital-search.jpg" alt="Hospitals found on the map"></td><td><img src="assets%202/new/map-red-pin.jpg" alt="Red pin and blue way"></td></tr>
+<tr><td><img src="assets%202/new/colony-gate.jpg" alt="Gate of the housing colony"></td><td><img src="assets%202/new/colony-exercise.jpg" alt="Morning exercise in the colony"></td><td><img src="assets%202/new/colony-flower-sellers.jpg" alt="Flower sellers in the colony"></td></tr>
 <tr><td colspan="3"><img src="assets%202/new/map-chennai-3d.jpg" alt="Chennai on the map with a 3D view"></td></tr>
 </table>
 </details>
