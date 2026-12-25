@@ -82,3 +82,10 @@ func dhaba() -> void:
 	GameState.hour = 21.0; var H: Haul = main.haul; H.start(Haul.LOADS[0]); await w(0.5); main.player.leave_vehicle(); var d: Node3D = H.dhaba; P_at(d.to_global(Vector3(0, 0, 5.0))); await w(3.0); await look("dhaba", d.to_global(Vector3(-4.5, 2.2, 7.5)), d.global_position + Vector3.UP * 1.2, 55)
 func tunnel() -> void:
 	var J: Journey = main.journey; J._begin("coach", "Test", 100, 80.0, "SL", true, func(): pass); J.checked = true; J._call = 999.0; await w(1.0); main.hud.visible = false; await shot("coach_day", PI / 2, 0.0); J.t = 80 * 0.25; J._tun = 1.0; await w(0.3); await shot("coach_tunnel", PI / 2, 0.0)
+func colony() -> void:
+	GameState.hour = 7.6; for id in ["chennai", "madurai", "coimbatore"]:
+		if not main.fair.site("colony"): print("view no colony in ", World.P.id)
+	var s: Fair.Site = main.fair.site("colony"); if not s: return
+	P_at(s.to_global(Vector3(0, 0, 11))); await w(5.0)
+	await look("col1", s.to_global(Vector3(0.6, 2.2, 21.0)), s.to_global(Vector3(0, 4.0, 0)), 62); await look("col2", s.to_global(Vector3(-0.6, 1.9, 9.6)), s.to_global(Vector3(0.6, 2.6, -4)), 68)
+	await look("col3", s.to_global(Vector3(-0.8, 1.7, 3.4)), s.to_global(Vector3(3.8, 0.9, 4.8)), 60); await look("col4", s.to_global(Vector3(1.2, 1.8, -1.2)), s.to_global(Vector3(-3.4, 1.4, -5.0)), 60); await look("col5", s.to_global(Vector3(2.6, 1.9, 10.6)), s.to_global(Vector3(7.0, 1.6, 7.4)), 62)

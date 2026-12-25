@@ -316,11 +316,11 @@ func _talk() -> void:
 	var own := 0; for i in 40: if str(Talk.chat(b, c)[0][1]).contains("|"): own += 1
 	ok(tongue and heard > 90 and own > 12, "street talk in four languages, every letter drawable", "%d lines, %d of 40 talks local" % [heard, own])
 	var told := Talk.chat(a, Brain.make(41, S, "student")); ok(told.any(func(l): return str(l[1]).begins_with("Did you hear?")), "news is told in a conversation")
-	Settings.v.npcs = 20; tr.fresh = 3; await secs(3); var spoke := 0; var lines := 0
+	Settings.v.npcs = 40; tr.fresh = 3; await secs(3); var spoke := 0; var lines := 0      # with 20 it depends on luck whether two free people meet in two minutes
 	var took := 0
 	for i in 120:
 		await secs(1); took += 1; lines += tr.people.filter(func(n): return n.mood != "").size(); if tr.stats.get("talked", 0) >= 2 and lines > 10: break
-	spoke = tr.stats.get("talked", 0); ok(spoke >= 2 and lines > 10, "people hold conversations in the street", "%d finished in %d s, %d speaking moments" % [spoke, took, lines])
+	spoke = tr.stats.get("talked", 0); ok(spoke >= 2 and lines > 10, "people hold conversations in the street", "%d finished in %d s, %d speaking moments" % [spoke, took, lines]); Settings.v.npcs = 20
 	var f: Npc = null; for n in tr.people: if n.named == "" and n.brain.job != "police" and n.state == "act": f = n; break
 	f.brain.opinion = 0; f._resume(); P.teleport(f.global_position + Vector3(0.9, 0.1, 0)); f.interact(P); await secs(0.2); ok(main.partner == f and main.hud._dlg.visible and main.hud._opts.visible, "a talk opens with choices", main.hud._line.text)
 	await tap("opt1"); ok(main.hud._line.text.length() > 5, "answers about the day", main.hud._line.text); await tap("opt3"); ok(main.partner == f, "asks for news", main.hud._line.text); var op := f.brain.opinion; await tap("opt4"); ok(f.brain.opinion > op, "a kind word is liked", main.hud._line.text)

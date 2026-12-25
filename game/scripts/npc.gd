@@ -307,7 +307,7 @@ func _physics_process(dt: float) -> void:
 		"commute":
 			if (_lod / every) % 3 == 0: _wait = mgr.car_near(global_position + to.normalized() * 3.0)
 			v = 0.0 if _wait else speed * 1.15; face = atan2(to.x, to.z) + _avoid(pp)
-			if brain.needs.social > 0.35 and _rng.randf() < dt * 0.05 * brain.social: var pal := _pal(); if pal: _do("chat", {}, pal); return      # stops for a word on the way
+			if brain.needs.social > 0.30 and _rng.randf() < dt * 0.22 * brain.social: var pal := _pal(); if pal: _do("chat", {}, pal); return      # stops for a word on the way
 			if to.length() < 0.7:
 				if legs.is_empty(): mgr.at_work(self); return
 				goal = legs[0]; legs.remove_at(0)

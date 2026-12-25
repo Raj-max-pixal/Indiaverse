@@ -111,7 +111,7 @@ func _physics_process(dt: float) -> void:
 	if GameInput.just("dodge_right"): start_reload()
 	if _seen <= 0:      # an officer who sees a gun in the hand without a licence
 		_seen = 2.0; if Goods.count("licence") == 0 and main.traffic.law.stars() == 0: for o in main.traffic.people: if o.brain.job == "police" and o.global_position.distance_to(player.global_position) < 18 and o.state != "down": main.traffic.crime("arms", player, player.global_position); break
-	var pull := GameInput.held("punch") if G.auto else GameInput.just("punch")
+	var pull := not Colony.hands and (GameInput.held("punch") if G.auto else GameInput.just("punch"))
 	if pull and _cd <= 0 and reload <= 0 and not main.store.on and not main.phone.on: fire()
 func fire() -> bool:
 	var G: Dictionary = GUNS[id]

@@ -111,6 +111,7 @@ These are recordings of the running game, not trailers.
 <tr><td><img src="assets%202/new/vegetable-shop.jpg" alt="Vegetable shop"></td><td><img src="assets%202/new/mall.jpg" alt="Mall"></td><td><img src="assets%202/new/night-club.jpg" alt="Club"></td></tr>
 <tr><td><img src="assets%202/new/shop-front.jpg" alt="Jewellery shop front"></td><td><img src="assets%202/new/phone.jpg" alt="Phone"></td><td><img src="assets%202/new/motorbike.jpg" alt="Police motorbike"></td></tr>
 <tr><td><img src="assets%202/new/building-site.jpg" alt="Building site"></td><td><img src="assets%202/new/farm.jpg" alt="Farm"></td><td><img src="assets%202/new/map-of-india.jpg" alt="Map of India"></td></tr>
+<tr><td colspan="3"><img src="assets%202/new/housing-colony.jpg" alt="Morning in the housing colony"></td></tr>
 <tr><td><img src="assets%202/new/love-plaza.jpg" alt="Plaza with the name of the city"></td><td><img src="assets%202/new/temple-car.jpg" alt="Temple car festival"></td><td><img src="assets%202/new/film-set.jpg" alt="Film set"></td></tr>
 <tr><td><img src="assets%202/new/dolphins.jpg" alt="Dolphins"></td><td><img src="assets%202/new/crocodile.jpg" alt="Crocodile"></td><td><img src="assets%202/new/turtles.jpg" alt="Turtles"></td></tr>
 <tr><td><img src="assets%202/new/dhaba.jpg" alt="Dhaba for the night lorry"></td><td><img src="assets%202/new/way-on-the-road.jpg" alt="Blue line to the marked place"></td><td><img src="assets%202/new/dog-on-the-bike.jpg" alt="Friend and dog on the motorbike"></td></tr>

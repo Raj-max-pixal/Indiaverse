@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.14.0 (being made)
+New: a housing colony with a gate and watchman, two blocks of flats with washing on the balconies, a small shrine, a play area. In the morning there are flower sellers, a milkman, a fruit cart, a sweeper, a wet car, children on the way to school and pigeons. Six newspapers wait to be thrown onto balconies.
+Changed: people who meet in the street stop for a word more often.
+
 ## 0.13.1
 Fixed: in 0.13.0 you stood in every vehicle instead of sitting. You sit again on bikes, in cars and in the auto.
 

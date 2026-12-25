@@ -265,3 +265,23 @@ func v9_mount() -> void:
 			while t < 4.0:
 				await secs(0.1); t += 0.1; var q := v.to_local(P.rig.global_position); off = Vector2(q.x, q.z).length(); if maxf(P.rig.sit, P.rig.astride) > 0.95 and off < 1.2 and P.rig.visible: break
 			ok(t < 3.0, "%s%s: seated after %.1f s" % [k, ", turned meanwhile" if turned else "", t], [off, P.rig.sit, P.rig.astride]); P.leave_vehicle(); await secs(0.6); main.vehicles.erase(v); v.queue_free(); await secs(0.2)
+func v9_colony() -> void:
+	Settings.v.npcs = 0; Settings.v.traffic = 0; var n := 0
+	for id in ["madurai", "coimbatore", "thanjavur", "chennai"]:
+		await _open(id); if main.fair.site("colony"): n += 1
+	ok(n >= 2, "colonies in the towns", n); var s: Fair.Site = main.fair.site("colony"); if not s: return
+	var C: Colony = s.get_node("colony"); GameState.hour = 7.6; GameState.coins = 5000; Colony.book().day = -1; await at(near(s.to_global(Vector3(0, 0, 8.6)))); await secs(1.0)
+	var tri := 0; for m in s.get_children(): if m is MeshInstance3D and m.mesh is ArrayMesh: for k in m.mesh.get_surface_count(): tri += m.mesh.surface_get_array_index_len(k) / 3
+	ok(tri < 40000 and C.took < 1500, "not too heavy", [tri, C.took])
+	ok(C.cast.filter(func(q): return q[0].visible).size() >= 12, "the morning people", C.cast.filter(func(q): return q[0].visible).size()); var kid: Interior.Person = C._pair[1]; var z := kid.position.z; await secs(1.5); ok(kid.position.z > z + 0.5, "the child walks to school", kid.position.z - z)
+	ok(main.vehicles.filter(func(v): return v.global_position.distance_to(s.global_position) < 14).size() >= 4, "parked vehicles"); var bird: Array = C._birds[0]; await at(near(s.to_global(Vector3(0, 0, 2.0)))); await secs(1.5); ok(bird[2] > 0.5, "pigeons fly up", bird[2])
+	C.papers(); await _answer("Give me the papers"); ok(int(C.job.left) == 6, "six papers"); await secs(0.2); ok(Colony.hands, "the hand is busy"); var c := GameState.coins
+	for i in 6:
+		var g: Vector3 = s.to_global(C._goal[i][0]); var st := s.to_global(Vector3(-signf(C._goal[i][0].x) * 1.0, 0, C._goal[i][0].z)); await at(near(st)); var cam := P.get_viewport().get_camera_3d()
+		if i < 5: cam.look_at(g)
+		else: cam.look_at(cam.global_position + Vector3(0.2, 3, 0.2))
+		ok(C.throw(), "thrown %d" % i); await secs(1.0)
+	ok(C.job.is_empty() and GameState.coins == c + 125, "five land, one does not", [GameState.coins - c, C.job]); C.papers(); ok(main.life._dlg.size() == 1, "once a day"); main.life.close(); await secs(0.2); ok(not Colony.hands, "hands free again")
+	GameState.bag = {}; C.flowers(); await _answer("Jasmine"); ok(Goods.count("jasmine") == 1, "jasmine"); C._tie(); await secs(4.6); ok(Goods.count("jasmine") == 2, "tied one"); var B: Dictionary = Living.book(); B.thirst = 0.3; C._melon(); await secs(2.8); ok(B.thirst != 0.3, "melon is wet", B.thirst)
+	c = GameState.coins; C.wash(); await secs(5.6); ok(GameState.coins == c + 60, "car washed"); C.pray(); await secs(4.6); ok(main.life.busy.is_empty(), "prayed"); C.milk(); ok(Goods.count("bread") == 1, "milk"); GameState.hour = 13.0; await secs(0.5); ok(C.cast.filter(func(q): return q[0].visible).size() <= 3, "quiet at noon")
+	await at(near(s.to_global(Vector3(0, 0, 16.0)))); main.cam.yaw = PI * 0; var z0 := s.to_local(P.global_position).z; await hold({"forward": 1.0}, 5.0); ok(s.to_local(P.global_position).z < z0 - 6 or s.to_local(P.global_position).z > z0 + 6, "in through the gate", s.to_local(P.global_position))

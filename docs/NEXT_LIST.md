@@ -75,25 +75,25 @@ Many people in India and all over the world cannot buy a PS5 or a strong compute
 - [ ] Dark stairs: iron railing, landing above with a neighbour, cream walls with a brown-red lower half, damp stains
 - [ ] Marble floor with a black border line, door mat, tube light on the wall, pipes, electricity meter box, round wall plate
 - [ ] Neighbour in a green checked shirt standing by his door
-- [ ] Carved dark wood door with a steel bolt and handle: the hand opens it, and bright morning light floods in
-- [ ] Steps outside with a steel railing and ball top
+- [~] Carved dark wood door with a steel bolt and handle: the hand opens it, and bright morning light floods in **door with bolt is there; it does not open yet**
+- [x] Steps outside with a steel railing and ball top
 **The society street**
-- [ ] Four to five floor flats in faded green and pink: balconies, window shades, grills, AC units, stains, water tanks
-- [ ] Clothes drying on balconies and on long lines, satellite dishes, tangled overhead wires
-- [ ] Large trees, plant beds with low walls, cement blocks, black-white kerb, yellow line, cracks in the road
-- [ ] Small red-brown temple with golden dome and red light inside, under the tree
-- [ ] Play area: blue-green rubber floor, climbing frame with slides
-- [ ] Security cabin with a round lamp, dishes on its roof; gate pillars with lamps and notices, black iron gate with spikes
+- [x] Four to five floor flats in faded green and pink: balconies, window shades, grills, AC units, stains, water tanks **Housing colony, two blocks of four and five floors**
+- [x] Clothes drying on balconies and on long lines, satellite dishes, tangled overhead wires **on balconies and across the lane**
+- [~] Large trees, plant beds with low walls, cement blocks, black-white kerb, yellow line, cracks in the road **tree, beds, kerb, leaves are there; cement blocks and the yellow line are open**
+- [x] Small red-brown temple with golden dome and red light inside, under the tree **you can take off your shoes and pray**
+- [~] Play area: blue-green rubber floor, climbing frame with slides **rubber floor, slide and swing; the climbing frame is open**
+- [x] Security cabin with a round lamp, dishes on its roof; gate pillars with lamps and notices, black iron gate with spikes **gate with spikes, lamps, notices and a watchman**
 - [ ] Outside: yellow-blue bus passing, dark hatchback, red shop boards, long street of flats
 **People, each doing a job**
-- [ ] Milkman in a blue shirt on an old black cycle with milk cans
-- [ ] Four women in silk saris on a bench with plates of flowers, fruit basket on the floor, a man taking flowers. Press E to talk
-- [ ] Woman in a purple sari walking a child to school; children in uniform with bags (always protected)
-- [ ] Man in blue overalls washing a white car with a yellow-green hose
-- [ ] Fruit seller with a wooden cart: watermelon, cabbage, red and yellow fruit
-- [ ] Sweeper with a grass broom who greets the player, watchman in light blue, old woman on a blue stool, walkers
-- [ ] Scooters parked, one outlined in green as "can be used"; brown dog lying down; pigeons that walk and fly up
-- [ ] Dry leaves and flower petals on the ground, newspapers thrown in the air
+- [x] Milkman in a blue shirt on an old black cycle with milk cans **sells milk from 5 to 9**
+- [x] Four women in silk saris on a bench with plates of flowers, fruit basket on the floor, a man taking flowers. Press E to talk **flowers to buy, or help them to tie**
+- [x] Woman in a purple sari walking a child to school; children in uniform with bags (always protected) **7 to 9 in the morning**
+- [x] Man in blue overalls washing a white car with a yellow-green hose **help him for ₹60**
+- [x] Fruit seller with a wooden cart: watermelon, cabbage, red and yellow fruit
+- [x] Sweeper with a grass broom who greets the player, watchman in light blue, old woman on a blue stool, walkers
+- [~] Scooters parked, one outlined in green as "can be used"; brown dog lying down; pigeons that walk and fly up **parked and usable, dog, pigeons fly up; no green outline**
+- [x] Dry leaves and flower petals on the ground, newspapers thrown in the air **six newspapers to throw onto balconies, ₹25 each**
 **Hero, light, screen**
 - [ ] Hero: short black hair, plain grey T-shirt, black sling bag that swings, blue jeans, white shoes, wrist watch; natural run
 - [ ] Low golden sun at the end of the street, haze, leaf shadows on the road, long shadows, dark to bright when the door opens

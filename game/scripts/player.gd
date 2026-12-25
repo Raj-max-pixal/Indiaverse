@@ -87,7 +87,7 @@ func _physics_process(dt: float) -> void:
 	if gun: _stance = maxf(_stance, 0.3) if arms.aiming else _stance
 	if not gun and not bagging and g.just("kick") and not rig.kicking() and not rig.punching() and not carrying and _swim < 0.3: rig.kick(); _stance = 2.5; _kick_hit = false; Sfx.play("swing", -4, randf_range(0.7, 0.8))
 	rig.guard = move_toward(rig.guard, 1.0 if g.held("stance") and not rig.punching() and not rig.kicking() and mv.length() < 0.5 else 0.0, dt * 7)
-	if not gun and not bagging and g.just("punch") and not rig.punching() and not rig.kicking() and not carrying: rig.punch(); _stance = 2.5; _punch_hit = false; Sfx.play("swing", -6, randf_range(0.9, 1.15))
+	if not gun and not bagging and not Colony.hands and g.just("punch") and not rig.punching() and not rig.kicking() and not carrying: rig.punch(); _stance = 2.5; _punch_hit = false; Sfx.play("swing", -6, randf_range(0.9, 1.15))
 	for q in [["dodge_left", -1.0], ["dodge_right", 1.0]]:
 		if not (gun and q[1] > 0) and g.just(q[0]) and _dodge_cd <= 0 and is_on_floor(): _dodge = 0.28; _dodge_cd = 0.7; _dodge_dir = Vector3(q[1], 0, 0).rotated(Vector3.UP, cam.yaw); Sfx.play("jump", -8)
 	var h := Vector3(velocity.x, 0, velocity.z)
