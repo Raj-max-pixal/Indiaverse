@@ -97,7 +97,8 @@ static func _wear(kind: String, seed_: int, w: Dictionary, opt: Dictionary) -> D
 		"woman_elder": t.bottom = c.call([Color(0.55, 0.42, 0.30), Color(0.36, 0.42, 0.50), Color(0.45, 0.22, 0.24), Color(0.80, 0.76, 0.66), Color(0.30, 0.38, 0.30), Color(0.52, 0.40, 0.52), Color(0.92, 0.90, 0.84), Color(0.64, 0.46, 0.20)]); t.top = c.call([Color(0.70, 0.55, 0.30), Color(0.48, 0.14, 0.16), Color(0.24, 0.32, 0.22)]); t.accent = c.call([Color(0.72, 0.66, 0.56), Color(0.42, 0.34, 0.30), Color(0.86, 0.84, 0.78)])
 		"woman_tee": t.top = c.call(TEE); t.bottom = c.call(JEANS); w.d = "denim"
 		_: t.top = c.call(KURTA); t.bottom = c.call([Color(0.95, 0.93, 0.88), Color(0.16, 0.16, 0.22), t.top.darkened(0.35), Color(0.80, 0.62, 0.30)]); t.accent = c.call([Color(0.98, 0.92, 0.80), Color(0.85, 0.20, 0.35), t.top.lightened(0.45), Color(0.20, 0.40, 0.44), Color(0.95, 0.72, 0.24)])
-	t["who"] = w; return t
+	t["who"] = w; if opt.has("folk"): Folk.put_on(t, opt.folk, seed_)
+	return t
 ## Would these two be taken for the same person, or for two in the same clothes?
 static func clash(a: Dictionary, b: Dictionary) -> bool:
 	if not a.has("who") or not b.has("who"): return false
@@ -108,7 +109,7 @@ static func fem_p(w: Dictionary) -> bool: return String(w.p)[0] == "f"
 static func sign_(t: Dictionary) -> String: var w: Dictionary = t.who; return "%d %s %s %s %d | %s %s %s" % [w.f, w.p, w.h, w.m, w.t, t.get("top", ""), t.get("bottom", ""), w.a]
 ## Somebody from the street: the number is theirs for good. Those of a town are cast together, so that they are as different as can be.
 static func dress(b: Brain, near: Array = []) -> Dictionary:
-	if b.tints.is_empty() or b.tints.who.k != b.look: b.tints = wear(b.look, b.id, Reply.age(b), {"job": b.job, "plain": b.job in ["police", "doctor", "nurse", "student"] or Work.LOOK.has(b.job)}, near)
+	if b.tints.is_empty() or b.tints.who.k != b.look: b.tints = wear(b.look, b.id, Reply.age(b), {"job": b.job, "folk": b.folk, "plain": b.job in ["police", "doctor", "nurse", "student"] or Work.LOOK.has(b.job)}, near)
 	return b.tints.duplicate()
 static func cast(L: Array) -> void:
 	var seen: Array = []
@@ -144,6 +145,7 @@ static func _shapes(kind: String, m: ArrayMesh, i: int) -> Array:
 	return _open[k]
 static func hair(kind: String, h: String, flowers := false) -> Mesh:
 	if h == "": return null
+	if Folk.WRAPS.has(h): return Folk.wrap(kind, h)
 	if not _hair.has(kind):
 		var q: Node = load(DIR + "hair_%s.glb" % kind).instantiate(); var d := {}
 		for i: MeshInstance3D in q.find_children("*", "MeshInstance3D", true, false): d[String(i.name)] = i.mesh
@@ -169,7 +171,7 @@ static func _std(k: String, f: Callable) -> StandardMaterial3D:
 	if not _mats.has(k): var m := StandardMaterial3D.new(); m.vertex_color_use_as_albedo = true; m.vertex_color_is_srgb = true; f.call(m); _mats[k] = m
 	return _mats[k]
 static func _cards(m: StandardMaterial3D, t: String, cut: float, c: Color) -> void: m.albedo_texture = tex(t); m.albedo_color = c; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR; m.alpha_scissor_threshold = cut; m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.roughness = 0.62
-const PIC := {"horseshoe": "short04", "topi": "short04", "turban": "short04", "bun": "ponytail01", "plait": "ponytail01", "veil": "ponytail01"}
+const PIC := {"horseshoe": "short04", "topi": "short04", "turban": "short04", "bun": "ponytail01", "plait": "ponytail01", "veil": "ponytail01", "kufi": "short04", "cap": "short04", "sunhat": "short04", "caphair": "ponytail01", "sunhair": "long01"}
 
 ## Puts head and hair on a body that was just made.
 static func build(r: CharacterRig, kind: String) -> void:
@@ -189,6 +191,7 @@ static func build(r: CharacterRig, kind: String) -> void:
 				"flower": r.hair.set_surface_override_material(i, _std("flower", func(m): m.roughness = 0.8))
 				"cloth": var c: Color = w.hc if w.hc.a > 0 else (t.get("bottom", CREAM) if kind in ["woman_sari", "woman_elder"] else t.get("accent", CREAM)); r.hair.set_surface_override_material(i, _std("wrap " + c.to_html(), func(m): m.albedo_color = c; m.roughness = 0.9; m.cull_mode = BaseMaterial3D.CULL_DISABLED))
 	if w.g > 0: _glasses(r, kind, w)
+	Folk.finish(r, kind)
 	shape(r, w.w)
 ## Thin, heavy, broad, narrow: the skeleton is widened, the head keeps its size.
 static func shape(r: CharacterRig, q: Array) -> void:

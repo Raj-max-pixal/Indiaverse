@@ -22,7 +22,7 @@ var _amb := 0.0
 func _ready() -> void: player.arms = main.arms
 func clear() -> void:
 	for u in units: u.queue_free()
-	units.clear(); bodies.clear(); main.aid.clear(); main.fight.clear(); for f in fires: f.queue_free()
+	units.clear(); bodies.clear(); main.aid.clear(); main.fight.clear(); main.scenes.arrive(); for f in fires: f.queue_free()
 	fires.clear(); if heli: heli.queue_free(); heli = null
 func law() -> Law: return main.traffic.law
 func _physics_process(dt: float) -> void:

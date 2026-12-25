@@ -48,3 +48,15 @@ func moves() -> void:
 		elif n == "wind": r.stance = 1.0; r.wind = u; r.animate(0.0001)
 		else: r.act = n; r._t = maxf(u, 0.0); for k in 20: r.animate(1 / 60.0)
 	await _snap(float(arg("wide", "7.6")), 0.2 if arg("wide", "") != "" else 4.3, 1.2 if arg("wide", "") != "" else -0.15, "moves_" + arg("name", "a"))
+
+## --show=folk --list=muslim,burqa;christian;...   --kind=woman_salwar
+func folk() -> void:
+	var L := arg("list").split(";"); var i := 0
+	for q in L:
+		var k := q.get_slice("@", 0); var f := PackedStringArray(q.get_slice("@", 1).split(",")); var ld := q.get_slice("@", 2) if q.count("@") > 1 else ""; var t := People.wear(k, 100 + i * 37 + int(arg("seed", "0")), -1, {"folk": f}); var r := CharacterRig.make(k, t); add_child(r); r.position = Vector3((i % 7 - 3) * 1.0, 0, -2.3 * (i / 7)); r.rotation.y = float(arg("yaw", "0.4")); if ld != "": Folk.give(r, ld)
+		r.lite.hide(); r.until(0.0); for m in r.find_children("*", "MeshInstance3D", true, false): if m != r.lite: m.visibility_range_end = 0.0
+		if arg("walk") != "": r.speed = 1.2
+		for z in 30: r.animate(1 / 30.0)
+		if arg("lite") != "": r.lite.show(); r.lite.visibility_range_begin = 0; r.until(0.01)
+		i += 1
+	await _snap(float(arg("wide", "7.2")), 0.2, float(arg("y", "0.95")), "folk_" + arg("name", "a"))

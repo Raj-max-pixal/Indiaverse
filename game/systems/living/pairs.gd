@@ -4,6 +4,7 @@ class_name Pairs extends Node3D
 ## Only one or two couples exist at a time, near you, and they are plain figures without plans of their own.
 const LINES := {
 	"beach": [["The sea comes every time. Like your brother.", "He brings snacks. The sea does not."], ["One more wave, then we go.", "You said that eleven waves ago."]],
+	"street": [["Your bus or mine?", "The slower one."], ["You still have flour on your nose.", "It is fashion."], ["Shall we eat bhajji?", "You eat, I steal from yours."]],
 	"park": [["That squirrel looks at us.", "It looks at your peanuts."], ["Shall we walk one round?", "One slow round. My sandals are new."]],
 	"cafe": [["Two spoons?", "One spoon. I trust you until the last bite."], ["You take sugar?", "Today I take yours."]],
 	"theatre": [["Corner seats or the middle?", "Where nobody eats loud snacks."], ["Do not tell me the end!", "He dances. That is the end."]],
@@ -41,6 +42,8 @@ func _process(dt: float) -> void:
 	_tick = 1.0; var me: Vector3 = main.player.global_position
 	for i in range(stages.size() - 1, -1, -1): if stages[i].over or stages[i].global_position.distance_to(me) > 95.0: stages[i].queue_free(); stages.remove_at(i)
 	if main.life.room or main.player.air or main.traffic.law.trouble > 20.0 or stages.size() >= (1 if int(Settings.v.npcs) < 12 else 2) or GameState.hour < 6.0 or GameState.hour > 22.5: return
+	if _r.randf() < 0.05 and stages.is_empty():      # couples stand in ordinary streets too
+		var g := _r.randf() * TAU; var w := me + Vector3(cos(g), 0, sin(g)) * _r.randf_range(20, 42); if World.P.on_road(w, 6.0) and bring(w, "street"): return
 	for q in spots:
 		var d := Vector2(q[0].x - me.x, q[0].z - me.z).length(); if d < 12.0 or d > 65.0 or stages.any(func(s): return s.at.distance_to(q[0]) < 25.0) or _r.randf() < 0.6: continue
 		if bring(q[0], q[1]): return

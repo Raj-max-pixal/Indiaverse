@@ -76,3 +76,50 @@ func v9_crowd() -> void:
 	await secs(0.3); var n := npc(road.p + road.d * 1.1, "worker", 0.8, 0.95); n.brain.brave = 0.95; n._start("fight", P, P.global_position); var seen := {}; for i in 100: await secs(0.1); GameState.health = 100; n.brain.health = 90; for q in L: if is_instance_valid(q): seen[q.state] = int(seen.get(q.state, 0)) + 1
 	ok(seen.has("shout") or seen.has("watch"), "people shout or watch", seen); ok(seen.has("film") or seen.has("flee") or seen.has("call_police"), "film, run or call", seen); var c := 0; var y := 0; for i in 400: var b := Brain.make(i * 7919, "Tamil Nadu"); c += int(b.fights()); y += 1
 	ok(c > 90 and c < 260, "some of all people hit back", "%d of %d" % [c, y])
+
+func v9_salon() -> void:
+	await street(); GameState.coins = 5000; GameState.more.erase("face"); GameState.more.erase("cut"); GameState.more.erase("beard"); Goods.dress(P); var S: Store = main.store; S.open(["salon"], "Salon"); await secs(0.3); var L := S._list.find_children("*", "HSlider", true, false); ok(L.size() == Wardrobe.FACE.size() + 1, "a slider for everything", L.size())
+	var head := func() -> PackedVector3Array:
+		var m: ArrayMesh = P.rig.mesh.mesh; var o := PackedVector3Array(); for i in m.get_surface_count(): if m.surface_get_material(i).resource_name in ["skin", "eyes", "brow", "lash", "top"]: o.append_array(m.surface_get_arrays(i)[0])
+		return o
+	var none := []
+	for q in Wardrobe.FACE + [["body"]]:
+		var a: PackedVector3Array = head.call(); Salon.put({q[0]: 1.0}, P); var b: PackedVector3Array = head.call(); var far := 0.0; for i in mini(a.size(), b.size()): far = maxf(far, a[i].distance_to(b[i]))
+		if far < 0.0015: none.append(q[0])
+		Salon.put({}, P)
+	ok(none.is_empty(), "every slider changes the hero", none); var s: HSlider = null; for q in S._list.find_children("*", "HSlider", true, false): if q.get_meta("id") == "nosew": s = q
+	s.value = 0.8; await secs(0.4); ok(is_equal_approx(float(GameState.more.face.get("nosew", 0)), 0.8), "the slider sets the face", GameState.more.face); S.fill(); ok(S._list.has_node("keep"), "a price is asked"); S.close(); ok(GameState.more.face.is_empty(), "leaving without paying: the old face", GameState.more.face)
+	S.open(["salon"], "Salon"); await secs(0.2); Salon.put({"nosew": 0.6, "tone": 6, "body": 0.7}, P); GameState.more["beard"] = "goatee"; GameState.more["cut"] = "afro01"; Goods.dress(P); var c := GameState.coins; ok(Salon.keep(S) and GameState.coins == c - 680, "paid once", c - GameState.coins); S.close(); ok(GameState.more.beard == "goatee" and GameState.more.face.tone == 6, "and kept"); Salon.put({"nosew": 9.0, "rubbish": 3.0}); ok(GameState.more.face == {"nosew": 1.0}, "a photo step later cannot break it", GameState.more.face)
+	GameState.more.erase("face"); GameState.more.erase("cut"); GameState.more.erase("beard"); Goods.dress(P)
+func v9_folk() -> void:
+	Settings.v.traffic = 0; Settings.v.npcs = 1; await street(); var n := {}; for i in 3000: var b := Brain.make(i * 7919 + 13, "Tamil Nadu"); for k in b.folk: n[k] = int(n.get(k, 0)) + 1
+	for k in ["muslim", "christian", "sikh", "foreign", "office", "rich", "modern", "load", "scarf", "burqa", "kufi"]: ok(n.get(k, 0) > 5, "there are people: " + k, n.get(k, 0))
+	var mis := 0; for i in 3000: var b := Brain.make(i * 7919 + 13, "Tamil Nadu"); if b.look.begins_with("woman") and ("sikh" in b.folk or "muslim" in b.folk) and People.dress(b).who.m in ["sindoor", "dot", "big"]: mis += 1
+	ok(mis == 0, "nobody wears the sign of another faith", mis); var seen := 0; var L := []; var i0 := 0
+	while L.size() < 14 and i0 < 4000:
+		i0 += 1; var b := Brain.make(i0 * 101, "Tamil Nadu"); if b.folk.is_empty(): continue
+		b.pos = road.p; var q := Npc.make(b); L.append(q); seen += 1; q.mgr = main.traffic; main.traffic.add_child(q); main.traffic.people.append(q); q.global_position = road.p + road.d * (2.0 + L.size()); await secs(0.03)
+	var clash := 0; for a in L.size(): for b in a: if People.clash(L[a].brain.tints, L[b].brain.tints): clash += 1
+	ok(clash == 0, "no two the same near each other", clash); var hauls := L.filter(func(q): return q.rig.haul != "").size(); print("carrying ", hauls); for q in L: main.traffic.people.erase(q); q.queue_free()
+func v9_scenes() -> void:
+	Settings.v.traffic = 0; Settings.v.npcs = 1; await street(); var S: Scenes = main.scenes
+	for k in ["quarrel", "slipper", "dance"]:
+		var a := S.begin(k, P.global_position + road.d * 8.0); ok(a != null, k + " begins"); if a == null: continue
+		var acts := {}; var far := 0.0; for i in 130:
+			await secs(0.1); if not is_instance_valid(a) or a.n == 99: break
+			for q in a.who: acts[q.act] = 1; far = maxf(far, q.position.length())
+		if k == "slipper": for i in 110: if is_instance_valid(a) and a.n < 7: await secs(0.2)
+		print(k, " ", acts.keys())
+		match k:
+			"quarrel": ok(acts.has("argue"), "they argue")
+			"slipper": ok(acts.has("propose") and acts.has("slipper"), "he asks, she runs")
+			"dance": ok(acts.keys().any(func(q): return q.begins_with("dance")), "they dance"); a._with(); await secs(0.5); ok(P.rig.act.begins_with("dance"), "the player joins", P.rig.act); await tap("dodge_right"); await secs(0.1); print("step ", P._emote)
+		if k == "slipper": ok(is_instance_valid(a) and a.n >= 7, "and it ends well")
+		if is_instance_valid(a): S.acts.erase(a); a.queue_free()
+	P._emote = ""; var f := {}; for t in ["college", "school"]: for q in main.life.facilities(t): if f.is_empty(): var st := S.hold(q); if st: f = q
+	ok(not f.is_empty(), "a stage at the school"); if f.is_empty(): return
+	var st: Scenes.Act = S.stage; P.teleport(st.to_global(Vector3(0, 0.3, 2.2)), st.rotation.y + PI); await secs(1.0); ok(P.global_position.y < st.global_position.y + 0.7, "I stand before it"); st._go_up(); await secs(0.4); ok(main.play.on, "the dance begins"); ok(absf(P.global_position.y - st.global_position.y - 0.9) < 0.25, "on the stage", P.global_position.y - st.global_position.y); await secs(0.5); ok(P.rig.act.begins_with("dance"), "I dance", P.rig.act)
+	for i in 60:
+		if not main.play.on: break
+		main.play.needle = (main.play.zone.x + main.play.zone.y) / 2; await tap("interact"); await secs(0.4)
+	ok(not main.play.on and GameState.more.scenes.prize == GameState.day, "first prize", GameState.more.get("scenes"))

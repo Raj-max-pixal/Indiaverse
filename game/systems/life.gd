@@ -172,7 +172,8 @@ func _inside() -> bool:
 		_: main.petcare.at_spot(best) or main.civic.at_spot(best) or main.living.at_spot(best) or main.dwell.at_spot(best) or main.trade.at_spot(best) or main.shows.at_spot(best) or main.motors.at_spot(best) or main.learn.at_spot(best) or main.kin.at_spot(best) or main.vault.use(best)
 	return true
 func _barber() -> void:
-	ask(title(room.f), "Sit, sit. Your %s. What shall we do?" % ("beard has its own opinions" if Body.book().beard > 0.4 else "hair is winning"), [["Shave · ₹40", _cut.bind(40, "Shave", main.body.shave)], ["Haircut · ₹90", _cut.bind(90, "Haircut", main.body.trim)], ["Shave, cut and head massage · ₹180", _cut.bind(180, "The full service", func(): main.body.shave(); main.body.trim(); player.stamina = 1; GameState.energy = minf(1, GameState.energy + 0.1))], ["Show me the styles", _shop.bind(room.spots.filter(func(q): return q[1] == "shop")[0])], ["Not today", close]])
+	ask(title(room.f), "Sit, sit. Your %s. What shall we do?" % ("beard has its own opinions" if Body.book().beard > 0.4 else "hair is winning"), [["Change face, hair or beard", _mirror], ["Shave · ₹40", _cut.bind(40, "Shave", main.body.shave)], ["Haircut · ₹90", _cut.bind(90, "Haircut", main.body.trim)], ["Shave, cut and head massage · ₹180", _cut.bind(180, "The full service", func(): main.body.shave(); main.body.trim(); player.stamina = 1; GameState.energy = minf(1, GameState.energy + 0.1))], ["Not today", close]])
+func _mirror() -> void: close(); var q: Array = room.spots.filter(func(w): return w[1] == "shop"); main.store.open(["salon"] + (q[0][3] if q.size() > 0 and q[0].size() > 3 else []), title(room.f))
 func _cut(c: int, what: String, f: Callable) -> void: if pay(c, what): _do("", 4.0, func(): f.call(); GameState.toast.emit(what, "You look in the mirror. Not bad at all."), Vector3.INF, INF, "Snip, snip")
 func _counter(f: Dictionary) -> void:
 	var n := title(f)

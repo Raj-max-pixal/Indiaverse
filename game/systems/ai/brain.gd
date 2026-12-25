@@ -54,6 +54,7 @@ var name := ""
 var full := ""                       # with the initial the household shares
 var job := "walker"
 var look := ""
+var folk := PackedStringArray()      # faith and way of life, see Folk
 var tints := {}                      # colours, face and hair, see People: theirs for good
 var brave := 0.5
 var temper := 0.5
@@ -105,7 +106,7 @@ static func make(seed_: int, state: String, job_ := "") -> Brain:
 	elif b.look == "man_shirt" and b.job in ["electrician", "mason", "plumber", "painter", "mechanic", "worker"] and k3 < 40: b.look = "man_work"
 	elif b.look == "man_shirt" and b.job in ["labourer", "street vendor", "farmer", "fisher", "driver"] and k3 < (30 if state in ["Tamil Nadu", "Kerala"] else 8): b.look = "man_lungi"
 	elif b.look == "man_shirt" and k3 > (70 if hindi or state in ["Telangana", "Maharashtra"] else 90): b.look = "man_kurta"
-	var n: Array = NAMES.get(state, NORTH[REGION.get(state, 0)]); b.name = n[[3, 4, 5, 7, 9][b.r.randi() % 5] if fem else [0, 1, 2, 6, 8][b.r.randi() % 5]]; return b
+	var n: Array = NAMES.get(state, NORTH[REGION.get(state, 0)]); b.name = n[[3, 4, 5, 7, 9][b.r.randi() % 5] if fem else [0, 1, 2, 6, 8][b.r.randi() % 5]]; Folk.settle(b, state); return b
 func tick(dt: float) -> void: for k in needs: needs[k] = minf(1.0, needs[k] + dt * {"hunger": 0.0030, "thirst": 0.0050, "tired": 0.0040, "social": 0.0050, "fun": 0.0050, "faith": 0.0015}[k])
 
 ## Everything this person could do now, scored. Only real places nearby are offered.

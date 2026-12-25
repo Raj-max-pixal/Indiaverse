@@ -74,6 +74,8 @@ func stride(old := false, brave := 0.5, hurry := 0.5, belly := 0.0, seed_ := 0) 
 var tints := {}
 var head: MeshInstance3D      # townspeople: their face and hair are pieces of their own, see People
 var hair: MeshInstance3D
+var haul := ""                # something they carry through the street, see Folk.give
+var freight: Node3D
 var rims: MeshInstance3D      # glasses
 var lite: MeshInstance3D      # drawn instead of the full body from a distance
 static func make(kind: String, tints_ := {}) -> CharacterRig:
@@ -239,6 +241,8 @@ func animate(dt: float) -> void:
 	if mv > 0.5 and airborne < 0.3 and footstep.is_valid() and (before < PI) != (_phase < PI): footstep.call()
 	amp *= mv; var s := sin(_phase); var c := cos(_phase); var kn := (lerpf(0.95, 1.75, run) if not skirt else 0.75) * mv
 	var br := sin(_t * 1.7) * 0.012; var low := 1e9
+	if freight: freight.visible = sit < 0.1 and down < 0.1 and _held_n == "" and (act == "" or act == Folk.POSE[haul])
+	var act := act if act != "" or haul == "" or sit > 0.1 or down > 0.1 or _held_n != "" else String(Folk.POSE[haul])
 	if act != _act_n:
 		_act_w = move_toward(_act_w, 0.0, dt * 5)
 		if _act_w <= 0:

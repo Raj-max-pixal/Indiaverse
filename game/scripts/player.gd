@@ -85,7 +85,10 @@ func _physics_process(dt: float) -> void:
 	if resting.size() > 0:
 		var at: Vector3 = resting[1]; if GameInput.move_vector().length() > 0.3 or GameInput.just("jump"): resting = []; rig.position = Vector3.ZERO; velocity = Vector3.ZERO; global_position = at + Vector3(sin(resting_yaw), 0.1, cos(resting_yaw)) * 0.6
 		else: resting_yaw = resting[2]; global_position = at; heading = resting_yaw; rig.rotation.y = heading; rig.sit = 1; rig.position.y = -0.36; rig.speed = 0; rig.act = ""; GameState.health = maxf(GameState.health, minf(living.cap() if living else 100.0, GameState.health + 6 * dt)); rig.animate(dt); return
-	if GameInput.just("emote"): var em := ["dance", "wave", "greet", "clap", "selfie", ""]; _emote = em[(em.find(_emote) + 1) % 6]; rig.hold("phone" if _emote == "selfie" else "")
+	if GameInput.just("emote"):
+		var em := ["dance", "wave", "greet", "clap", "selfie", ""]; _emote = em[(em.find("dance" if _emote.begins_with("dance") else _emote) + 1) % 6]; if _emote == "dance": GameState.toast.emit("Dancing", "Q and R: another step, B: something else")
+		rig.hold("phone" if _emote == "selfie" else "")
+	if _emote.begins_with("dance") and (GameInput.just("dodge_left") or GameInput.just("dodge_right")): var DK := Moves.DANCES.keys(); _emote = DK[posmod(DK.find(_emote) + (1 if GameInput.just("dodge_right") else -1), DK.size())]; GameState.toast.emit(Moves.DANCES[_emote], "Q and R: another step"); return
 	if GameInput.move_vector().length() > 0.2 and _emote != "": _emote = ""; rig.hold("")
 	var g := GameInput; var mv := g.move_vector(); var dir := Vector3(mv.x, 0, mv.y).rotated(Vector3.UP, cam.yaw)
 	_set_crouch(g.held("crouch") and _swim < 0.5); var sprinting := g.running() and mv.length() > 0.3 and not _crouch and not carrying

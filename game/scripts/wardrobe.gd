@@ -157,7 +157,7 @@ static func fit_key() -> String: var B := Body.book(); return "%d %d %s" % [roun
 ## The mesh the hero wears today: only what can be seen, shaped, cut and printed. R is the recipe of the outfit.
 static func hero_mesh(model: String, R: Dictionary, shoes: String, hat := false) -> ArrayMesh:
 	var key := "%s|%s|%s|%s|%s" % [model, str(R), shoes, fit_key() + hair_style(), hat]; if _done.has(key): return _done[key]
-	var B := Body.book(); var m := clampf(0.42 + 0.68 * float(B.fit), 0, 1.1); var f := clampf(float(B.fat) * 0.9 - 0.05, 0, 1); var S := body(model); var J: PackedVector3Array = S.joints; var o := ArrayMesh.new(); var L := []; var F: Dictionary = GameState.more.get("face", {})
+	var B := Body.book(); var own := float((GameState.more.get("face", {}) as Dictionary).get("body", 0.0)); var m := clampf(0.42 + 0.68 * float(B.fit) + 0.32 * own, 0, 1.25); var f := clampf(float(B.fat) * 0.9 - 0.05 + 0.10 * maxf(0.0, own), 0, 1); var S := body(model); var J: PackedVector3Array = S.joints; var o := ArrayMesh.new(); var L := []; var F: Dictionary = GameState.more.get("face", {})
 	for n in S.at:
 		if n in ["shoes01", "shoes02", "shoes03", "sandals"] and n != shoes or n == "feet" and shoes != "sandals": continue
 		if n == "top" and R.has("top") or n == "bottom" and R.has("bottom") or n == "accent" and (R.has("top") or R.has("bottom")) or n == "hair" and hair_style() != "": continue
