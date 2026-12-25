@@ -666,7 +666,7 @@ Every point the player reported on 25 December 2026, after playing 0.12.0. Bugs 
 - [x] Morning exercise **A group from 5 to 9, mats all day.**
 
 ## Reported by the player, second list
-Written down as told. The work on it starts after the player's next list. Pictures and videos come into a folder named `references`.
+Written down as told. The work on it starts after the player's next list. Pictures and videos come into the folders `references from internet` and `references for player`.
 
 **Bugs first**
 - [ ] Bug: a cap sits on the side of the head. It must sit on top, on every hero and hairstyle
@@ -679,7 +679,7 @@ Written down as told. The work on it starts after the player's next list. Pictur
 - [ ] Bug: the vehicle workshop says "bring your vehicle", but it is a house and no vehicle can get in. Make a real garage: wide door, drive in, the vehicle stands inside while it is changed, drive out again
 
 **Our hero, clothes and looks**
-- [ ] The hero looks like the picture that the player puts into `references` (to be done last)
+- [ ] The hero looks like the picture that the player puts into `references for player` (to be done last)
 - [ ] Hoodies, Gen Z T-shirts and baggy trousers for the hero
 - [ ] Many more modern clothes for the hero and for the people
 - [ ] Many more traditional clothes, also old styles, for the hero and for the people
@@ -720,7 +720,7 @@ Written down as told. The work on it starts after the player's next list. Pictur
 - [ ] Metro like the railway: buy a ticket, go in, sit, order something, look out, get out at each station
 - [ ] Indian architecture much better: house shapes, temples, carved fronts, old and new parts of town, different in each region
 - [ ] Indian culture seen in the streets: customs, art, music, markets, festivals
-- [ ] More cars, after the pictures in `references`, as own designs without real badges
+- [ ] More cars, after the pictures in `references from internet`, as own designs without real badges
 - [ ] Real companies and shops that the open map has, each at its true place, name written in own letters without logos
 
 **Your own face in the game (to be done last)**
@@ -738,7 +738,7 @@ Written down as told. The work starts when the player says so.
 - [ ] Bug: "Exit" in the main menu is too low and out of the screen. Everything in the menu must be seen and clickable on every screen size, with Exit in easy reach
 - [ ] Bug: the parachute opens inside the shopping mall and in houses. It must never open in a room
 - [ ] Bug: there is no way to drop the parachute. One key lets it go, and the key is shown on the screen
-- [ ] Bug: the marked gym stands inside another building and nobody can get in. Check the door of every gym, shop and office in every city, and move what cannot be reached
+- [ ] Bug: the marked gym in Chennai (name begins with B or V) stands inside another building and nobody can get in. Check the door of every gym, shop and office in every city, and move what cannot be reached
 - [ ] Bug: flyovers and bridges over roads seem to float. The ramp must meet the ground, with pillars, side walls and earth below; the bend at the start is good. Bridges over rivers are fine
 - [ ] Bug: a stolen vehicle cannot be brought in to be sold. A yard with a wide gate: drive in, get an offer, sell
 - [ ] Bug: vehicles are hard to find in some places. More parked and driving ones everywhere, also in small streets, still smooth on a weak laptop
