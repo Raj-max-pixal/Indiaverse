@@ -2,14 +2,14 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b1rs2dulruf0c"
+uid="uid://bfcoub3ek3ynl"
 path.s3tc="res://.godot/imported/woman_elder_woman_elder_skin_n.jpg-961e00eca7abe6fcb46beb42a2e03428.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
 generator_parameters={
-"md5": "6764d4ff3f08ceb5c5b88d40c009e071"
+"md5": "56cdad725975ae1cce5b44f545765c16"
 }
 
 [deps]

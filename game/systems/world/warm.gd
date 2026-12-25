@@ -1,7 +1,7 @@
 class_name Warm extends Node
 ## Loads and draws every kind of thing once while the loading screen is up. Without this the game stopped for a moment
 ## whenever the first animal, tree, dress or vehicle of a kind came into view: read from the disk, sent to the graphics chip, shader built.
-const DIRS := ["res://assets/vehicles/", "res://assets/characters/", "res://assets/animals/", "res://assets/nature/"]
+const DIRS := ["res://assets/vehicles/", "res://assets/characters/", "res://assets/animals/", "res://assets/nature/", "res://assets/people/"]
 static var kept := {}                   # path -> resource; holding them keeps them in memory
 static var asked: Array[String] = []
 var main: Node
@@ -14,7 +14,7 @@ func _ready() -> void:
 var _wait := 8.0
 var _now := ""
 ## In a browser loading is slow and memory is short: nothing waits for it, the common things come one by one while you play.
-const COMMON := ["vehicles/auto", "characters/man_shirt", "characters/woman_sari", "vehicles/scooter", "characters/man_tee", "vehicles/car", "characters/man_veshti", "vehicles/moped", "vehicles/bus", "vehicles/hatch", "characters/woman_kurta", "vehicles/bike"]
+const COMMON := ["vehicles/auto", "characters/man_shirt", "people/head_man_shirt", "people/hair_man_shirt", "characters/woman_sari", "people/head_woman_sari", "people/hair_woman_sari", "vehicles/scooter", "characters/man_tee", "people/head_man_tee", "people/hair_man_tee", "vehicles/car", "characters/man_veshti", "vehicles/moped", "vehicles/bus", "vehicles/hatch", "characters/woman_kurta", "people/head_woman_kurta", "people/hair_woman_kurta", "vehicles/bike"]
 func _process(dt: float) -> void:
 	if not Web.on(): left(); return
 	if main.state != main.PLAY: return

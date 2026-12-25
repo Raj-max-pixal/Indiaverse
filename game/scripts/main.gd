@@ -44,6 +44,7 @@ var season := Season.new()              # the year, decorations
 var street := Street.new()              # bargaining, gates, tins, interruptions
 var town := Town.new()                  # shops that change, a building site
 var kin := Kin.new()                    # family
+var civic := Trades.new()              # what the town builds for everybody, and the trades of the footpath
 var kids := Kids.new()                  # children in the street
 var learn := Learn.new()                # courses, college, IT work
 var trade := Trade.new()                # prices, trolley, tailor, own shops
@@ -73,9 +74,9 @@ func _ready() -> void:
 	life.main = self; life.player = player; stands.main = self; for n in [life, hubs, stands]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
 	pets.main = self; pets.player = player; pets.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(pets); robot.main = self; add_child(robot); robot.said.connect(func(t): hud.robot(t)); robot.done.connect(func(): hud.toast("Test robot", robot.line))
 	arms.main = self; arms.player = player; force.main = self; force.player = player; garage.main = self; garage.player = player; cabin.main = self; cabin.player = player; body.main = self; body.player = player
-	for n in [play, journey, work, heist, fair, dwell, shows, trade, motors, mirror, learn, kin, kids, vault, town, identity, season, street, board]: n.main = self
-	for n in [dwell, shows, trade, motors, mirror, learn, kin, kids, vault, town, identity, season, street]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
-	add_child(board); add_child(photo); dive.main = self; dive.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(dive); firms.main = self; add_child(firms); tutor.main = self; add_child(tutor)
+	for n in [play, journey, work, heist, fair, civic, dwell, shows, trade, motors, mirror, learn, kin, kids, vault, town, identity, season, street, board]: n.main = self
+	for n in [civic, dwell, shows, trade, motors, mirror, learn, kin, kids, vault, town, identity, season, street]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
+	add_child(board); add_child(photo); dive.main = self; dive.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(dive); sport.main = self; add_child(sport); contest.main = self; add_child(contest); social.main = self; add_child(social); firms.main = self; add_child(firms); tutor.main = self; add_child(tutor)
 	living.main = self; living.process_mode = Node.PROCESS_MODE_PAUSABLE; player.living = living; add_child(living); house.main = self; house.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(house)
 	for n in [arms, force, garage, cabin, body, play, journey, work, heist, fair]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
 	arrive.main = self; guide.main = self; warm.main = self; arrive.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(arrive); add_child(guide); add_child(warm)
@@ -102,8 +103,8 @@ func _load_then(f: Callable) -> void:
 			_load_then(open_menu); return
 	if not World.P or World.P.id != GameState.place:
 		for v in vehicles: if is_instance_valid(v): v.queue_free()
-		tasks.leave(); vehicles.clear(); traffic.clear(); force.clear(); world.open(GameState.place); Venues.add(World.P, life); hubs.open(World.P); fair.open(World.P); identity.open(World.P); stands.open(World.P); traffic.settle(World.P); _park(); missions.people_here()
-	life.arrive(); town.arrive(); season.arrive(); street.arrive(); if go_to != Vector2.INF: _at_pin()
+		tasks.leave(); vehicles.clear(); traffic.clear(); force.clear(); world.open(GameState.place); Venues.add(World.P, life); Shops.find(World.P); hubs.open(World.P); fair.open(World.P); identity.open(World.P); stands.open(World.P); traffic.settle(World.P); _park(); missions.people_here()
+	life.arrive(); town.arrive(); season.arrive(); street.arrive(); civic.arrive(); if go_to != Vector2.INF: _at_pin()
 	if GameState.position == Vector3.ZERO: GameState.position = spawn_point(); GameState.yaw = PI - deg_to_rad(World.P.head.look)
 	player.respawn = spawn_point(); player.teleport(GameState.position, GameState.yaw); focus.position = GameState.position; world.focus = focus; _t = 0; traffic.fresh = 2.5; _after_load = f
 var touch := Touch.new()
@@ -146,6 +147,9 @@ var photo := PhotoMode.new()
 var dive := Dive.new()
 var tutor := Tutor.new()
 var firms := Firms.new()
+var social := Social.new()
+var sport := Sport.new()
+var contest := Contest.new()
 var teach := false
 func to_menu() -> void: save(); _load_then(open_menu)
 func new_game(at := "chennai") -> void:
@@ -198,7 +202,7 @@ func _web_mouse() -> void:
 	if c: _held = true
 	elif _held: _held = false; pause()
 	elif Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not hud.on_phone_icon(): Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-func can_phone() -> bool: return state == PLAY and not (store.on or board.on or phone.on or bag.on or typing.on or helper.ui.on or race.active() or fly.on or player.air or life.busy.size() > 0 or missions.talking() or partner or life.asking())
+func can_phone() -> bool: return state == PLAY and not (store.on or board.on or sport.on or phone.on or bag.on or typing.on or helper.ui.on or race.active() or fly.on or player.air or life.busy.size() > 0 or missions.talking() or partner or life.asking())
 func pause() -> void: state = PAUSED; get_tree().paused = true; GameInput.enabled = false; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; menu.open("pause")
 ## A shop or the phone takes the keys and shows the mouse; the street goes on.
 func busy(yes: bool) -> void: _handed = Engine.get_process_frames(); GameInput.enabled = not yes; if not Touch.on: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if yes else Input.MOUSE_MODE_CAPTURED
@@ -318,9 +322,9 @@ func converse(n: Npc) -> void:
 	GameState.count("talk")
 	if partner and partner != n: end_talk()
 	player.cam.side = 1.15; player.cam._want = 2.7; partner = n; _ask = []; Sfx.play("talk", -6, 1.0); var b := n.brain; var hi: String = Brain.HELLO.get(World.P.head.state, "Namaste")
-	_said(b.line() if absf(b.opinion) > 0.5 else "%s! I'm %s." % [hi, b.name]); _choices()
+	var first := social.opening(n); _said(first if first != "" else b.line() if absf(b.opinion) > 0.5 else "%s! I'm %s." % [hi, b.name]); _choices()
 ## Midnight has passed.
-func new_day() -> void: force.morning(); cabin.morning(); firms.morning(); fair.new_day(); dwell.morning(); trade.morning(); kin.morning(); vault.morning(); town.morning(); season.morning(); Deeds.new_day()
+func new_day() -> void: force.morning(); cabin.morning(); firms.morning(); social.morning(); fair.new_day(); dwell.morning(); trade.morning(); kin.morning(); vault.morning(); town.morning(); season.morning(); Deeds.new_day()
 ## The story is spoken, each person with one voice, while two black bars close in.
 func _speak(who: String, t: String) -> void: hud.film(t != ""); if t != "": var n: Npc = missions.people.get(who); Voice.say(t, absi(hash(who.get_slice(",", 0))) % 97, n.brain.look.begins_with("woman") if n else who.begins_with("Lakshmi"), 1.0, true)
 func _said(t: String) -> void: hud.set_dialogue("%s, %s" % [partner.brain.full if partner.brain.full != "" else partner.brain.name, partner.brain.job], t); Voice.say(t, partner.brain.id, partner.brain.look.begins_with("woman"), 1.0, true)
@@ -351,16 +355,19 @@ func _talk() -> void:
 			if n.brain.opinion < -0.3: _said("Find it yourself.")
 			else: _ask = Talk.places_near(player.global_position); _said("Where do you want to go?" if not _ask.is_empty() else "I only know this street."); n.rig.act = "talk"
 		elif L[i][0] == "pair": _comment(n); return
+		elif L[i][0] in ["sorry", "promise", "keep"]: _reply(n, social.said(n, L[i][0])); return
 		elif L[i][0] in ["friend", "number", "flirt"]:
 			_reply(n, {"friend": Reply.befriend, "number": Reply.number, "flirt": Reply.flirt}[L[i][0]].call(n.brain))
 			if int(Reply.memory(n.brain).get("fond", 0)) > 0: kin.fond(n.brain)
 			return
 		else: _said(Talk.reply(n.brain, L[i][0])); n.rig.act = {"rude": "argue", "kind": "greet"}.get(L[i][0], "talk")
+		if L[i][0] == "rude": Reply.memory(n.brain)["quarrel"] = GameState.day
 		if L[i][0] == "rude" and _angry(n): return
 		_choices(); return
 const PRAISE := ["That colour looks made for you.", "You have a very nice smile.", "I took the long way round just to say hello.", "Is the whole street this bright, or only where you stand?"]
 func _asks(n: Npc) -> Array:
 	var m := Reply.memory(n.brain); var o: Array = Talk.ASK.duplicate(); o.append(["number", "Can I have your number?"] if m.get("friend", false) and not m.get("phone", false) else ["friend", "Let us be friends"]); o.append(["type", "Say something of my own..."]); if Reply.can_flirt(n.brain): o.append(["flirt", "Pay a compliment"])
+	var x := social.option(n); if x.size() > 0: o[5] = x
 	if _pair(n): o[0] = ["pair", "You two look good together!" if Reply.woman(n.brain) != Reply.woman(n.mate.brain) else "What are you two talking about?"]
 	return o
 func _pair(n: Npc) -> bool: return is_instance_valid(n.mate) and not n.mate.dead and n.mate.global_position.distance_to(n.global_position) < 6.0

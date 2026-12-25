@@ -2,14 +2,14 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dnntnygaqolv5"
+uid="uid://cmbe61668e10c"
 path.s3tc="res://.godot/imported/man_formal_man_formal_skin.jpg-a3636e07b56ba1fafb158db7244a539b.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
 generator_parameters={
-"md5": "ee3e75e745858f9aa9a8146e7a5b1213"
+"md5": "2a032b65ae75353cfe183c6274d14325"
 }
 
 [deps]

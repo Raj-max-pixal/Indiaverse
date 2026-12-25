@@ -1,5 +1,10 @@
 # Known issues and limits
 
+- 0.12.0 was tested by script and by pictures on a computer without a graphics card. The speed on a real laptop is not measured.
+- New people take longer to build when they first appear; on a slow PC this can be a short stop.
+- Some shop boards show names from the open map data, among them real ones.
+- Bald heads show a faint line at the back, and some cloth edges are rough at the waist.
+- A larger shop earns more, but the building outside stays the same size.
 - The parts new in 0.11.0 were tested by script and by pictures on a computer without a graphics card, not by playing for hours. Prices, needs and pay may need tuning.
 - The city districts and the gated estate are invented, stand on free land and cannot be entered. In a place without enough free land one can be missing.
 - The story voices are those installed in Windows. They could not be heard on the build machine.

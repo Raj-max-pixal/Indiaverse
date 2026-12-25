@@ -2,14 +2,14 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dhy41a4scwhvc"
+uid="uid://dv06x0ovw3s4v"
 path.s3tc="res://.godot/imported/woman_elder_woman_elder_bottom_folds.jpg-a69744cbcd7a2b29b9a22b532fab8db7.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
 generator_parameters={
-"md5": "e382fcaabba0b75fe7b3bec4e5fd74a5"
+"md5": "a0226f88db0175fa7e24d5f2120fd024"
 }
 
 [deps]

@@ -1,4 +1,7 @@
 
+## 0.12.0
+- See docs/KNOWN_ISSUES.md. docs/NEXT_LIST.md marks what is done, partly done and open.
+
 ## 0.11.0
 - New parts were tested by script and pictures on a machine without a graphics card, not by long play. Prices and needs may need tuning.
 - Not made: cutscenes, moving faces, branching missions, side mirrors, science laboratories and playgrounds at schools, parking in marked bays, Mumbai local trains.

@@ -79,7 +79,8 @@ func _rank(R: Dictionary, lost: float) -> Array:
 		var al: String = book.kinds[k].get("alias", ""); var c := {}
 		if k == "hotel" and (has.has("eat") or has.has("hungry")): continue      # a hotel to eat in is a restaurant here
 		if has.has("@" + k): c = _cover(bits, ["@" + k], lost, SOFT + ([al] if al != "" else []))
-		elif seek and al != "" and has.has(al): c = _cover(bits, [al], lost, SOFT); if c.size() > 0: c.score -= 0.12
+		elif seek and al != "" and has.has(al):
+			c = _cover(bits, [al], lost, SOFT); if c.size() > 0: c.score -= 0.12
 		elif seek and k == "mobile" and has.has("phone") and (has.has("buy") or has.has("shopword")): c = _cover(bits, ["phone"], lost, SOFT)
 		if c.size() > 0: c.score += 0.05 if seek else 0.0; c.id = "@" + k; out.append(c)
 	if out.any(func(q): return q.id != "whatnow" and q.score > 0.55): for q in out: if q.id == "whatnow" and not has.has("mission"): q.score -= 0.35      # "to run, what do I do": it is about running

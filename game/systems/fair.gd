@@ -57,13 +57,14 @@ func free_land(r: float, near_: float, far_: float) -> Vector3:
 		var ok := true; for x in [-1, 0, 1]: for z in [-1, 0, 1]: var ck := P.chunk_of(p + Vector3(x, 0, z) * (r + 14.0)); if ok and P.has_chunk(ck) and P.corners_near(ck, Vector2(p.x, p.z), r + 10.0) > 0: ok = false
 		if not ok or P.head.facilities.any(func(f): return Vector2(f.p[0] - p.x, f.p[2] - p.z).length() < r + 12): continue
 		if P.head.get("landmarks", []).any(func(l): return Vector2(l.p[0] - p.x, l.p[2] - p.z).length() < r + 45): continue
+		if P.head.get("civic", []).any(func(b): return Vector2(b[0] - p.x, b[2] - p.z).length() < r + Vector2(b[5], b[6]).length() + 2.0): continue
 		var e := P.nearest(p, 8, 2); if e[0] < 0 or e[2] > 90: continue
 		if _lake(p, r + 3.0): continue
 		p.y = hi; return p
 	return Vector3.INF
 func open(P: Place) -> void:
 	clear(); _r.seed = hash(P.id) + 31; if P.head.kind in ["ruins", "island"]: return
-	for q in [["farm", 13.0], ["fishmarket", 7.0], ["cricket", 14.0], ["zoo", 17.0], ["stage", 9.0], ["wedding", 8.0]]:
+	for q in [["farm", 13.0], ["fishmarket", 7.0], ["cricket", 14.0], ["zoo", 17.0], ["stage", 9.0], ["wedding", 8.0], ["club", 12.0]]:
 		var at := free_land(q[1], 60, 900); if at == Vector3.INF: at = free_land(q[1] * 0.75, 60, 1300)
 		if at == Vector3.INF: continue
 		var s := Site.new(); s.kind = q[0]; s.r = q[1]; s.fair = self; s.position = at; s.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(s); sites.append(s); call("_make_" + q[0], s)
@@ -154,6 +155,27 @@ func _make_cricket(s: Site) -> void:
 	b.box("rail", Vector3(s.r * 0.8, _y(s, s.r * 0.8, 0) + 2.1, 0), Vector3(0.09, 0.09, 3.7), Color.WHITE, "fblrtd"); _mesh(s, b); _sign(s, "Boys' ground: cricket and football", -s.r * 0.7, s.r * 0.6, 0.6, 3.4)
 	var w := {"top": Color(0.10, 0.30, 0.66)}; var bow := _man(s, 0.6, 8.8, PI, "man_tee", "bowl", 0, w); for i in 7: var a := i * 0.9 + 0.4; _man(s, cos(a) * s.r * 0.62, sin(a) * s.r * 0.62, -a - PI / 2, "man_tee", ["look", "clap", "", "akimbo"][i % 4], 0, w if i % 2 else {})
 	_voice(s, bow, "Come on, one more over!|Out! Out! Ask anybody!|The ball is in Mani uncle's garden again.|Who wants to bat?"); _spot(s, 0.8, -7.4, "Bat an over", func(): main.play.begin("cricket", []), [6, 19]); _spot(s, s.r * 0.8 - 5.0, 0, "Take five penalties", func(): main.play.begin("football", []), [6, 19])
+## A small sports ground: a net, a table-tennis table, an archery butt, and stone tables for chess and carrom under a roof.
+func _make_club(s: Site) -> void:
+	var k := s.r / 12.0; var b := MeshBuilder.new(); var wood := Color(0.40, 0.26, 0.15); var y := _y(s, -5 * k, 0); b.box("flat", Vector3(-5 * k, y + 0.03, 0), Vector3(5.2, 0.05, 11.0), Color(0.16, 0.42, 0.34), "t")
+	for q in [[-5 * k - 2.45, 0.0, 0.05, 10.6], [-5 * k + 2.45, 0.0, 0.05, 10.6]]: b.box("flat", Vector3(q[0], y + 0.062, q[1]), Vector3(q[2], 0.004, q[3]), Color(0.95, 0.95, 0.92), "t")
+	for z in [-5.3, -1.9, 1.9, 5.3]: b.box("flat", Vector3(-5 * k, y + 0.062, z), Vector3(4.9, 0.004, 0.05), Color(0.95, 0.95, 0.92), "t")
+	for x in [-2.7, 2.7]: b.box("rail", Vector3(-5 * k + x, y + 0.8, 0), Vector3(0.06, 1.6, 0.06), Color(0.2, 0.2, 0.22), "fblr")
+	for i in 9: b.box("cloth", Vector3(-5 * k, y + 0.85 + i * 0.085, 0), Vector3(5.4, 0.008 if i < 8 else 0.05, 0.012), Color(0.92, 0.92, 0.90), "fbt")
+	for i in 28: b.box("cloth", Vector3(-5 * k - 2.7 + i * 0.2, y + 1.2, 0), Vector3(0.008, 0.72, 0.008), Color(0.85, 0.85, 0.83), "fb")
+	var y2 := _y(s, 3 * k, -5 * k); b.box("gloss", Vector3(3 * k, y2 + 0.75, -5 * k), Vector3(2.74, 0.05, 1.52), Color(0.06, 0.20, 0.46), "fblrtd"); b.box("flat", Vector3(3 * k, y2 + 0.778, -5 * k), Vector3(2.70, 0.003, 0.02), Color.WHITE, "t"); b.box("cloth", Vector3(3 * k, y2 + 0.85, -5 * k), Vector3(0.02, 0.15, 1.7), Color(0.9, 0.9, 0.9), "lrt")
+	for sx in [-1.1, 1.1]: for sz in [-0.55, 0.55]: b.box("rail", Vector3(3 * k + sx, y2 + 0.37, -5 * k + sz), Vector3(0.05, 0.74, 0.05), Color(0.25, 0.25, 0.27), "fblr")
+	var y3 := _y(s, 4 * k, 4 * k); _shed(b, 4 * k, y3, 4 * k, 5.6, 3.0, 2.6, Color(0.55, 0.20, 0.14))
+	for i in 2: var x := 4 * k - 1.4 + i * 2.8; b.box("flat", Vector3(x, y3 + 0.36, 4 * k), Vector3(0.3, 0.72, 0.3), Color(0.60, 0.58, 0.54), "fblr"); b.box("flat", Vector3(x, y3 + 0.75, 4 * k), Vector3(0.95, 0.07, 0.95), Color(0.66, 0.64, 0.60), "fblrtd"); for z in [-0.95, 0.95]: b.box("flat", Vector3(x, y3 + 0.22, 4 * k + z), Vector3(0.9, 0.44, 0.34), Color(0.60, 0.58, 0.54), "fblrt")
+	for i in 64: if (i % 8 + i / 8) % 2: b.box("paint", Vector3(4 * k - 1.4 - 0.35 + (i % 8) * 0.1, y3 + 0.788, 4 * k - 0.35 + (i / 8) * 0.1), Vector3(0.1, 0.004, 0.1), Color(0.12, 0.10, 0.10), "t")
+	b.box("wood", Vector3(4 * k + 1.4, y3 + 0.80, 4 * k), Vector3(0.74, 0.04, 0.74), Color(0.86, 0.68, 0.42), "fblrt"); var y4 := _y(s, 0, 9 * k); for i in 5: b.lathe("paint", Vector3(0, y4 + 1.25, 9 * k), [Vector2(0.62 - i * 0.12, 0.0), Vector2(0.0, 0.0)], 24, Color.WHITE) if false else null
+	for i in 5: b.box("paint", Vector3(0, y4 + 1.25, 9 * k - 0.06 - i * 0.004), Vector3(1.24 - i * 0.24, 1.24 - i * 0.24, 0.02), [Color(0.95, 0.95, 0.95), Color(0.1, 0.1, 0.1), Color(0.15, 0.4, 0.75), Color(0.8, 0.12, 0.1), Color(0.95, 0.78, 0.15)][i], "fb")
+	for x in [-0.5, 0.5]: b.box("wood", Vector3(x, y4 + 0.75, 9 * k + 0.1), Vector3(0.09, 1.5, 0.09), wood, "fblr")
+	_mesh(s, b); _sign(s, "Sports ground · everybody may play", -s.r * 0.75, -s.r * 0.62, 0.5, 3.6)
+	var a := _man(s, -5 * k, -4.4, 0, "man_tee", "wave", 0, {"top": Color(0.9, 0.45, 0.08)}); _man(s, -5 * k - 0.8, 4.2, PI, "woman_tee", "", 0); _man(s, 3 * k + 2.0, -5 * k, -PI / 2, "man_tee", "", 0); _man(s, 4 * k - 1.4, 4 * k + 0.95, PI, "man_elder" if Npc.LOOKS.has("man_elder") else "man_veshti", "", 1.0); _man(s, 4 * k + 1.4, 4 * k + 0.95, PI, "man_shirt", "", 1.0); _man(s, 1.4, 1.0, 0, "woman_kurta", "look")
+	_voice(s, a, "One short! Who is coming?|That was out. OUT!|Loser buys the tea!|Next game in two minutes!"); var S: Sport = main.sport; var H := [6, 21]
+	_spot(s, -5 * k, -3.0, "Play badminton · ₹20", S.begin.bind("badminton", "Sana", 0.5), H); _spot(s, -5 * k + 1.8, 3.0, "Play volleyball", S.begin.bind("volleyball", "The other side", 0.5), H); _spot(s, 3 * k - 2.0, -5 * k, "Play table tennis · ₹10", S.begin.bind("tabletennis", "Imran", 0.5), H)
+	_spot(s, 4 * k - 1.4, 4 * k - 1.2, "Play chess with Selvam", S.begin.bind("chess", "Selvam", 0.55), H); _spot(s, 4 * k + 1.4, 4 * k - 1.2, "Play carrom · ₹10", S.begin.bind("carrom", "Mani", 0.5), H); _spot(s, 0, 2.4, "Archery · ₹30", S.begin.bind("archery", "Vetri", 0.5), H)
 func _make_zoo(s: Site) -> void:
 	var b := MeshBuilder.new(); var k := s.r / 17.0; var L := [["tiger", "Bengal tiger", 1], ["elephant", "Asian elephant", 1], ["deer", "Spotted deer", 3], ["leopard", "Leopard", 1], ["camel", "Camel", 1], ["peacock", "Peacock", 2], ["monkey", "Bonnet macaque", 4], ["horse", "Marwari horse", 1]]
 	for i in L.size():
@@ -231,12 +253,12 @@ func road_works() -> bool:
 		b.box("flat", Vector3(0, 0.02, 0), Vector3(2.0, 0.05, 7.0), Color(0.16, 0.11, 0.07), "t"); for k in 2: b.lathe("flat", Vector3(1.7, 0, -1.5 + k * 3), [Vector2(1.0, 0), Vector2(0.6, 0.5), Vector2(0, 0.85)], 12, [Color(0.36, 0.26, 0.17), Color(0.42, 0.42, 0.42)][k])
 		for z in [-4.6, 4.6]: for x in [-0.9, 0.0, 0.9]: b.lathe("paint", Vector3(x, 0.0, z), [Vector2(0.20, 0), Vector2(0.20, 0.04), Vector2(0.13, 0.05), Vector2(0.03, 0.62), Vector2(0, 0.63)], 12, Color(0.92, 0.30, 0.05)); b.box("paint", Vector3(x, 0.78, z), Vector3(0.8, 0.20, 0.03), Color(0.95, 0.75, 0.05) if x != 0.0 else Color(0.08, 0.08, 0.08), "fb")
 		_mesh(works, b); var l := Label3D.new(); l.text = "WORK IN PROGRESS"; l.font_size = 40; l.pixel_size = 0.004; l.position = Vector3(0, 1.1, 4.65); l.modulate = Color(0.9, 0.7, 0.1); l.double_sided = true; works.add_child(l); var dg := Vehicle.model("digger"); dg.position = Vector3(1.0, 0, -9.0); works.add_child(dg)
-		for k in 3: var w := Interior.Person.new(); w.rig = CharacterRig.make("man_shirt", {"skin": Npc.SKINS[k], "top": Color(0.92, 0.48, 0.05), "bottom": Color(0.22, 0.24, 0.30)}); w.add_child(w.rig); w.rig.hold("rod"); w.act = ["sweep", "sweep", "akimbo"][k]; w.yaw = 1.5 * k; w.position = Vector3(-0.4 + 0.5 * k, 0.03, -2 + k * 2.0); works.add_child(w)
+		for k in 3: var w := Interior.Person.new(); w.rig = CharacterRig.make("man_shirt", {"skin": Npc.SKINS[k], "top": Color(0.92, 0.48, 0.05), "bottom": Color(0.22, 0.24, 0.30), "plain": true}); w.add_child(w.rig); w.rig.hold("rod"); w.act = ["sweep", "sweep", "akimbo"][k]; w.yaw = 1.5 * k; w.position = Vector3(-0.4 + 0.5 * k, 0.03, -2 + k * 2.0); works.add_child(w)
 		var s := AudioStreamPlayer3D.new(); s.stream = Sfx.stream("drill"); s.unit_size = 5; s.max_distance = 60; s.volume_db = -8; works.add_child(s); s.play(); return true
 	return false
 func power(on: bool) -> void:
 	if cut == not on: return
-	cut = not on; GameState.toast.emit("Power cut" if cut else "The lights are back", "The whole street goes dark. Somebody shouts for candles." if cut else "Everybody cheers a little."); if main.life.room: for l in main.life.room.find_children("*", "OmniLight3D", true, false): l.visible = on
+	cut = not on; main.social.dark(cut); GameState.toast.emit("Power cut" if cut else "The lights are back", "The whole street goes dark. Somebody shouts for candles." if cut else "Everybody cheers a little."); if main.life.room: for l in main.life.room.find_children("*", "OmniLight3D", true, false): l.visible = on
 func _process(dt: float) -> void:
 	if main.state != main.PLAY or not World.P: return
 	_t += dt; var p: Vector3 = main.player.global_position; var out: bool = main.life.room == null; if parade.size() > 0: _walk(dt)

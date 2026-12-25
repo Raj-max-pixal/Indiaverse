@@ -47,13 +47,14 @@ void fragment(){ float d=length(CAMERA_POSITION_WORLD-w); vec3 a=texture(alb,w.x
  a*=1.0-0.34*smoothstep(0.03,0.62,oc.r);
  if(slab>0.0){ vec2 q=w.xz*slab; vec2 g=abs(fract(q)-0.5); float e=smoothstep(0.47,0.495,max(g.x,g.y))*(1.0-smoothstep(10.0,34.0,d)); a*=1.0-0.28*e; a*=0.88+0.24*fract(sin(dot(floor(q),vec2(12.9,78.2)))*437.5); }
  float pud=0.0; if(rain>0.01){ vec2 r1=texture(noise,w.xz*0.047+0.6).rg; pud=rain*smoothstep(0.50-0.06*rain,0.57,r1.x*0.7+m.g*0.3); a*=mix(1.0,mix(0.50,0.90,night),rain); a=mix(a,a*0.55,pud); rg=mix(rg,0.30,rain); rg=mix(rg,mix(0.035,0.13,night),pud); }
- ALBEDO=a; ROUGHNESS=rg; SPECULAR=mix(0.42,0.62,rain); vec3 nn=texture(nrm,w.xz*scale).xyz; if(pud>0.0){ vec2 rp=texture(noise,w.xz*0.9+vec2(TIME*0.9,-TIME*0.7)).rg-texture(noise,w.xz*0.9-vec2(TIME*0.8,TIME*0.6)).rg; nn=mix(nn,vec3(0.5+rp*0.10,1.0),pud); } if(night>0.02) EMISSION=a*pool(w.xz)*night*(1.0+0.8*rain); NORMAL_MAP=nn; NORMAL_MAP_DEPTH=0.9*(1.0-far*0.7)*mix(1.0,0.6,rain); }"
+ ALBEDO=a; ROUGHNESS=rg; SPECULAR=mix(0.42,0.62,rain); vec3 nn=texture(nrm,w.xz*scale).xyz; if(pud>0.0){ vec2 rp=texture(noise,w.xz*0.9+vec2(TIME*0.9,-TIME*0.7)).rg-texture(noise,w.xz*0.9-vec2(TIME*0.8,TIME*0.6)).rg; vec2 rg_=vec2(0.0); if(far<0.5) for(int i=0;i<2;i++){ vec2 q=w.xz*(i==0?2.3:3.9)+float(i)*0.37; vec2 c=floor(q); float hh=fract(sin(dot(c,vec2(12.9898,78.233))+float(i)*3.1)*43758.5453); float t=fract(TIME*(1.0+0.6*hh)+hh*7.0); vec2 f=q-c-0.5-(hh-0.5)*0.4; float r=length(f); rg_+=f/max(r,0.02)*sin((r-t*0.48)*46.0)*smoothstep(0.13,0.0,abs(r-t*0.48))*(1.0-t); } nn=mix(nn,vec3(0.5+rp*0.05+rg_*0.38*(1.0-smoothstep(0.1,0.5,far)),1.0),pud); }      // rings of the drops in the puddles
+ if(night>0.02) EMISSION=a*pool(w.xz)*night*(1.0+0.8*rain); NORMAL_MAP=nn; NORMAL_MAP_DEPTH=0.9*(1.0-far*0.7)*mix(1.0,0.6,rain); }"
 ## Building walls. UV = metres along the wall and up from its foot; UV2 = wall length + 1000*style, wall height; COLOR = paint + seed.
 ## Windows, doors and shutters are drawn with real recess depth, so one quad per wall looks modelled.
 const WALL := "shader_type spatial; render_mode diffuse_burley; " + LAMP + "global uniform float night; uniform sampler2D plaster : source_color, filter_linear_mipmap_anisotropic, repeat_enable; uniform sampler2D pnrm : filter_linear_mipmap_anisotropic, repeat_enable; uniform sampler2D stone : source_color, filter_linear_mipmap_anisotropic, repeat_enable; uniform sampler2D noise : filter_linear_mipmap, repeat_enable; uniform sampler2D mask : filter_nearest, repeat_disable; uniform bool is_far=false; uniform float half_size=1000.0; uniform float chunks=20.0; uniform bool stripes=false;
-varying flat vec4 pc; varying flat vec2 dim; varying flat float style; varying highp vec3 w; varying vec3 vt;
+varying flat vec4 pc; varying flat vec2 dim; varying flat float style; varying flat float row; varying highp vec3 w; varying vec3 vt;
 float h1(vec2 p){ p=fract(p*vec2(0.1031,0.1171)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x*17.13); }
-void vertex(){ pc=COLOR; style=floor(UV2.x/1000.0); dim=vec2(UV2.x-style*1000.0,UV2.y); 
+void vertex(){ pc=COLOR; style=floor(UV2.x/1000.0); dim=vec2(UV2.x-style*1000.0,UV2.y); row=style>6.5?1.0:0.0; if(style>7.5) style=4.0; else if(style>6.5) style=0.0;      // 7, 8: a row of shops, seen from far
  if(is_far){ vec2 c=(CUSTOM0.xy+half_size)/(chunks*100.0); if(texelFetch(mask,ivec2(c*chunks),0).r>0.5) VERTEX=vec3(0.0,-500.0,0.0); }
  w=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz; vec3 N=NORMAL; vec3 T=abs(N.y)>0.9?vec3(1.0,0.0,0.0):normalize(cross(vec3(0.0,1.0,0.0),N)); vec3 v=CAMERA_POSITION_WORLD-w; vt=vec3(dot(v,T),v.y,dot(v,N)); TANGENT=T; BINORMAL=cross(N,T); }
 void fragment(){
@@ -86,6 +87,9 @@ void fragment(){
    } } }
  if(style==2.0){ float rr=sin(p.x*60.0)*0.5+0.5; a=mix(vec3(0.42,0.44,0.45),paint*0.8,0.45)*(0.7+0.4*rr*(1.0-smoothstep(0.02,0.06,px)))*(0.75+0.4*gr.r); a=mix(a,vec3(0.30,0.14,0.07),smoothstep(0.55,0.8,gr.g)*0.6); rg=0.55; nd=0.0; }
  a*=1.0-0.40*smoothstep(0.55,0.0,p.y)*step(-0.2,p.y); a*=1.0-0.22*smoothstep(0.9,0.0,dim.y-p.y)*float(style<4.5);
+ if(row>0.5&&p.y<3.95){ float n=max(1.0,floor(dim.x/4.6+0.5)); float sw=dim.x/n; float b=floor(p.x/sw); vec2 q=vec2(p.x-(b+0.5)*sw,p.y); float r=h1(vec2(b+pc.a*61.0,pc.a*23.0)); float in_=step(abs(q.x),sw*0.5-0.2); nd=0.0; em=vec3(0.0); rg=0.7;
+  vec3 bc=mix(mix(vec3(0.45,0.02,0.03),vec3(0.02,0.16,0.08),step(0.3,r)),mix(vec3(0.70,0.42,0.02),vec3(0.03,0.09,0.36),step(0.78,r)),step(0.55,r)); if(q.y>2.95){ float tx2=step(abs(q.y-3.45),0.16)*step(abs(q.x),sw*0.36)*(0.55+0.45*step(0.4,fract(q.x*2.3+r))); a=mix(a,mix(bc,vec3(0.85,0.78,0.55),tx2),in_); em=a*night*0.5*in_; }
+  else if(q.y>0.2){ vec2 g=floor(vec2(q.x/0.31+40.0,q.y/0.45)); float r3=h1(g+vec2(b*7.0+pc.a*50.0,3.0)); vec3 gc=mix(0.5+0.5*cos(6.283*(r3*0.35+r+vec3(0.0,0.33,0.67))),vec3(0.62,0.56,0.46),0.45); float sh=step(0.16,fract(q.y/0.45))*(0.55+0.6*fract(r3*7.0)); a=mix(a,mix(vec3(0.07,0.06,0.05),gc*0.55,sh),in_); em=a*in_*(0.25+1.6*night); if(q.y>2.45) { a=mix(a,mix(bc*0.9+0.05,vec3(0.78,0.75,0.68),step(0.5,fract(q.x/1.3))),in_); em*=0.2; } } }
  if(night>0.02) em+=a*pool(w.xz)*night*mix(1.0,0.10,smoothstep(3.0,9.5,p.y));
  ALBEDO=a; ROUGHNESS=rg; SPECULAR=sp; EMISSION=em; NORMAL_MAP=nm; NORMAL_MAP_DEPTH=nd*(1.0-smoothstep(0.03,0.12,px)); }"
 ## Flat roofs: stained concrete in world space. COLOR = tint; also used for tiled roofs through 'mode'.

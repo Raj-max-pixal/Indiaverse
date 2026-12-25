@@ -30,7 +30,7 @@ var fan_any := true
 static var OWN := ["bank", "campus", "motors", "home", "flat", "villa", "pent", "lobby", "hotelroom", "mall", "cinema", "store", "studio", "club", "games", "den", "bus", "coach", "plane"]      # rooms that hang their own lamps
 
 static func make(fac: Dictionary) -> Interior:
-	var i: Interior = RoomsNew.new(); i.f = fac; i.kind = fac.rk if fac.has("rk") else ROOM.get(fac.t, "store" if Goods.SOLD.has(fac.t) else "office"); i._r.seed = hash("%s%d%d" % [fac.t, int(fac.p[0]), int(fac.p[2])]); i.position = Vector3(fac.p[0], UP_AT, fac.p[2]); i._build(); return i
+	var i: Interior = RoomsCivic.fresh(fac); i.f = fac; i.kind = fac.rk if fac.has("rk") else ROOM.get(fac.t, "store" if Goods.SOLD.has(fac.t) else "office"); i._r.seed = hash("%s%d%d" % [fac.t, int(fac.p[0]), int(fac.p[2])]); i.position = Vector3(fac.p[0], UP_AT, fac.p[2]); i._build(); return i
 func _ready() -> void: physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 func _process(dt: float) -> void: for q in _fans: q.rotate_y(dt * 9.0 * q.get_meta("v", 1.0))
 func _solid(c: Vector3, s: Vector3) -> void: var q := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = s; q.shape = x; q.transform = _at * Transform3D(Basis(), c); _body.add_child(q)

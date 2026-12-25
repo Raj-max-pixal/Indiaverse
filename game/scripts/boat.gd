@@ -20,6 +20,7 @@ var _crew: Array[CharacterRig] = []
 var _wake := MeshInstance3D.new()
 var _trail: Array = []               # [position, direction, strength, age]
 var _spray: CPUParticles3D
+var _mist: CPUParticles3D
 var _prop: Node3D
 var _drop := 0.0
 static var _wm: ShaderMaterial
@@ -31,8 +32,8 @@ func _ready() -> void:
 	for m in _model.find_children("*", "MeshInstance3D", true, false): m.visibility_range_end = 420.0 if kind != "ferry" else 900.0
 	if not _wm: _wm = Mats.shader("shader_type spatial; render_mode cull_disabled, depth_draw_never, shadows_disabled; uniform sampler2D noise : filter_linear_mipmap, repeat_enable; varying vec3 w; void vertex(){ w=VERTEX; } void fragment(){ float e=abs(UV.x*2.0-1.0); float n=texture(noise,w.xz*0.55).g*0.55+texture(noise,w.xz*1.7).r*0.45; float s=COLOR.a; float edge=smoothstep(0.55,0.85,e)*smoothstep(1.0,0.90,e); float mid=smoothstep(0.55,0.0,e)*UV.y; ALBEDO=vec3(0.88,0.93,0.94); ROUGHNESS=0.85; SPECULAR=0.2; ALPHA=s*clamp((edge*0.9+mid)*smoothstep(0.46-0.16*s,0.60,n+0.12*mid),0.0,1.0)*0.85; }", {"noise": Mats.tex("noise.png")}); _wm.render_priority = 1
 	_wake.mesh = ImmediateMesh.new(); _wake.material_override = _wm; _wake.top_level = true; _wake.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _wake.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(_wake); _wake.global_transform = Transform3D.IDENTITY
-	_spray = CPUParticles3D.new(); _spray.amount = 130; _spray.lifetime = 0.7; _spray.emitting = false; _spray.local_coords = false; _spray.direction = Vector3(0, 1, -0.6); _spray.spread = 38; _spray.initial_velocity_min = 1.5; _spray.initial_velocity_max = 4.2; _spray.gravity = Vector3(0, -9, 0); _spray.scale_amount_min = 0.5; _spray.scale_amount_max = 1.6
-	var q := QuadMesh.new(); q.size = Vector2(0.055, 0.055); var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX; m.albedo_color = Color(0.92, 0.96, 0.97, 0.55); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES; m.albedo_texture = _dot(); q.material = m; _spray.mesh = q; _spray.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX; _spray.emission_box_extents = Vector3(size.x * 0.4, 0.05, 0.2); _spray.position = Vector3(0, 0.1, -size.z * (0.45 if kind in ["jetski", "surf"] else -0.28)); add_child(_spray)
+	_spray = WaterFx.drops(130, 0.7); _spray.lifetime = 0.7; _spray.emitting = false; _spray.local_coords = false; _spray.direction = Vector3(0, 1, -0.6); _spray.spread = 38; _spray.initial_velocity_min = 1.5; _spray.initial_velocity_max = 4.2; _spray.gravity = Vector3(0, -9, 0); _spray.scale_amount_min = 0.5; _spray.scale_amount_max = 1.6
+	_spray.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX; _spray.emission_box_extents = Vector3(size.x * 0.4, 0.05, 0.2); _spray.position = Vector3(0, 0.1, -size.z * (0.45 if kind in ["jetski", "surf"] else -0.28)); add_child(_spray); _mist = VehicleFx.puff(26, 0.9, 0.25, 1.5, Color(0.90, 0.95, 0.97, 0.28)); _mist.position = _spray.position; _mist.gravity = Vector3(0, -1.2, 0); add_child(_mist)
 static var _dt: GradientTexture2D
 static func _dot() -> Texture2D:
 	if not _dt: _dt = GradientTexture2D.new(); _dt.width = 32; _dt.height = 32; _dt.fill = GradientTexture2D.FILL_RADIAL; _dt.fill_from = Vector2(0.5, 0.5); _dt.fill_to = Vector2(0.5, 0.0); _dt.gradient = Gradient.new(); _dt.gradient.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0)])
@@ -41,7 +42,7 @@ func crew(seats: Array, sd: int) -> void:
 	for i in seats.size():
 		var g := RandomNumberGenerator.new(); g.seed = sd + i * 77; var L: String = "man_shirt" if i == 0 or kind == "boat" else ["man_shirt", "woman_kurta", "woman_sari", "man_veshti", "man_tee", "woman_tee"][g.randi() % 6]; var c := {"skin": Npc.SKINS[g.randi() % 4]}
 		for k in Npc.LOOKS[L]: c[k] = Npc.LOOKS[L][k][g.randi() % Npc.LOOKS[L][k].size()]
-		var r := CharacterRig.make(L, c); _model.add_child(r); r.position = seats[i][0]; r.rotation.y = seats[i][1]; r.sit = seats[i][2]; r.mesh.visibility_range_end = 130; r.mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _crew.append(r); r.animate(0.1)
+		var r := CharacterRig.make(L, c); _model.add_child(r); r.position = seats[i][0]; r.rotation.y = seats[i][1]; r.sit = seats[i][2]; r.until(130); r.lite.hide(); r.shadows(false); _crew.append(r); r.animate(0.1)
 func dismiss() -> void:
 	route = PackedVector3Array(); for c in _crew: c.queue_free()
 	_crew.clear()
@@ -135,7 +136,7 @@ func _tilt(dt: float) -> void:
 
 func _foam(dt: float, far: float) -> void:
 	var f := Vector3(sin(rotation.y), 0, cos(rotation.y)); var s := absf(_v.length()); var wet := not aground and global_position.y - water() < 0.4
-	_spray.emitting = wet and s > (4.0 if kind != "surf" else 4.5) and far < 6000;
+	_spray.emitting = wet and s > (4.0 if kind != "surf" else 4.5) and far < 6000; _mist.emitting = _spray.emitting
 	for q in _trail: q[3] += dt
 	while _trail.size() > 0 and _trail[0][3] > 5.0: _trail.pop_front()
 	_drop -= dt; if wet and s > 1.2 and far < 40000 and _drop <= 0: _drop = 0.12; _trail.append([global_position - f * size.z * 0.42, f.cross(Vector3.UP), clampf(s / 8.0, 0.15, 1.0), 0.0])

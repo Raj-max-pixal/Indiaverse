@@ -113,6 +113,7 @@ func burn(at: Vector3, big := 1.0) -> Fire:
 var _wrote := -999.0
 ## Two vehicles met too hard: after some minutes a patrol drives up, looks at the marks and writes it down.
 func accident(at: Vector3, hard: float) -> void:
+	main.civic.crash(at)
 	if hard < 6.0 or _t - _wrote < 300.0 or law().stars() > 0 or units.size() > 2: return
 	_wrote = _t; stats["accidents"] = int(stats.get("accidents", 0)) + 1
 	get_tree().create_timer(5.0, false).timeout.connect(func():
@@ -178,7 +179,8 @@ class Heli extends Node3D:
 		if _r: _r.rotate_y(dt * 34)
 		if _tail: _tail.rotate_x(dt * 50)
 		_spot.visible = World.night > 0.3 and not leaving; if _spot.visible: _spot.look_at(p + Vector3.UP, Vector3.FORWARD)
-		if leaving: if global_position.distance_to(p) > 190: force.heli = null; queue_free()
+		if leaving:
+			if global_position.distance_to(p) > 190: force.heli = null; queue_free()
 		else:
 			if DayNight.indoors: return
 			if Engine.get_physics_frames() % 40 == 0 and force._sight(global_position): force.law().sees(true)

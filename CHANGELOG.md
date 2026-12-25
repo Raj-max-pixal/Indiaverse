@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.12.0
+The game is now called MAZINDI, made by MULTIMAX. Your old saved games are still found.
+New: townspeople with ten face shapes for women and ten for men, beards, glasses, 17 hairstyles, sarees, lungis, kurtas and patterned cloth. Two people who look alike do not stand next to each other.
+New: 32 kinds of shops with their own goods, shelves and boards that you see from the street.
+New: softer rain with splashes, rings in puddles, water from roofs; a shower, a tap, a fountain. Rooms, buses and the space under an umbrella stay dry.
+New: a helper. Press F1 and ask in English or Tamil how to do something. It works without the internet.
+New: in the driver's seat. Key and starter, fuel, battery, belt, low and high beam, wipers, six horns, moving panel, seat, parking brake. A pickup comes when you break down. Vehicles can be stolen, reported and insured.
+New: your business. Opening hours, four sizes, a menu, hotel bookings, complaints, account book and tax. Taxi, delivery and rental companies with your own vehicles.
+New: people who are in a hurry, lose patience, say sorry, remember promises, sit with friends, fall ill, get promoted, change work and move house.
+New: an opening film, the camera that comes down from the sky, a view through your own eyes (V), photo mode, 14 helping stories with choices, respect in each town.
+New: five save places, autosave every five minutes, rescue of a broken save, lessons step by step, missions again, numbers, own keys, larger text, difficulty.
+Changed: a night lasts about four minutes. Most shops are open from 6 till late. You get tired more slowly and run longer.
+Changed: police come at once for an officer hurt or a robbed bank. For other people it takes much more than before. There are seven stars.
+Not finished: see docs/NEXT_LIST.md.
+
 ## 0.11.0
 New: thirst, a morning routine, wounds and treatment, a hospital with bandages and first-aid kits, a fridge, stove, microwave and washing machine that work. A saved game opens exactly where you stopped.
 New: homes of four kinds to rent, buy, sell and decorate; hotels with nights; a mall with two floors, escalator, trolley and till; cinema tickets with show times.
