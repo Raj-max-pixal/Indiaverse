@@ -7,6 +7,10 @@ New: everybody walks in an own way; heavy parcels slow you down. Seven voices fo
 New: listen at the tea stall, where all news is true. Old people tell of five hidden places in every town. Offices with tokens and a ration card, letters by post, a cricket cup between four streets.
 New: the rubbish vehicle with its tune, a recycling yard, gas cylinders for the kitchen. Towns vote: banners, meetings, a march, and what the winner promised is built.
 Changed: streets are about a quarter wider, so two vehicles pass each other. Every city was drawn anew for this from the open map. A house you bought stays yours.
+New: each state has its festival ground: bull taming in Tamil Nadu, snake boats in Kerala, kites in the north, kabaddi elsewhere. Share autos with passengers who talk. One day as traffic police.
+New: hideouts, a dealer in old things, lost gold at the roadside with a daily limit, vehicle doors that lock from inside.
+New: couples in the town, proposals in public, six outings with your partner, who also walks and rides with you.
+New: Paaru, the photo and video app of the town, with real events, followers and live video. A timetable that the trains keep, parcels to your door, warnings before heavy rain, a collection of all you have seen, neighbours who borrow sugar.
 New: a riding school with horses, a camp site with a fire, your own tent, a rock to climb with a rope, and marked treks to the highest ground in hilly towns.
 
 ## 0.12.0

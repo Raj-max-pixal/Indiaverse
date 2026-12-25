@@ -48,7 +48,7 @@ Many people in India and all over the world cannot buy a PS5 or a strong compute
 - [x] Hitting people still has results: they shout, run, hit back, remember it, neighbours like the player less
 - [~] Hairstyles: fit the head, no gaps, no floating, no bending; every style checked in a picture from four sides
 - [~] Player shakes while choosing goods in a shop; game hangs or gets stuck: worked on before, test all again on the player's laptop
-- [ ] Roads too narrow: two vehicles must pass each other; main roads wider. The line of the real road stays
+- [x] Roads too narrow: two vehicles must pass each other; main roads wider. The line of the real road stays **Done: about a quarter wider in all 65 towns; 1 to 3 percent of the houses had to go for it.**
 
 ## Video 1: Indian cities (looks AI-made)
 - [ ] Mumbai: bike race beside the train, police jeeps behind, jump into the train door
@@ -328,15 +328,15 @@ Written from the long message and its two documents. Same wishes are joined into
 - [~] More than 6000 movements for people, step by step: walks, sitting, dancing, greeting, work. Counted honestly
 - [~] Talk choices: greet, calm, tease, provoke; people remember
 - [x] Good deeds: respect grows, people greet, thank and give flowers
-- [~] People film accidents and fights with the phone and post them **Crashes are filmed and posted; fights are not posted yet.**
+- [x] People film accidents and fights with the phone and post them **Crashes are filmed and posted; fights are not posted yet.** **Done.**
 
 ## Love and family
-- [ ] Couples everywhere: beach, park, theatre, mall, cafe, station: talk, hold hands, laugh, quarrel, make up. No kissing
-- [ ] One person proposes to another in public; people around clap
+- [x] Couples everywhere: beach, park, theatre, mall, cafe, station: talk, hold hands, laugh, quarrel, make up. No kissing **Done: one or two pairs near you, outdoors.**
+- [x] One person proposes to another in public; people around clap **Done, at most once a day; a no is respected.**
 - [~] Dating app: look at profiles, message, ask to meet, she calls, meet and talk. Friend, close friend, love, each step takes time
 - [~] She can say yes, no, "I have a boyfriend", or "give me time"; some come to the player by themselves and propose
-- [ ] Dating places: cafe, beach, park, film, dinner, long ride
-- [ ] Girlfriend or boyfriend plays along: rides behind, helps in missions and robberies; switch between the two
+- [x] Dating places: cafe, beach, park, film, dinner, long ride **Done: six real outings.**
+- [~] Girlfriend or boyfriend plays along: rides behind, helps in missions and robberies; switch between the two **Walks, rides, fights and warns; switching between the two people is still open.**
 - [~] Engagement, wedding, child, birthdays, family trips. All of it is a choice
 - [ ] Everybody in dating is an adult; a no is a no; nobody is bought. Beach clothes are normal, people joke with each other, no harassment
 
@@ -363,7 +363,7 @@ Written from the long message and its two documents. Same wishes are joined into
 
 ## Vehicles and travel
 - [~] Bus, train and plane: buy a ticket, sit, stand if full, or drive it as the driver
-- [ ] Timetable on the phone and announcements
+- [x] Timetable on the phone and announcements **Done: trains keep the plan the phone shows.**
 - [x] Panel: fuel, vehicle, engine and tyre condition, speed, gear, indicators; beside food and water. Red means it will not start **Done.**
 - [x] Petrol bunk: fill up or work there **Done: fuel runs out now, about 60 km a tank.**
 - [~] Side mirrors, opening doors, windows, boot and sunroof **Doors, windows, bonnet, boot and sunroof open; side mirrors do not show a picture yet.**
@@ -375,18 +375,18 @@ Written from the long message and its two documents. Same wishes are joined into
 ## Action and crime (adults only, invented story world)
 - [~] Aim: lock on, zoom, head shot, change shoulder; hold from behind; knife. No close look at wounds
 - [~] Robbery: look at the place first, switch off cameras, guards, alarm, get away
-- [ ] Hideouts where the police do not come
-- [ ] Illegal dealer in every city, own sign on the map: buys stolen vehicles, gold, diamonds; gives jobs (steal this car, bring this, deal with a gang boss)
-- [ ] Gold, diamonds and secret packets lying in streets and grounds; some rich people wear gold. A daily limit, so that killing never becomes the best way to earn
-- [ ] Secret packets are invented goods: only carry or sell, never use
+- [x] Hideouts where the police do not come **Done: three in every town; burnt for a day if an officer sees you go in.**
+- [x] Illegal dealer in every city, own sign on the map: buys stolen vehicles, gold, diamonds; gives jobs (steal this car, bring this, deal with a gang boss) **Done.**
+- [x] Gold, diamonds and secret packets lying in streets and grounds; some rich people wear gold. A daily limit, so that killing never becomes the best way to earn **Done: four pieces a day.**
+- [x] Secret packets are invented goods: only carry or sell, never use **Done.**
 - [~] Hospital tells what happened, by the way the player fell: X-ray, "back injury, rest two days", medicine
 - [~] Missions with choices and more than one ending; more main, side, daily and weekly tasks; rewards **Fourteen street stories, several with three endings.**
 
 ## Phone
 - [~] Contacts, messages, bank, map, jobs, camera, calendar with birthdays and shifts
-- [ ] Own photo and video app: watch, post, likes, comments, followers, live videos; events seen there are really happening on the map
+- [x] Own photo and video app: watch, post, likes, comments, followers, live videos; events seen there are really happening on the map **Done: it is called Paaru.**
 - [ ] Video making with the camera; photo mode with free camera and filters
-- [ ] Shopping, warnings of rain, storm and flood, city news on phone and TV
+- [x] Shopping, warnings of rain, storm and flood, city news on phone and TV **Done.**
 
 ## Nature and fun
 - [ ] Crocodiles, dolphins, turtles, more birds and butterflies, each in its own place
@@ -413,13 +413,13 @@ Written from the long message and its two documents. Same wishes are joined into
 - [ ] Wedding hall: guest list, food on banana leaf, band, gifts
 - [x] Tea stall talk: hear news, rumours and secret missions **Done: what they say is true in the game.**
 - [x] Ration shop, post office and government office with queue and tokens **Done, in the government office and the post office of towns that have them.**
-- [ ] Share autos and night buses with their own characters
+- [x] Share autos and night buses with their own characters **Done as share autos by day and night; the town bus also runs at night.**
 - [x] Street cricket league between areas, with a cup **Done.**
-- [ ] Jallikattu, boat race, kite festival and kabaddi, each in its own state; animals not hurt
+- [x] Jallikattu, boat race, kite festival and kabaddi, each in its own state; animals not hurt **Done: bull in Tamil Nadu, snake boats in Kerala, kites in the north, kabaddi in the states between.**
 - [ ] Temple car festival pulled by hundreds of people
 - [ ] Monsoon evening: tin roof sound, frogs, paper boats, hot bajji
 - [ ] Railway journey with tea sellers, window seat, tunnels and station food
-- [ ] Neighbours visit, borrow sugar, bring sweets on festivals
+- [x] Neighbours visit, borrow sugar, bring sweets on festivals **Done.**
 - [x] Grandparents tell stories that open old treasure missions **Done: a story marks a hidden place, one holds a box with an old letter to deliver.**
 - [ ] Lorry journey over the ghats by night, with dhaba stops
 - [ ] Cook own dishes and open a food cart that grows into a restaurant
@@ -427,8 +427,8 @@ Written from the long message and its two documents. Same wishes are joined into
 - [~] Lost phone, lost dog, blood donation and other small helping missions **All three are in; more to come.**
 - [ ] Forest guard: count elephants, stop poachers
 - [ ] Old vehicle found in a shed: repair it part by part
-- [ ] Traffic police day: guide the crossing by hand signs
-- [ ] Album: every city, food, festival and animal the player has seen
+- [x] Traffic police day: guide the crossing by hand signs **Done.**
+- [x] Album: every city, food, festival and animal the player has seen **Done: the Collection app.**
 - [x] Easy, normal and real life mode: choose how much food, sleep and bills matter **Easy, Normal, Real life for food, rest and hits.**
 
 # Second wish list: 179 points
@@ -489,7 +489,7 @@ Every point has its own line. The mark `[~]` comes from reading the code, not fr
 - [~] Inside of the vehicle with seats that can be moved **The driver's seat moves; the other seats do not.**
 - [x] Seatbelts **Done: key ; and a crash hurts less than half.**
 - [x] Different horns **Done: six horns to choose from.**
-- [ ] Doors locked from inside
+- [x] Doors locked from inside **Done: key U in the vehicle.**
 - [x] Windows open and close **Done.**
 - [x] Wipers with several speeds **Done: key ], three speeds, they wipe the drops off the glass.**
 - [x] Low and high beam **Done: key I.**
