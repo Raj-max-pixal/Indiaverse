@@ -23,6 +23,8 @@ const GAMES := {
 	"drums": {"n": "Procession drum", "act": "drum", "of": 8, "speed": 1.7, "win": 80, "good": "Dhum dhaka dhum!", "bad": "The others turned to look."},
 	"kabaddi": {"n": "The raid", "act": "ready", "of": 5, "speed": 1.7, "fit": 0.02, "tired": 0.05, "good": "Touched! Kabaddi, kabaddi...", "bad": "Somebody has your ankle. Pull!"},
 	"kites": {"n": "Kite fight", "act": "lookup", "of": 5, "speed": 1.5, "good": "Cut! It sails away over the roofs.", "bad": "Too much string. It hangs."},
+	"balloon": {"n": "Balloon shooting", "act": "point", "hold": "rifle", "of": 6, "speed": 1.7, "price": 30, "good": "Pop!", "bad": "A hole in the sea breeze."},
+	"rings": {"n": "Ring toss", "act": "bowl", "of": 5, "speed": 1.6, "price": 20, "good": "It turns, it falls... over the bottle!", "bad": "It rolls away on the sand."},
 	"bull": {"n": "Hold the hump", "act": "hang", "of": 3, "speed": 2.2, "fit": 0.02, "tired": 0.06, "good": "It jumps, and you are still there!", "bad": "You sit in the straw. It looks at you kindly."},
 	"row": {"n": "Snake boat", "act": "hands", "hold": "rod", "of": 12, "speed": 1.8, "fit": 0.03, "tired": 0.07, "good": "Thi thi thara, thi thi thai!", "bad": "Your oar hits the one in front."},
 	"rope": {"n": "Pull the temple car", "act": "haul", "of": 8, "speed": 1.5, "fit": 0.02, "tired": 0.05, "good": "Ho! It rolls!", "bad": "You pulled when nobody else did."},
