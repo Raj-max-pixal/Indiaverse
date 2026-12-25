@@ -316,19 +316,19 @@ Written from the long message and its two documents. Same wishes are joined into
 - [ ] More houses that open inside
 
 ## Streets and people
-- [ ] Wall paintings: Pasumaiye Thunai, No Plastic, Save Water, Clean India, in the language of the place
+- [x] Wall paintings: Pasumaiye Thunai, No Plastic, Save Water, Clean India, in the language of the place **Done: four slogans on low walls.**
 - [~] Street cleaners with their own bright uniform
 - [ ] Rubbish vehicle goes from house to house, rings the bell, asks for wet and dry waste; recycling yard
 - [ ] Politicians in every city: posters on walls, party meetings on the road, rallies, peaceful protest, elections, phone message a day before. Invented leaders and parties
-- [ ] Temple visits: go inside, pray, bell, festival; more temple functions. Churches and mosques too
+- [~] Temple visits: go inside, pray, bell, festival; more temple functions. Churches and mosques too **Inside, bell, prayer, flowers and food done; no festival, no churches or mosques yet.**
 - [~] Milk, newspaper and food delivery, guards, mechanics, farmers, fishermen, builders at work
-- [ ] People washing vehicles, taking selfies and group photos, exercising in the park, families shopping
+- [~] People washing vehicles, taking selfies and group photos, exercising in the park, families shopping **Washing, group photos and exercise done.**
 - [ ] Rich people: own clothes, large houses, costly cars of our own design; poor and middle families too
 - [ ] Mothers take children to school in the morning and fetch them at 3; a child cries, the mother scolds and comforts; a lost child is found. Children cross roads safely and are never beaten or hurt
 - [~] More than 6000 movements for people, step by step: walks, sitting, dancing, greeting, work. Counted honestly
 - [~] Talk choices: greet, calm, tease, provoke; people remember
 - [x] Good deeds: respect grows, people greet, thank and give flowers
-- [ ] People film accidents and fights with the phone and post them
+- [~] People film accidents and fights with the phone and post them **Crashes are filmed and posted; fights are not posted yet.**
 
 ## Love and family
 - [ ] Couples everywhere: beach, park, theatre, mall, cafe, station: talk, hold hands, laugh, quarrel, make up. No kissing
@@ -351,9 +351,9 @@ Written from the long message and its two documents. Same wishes are joined into
 ## Home
 - [x] Wake, brush, wash, cook, fridge, washing machine, TV, floors, walls, furniture
 - [~] Own several homes, rent them out; penthouse, garage, lift that moves
-- [ ] Bills for electricity and water, water tank, water cut
+- [x] Bills for electricity and water, water tank, water cut **Done: weekly bill, power cut, dry days.**
 - [~] Garden in front: plant, water, grow, pick flowers and vegetables
-- [ ] Repair and improve the home
+- [x] Repair and improve the home **Done: six improvements.**
 
 ## Work, study, business
 - [~] Each job: uniform, times, tasks, salary, promotion, certificate, trophy, bonus. Police, doctor, nurse, teacher, professor, IT, petrol bunk, shop, driver of bus, train and taxi, pilot, farmer, fisher, builder, mechanic, firefighter
@@ -448,38 +448,38 @@ Every point has its own line. The mark `[~]` comes from reading the code, not fr
 - [ ] Personal photo album to look at memories
 
 ## 2. Indian street life
-- [ ] Newspaper stands with different newspapers
+- [x] Newspaper stands with different newspapers **Done: five invented papers.**
 - [~] Street-side cobblers repairing shoes
 - [~] Tailors stitching and repairing clothes
-- [ ] Ironing shops with steam irons
-- [ ] Street photographers taking instant photos
-- [ ] Roadside barbers cutting hair
-- [ ] Small repair shops for electronics
+- [x] Ironing shops with steam irons **Done: carts.**
+- [x] Street photographers taking instant photos **Done.**
+- [x] Roadside barbers cutting hair **Done.**
+- [x] Small repair shops for electronics **Done.**
 - [~] Water-can delivery vehicles
 - [ ] LPG cylinder delivery workers
-- [ ] Street musicians and traditional performers
-- [ ] People waiting outside medical shops
-- [ ] People buying flowers before going to the temple
-- [ ] Street vendors packing the goods sold
+- [~] Street musicians and traditional performers **Musicians done, no traditional performers yet.**
+- [x] People waiting outside medical shops **Done.**
+- [x] People buying flowers before going to the temple **Done.**
+- [x] Street vendors packing the goods sold **Done.**
 - [~] People bargaining with shopkeepers
-- [ ] Local announcements through loudspeakers
+- [x] Local announcements through loudspeakers **Done.**
 
 ## 3. Home
 - [~] Doorbell, visitors wait outside
 - [~] Answer the door or ignore the visitor
 - [~] Visitors sit in the living room
-- [ ] House keys and locked doors
-- [ ] Curtains that open and close
-- [ ] Windows that open for fresh air
-- [ ] Working fans and air conditioners
-- [ ] Light switches for every room
+- [x] House keys and locked doors **Done: a lost key keeps you out, a locksmith opens.**
+- [x] Curtains that open and close **Done.**
+- [x] Windows that open for fresh air **Done: street noise, cooler room.**
+- [x] Working fans and air conditioners **Done.**
+- [x] Light switches for every room **Done.**
 - [~] TV channels with invented programmes
-- [ ] Home cameras and door locks
+- [~] Home cameras and door locks **Peephole works; camera and code lock can be bought, no view of them on the phone yet.**
 - [~] Wash clothes and hang them to dry
-- [ ] Iron clothes before work
-- [ ] Change bedsheets and clean rooms
-- [ ] Visitors bring gifts at festivals
-- [ ] Maintenance workers and plumbers come home
+- [x] Iron clothes before work **Done: a little more pay.**
+- [x] Change bedsheets and clean rooms **Done.**
+- [x] Visitors bring gifts at festivals **Done.**
+- [x] Maintenance workers and plumbers come home **Done.**
 
 ## 4. Vehicles
 - [~] Key and ignition movements **Key ' starts and stops the engine and the starter turns first; the hand does not move to the key yet.**
@@ -521,20 +521,20 @@ Every point has its own line. The mark `[~]` comes from reading the code, not fr
 - [x] Move house and change jobs over time **Done.**
 
 ## 6. City
-- [ ] Public toilets and washrooms
-- [ ] Public drinking water
-- [ ] Foot overbridges
-- [ ] Underground passages for walkers
-- [ ] Parking buildings
-- [ ] Toll plazas on highways
-- [ ] Highway restaurants and rest stops
-- [ ] Charging stations for electric vehicles
-- [ ] Fire hydrants and emergency equipment
-- [ ] Fountains and water features
+- [x] Public toilets and washrooms **Done.**
+- [x] Public drinking water **Done.**
+- [x] Foot overbridges **Done.**
+- [x] Underground passages for walkers **Done.**
+- [x] Parking buildings **Done: walk up; driving up is not tested.**
+- [x] Toll plazas on highways **Done.**
+- [x] Highway restaurants and rest stops **Done.**
+- [x] Charging stations for electric vehicles **Done.**
+- [x] Fire hydrants and emergency equipment **Done.**
+- [x] Fountains and water features **Done.**
 - [~] Bus shelters with seats and route information
 - [~] Street lights that go on and off with day and night
-- [ ] Drains and stormwater channels
-- [ ] Public notice boards
+- [~] Drains and stormwater channels **Built; rain does not run into them yet.**
+- [x] Public notice boards **Done.**
 - [~] Building sites that slowly become finished buildings
 
 ## 7. Business
@@ -611,18 +611,18 @@ Every point has its own line. The mark `[~]` comes from reading the code, not fr
 - [x] Statistics: distance, places, jobs, vehicles **Done: pause menu, Numbers.**
 
 ## 11. Film feeling
-- [ ] Smooth change between play and film camera
-- [ ] Different camera angles at important story moments
+- [x] Smooth change between play and film camera **Done.**
+- [x] Different camera angles at important story moments **Done: over the shoulder, close, from the side, low.**
 - [~] Camera shake from driving and crashes
 - [~] Depth of field like a real lens
 - [ ] Film-like changes of weather
-- [ ] Faces show feelings during talk
-- [ ] Lips move with the spoken words
-- [ ] Different cameras indoors and outdoors
-- [ ] Film-like getting in and out of vehicles
+- [x] Faces show feelings during talk **Done for the person you talk to.**
+- [x] Lips move with the spoken words **Done: they follow the letters, not a recorded voice.**
+- [x] Different cameras indoors and outdoors **Done: nearer and wider inside.**
+- [x] Film-like getting in and out of vehicles **Done; can be switched off.**
 - [x] Opening film can be played again **In the credits.**
-- [ ] Music changes with place and situation
-- [ ] Own sounds for each city
+- [x] Music changes with place and situation **Done: chase, danger, dawn, rain, night drive, temple.**
+- [x] Own sounds for each city **Done by region: ten states and the hills.**
 
 ## 12. A world that grows
 - [~] Buildings are renovated over time

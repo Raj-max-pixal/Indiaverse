@@ -160,7 +160,7 @@ func v9_contest() -> void:
 	await secs(0.2); ok(int(Contest.book().points) >= 95 and int(Contest.book().place) == 1, "a perfect dish wins", Contest.book()); main.board.close()
 
 func v9_film() -> void:      # faces, shots, music, sounds of the town
-	await get_tree().process_frame; var F: Film = main.film; var P: Player = main.player; Settings.v.shots = true; await street()
+	await get_tree().process_frame; var F: Film = main.film; var P: Player = main.player; Settings.v.shots = true; Settings.v.npcs = 14; await street(); main.traffic.fresh = 3
 	ok(Face.lips("a") > 0.9 and Face.lips("m") == 0.0 and Face.mood("Thank you, friend") == "happy" and Face.mood("Get out, thief!") == "angry", "letters and moods are read")
 	var n: Npc = null
 	for i in 40:
