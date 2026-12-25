@@ -122,3 +122,9 @@ func v9_culturecity() -> void:
 	for id in ["madurai", "kanyakumari", "ooty"]:
 		await _city(id); var T := TempleSite.here(main); ok(T != null, "a temple in " + id, T.name_ if T else ""); if id == "ooty": continue
 		var L: Array = get_tree().get_nodes_in_group("interactable").filter(func(s): return s is Fair.Spot and s.label in ["Spices", "Cloth", "Brass and gifts", "Fruit"]); ok(L.size() > 0, "and the bazaar still has its land", L.size())
+## Every place we ship: is there land for the temple, and how far must one go? No walking, only the plan.
+func v9_cultureland() -> void:
+	var bad := []; for id in Place.index().keys():
+		if not FileAccess.file_exists("res://places/%s.place" % id): continue
+		await _city(id); var T := TempleSite.here(main); print("NOTE land ", id, " ", T.name_ if T else "NONE", " ", int(T.s.position.distance_to(main.spawn_point())) if T else -1); if T == null: bad.append(id)
+	ok(bad.is_empty(), "a temple in every place", bad)

@@ -53,16 +53,16 @@ func _busy_ground(p: Vector3, r: float) -> bool:
 		for i in range(1, l.pts.size()): if Geometry2D.get_closest_point_to_segment(c, Vector2(l.pts[i - 1].x, l.pts[i - 1].z), Vector2(l.pts[i].x, l.pts[i].z)).distance_to(c) < r + 7.0: return true
 	for w in World.P.head.get("runways", []): if Geometry2D.get_closest_point_to_segment(c, Vector2(w.a[0], w.a[2]), Vector2(w.b[0], w.b[2])).distance_to(c) < r + float(w.w) / 2 + 12.0: return true
 	return false
-func free_land(r: float, near_: float, far_: float, slope := 0.10) -> Vector3:
+func free_land(r: float, near_: float, far_: float, slope := 0.10, tight := false) -> Vector3:
 	var P := World.P; var c: Vector3 = main.spawn_point()
-	for i in 260:
-		var a := _r.randf() * TAU; var d := lerpf(near_, far_, float(i) / 260.0) + _r.randf() * 60.0; var p := c + Vector3(cos(a), 0, sin(a)) * d; if maxf(absf(p.x), absf(p.z)) > P.R - r - 20: continue
-		p.y = P.height(p.x, p.z); if p.y < 0.8 and P.sea or sites.any(func(s): return s.position.distance_to(p) < s.r + r + 8) or taken.any(func(q): return q[0].distance_to(p) < q[1] + r + 8): continue
+	var gap := 2.0 if tight else 8.0; var tries := 2600 if tight else 260; for i in tries:
+		var a := _r.randf() * TAU; var d := lerpf(near_, far_, float(i) / tries) + _r.randf() * 60.0; var p := c + Vector3(cos(a), 0, sin(a)) * d; if maxf(absf(p.x), absf(p.z)) > P.R - r - 20: continue
+		p.y = P.height(p.x, p.z); if p.y < 0.8 and P.sea or sites.any(func(s): return s.position.distance_to(p) < s.r + r + gap) or taken.any(func(q): return q[0].distance_to(p) < q[1] + r + gap): continue
 		var lo := p.y; var hi := p.y; var bad := false
 		for k in 12: var q := p + Vector3(cos(k * TAU / 12), 0, sin(k * TAU / 12)) * r * (1.0 if k % 2 else 0.6); var y := P.height(q.x, q.z); lo = minf(lo, y); hi = maxf(hi, y); if P.on_road(q, 2.5) or Sea.height(Vector3(q.x, y, q.z)) > y - 0.15 or k % 3 == 0 and Arrive.inside(P, q): bad = true; break
 		if bad or Arrive.inside(P, p) or hi - lo > r * slope or P.on_road(p, 3.0) or _busy_ground(p, r): continue
-		var ok := true; for x in [-1, 0, 1]: for z in [-1, 0, 1]: var ck := P.chunk_of(p + Vector3(x, 0, z) * (r + 14.0)); if ok and P.has_chunk(ck) and P.corners_near(ck, Vector2(p.x, p.z), r + 10.0) > 0: ok = false
-		if not ok or P.head.facilities.any(func(f): return Vector2(f.p[0] - p.x, f.p[2] - p.z).length() < r + 12): continue
+		var ok := true; for x in [-1, 0, 1]: for z in [-1, 0, 1]: var ck := P.chunk_of(p + Vector3(x, 0, z) * (r + 14.0)); if ok and P.has_chunk(ck) and P.corners_near(ck, Vector2(p.x, p.z), r + (1.0 if tight else 10.0)) > 0: ok = false
+		if not ok or P.head.facilities.any(func(f): return Vector2(f.p[0] - p.x, f.p[2] - p.z).length() < r + (6.0 if tight else 12.0)): continue
 		if P.head.get("landmarks", []).any(func(l): return Vector2(l.p[0] - p.x, l.p[2] - p.z).length() < r + 45): continue
 		if P.head.get("civic", []).any(func(b): return Vector2(b[0] - p.x, b[2] - p.z).length() < r + Vector2(b[5], b[6]).length() + 2.0): continue
 		var e := P.nearest(p, 8, 2); if e[0] < 0 or e[2] > 90: continue
@@ -79,9 +79,11 @@ func open(P: Place) -> void:
 		var s := Site.new(); s.kind = q[0]; s.r = q[1]; s.fair = self; s.position = at; s.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(s); sites.append(s); _level(s); call("_make_" + q[0], s)
 ## Every city has a temple. It is called when all others have their land (Culture.arrive), and it leaves the dice as they were: everything else keeps the place it had.
 func _temple() -> void:
+	if World.P == null or site("temple"): return
 	var dice := _r.state; _place_temple(); _r.state = dice
 func _place_temple() -> void:
 	_r.seed = hash(World.P.id) + 777; var at := Vector3.INF; for q in [[50.0, 600.0, 0.10], [50.0, 700.0, 0.24], [60.0, 1500.0, 0.14], [60.0, 2600.0, 0.24], [40.0, 4000.0, 0.40]]: if at == Vector3.INF: at = free_land(17.5, q[0], q[1], q[2])
+	for q in [[1300.0, 0.14], [2600.0, 0.30]]: if at == Vector3.INF: at = free_land(17.5, 40.0, q[0], q[1], true)      # a crowded old town: between the houses, wall to wall
 	if at == Vector3.INF: print("no land for a temple in ", World.P.id); return
 	var s := Site.new(); s.kind = "temple"; s.r = 17.5; s.fair = self; s.position = at; s.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(s); sites.append(s); _level(s); TempleSite.make(self, s)
 ## No tree stands in the middle of what we build, and where the floor is laid no grass comes through.
