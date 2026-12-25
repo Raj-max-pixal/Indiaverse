@@ -389,7 +389,7 @@ func _angry(n: Npc) -> bool:
 ## You typed something. The answer comes from who this person is.
 func tell(t: String) -> void:
 	var n := partner; if not is_instance_valid(n): return
-	hud.you(t); Voice.say(t, 5, false, 1.0, true); n._t = 20.0; reply.ask(n.brain, t, func(a: Array): if partner == n and is_instance_valid(n): _reply(n, a))
+	hud.you(t); Voice.me(t, player.look.begins_with("woman")); n._t = 20.0; reply.ask(n.brain, t, func(a: Array): if partner == n and is_instance_valid(n): _reply(n, a))
 func _reply(n: Npc, a: Array) -> void:
 	var b := n.brain; b.opinion = clampf(b.opinion + a[1], -1, 1); GameState.people[str(b.id)] = b.opinion; _said(a[0]); var act: String = a[2]
 	match act:

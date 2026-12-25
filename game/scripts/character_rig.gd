@@ -46,6 +46,14 @@ var _splay := 0.0            # how far apart the legs are in the modelled pose
 var _foot := Vector3.ZERO
 var _ankle := 0.0
 
+## How this person walks: length of the step, swing of the arms, sway of the hips, how far they bend forward, how much they bob. Set with stride().
+var gait := [1.0, 1.0, 0.0, 0.0, 0.0]
+var burden := 0.0                 # 0 nothing .. 1 a heavy load in the arms: short steps, weight leaned back, a slight sway
+## Their own way of walking from who they are: the old are careful, the brave walk wide, the hurried lean in, the heavy sway.
+func stride(old := false, brave := 0.5, hurry := 0.5, belly := 0.0, seed_ := 0) -> void:
+	var r := RandomNumberGenerator.new(); r.seed = seed_ + 7; var e := func(a: float) -> float: return r.randf_range(-a, a)
+	gait = [clampf(1.0 + (brave - 0.5) * 0.22 + (hurry - 0.5) * 0.16 - belly * 0.12 + e.call(0.07), 0.78, 1.2), clampf(1.0 + (brave - 0.5) * 0.8 + e.call(0.2), 0.45, 1.6), clampf(0.02 + belly * 0.05 + maxf(0, brave - 0.6) * 0.06 + e.call(0.015), 0.0, 0.09), (hurry - 0.5) * 0.10 - maxf(0, brave - 0.6) * 0.14 + e.call(0.025), clampf(e.call(0.012), 0, 0.012)]
+	if old: gait = [0.68 + e.call(0.05), 0.55, 0.035, 0.20 + e.call(0.05), 0.0]
 var tints := {}
 var head: MeshInstance3D      # townspeople: their face and hair are pieces of their own, see People
 var hair: MeshInstance3D
@@ -195,7 +203,7 @@ func animate(dt: float) -> void:
 	if rag: return
 	_t += dt; var run := smoothstep(2.4, 4.6, speed); var mv := smoothstep(0.05, 0.9, speed); var spr := smoothstep(4.5, 6.5, speed)
 	var amp := lerpf(0.40, 0.72, run) + spr * 0.16
-	if skirt: amp = minf(amp, 0.30)
+	amp *= lerpf(gait[0], 1.0, run) * (1.0 - 0.34 * burden); if skirt: amp = minf(amp, 0.30)
 	var step := 2.0 * (_thigh + _shin) * sin(amp) * (1.0 + 0.38 * run); var before := _phase
 	_phase = fposmod(_phase + dt * PI * speed / maxf(step, 0.3), TAU)
 	if mv > 0.5 and airborne < 0.3 and footstep.is_valid() and (before < PI) != (_phase < PI): footstep.call()
@@ -226,21 +234,21 @@ func animate(dt: float) -> void:
 	var hy: float = (-low) - (_thigh + _shin + _ankle)
 	if _kick >= 0: _kick += dt * 2.3; if _kick > 1.0: _kick = -1.0
 	if airborne > 0: hy *= 1.0 - airborne
-	hy += 0.05 * run * mv * absf(c)
+	hy += (0.05 * run + gait[4]) * mv * absf(c)
 	skel.set_bone_pose_position(_b.hips, _hips0 + Vector3(0, lerpf(hy, 0.0, sit), 0))
 	_flinch = maxf(0.0, _flinch - dt * 2.0)
-	var tw := s * lerpf(0.10, 0.20, run) * mv; var fwd: float = lerpf(0.03, 0.20, run) * mv + 0.12 * spr + 0.55 * cr + 0.12 * stance - 0.5 * _flinch - 0.42 * (sin(clampf(_kick, 0, 1) * PI) if _kick >= 0 else 0.0) + br + G.get("bend", 0.0) * gw
+	var tw := s * lerpf(0.10, 0.20, run) * mv; var fwd: float = lerpf(0.03, 0.20, run) * mv + 0.12 * spr + float(gait[3]) * (1.0 - run) * (1.0 - sit) - 0.15 * burden + 0.55 * cr + 0.12 * stance - 0.5 * _flinch - 0.42 * (sin(clampf(_kick, 0, 1) * PI) if _kick >= 0 else 0.0) + br + G.get("bend", 0.0) * gw
 	var gt: float = G.get("twist", 0.0) * gw; var gs: float = G.get("side", 0.0) * gw; var gh: Vector2 = G.get("head", Vector2.ZERO) * gw
 	if _punch >= 0:
 		_punch += dt * 3.2
 		if _punch > 1.0: _punch = -1.0
 	var pk := sin(clampf(_punch, 0, 1) * PI) if _punch >= 0 else 0.0; var px := (1.0 if _punch_side == "R" else -1.0) * pk
-	_q("hips", Quaternion(Vector3.UP, -tw * 0.6 + px * 0.15) * Quaternion(Vector3.BACK, lean * 0.25 + s * 0.02 * mv))
+	_q("hips", Quaternion(Vector3.UP, -tw * 0.6 + px * 0.15) * Quaternion(Vector3.BACK, lean * 0.25 + s * (0.02 + float(gait[2]) * (1.0 - run) + 0.05 * burden) * mv))
 	_q("spine", Quaternion(Vector3.UP, tw + px * 0.3 + gt) * Quaternion(Vector3.RIGHT, fwd * 0.5) * Quaternion(Vector3.BACK, lean * 0.35 + gs))
 	_q("chest", Quaternion(Vector3.UP, tw * 0.8 + px * 0.35) * Quaternion(Vector3.RIGHT, fwd * 0.5)); _rx("neck", -fwd * 0.4)
 	_q("head", Quaternion(Vector3.UP, head_look.x + gh.x - tw * 1.2 - px * 0.6) * Quaternion(Vector3.RIGHT, head_look.y + gh.y - fwd * 0.45 + sin(_t * 3.1) * 0.05 * talking))
 	for side in ["L", "R"]:
-		var sx := 1.0 if side == "L" else -1.0; var sw := -s * sx * lerpf(0.42, 0.85, run) * mv; var bend := lerpf(0.18 + 0.25 * mv, 1.45, run)
+		var sx := 1.0 if side == "L" else -1.0; var sw := -s * sx * lerpf(0.42 * float(gait[1]), 0.85, run) * mv; var bend := lerpf(0.18 + 0.25 * mv, 1.45, run)
 		var up := Vector3(sx * (0.17 + 0.05 * run), -cos(sw), sin(sw)); var fo := Vector3(sx * lerpf(0.07, -0.18, run), -cos(sw + bend), sin(sw + bend)); var fi := lerpf(0.25, 0.8, run)
 		if talking > 0 and side == "R": var w := talking * (0.5 + 0.5 * sin(_t * 2.6)); up = up.lerp(Vector3(-0.35, -0.8, 0.4), w); fo = fo.lerp(Vector3(-0.1, 0.35, 0.9), w); fi = 0.1
 		if gw > 0 and G.has(side.to_lower()): var g: Array = G[side.to_lower()]; up = up.lerp(g[0], gw); fo = fo.lerp(g[1], gw); fi = lerpf(fi, g[2], gw)

@@ -119,7 +119,7 @@ func _accept(k: String, n: Npc, f: Dictionary) -> void:
 	if not is_instance_valid(n): return
 	var M: Missions = main.missions; job = {"k": k, "who": n.brain, "n": n, "f": f, "home": n.global_position, "pay": 80, "title": {"parcel": "A small errand", "wallet": "The lost wallet", "bully": "Not in my street", "photo": "Smile, please", "run": "To the next corner", "lift": "A lift"}[k], "left": -1.0}; _sign.hide(); M._beam.hide(); M._clear()
 	match k:
-		"parcel": var to := Life.front(f, 1.4); var d := _gap(to); player.carrying = true; _point(to); job.left = 45 + d / 2.6; job.pay = 60 + int(d * 0.4); main.way = World.P.route(player.global_position, to); _say("Bring the packet to %s" % Life.title(f)); n._t = 0
+		"parcel": var to := Life.front(f, 1.4); var d := _gap(to); player.carrying = true; player.load_kg = [5.0, 9.0, 26.0][int(d) % 3]; _point(to); job.left = 45 + d / 2.6; job.pay = int((60 + d * 0.4) * (1.4 if player.load_kg > 20 else 1.0)); main.way = World.P.route(player.global_position, to); _say("Bring the packet to %s" % Life.title(f)); n._t = 0
 		"wallet": job.pay = 130; job.left = 150.0; M.scatter("wallet", n.global_position, 1, 34.0); _say("Look for the wallet on the ground nearby"); _beam.hide(); n._t = 160
 		"bully": job.pay = 380; _point(World.P.roadside(n.global_position + Vector3(9, 0, 9), 1.0, 0.8)); _say("Send the bullies home"); n._t = 60
 		"photo": job.pay = 70; job["mark"] = int(GameState.tally.get("photo", 0)); n._t = 90; n.rig.act = "wave"; n.state = "stand"; _say("Phone, Camera, then [F] for the main camera: take a photo of %s" % n.brain.name)

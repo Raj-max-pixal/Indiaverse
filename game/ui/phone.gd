@@ -342,15 +342,16 @@ func snap() -> String:
 	for i in 3: await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	var im := vp.get_texture().get_image(); vp.scaling_3d_scale = was; main.hud.show(); if px == 720 and im.get_height() > 720: im.resize(im.get_width() * 720 / im.get_height(), 720, Image.INTERPOLATE_LANCZOS)
-	DirAccess.make_dir_recursive_absolute(PHOTOS); var n := PHOTOS + "%s_%d.jpg" % [World.P.id, int(Time.get_unix_time_from_system())]; im.save_jpg(n, 0.92); _flash.color.a = 0.9; Sfx.play("click", -2, 0.7); _busy = false; GameState.count("photo"); main.contest.photo_taken(); GameState.toast.emit("Photo saved", "See it in Photos on your phone."); return n
+	DirAccess.make_dir_recursive_absolute(PHOTOS); var n := PHOTOS + "%s_%d.jpg" % [World.P.id, int(Time.get_unix_time_from_system())]; im.save_jpg(n, 0.92); _flash.color.a = 0.9; Sfx.play("click", -2, 0.7); _busy = false; GameState.count("photo"); Album.keep(n.get_file(), main); main.contest.photo_taken(); GameState.toast.emit("Photo saved", "See it in Photos on your phone."); return n
 var _pic := ""
 func _app_pics() -> void:
 	var v := _title("Photos"); var fs := DirAccess.get_files_at(PHOTOS) if DirAccess.dir_exists_absolute(PHOTOS) else PackedStringArray(); var l := Array(fs).filter(func(f): return f.ends_with(".jpg")); l.reverse()
 	if _pic != "" and FileAccess.file_exists(PHOTOS + _pic):
-		var t := TextureRect.new(); t.texture = ImageTexture.create_from_image(Image.load_from_file(PHOTOS + _pic)); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; t.custom_minimum_size = Vector2(W - 60, 200); v.add_child(t); _text(v, Place.index().get(_pic.get_slice("_", 0), {"name": ""}).name, 15)
+		var t := TextureRect.new(); t.texture = ImageTexture.create_from_image(Image.load_from_file(PHOTOS + _pic)); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; t.custom_minimum_size = Vector2(W - 60, 200); v.add_child(t); _text(v, Place.index().get(_pic.get_slice("_", 0), {"name": ""}).name, 15); if Album.of(_pic).size() > 0: _text(v, Album.text(_pic), 14)
 		_btn(v, "All photos", func(): _pic = ""; show_app("pics")); if not Web.on(): _btn(v, "Open the folder", func(): OS.shell_open(ProjectSettings.globalize_path(PHOTOS)))
 		_btn(v, "Delete this photo", func(): DirAccess.remove_absolute(PHOTOS + _pic); _pic = ""; show_app("pics")); return
 	if l.is_empty(): _text(v, "No photos yet. Open the camera."); return
+	_btn(v, "Look back", func(): _pic = Album.pick(l); show_app("pics"), "A photo from another day, with who was there")
 	var g := GridContainer.new(); g.columns = 2; v.add_child(g); for f in l.slice(0, 12):
 		var im := Image.load_from_file(PHOTOS + f); if im == null: continue
 		im.resize(134, 76); var b := TextureButton.new(); b.texture_normal = ImageTexture.create_from_image(im); b.pressed.connect(func(): _pic = f; show_app("pics")); g.add_child(b)

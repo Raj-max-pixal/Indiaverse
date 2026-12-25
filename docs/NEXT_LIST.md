@@ -436,16 +436,16 @@ Written from the long message and its two documents. Same wishes are joined into
 Every point has its own line. The mark `[~]` comes from reading the code, not from a new test.
 
 ## 1. Player realism
-- [ ] Character voice selection and different voice styles
+- [x] Character voice selection and different voice styles **Done: seven voices, from Windows voices; heard when you type a sentence.**
 - [ ] Character grows older over long play
-- [ ] Different walking styles by personality and fitness
+- [x] Different walking styles by personality and fitness **Done: from age, courage, hurry and build.**
 - [~] Reactions to heat, cold and heavy rain
 - [~] Sitting in different positions: cross-legged, on steps, on the floor
 - [~] Shopping bags, suitcases, boxes and other things are carried visibly
 - [~] A real wardrobe to change outfits
-- [ ] Different movements for carrying heavy things
+- [x] Different movements for carrying heavy things **Done: short steps, leaning back, slower.**
 - [~] Selfies with friends and family
-- [ ] Personal photo album to look at memories
+- [x] Personal photo album to look at memories **Done: each photo knows place, time, feast and which friends were near.**
 
 ## 2. Indian street life
 - [x] Newspaper stands with different newspapers **Done: five invented papers.**

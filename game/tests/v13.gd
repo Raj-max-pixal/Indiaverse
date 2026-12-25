@@ -195,3 +195,16 @@ func v9_grow() -> void:      # prices, crowds, works, children
 	for i in 80: GameState.day += 1; G._children(); if st.is_empty() or st[-1] != Growth.stage(K.kids[0]): st.append(Growth.stage(K.kids[0]))
 	ok(st == ["baby", "child", "teen", "grown"] and K.kids[0].get("job", "") == "engineer", "a child grows up and finds work", [st, K.kids[0].get("job")]); ok(h0 < 0.5 and Growth.tall(K.kids[0]) == 1.0, "and gets tall"); main.kin.page(); await secs(0.1); main.board.close()
 	var said: int = main.traffic.residents.filter(func(b): return Growth.remembered(b) != "").size(); ok(said > 5 and said < 60, "some people speak about the story", said); GameState.mission = 0; Growth.book()["story"] = 0; ok(main.traffic.residents.all(func(b): return Growth.remembered(b) == ""), "nobody before it happened"); GameState.owned = {}; K.kids.clear()
+func v9_walks() -> void:      # walking styles, loads, own voice, album
+	Settings.v.npcs = 12; await street(); main.traffic.fresh = 3; var a := CharacterRig.make("man_shirt"); var b := CharacterRig.make("man_shirt"); a.stride(true, 0.5, 0.3, 0.0, 1); b.stride(false, 1.0, 0.9, 0.0, 2); ok(a.gait[0] < 0.8 and a.gait[3] > 0.1 and b.gait[0] > 1.05 and b.gait[1] > 1.2, "the old and the bold walk differently", [a.gait, b.gait]); a.free(); b.free()
+	for i in 20: if main.traffic.people.size() < 8: await secs(0.5)
+	var g := {}; for n in main.traffic.people: g[str(n.rig.gait)] = true
+	ok(g.size() > 5, "everybody in the street has an own walk", g.size()); var foot := 0.0
+	for k in [0.0, 1.0]:
+		P.rig.burden = k; P.rig.speed = 1.4; var lo := 9.0; var hi := -9.0; var s: Skeleton3D = P.rig.skel
+		for i in 60: P.rig.animate(0.033); P.rig.burden = k; var z: float = s.get_bone_global_pose(s.find_bone("foot_L")).origin.z; lo = minf(lo, z); hi = maxf(hi, z)
+		if k == 0.0: foot = hi - lo
+		else: ok(hi - lo < foot * 0.85 and hi - lo > 0.1, "short steps with a heavy load", [foot, hi - lo])
+	P.carrying = true; P.load_kg = 26.0; await secs(1.0); ok(P.rig.burden > 0.9, "a heavy parcel is felt"); GameInput.virtual = {"forward": 1.0}; await secs(1.5); var slow := P.pace(); P.carrying = false; await secs(1.5); var fast := P.pace(); GameInput.virtual = {}; ok(slow < fast * 0.85 and P.rig.burden == 0.0, "and slows you down", [slow, fast])
+	ok(Voice.MINE.size() == 7, "seven voices"); GameState.more["voice"] = 2; ok(Voice.mine() == 2, "one is yours"); GameState.more.erase("album"); GameState.day = 10; GameState.hour = 18.0; var n: Npc = main.traffic.people[0]; n.global_position = P.global_position + Vector3(1.5, 0, 0); n.brain.opinion = 0.9
+	Album.keep("x_1.jpg", main); GameState.day = 13; var t := Album.text("x_1.jpg"); ok("3 days ago, in the evening near" in t and n.brain.name in t, "a photo remembers", t); ok(Album.pick(["y.jpg", "x_1.jpg"]) == "x_1.jpg" and Album.text("y.jpg") == "", "looking back prefers another day with friends")

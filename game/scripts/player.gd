@@ -13,7 +13,10 @@ var air: Skydive = null              # set while in the air with a parachute
 var heading := 0.0
 var stamina := 1.0
 var respawn := Vector3.ZERO
-var carrying := false
+var carrying := false:
+	set(v):
+		if v != carrying: load_kg = 6.0
+		carrying = v
 var arms: Arms = null                # what is drawn: a gun, a stick or nothing
 var body: Body = null                # hair, wet clothes, injuries: systems/body.gd
 var _shape := CapsuleShape3D.new()
@@ -76,6 +79,7 @@ func _physics_process(dt: float) -> void:
 	stamina = clampf(stamina + (-0.02 if sprinting else 0.10) * dt, 0, 1)
 	var top := lerpf(RUN + 0.7, SPRINT, smoothstep(0.0, 0.45, stamina)) if sprinting else (WALK if g.held("walk") or _crouch else RUN)
 	if body: top *= body.slow()
+	top *= 1.0 - 0.30 * rig.burden
 	if g.held("stance"): _stance = 1.6
 	_stance = maxf(0, _stance - dt)
 	_combo_t -= dt; if _combo_t <= 0: _combo = 0
@@ -108,7 +112,7 @@ func _physics_process(dt: float) -> void:
 	heading = lerp_angle(heading, target, 1 - exp(-12 * dt)); rig.rotation.y = heading
 	rig.speed = fast if _dodge <= 0 else 0.0; rig.airborne = move_toward(rig.airborne, 0.0 if is_on_floor() else 1.0, dt * 6); rig.crouch = move_toward(rig.crouch, 1.0 if _crouch else 0.0, dt * 6)
 	rig.stance = move_toward(rig.stance, 1.0 if _stance > 0 and not gun else 0.0, dt * 6); rig.lean = lerpf(rig.lean, (signf(_dodge_dir.rotated(Vector3.UP, -heading).x) * -0.9) if _dodge > 0 else 0.0, 0.2); rig.act = "swim" if _swim > 0.5 else (_emote if fast < 0.3 and _stance <= 0 else ""); rig.sit = 0; if arms and rig.act == "": rig.act = arms.pose()
-	rig.carry = move_toward(rig.carry, 1.0 if carrying else 0.0, dt * 5); _parcel.visible = carrying
+	rig.carry = move_toward(rig.carry, 1.0 if carrying else 0.0, dt * 5); _parcel.visible = carrying; rig.burden = move_toward(rig.burden, heft(), dt * 2)
 	_flat = move_toward(_flat, 1.2 if _swim > 0.5 and (fast > 0.6 or dive) else (0.25 if _swim > 0.5 else 0.0), dt * 2.5); rig.basis = Basis(Vector3.UP, heading) * Basis(Vector3.RIGHT, _flat); rig.position = Vector3.UP * (1.25 - 1.25 * cos(_flat)) - Vector3(sin(heading), 0, cos(heading)) * 1.25 * sin(_flat)
 	_body(dt); rig.animate(dt); cam.crouch = rig.crouch
 	if velocity.y < -8 and not is_on_floor() and wet < -20 and sky: sky.drop()
@@ -176,6 +180,9 @@ func damage(n: float) -> void:
 	elif living: living.hurt(n, _falling or vehicle != null)
 
 var want_out := false      # asked to get out: the vehicle brakes first. Set in main.gd, where getting in is read too, so one press does one thing
+## How heavy the thing in the arms is, 0 to 1. A tired or hurt body also walks another way.
+func heft() -> float: return (1.0 if load_kg >= 20 else 0.45) if carrying else 0.0
+var load_kg := 6.0
 func enter_vehicle(v: Vehicle) -> void:
 	if v.tipped != 0.0: v.set_right(); v._roll_over = maxf(v._roll_over, 0.01); GameState.toast.emit("Heave!", "It is back on its wheels."); _emote = "kneel"; get_tree().create_timer(0.8, false).timeout.connect(func(): if _emote == "kneel": _emote = ""); return
 	if carrying and v.kind == "scooter": GameState.toast.emit("Hands full", "You can't ride the scooter with a parcel. Take the auto."); return

@@ -21,4 +21,11 @@ static func say(t: String, seed_: int, woman: bool, loud := 1.0, first := false)
 	if _all.is_empty(): return
 	var o := _all.filter(func(q): return _woman(q[1]) == woman); var hit := not o.is_empty(); if not hit: o = _all
 	var h := absi(hash(seed_)); DisplayServer.tts_speak(t.replace("₹", "rupees "), o[h % o.size()][0], int(100 * loud * Settings.v.volume * Settings.v.vol_talk), (1.0 if hit else (1.35 if woman else 0.72)) * (0.88 + 0.24 * ((h / 7) % 100) / 100.0), 0.95 + 0.25 * ((h / 700) % 100) / 100.0, 0, first)
+## Your own voice: [name, pitch, pace]. The first one keeps you silent, the last ones suit an old or a very young grown-up.
+const MINE := [["Silent", 0.0, 1.0], ["Calm", 1.0, 0.92], ["Deep", 0.72, 0.95], ["Bright", 1.22, 1.05], ["Quick", 1.05, 1.25], ["Rough", 0.62, 1.05], ["Old", 0.82, 0.78]]
+static func mine() -> int: return clampi(int(GameState.more.get("voice", 1)), 0, MINE.size() - 1)
+static func me(t: String, woman := false) -> void:
+	var q: Array = MINE[mine()]; if q[1] <= 0.0 or not Settings.v.voices or Settings.v.volume <= 0.01 or voices().is_empty(): return
+	var o := _all.filter(func(v): return _woman(v[1]) == woman); if o.is_empty(): o = _all
+	DisplayServer.tts_speak(t.replace("₹", "rupees "), o[0][0], int(100 * Settings.v.volume * Settings.v.vol_talk), q[1] * (1.0 if _woman(o[0][1]) == woman else (1.3 if woman else 0.75)), q[2], 0, true)
 static func hush() -> void: if _asked and not _all.is_empty(): DisplayServer.tts_stop()
