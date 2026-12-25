@@ -88,3 +88,10 @@ func v9_film() -> void:
 	await secs(1.0); for n in L: n.state = "act"
 	var m := GameState.mail.size(); main.force.accident(road.p + road.d * 8.0, 7.0); await secs(0.6); ok(L.filter(func(n): return n.state == "film" and n.rig.act == "film").size() == 2, "two people film the crash", L.map(func(n): return n.state)); await secs(8.0)
 	ok(GameState.mail.size() > m and GameState.mail.any(func(q): return q[0] == "Street Talk"), "the video is posted", GameState.mail[0]); ok(str(Town.book().news[0][0]).begins_with("Crash filmed"), "and stands in the news", Town.book().news[0])
+func v9_front() -> void:      # nothing of the street stands between the road and the big things
+	Settings.v.npcs = 0; Settings.v.traffic = 0; await street(); var sp := P.get_world_3d().direct_space_state
+	for k in ["parking", "ev", "dhaba", "fountain", "toilet"]:
+		var t: Dictionary = things(k)[0]; await go(t, t.b[6] + 1.2); await secs(0.5); var bad := []; var z0: float = t.b[6] + 1.6; var W: float = t.b[5]; var own: Array = [P.get_rid()]; for q in t.n.get_children(): if q is CollisionObject3D: own.append(q.get_rid())
+		for i in 21:
+			var x := lerpf(-W * 0.92, W * 0.92, i / 20.0); var a: Vector3 = t.n.global_transform * Vector3(x, 0.8, z0); var q := PhysicsRayQueryParameters3D.create(a, t.n.global_transform * Vector3(x, 0.8, t.b[6] - 1.0), 0xffff, own); var h := sp.intersect_ray(q); if not h.is_empty(): bad.append([snappedf(x, 0.1), h.collider.name])
+		ok(bad.size() < 2, "free way in from the street (one thin pole is allowed): " + k, bad)
