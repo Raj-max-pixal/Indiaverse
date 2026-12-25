@@ -48,6 +48,7 @@ var kids := Kids.new()                  # children in the street
 var learn := Learn.new()                # courses, college, IT work
 var trade := Trade.new()                # prices, trolley, tailor, own shops
 var board := Board.new()                # pages of cards
+var house := House.new()                # switches, bell, keys, water, bills, repairs
 var living := Living.new()              # needs, wounds, bathroom, kitchen
 var way := PackedVector3Array()          # directions somebody gave you, drawn on the map
 var partner: Npc = null                  # who you are talking with
@@ -75,7 +76,7 @@ func _ready() -> void:
 	for n in [play, journey, work, heist, fair, dwell, shows, trade, motors, mirror, learn, kin, kids, vault, town, identity, season, street, board]: n.main = self
 	for n in [dwell, shows, trade, motors, mirror, learn, kin, kids, vault, town, identity, season, street]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
 	add_child(board); add_child(photo); dive.main = self; dive.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(dive); sport.main = self; add_child(sport); contest.main = self; add_child(contest); social.main = self; add_child(social); firms.main = self; add_child(firms); tutor.main = self; add_child(tutor)
-	living.main = self; living.process_mode = Node.PROCESS_MODE_PAUSABLE; player.living = living; add_child(living)
+	living.main = self; living.process_mode = Node.PROCESS_MODE_PAUSABLE; player.living = living; add_child(living); house.main = self; house.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(house)
 	for n in [arms, force, garage, cabin, body, play, journey, work, heist, fair]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
 	arrive.main = self; guide.main = self; warm.main = self; arrive.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(arrive); add_child(guide); add_child(warm)
 	add_child(reply); bag.main = self; typing.main = self; add_child(bag); add_child(typing); Profiles.use()

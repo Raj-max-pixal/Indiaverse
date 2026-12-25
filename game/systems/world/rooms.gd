@@ -22,6 +22,7 @@ func _wall(a: Vector3, b: Vector3, doors: Array, H: float, left: Color, right: C
 			_b.box("wood", m + Vector3.UP * 2.09, Vector3(dw if ax else 0.20, 0.08, 0.20 if ax else dw), DARK, "fblrtd")
 		s = c + dw / 2
 func _curtain(c: Vector3, w: float, h: float, yaw: float, col: Color) -> void:
+	if HouseKit.KIT.has(kind): return      # curtains of homes move: systems/living/house.gd
 	_b.xf = _at * Transform3D(Basis(Vector3.UP, yaw), c); _b.box("rail", Vector3(0, h / 2 + 0.06, 0.12), Vector3(w + 0.5, 0.03, 0.03), Color(0.70, 0.55, 0.30), "fblrtd")
 	for s in [-1, 1]:
 		for i in 6: var x: float = s * (w / 2 - 0.02 + i * 0.055); _b.box("linen", Vector3(x, 0, 0.11 + 0.03 * (i % 2)), Vector3(0.056, h + 0.1, 0.03), col * (0.80 if i % 2 else 1.0), "flr", true)

@@ -110,7 +110,7 @@ func _changed() -> void:
 func dirty() -> int:
 	var n := 0; var C: Dictionary = book().clothes
 	for k in C: if int(k) != GameState.outfit and float(C[k][0]) + float(C[k][1]) > 0.12: n += 1
-	return n + (1 if Body.book().dirt + Body.book().mud > 0.12 else 0)
+	return n + (1 if Body.book().dirt + Body.book().mud > 0.12 else 0) + int(House.book().get("wet_sheet", 0))
 func _laundry(q: Array) -> void:
 	var L: Life = main.life; var R: Dictionary = book().ready
 	if R.has("wash"):
