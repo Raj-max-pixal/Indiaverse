@@ -284,6 +284,7 @@ func use(q: Array) -> bool:
 	if q[1].begins_with("h_") and not own: GameState.toast.emit("Not your house", "First rent or buy it."); return true
 	if not own: return false
 	match q[1]:
+		"h_bin": main.rounds.take_out(); return true
 		"h_iron": _iron(q); return true
 		"h_rack": _drying(q); return true
 		"h_sheet": _sheets(q); return true

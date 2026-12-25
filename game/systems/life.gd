@@ -192,6 +192,8 @@ func _counter(f: Dictionary) -> void:
 		"college": main.learn.office(f); return
 		"school", "college", "library": ask(n, "Welcome! Sit in on a class? One hour, no fee.", [["Join the class", func(): skip(1.0); GameState.skill += 1; GameState.toast.emit("You learned something", "Study level %d. Each level adds 2%% to every salary, up to 20%%." % GameState.skill)], ["Another day", close]])
 		"police": _station_desk(n)
+		"govt": main.whispers.office(f)
+		"post": main.whispers.post(f)
 		_: ask(n, "The officer will see you. Any certificate, any form?", [["Just looking around", close]])
 
 func heal_all() -> void: GameState.health = maxf(GameState.health, main.living.cap())

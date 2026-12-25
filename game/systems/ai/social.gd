@@ -47,7 +47,9 @@ func option(n: Npc) -> Array:
 	var b := n.brain; var m := Reply.memory(b); if b.opinion < -0.1: return ["sorry", "I am sorry. That was wrong of me"]
 	if holding(b): return ["keep", "Here is the %s, as promised" % Goods.info(m.promise.what).n.to_lower()]
 	if m.get("friend", false) and (m.get("phone", false) or b.id % 7 == 0) and not m.has("promise"): return ["promise", "Tomorrow I will bring you something"]
+	if b.look == "woman_elder" and int(told.get(b.id, -9)) != GameState.day and b.opinion > -0.1: return ["story", "Tell me a story from the old days"]
 	return []
+var told := {}
 static func holding(b: Brain) -> bool: var p: Dictionary = Reply.memory(b).get("promise", {}); return p.size() > 0 and Goods.count(p.what) > 0
 func said(n: Npc, k: String) -> Array:
 	var b := n.brain; var m := Reply.memory(b)

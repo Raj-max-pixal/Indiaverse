@@ -36,6 +36,8 @@ func v9_vote() -> void:
 	var names := C.map(func(c): return c[0]); GameState.day += 1; ok(Politics.phase() == 0, "the day after"); Growth.of(World.P.id).work = {}; L.morning(); var T: Dictionary = Politics.town(); ok(T.get("leader", "") in names, "somebody won", T.get("leader")); ok(Growth.of(World.P.id).work.size() > 0, "and the promise is being built", Growth.of(World.P.id).work); L._slow = 0; await secs(0.6); ok(L._deco == null, "the banners are gone")
 func v9_crowds() -> void:
 	await street(); var L: Politics = main.politics; _phase(7); GameState.hour = 18.0; L._seen = {"march": 1, "protest": 1, "meeting": 1}; ok(L.meeting(), "a meeting"); await secs(3.0); ok(L.crowd.folk.size() == 10, "one speaks, nine listen", L.crowd.folk.size()); L._question(0); main.life._dlg[2][1].call(); L._clear(); await secs(0.2)
+func v9_march() -> void:
+	await street(); var L: Politics = main.politics; _phase(7); GameState.hour = 18.0; L._seen = {"march": 1, "protest": 1, "meeting": 1}
 	ok(L.march(), "a march"); await secs(1.0); if L.crowd.is_empty(): return
 	var a: Vector3 = L.crowd.folk[0].global_position; L._join(L.crowd.c); Engine.time_scale = 3.0
 	for i in 60: await secs(0.4); if L.crowd.is_empty() or float(L.crowd.get("mine", -1)) < 0: break

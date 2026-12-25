@@ -160,7 +160,7 @@ func _live(dt: float) -> void:
 	if crowd.k == "march":
 		crowd.s += dt * 0.8; if crowd.s > crowd.len - 6: crowd.node.queue_free(); crowd = {}; return
 		for g: CharacterRig in crowd.folk: var o: Vector2 = g.get_meta("off"); var a := Fair.at_way(crowd.way, crowd.s + o.y); var q: Vector3 = a[0] + Vector3.UP.cross(a[1]) * (o.x + 1.6); var y := World.surface(q, 2, 5); g.global_position = Vector3(q.x, y if y != INF else World.ground(q), q.z); g.rotation.y = lerp_angle(g.rotation.y, atan2(a[1].x, a[1].z), 1 - exp(-5 * dt)); g.speed = 0.8
-	crowd.left -= dt; var me: Vector3 = main.player.global_position; var c: Vector3 = crowd.folk[0].global_position; var d := c.distance_to(me); if crowd.left < 0 and d > 45 or crowd.left < -90 and d > 20 or d > 330: crowd.node.queue_free(); crowd = {}; return
+	crowd.left -= dt; var me: Vector3 = main.player.global_position; var c: Vector3 = crowd.folk[0].global_position; var d := c.distance_to(me); if crowd.left < 0 and d > 45 or crowd.left < -90 and d > 20 or d > (650.0 if crowd.k == "meeting" else 330.0) and crowd.left < 270: crowd.node.queue_free(); crowd = {}; return
 	_said -= dt; if _said < 0 and d < 55: _said = randf_range(8, 13); _shout(d)
 	if crowd.k == "march":
 		for k in main.traffic.cars: var v: Vector3 = c - k.global_position; if v.length() < 15 and v.dot(Vector3(sin(k.rotation.y), 0, cos(k.rotation.y))) > 0: k.halted = maxf(k.halted, 1.2)

@@ -41,6 +41,7 @@ var mirror := Mirror.new()
 var vault := Vault.new()                # the bank from inside
 var identity := Identity.new()          # what only this city has
 var rounds := Rounds.new()              # rubbish vehicle, gas delivery, recycling yard
+var whispers := Whispers.new()          # tea stall talk, hidden places, offices, letters, the street cup
 var politics := Politics.new()          # invented parties: posters, meetings, marches, a vote
 var growth := Growth.new()              # prices, crowds, public works, children who grow
 var film := Film.new()                  # shots, faces while talking, music that fits
@@ -81,7 +82,7 @@ func _ready() -> void:
 	for n in [play, journey, work, heist, fair, civic, dwell, shows, trade, motors, mirror, learn, kin, kids, vault, town, identity, season, street, board]: n.main = self
 	for n in [civic, dwell, shows, trade, motors, mirror, learn, kin, kids, vault, town, identity, season, street]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
 	add_child(board); add_child(photo); dive.main = self; dive.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(dive)
-	for n in [rounds, politics]: n.main = self; n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
+	for n in [rounds, politics, whispers]: n.main = self; n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
 	outdoors.main = self; outdoors.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(outdoors); sport.main = self; add_child(sport); contest.main = self; add_child(contest); social.main = self; add_child(social); firms.main = self; add_child(firms); tutor.main = self; add_child(tutor); film.main = self; add_child(film); growth.main = self; add_child(growth)
 	living.main = self; living.process_mode = Node.PROCESS_MODE_PAUSABLE; player.living = living; add_child(living); house.main = self; house.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(house)
 	for n in [arms, force, garage, cabin, body, play, journey, work, heist, fair]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
@@ -110,7 +111,7 @@ func _load_then(f: Callable) -> void:
 	if not World.P or World.P.id != GameState.place:
 		for v in vehicles: if is_instance_valid(v): v.queue_free()
 		tasks.leave(); vehicles.clear(); traffic.clear(); force.clear(); world.open(GameState.place); Venues.add(World.P, life); Shops.find(World.P); hubs.open(World.P); fair.open(World.P); identity.open(World.P); stands.open(World.P); traffic.settle(World.P); _park(); missions.people_here()
-	life.arrive(); town.arrive(); season.arrive(); street.arrive(); civic.arrive(); growth.arrive(); outdoors.arrive(); rounds.arrive(); politics.arrive(); if go_to != Vector2.INF: _at_pin()
+	life.arrive(); town.arrive(); season.arrive(); street.arrive(); civic.arrive(); growth.arrive(); outdoors.arrive(); rounds.arrive(); politics.arrive(); whispers.arrive(); if go_to != Vector2.INF: _at_pin()
 	if GameState.position == Vector3.ZERO: GameState.position = spawn_point(); GameState.yaw = PI - deg_to_rad(World.P.head.look)
 	player.respawn = spawn_point(); player.teleport(GameState.position, GameState.yaw); focus.position = GameState.position; world.focus = focus; _t = 0; traffic.fresh = 2.5; _after_load = f
 var touch := Touch.new()
@@ -295,12 +296,13 @@ func _offer(q: Array) -> Dictionary:
 	var f: Array = FOOD.get(World.P.head.state, ["Masala chai", "Samosa"])
 	match q[0]:
 		"bench": return {"label": "Sit down", "bench": q}
-		"tea": return {"label": "%s · ₹10" % f[0], "price": 10, "heal": 40, "name": f[0], "reply": "Strong, sweet and boiling hot. You feel better."}
+		"tea": return {"label": "%s · ₹10" % f[0], "price": 10, "heal": 40, "name": f[0], "reply": "Strong, sweet and boiling hot. You feel better.", "tea": true}
 		"stall": return {"label": "%s · ₹20" % f[1], "price": 20, "heal": 55, "name": f[1], "reply": "Straight from the pan."}
 	return {"label": "Cold drink · ₹25", "price": 25, "heal": 60, "name": "Cold drink", "reply": "Ice cold. Exactly what you needed."}
 func _buy(o: Dictionary) -> void:
 	if GameState.coins < o.price: GameState.toast.emit("Not enough money", "You need ₹%d. Finish a mission to earn more." % o.price); Sfx.play("fail", -10); return
 	GameState.coins -= o.price; life.eat(0.12 if o.price < 20 else 0.3, o.heal); Sfx.play("coin", -6); GameState.toast.emit(o.name, o.reply)
+	if o.get("tea", false): whispers.tea(player.global_position)
 func _air_prompt() -> void:
 	var h := sky_dive.height(); hud.air_line(h, -player.velocity.y if sky_dive.state != Skydive.PLANE else 0.0, Vector2(player.global_position.x - sky_dive.target.x, player.global_position.z - sky_dive.target.z).length() if sky_dive.target != Vector3.INF else -1.0)
 	hud.say_prompt({Skydive.PLANE: "[SPACE]  Jump out", Skydive.FALL: "[SPACE]  Open the parachute" if h < 500 or sky_dive.target == Vector3.INF else "[W] dive   [S] slow down   [A] [D] turn", Skydive.CHUTE: "[S]  Pull both brakes now for a soft landing" if h < 14 else "[A] [D] steer   [W] faster   [S] brake"}.get(sky_dive.state, ""))
@@ -331,7 +333,7 @@ func converse(n: Npc) -> void:
 	player.cam.side = 1.15; player.cam._want = 2.7; partner = n; _ask = []; Sfx.play("talk", -6, 1.0); var b := n.brain; var hi: String = Brain.HELLO.get(World.P.head.state, "Namaste")
 	var first := social.opening(n); _said(first if first != "" else b.line() if absf(b.opinion) > 0.5 else "%s! I'm %s." % [hi, b.name]); _choices()
 ## Midnight has passed.
-func new_day() -> void: force.morning(); cabin.morning(); firms.morning(); social.morning(); fair.new_day(); dwell.morning(); trade.morning(); kin.morning(); vault.morning(); town.morning(); growth.morning(); rounds.morning(); politics.morning(); season.morning(); Deeds.new_day()
+func new_day() -> void: force.morning(); cabin.morning(); firms.morning(); social.morning(); fair.new_day(); dwell.morning(); trade.morning(); kin.morning(); vault.morning(); town.morning(); growth.morning(); rounds.morning(); politics.morning(); whispers.morning(); season.morning(); Deeds.new_day()
 ## The story is spoken, each person with one voice, while two black bars close in.
 func _speak(who: String, t: String) -> void: hud.film(t != ""); if t != "": var n: Npc = missions.people.get(who); Voice.say(t, absi(hash(who.get_slice(",", 0))) % 97, n.brain.look.begins_with("woman") if n else who.begins_with("Lakshmi"), 1.0, true)
 func _said(t: String) -> void: hud.set_dialogue("%s, %s" % [partner.brain.full if partner.brain.full != "" else partner.brain.name, partner.brain.job], t); film.chat(partner, t); Voice.say(t, partner.brain.id, partner.brain.look.begins_with("woman"), 1.0, true)
@@ -362,6 +364,7 @@ func _talk() -> void:
 			if n.brain.opinion < -0.3: _said("Find it yourself.")
 			else: _ask = Talk.places_near(player.global_position); _said("Where do you want to go?" if not _ask.is_empty() else "I only know this street."); n.rig.act = "talk"
 		elif L[i][0] == "pair": _comment(n); return
+		elif L[i][0] == "story": social.told[n.brain.id] = GameState.day; var tale := whispers.tell(n.brain.id); _said(tale if tale != "" else "I told you everything I know. Now you tell me something."); _choices(); return
 		elif L[i][0] in ["sorry", "promise", "keep"]: _reply(n, social.said(n, L[i][0])); return
 		elif L[i][0] in ["friend", "number", "flirt"]:
 			_reply(n, {"friend": Reply.befriend, "number": Reply.number, "flirt": Reply.flirt}[L[i][0]].call(n.brain))
