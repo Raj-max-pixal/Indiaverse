@@ -555,26 +555,26 @@ Every point has its own line. The mark `[~]` comes from reading the code, not fr
 - [x] Business messages on the phone **Done.**
 
 ## 8. Games and activities
-- [ ] Badminton
+- [x] Badminton **Done: sports ground, first to seven.**
 - [~] Football
-- [ ] Volleyball
-- [ ] Table tennis
-- [ ] Chess
-- [~] Carrom
-- [ ] Bowling
-- [ ] Pool and snooker
+- [x] Volleyball **Done: up to three touches.**
+- [x] Table tennis **Done.**
+- [x] Chess **Done: full rules except taking in passing, against somebody who thinks ahead.**
+- [x] Carrom **Done: real rolling pieces.**
+- [x] Bowling **Done: five frames, ten pins that push each other.**
+- [x] Pool and snooker **Pool done with real rolling balls; no snooker.**
 - [ ] Horse riding
-- [ ] Archery
+- [x] Archery **Done: wind and a shaking hand.**
 - [ ] Rock climbing
 - [ ] Mountain trekking
 - [ ] Camping
-- [ ] Photo competitions
-- [ ] Cooking competitions
-- [ ] College sports tournaments
-- [ ] Fishing competitions
-- [ ] Street dance competitions
-- [ ] Local gaming tournaments
-- [ ] Treasure-hunt competitions
+- [x] Photo competitions **Done: the photo is judged by what is in it.**
+- [x] Cooking competitions **Done.**
+- [x] College sports tournaments **Done.**
+- [x] Fishing competitions **Done.**
+- [x] Street dance competitions **Done.**
+- [x] Local gaming tournaments **Done: three rounds.**
+- [x] Treasure-hunt competitions **Done: four clues against the clock.**
 
 ## 9. Story and missions
 - [ ] Help an elderly person reach a hospital
@@ -588,7 +588,7 @@ Every point has its own line. The mark `[~]` comes from reading the code, not fr
 - [x] Help a family move into a new house
 - [x] Treasure hunt across the whole city
 - [x] Help to organise a local festival
-- [ ] Take part in a regional sports competition
+- [x] Take part in a regional sports competition **Done.**
 - [x] Solve an invented mystery from history
 - [x] Help a lost tourist
 - [~] Missions that make a neighbourhood better **Clean street, festival lights, bell.**
@@ -628,7 +628,7 @@ Every point has its own line. The mark `[~]` comes from reading the code, not fr
 - [~] Buildings are renovated over time
 - [~] Businesses open, close and change owners
 - [ ] Roads and public works improve
-- [ ] People move to other neighbourhoods
+- [x] People move to other neighbourhoods **Done.**
 - [ ] Children grow older over a long time
 - [x] Businesses of the player grow **Done.**
 - [ ] Property prices change

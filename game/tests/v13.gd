@@ -106,3 +106,55 @@ func v9_chats() -> void:
 	for h in [9.0, 18.0]:
 		GameState.hour = h; T.stats["talked"] = 0; T.stats["began"] = 0; var spoke := 0; for i in 100: await secs(0.5); spoke += T.people.filter(func(n): return n.mood != "").size()
 		print("CHATS at ", h, " finished ", T.stats.get("talked", 0), " speaking ", spoke, " people ", T.people.size(), " in talk ", T.people.filter(func(n): return n.action == "chat").size())
+const IDLE := {"m": Vector2.ZERO, "down": false, "hit": false, "up": false, "x": 0.0, "y": 0.0, "jump": false}
+func inp(o: Dictionary) -> Dictionary: var d := IDLE.duplicate(); d.merge(o, true); return d
+func v9_sport() -> void:
+	await street(); GameState.coins = 5000; var S: Sport = main.sport; S.set_process(false); var r := []
+	S.begin("chess", "Selvam", 0.8, func(x: float): r.append(x)); var C: Sport.Chess = S.g; ok(C.legal(true).size() == 20, "twenty first moves", C.legal(true).size()); var e4 := func(a: int, b: int) -> void: S.advance(0.02, inp({"hit": true, "m": Vector2(200 + (a % 8) * 75 + 30, (a / 8) * 75 + 30)})); S.advance(0.02, inp({"hit": true, "m": Vector2(200 + (b % 8) * 75 + 30, (b / 8) * 75 + 30)}))
+	e4.call(52, 36); ok(not C.white and C.b[36] == "P", "pawn to e4"); var t0 := Time.get_ticks_msec(); var worst := 0
+	for i in 200: var t := Time.get_ticks_msec(); S.advance(0.05, inp({})); worst = maxi(worst, Time.get_ticks_msec() - t); if C.white: break
+	ok(C.white and C.b.filter(func(q): return q != "").size() == 32, "the answer comes", "%d ms, longest step %d ms" % [Time.get_ticks_msec() - t0, worst])
+	C.b.fill(""); C.b[4] = "k"; C.b[60] = "K"; C.b[63] = "R"; C.b[56] = "R"; C.moved = {}; C.white = true; ok(C.legal(true).has([60, 62]) and C.legal(true).has([60, 58]), "castling both ways"); var N: Array = Sport.Chess.play(C.b, [60, 62]); ok(N[61] == "R" and N[62] == "K", "the rook comes along"); C.b[13] = "r"; ok(not C.legal(true).has([60, 62]) and C.legal(true).has([60, 58]), "not through an attacked square")
+	C.b.fill(""); C.b[0] = "k"; C.b[8] = "p"; C.b[9] = "p"; C.b[63] = "R"; C.b[62] = "K"; C.b[15] = "R"; C.go([63, 7]) if false else null; C.b[1] = ""; C.white = true; C.go([15, 7]); ok(C.over and C.result == 1.0, "back-rank mate is seen", C.line); for i in 60: S.advance(0.05, inp({}))
+	ok(not S.on and r == [1.0], "the game closes and reports", r)
+	for q in [["pool", 0.9], ["carrom", 0.9]]:
+		r.clear(); S.begin(q[0], "Mani", q[1], func(x: float): r.append(x)); var D: Sport.Discs = S.g; D.me = false; D.think = 0; var n0: int = D.L.size(); var shots := 0; var bad := false
+		for i in 9000:
+			if not S.on or D.over: break
+			var was: bool = D.rolling; S.advance(0.03, inp({})); shots += int(D.rolling and not was); D.me = false if not D.rolling else D.me; D.mine = {true: 1, false: 2}
+			for b in D.L: if not D.R.grow(2).has_point(b.p): bad = true
+		ok(shots > 3 and not bad, "%s: the other side plays, nothing leaves the board" % q[0], [shots, n0, D.L.size()]); ok(D.L.size() < n0, "%s: something is pocketed" % q[0], n0 - D.L.size()); S.quit()
+	S.begin("pool", "Mani", 0.5, func(x: float): r.append(x)); var D2: Sport.Discs = S.g; S.advance(0.02, inp({"m": Vector2(900, 300), "down": true, "hit": true})); for i in 30: S.advance(0.02, inp({"m": Vector2(900, 300), "down": true}))
+	S.advance(0.02, inp({"m": Vector2(900, 300), "up": true})); ok(D2.rolling and D2.L[0].v.x > 100, "you shoot with the mouse", D2.L[0].v); S.quit()
+	ok(Sport.Bowls.score([10, 10, 10, 10, 10, 10, 10]) == 150, "all strikes in five frames: 150"); ok(Sport.Bowls.score([9, 1, 5, 0, 0, 0, 0, 0, 0, 0]) == 20, "a spare counts the next ball"); r.clear(); S.begin("bowling", "Bala", 0.9, func(x: float): r.append(x)); var B: Sport.Bowls = S.g
+	for i in 9000:
+		if not S.on: break
+		if B.me and B.ball.is_empty() and not B.over: B.throw(0.0, 0.012, 0.9, 0.0)
+		S.advance(0.04, inp({}))
+	ok(r.size() == 1 and B.rolls[0].size() >= 5, "five frames of bowling", [B.rolls, r]); r.clear(); S.begin("archery", "Vetri", 0.5, func(x: float): r.append(x)); var A: Sport.Bow = S.g
+	for i in 4000:
+		if not S.on: break
+		if A.me and A.fly <= 0 and not A.over: A.loose(Vector2(500 - A.wind * 60, 300), 1.0)
+		S.advance(0.04, inp({}))
+	ok(r == [1.0] and A.shots[0].min() == 10, "six perfect arrows win", A.shots)
+	for k in ["badminton", "tabletennis", "volleyball"]:
+		r.clear(); S.begin(k, "Sana", 0.5, func(x: float): r.append(x)); var R: Sport.Rally = S.g; var hits := 0; var long := 0
+		for i in 16000:
+			if not S.on: break
+			var y: float = Sport.Rally.FLOOR - 100 if k != "tabletennis" else R.base() - 40; var z: Vector2 = R.lands(R.ball, R.v, y); var x := 0.0; if (R.last == 1 or k == "volleyball") and R.live and k != "tabletennis": x = signf(z.x - 12 - R.p[0].x) if absf(z.x - 12 - R.p[0].x) > 12 else 0.0
+			var go: bool = R.can(0) and (R.ball.y > Sport.Rally.FLOOR - 200 or k == "tabletennis"); hits += int(go); S.advance(0.0167, inp({"x": x, "hit": go or not R.live and R.serve == 0 and R.pause < 0.3, "m": Vector2(randf_range(600, 900), 100)})); long = maxi(long, i)
+		ok(r.size() == 1 and maxi(R.pts[0], R.pts[1]) == 7, "%s to seven points" % k, [R.pts, hits, "%.0f s" % (long * 0.0167)]); ok(hits > 3, "%s: the ball comes back" % k, hits); S.quit()
+	S.set_process(true)
+func v9_contest() -> void:
+	await street(); GameState.coins = 5000; var C: Contest = main.contest; GameState.more.erase("contest"); var seen := {}; for d in 8: GameState.day = d; seen[Contest.today()] = 1
+	ok(seen.size() == 8, "eight kinds of competition in eight days"); for d in 8: GameState.day = d; if Contest.today() == "photo": break
+	ok(Contest.rivals().size() == 5 and Contest.rivals() == Contest.rivals(), "five others, fixed for the day"); C.page(); await secs(0.1); ok(main.board.press("Take part") and Contest.book().on, "you are in"); var j: int = C.judge(); ok(j >= 0 and j <= 100, "a photo gets points", j); C.photo_taken(); await secs(0.2); ok(Contest.book().done and main.board.on, "the result is shown", Contest.book()); main.board.close()
+	for d in range(8, 16): GameState.day = d; if Contest.today() == "hunt": break
+	C.enter(); ok(C.spots.size() > 1, "the hunt has clues", C.clue())
+	for i in 6:
+		if C.spots.is_empty(): break
+		P.teleport(C.spots[C.at][0] + Vector3.UP * 0.3); await secs(0.8)
+	await secs(0.3); ok(Contest.book().done and int(Contest.book().points) > 80, "found in time", Contest.book()); main.board.close(); for d in range(8, 24): GameState.day = d; if Contest.today() == "cook": break
+	C.enter(); await secs(0.2); for i in 3: ok(main.life.asking(), "question %d" % (i + 1)); var D: Array = Contest.DISHES[GameState.day % 3]; await _pick_(D[i + 1][0]); await secs(0.2)
+	ok(main.play.on, "then the stove"); while main.play.on: main.play.hit(main.play.zone.x + 0.01)
+	await secs(0.2); ok(int(Contest.book().points) >= 95 and int(Contest.book().place) == 1, "a perfect dish wins", Contest.book()); main.board.close()

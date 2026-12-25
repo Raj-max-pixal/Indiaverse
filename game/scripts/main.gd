@@ -74,7 +74,7 @@ func _ready() -> void:
 	arms.main = self; arms.player = player; force.main = self; force.player = player; garage.main = self; garage.player = player; cabin.main = self; cabin.player = player; body.main = self; body.player = player
 	for n in [play, journey, work, heist, fair, dwell, shows, trade, motors, mirror, learn, kin, kids, vault, town, identity, season, street, board]: n.main = self
 	for n in [dwell, shows, trade, motors, mirror, learn, kin, kids, vault, town, identity, season, street]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
-	add_child(board); add_child(photo); dive.main = self; dive.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(dive); social.main = self; add_child(social); firms.main = self; add_child(firms); tutor.main = self; add_child(tutor)
+	add_child(board); add_child(photo); dive.main = self; dive.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(dive); sport.main = self; add_child(sport); contest.main = self; add_child(contest); social.main = self; add_child(social); firms.main = self; add_child(firms); tutor.main = self; add_child(tutor)
 	living.main = self; living.process_mode = Node.PROCESS_MODE_PAUSABLE; player.living = living; add_child(living)
 	for n in [arms, force, garage, cabin, body, play, journey, work, heist, fair]: n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
 	arrive.main = self; guide.main = self; warm.main = self; arrive.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(arrive); add_child(guide); add_child(warm)
@@ -146,6 +146,8 @@ var dive := Dive.new()
 var tutor := Tutor.new()
 var firms := Firms.new()
 var social := Social.new()
+var sport := Sport.new()
+var contest := Contest.new()
 var teach := false
 func to_menu() -> void: save(); _load_then(open_menu)
 func new_game(at := "chennai") -> void:
@@ -198,7 +200,7 @@ func _web_mouse() -> void:
 	if c: _held = true
 	elif _held: _held = false; pause()
 	elif Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not hud.on_phone_icon(): Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-func can_phone() -> bool: return state == PLAY and not (store.on or board.on or phone.on or bag.on or typing.on or helper.ui.on or race.active() or fly.on or player.air or life.busy.size() > 0 or missions.talking() or partner or life.asking())
+func can_phone() -> bool: return state == PLAY and not (store.on or board.on or sport.on or phone.on or bag.on or typing.on or helper.ui.on or race.active() or fly.on or player.air or life.busy.size() > 0 or missions.talking() or partner or life.asking())
 func pause() -> void: state = PAUSED; get_tree().paused = true; GameInput.enabled = false; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; menu.open("pause")
 ## A shop or the phone takes the keys and shows the mouse; the street goes on.
 func busy(yes: bool) -> void: _handed = Engine.get_process_frames(); GameInput.enabled = not yes; if not Touch.on: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if yes else Input.MOUSE_MODE_CAPTURED

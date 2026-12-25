@@ -18,6 +18,7 @@ const GAMES := {
 	"plough": {"n": "Work in the field", "act": "sweep", "hold": "rod", "of": 5, "speed": 1.0, "fit": 0.02, "tired": 0.06, "good": "A straight row.", "bad": "That row walks like a snake."},
 	"milk": {"n": "Milking", "act": "kneel", "of": 5, "speed": 1.1, "good": "It rings in the bucket.", "bad": "She moved. Slowly, slowly."},
 	"code": {"n": "Fixing the bug", "act": "type", "of": 6, "speed": 1.5, "win": 0, "good": "Test passes.", "bad": "It works on your machine only."},
+	"stir": {"n": "At the stove", "act": "sweep", "hold": "rod", "of": 5, "speed": 1.2, "good": "It smells right.", "bad": "Too long. A little burnt."},
 	"drums": {"n": "Procession drum", "act": "drum", "of": 8, "speed": 1.7, "win": 80, "good": "Dhum dhaka dhum!", "bad": "The others turned to look."},
 	"safe": {"n": "The old safe", "act": "kneel", "of": 4, "speed": 2.1, "good": "Click.", "bad": "Nothing. Again."},
 }

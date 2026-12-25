@@ -160,7 +160,8 @@ func _inside() -> bool:
 		"tv", "seat": _watch(best[1] == "seat")
 		"bath": _bath()
 		"complaint": _complaint()
-		"gym_run", "gym_lift", "gym_push", "pool", "golf", "carrom", "dance", "sing", "air": main.play.begin(best[1], best)
+		"pool", "carrom", "bowling": main.sport.begin(best[1], ["Selvam", "Mani", "Bala", "Ritu"][randi() % 4], randf_range(0.35, 0.7))
+		"gym_run", "gym_lift", "gym_push", "golf", "dance", "sing", "air": main.play.begin(best[1], best)
 		"boss": main.heist.boss()
 		"study":
 			if main.learn.at_desk(): return true
