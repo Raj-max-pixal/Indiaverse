@@ -54,14 +54,19 @@ func _site(k: String, from: Vector3, at_: Vector3, n := "") -> void:
 	P_at(s.to_global(Vector3(from.x, 0, from.z + 6.0))); await w(2.0); await look(n if n != "" else "s_" + k, s.to_global(from), s.to_global(at_))
 func sites() -> void:
 	GameState.hour = 16.0; await _site("shoot", Vector3(-7.0, 3.0, 8.5), Vector3(0.6, 1.2, -1.0)); await _site("love", Vector3(4.5, 2.3, 9.0), Vector3(0, 1.4, -2.0))
-	await _site("cart", Vector3(3.0, 2.0, 5.0), Vector3(0, 0.9, 0)); await _site("shed", Vector3(3.0, 2.0, 5.0), Vector3(0, 0.9, 0)); await _site("wedding", Vector3(-9.5, 2.6, 5.5), Vector3(-1.5, 1.2, -2.0))
+func sites2() -> void:
+	GameState.hour = 16.0; await _site("cart", Vector3(3.0, 2.0, 5.0), Vector3(0, 0.9, 0)); await _site("shed", Vector3(3.0, 2.0, 5.0), Vector3(0, 0.9, 0))
+func wed() -> void:
+	GameState.hour = 16.0; await _site("wedding", Vector3(-9.5, 2.6, 5.5), Vector3(-1.5, 1.2, -2.0))
 func wildlife() -> void:
 	var W: Wild = main.wild; var sh := SeaLife.beach(Vector3.ZERO); var o := Sea.out(sh); var l := o.cross(Vector3.UP); GameState.hour = 9.0; P_at(sh - o * 8.0); await w(1.0); var a := sh + o * 26.0; W._pod_at = a; W._pod_dir = l
 	for d in W.pod: d[0].show()
 	W.set_process(false); for i in 80: W._swim(1.0 / 60); await get_tree().process_frame
 	for q in W.pod.size(): var d: Node3D = W.pod[q][0]; var h := Sea.height(d.global_position); d.global_position.y = h + [0.7, 0.2, 0.9, 0.0][q]; d.rotation.x = [-0.3, 0.5, 0.1, -0.7][q]
 	var m: Vector3 = W.pod[0][0].global_position; await look("dolphins", m - o * 9.0 + l * 3.0 + Vector3.UP * 1.6, m - l * 2.0 + Vector3.UP * 0.3, 45); W.set_process(true)
-	GameState.hour = 5.9; P_at(sh - o * 12.0); var t := Node3D.new(); W.add_child(t); var tm := MeshInstance3D.new(); tm.mesh = Wild.turtle_mesh(); t.add_child(tm); W.turtle = t; t.set_meta("t", 0.0); var tp := sh - o * 8.0; tp.y = World.ground(tp + Vector3.UP); t.global_position = tp; t.rotation.y = atan2(-o.x, -o.z) + 0.6; GameState.hour = 4.9; W._hatch(); await w(1.0); GameState.hour = 9.0; W.set_process(false); await look("turtle", tp + o * 1.9 + l * 1.3 + Vector3.UP * 1.1, tp + Vector3.UP * 0.1, 50)
+func beasts() -> void:
+	var W: Wild = main.wild; var sh := SeaLife.beach(Vector3.ZERO); var o := Sea.out(sh); var l := o.cross(Vector3.UP); P_at(sh - o * 12.0); W.set_process(false)
+	var t := Node3D.new(); W.add_child(t); var tm := MeshInstance3D.new(); tm.mesh = Wild.turtle_mesh(); t.add_child(tm); W.turtle = t; t.set_meta("t", 0.0); var tp := sh - o * 8.0; tp.y = World.ground(tp + Vector3.UP); t.global_position = tp; t.rotation.y = atan2(-o.x, -o.z) + 0.6; W._hatch(); GameState.hour = 9.0; await w(1.0); await look("turtle", tp + o * 1.9 + l * 1.3 + Vector3.UP * 1.1, tp + Vector3.UP * 0.1, 50)
 	var c := MeshInstance3D.new(); c.mesh = Wild.croc_mesh(); add_child(c); c.global_position = tp + l * 6.0; c.global_position.y = World.ground(c.global_position + Vector3.UP); await look("croc", c.global_position + Vector3(2.4, 1.3, 2.4), c.global_position + Vector3.UP * 0.2, 50); c.queue_free()
 	var f: Array = W.flies[0]; f[0].show(); f[0].global_position = tp + Vector3.UP * 1.0; f[1].rotation.z = 0.5; f[2].rotation.z = -0.5; await look("butterfly", f[0].global_position + Vector3(0.22, 0.2, 0.22), f[0].global_position, 40)
 func car() -> void:
@@ -70,4 +75,10 @@ func car() -> void:
 		if not done: done = main.fair.start_parade()
 		if not done: main.player.teleport(main.player.global_position + Vector3(60, 0, 40), 0); await w(0.4)
 	if not done: print("view no_car"); return
-	var C: Node3D = main.fair.parade.big; await w(2.0); var b := C.global_basis; await look("car", C.global_position + b * Vector3(9.0, 4.0, 17.0), C.global_position + Vector3.UP * 4.0, 55)
+	var Q: Dictionary = main.fair.parade; await w(2.5); var C: Node3D = Q.car; var a := Fair.at_way(Q.way, Q.s + 17.0); var f: Vector3 = a[1]; var o: Vector3 = a[0]; o.y = C.global_position.y; var up := Vector3.UP
+	await look("car", o + up * 3.2 + up.cross(f) * 1.5, C.global_position + up * 3.6, 68); a = Fair.at_way(Q.way, Q.s + 5.0); await look("car2", a[0] + up * 2.3 + up.cross(a[1]) * -3.5, a[0] + a[1] * 6.0 + up * 0.8 + up.cross(a[1]) * 1.0, 60)
+
+func dhaba() -> void:
+	GameState.hour = 21.0; var H: Haul = main.haul; H.start(Haul.LOADS[0]); await w(0.5); main.player.leave_vehicle(); var d: Node3D = H.dhaba; P_at(d.to_global(Vector3(0, 0, 5.0))); await w(3.0); await look("dhaba", d.to_global(Vector3(-4.5, 2.2, 7.5)), d.global_position + Vector3.UP * 1.2, 55)
+func tunnel() -> void:
+	var J: Journey = main.journey; J._begin("coach", "Test", 100, 80.0, "SL", true, func(): pass); J.checked = true; J._call = 999.0; await w(1.0); main.hud.visible = false; await shot("coach_day", PI / 2, 0.0); J.t = 80 * 0.25; J._tun = 1.0; await w(0.3); await shot("coach_tunnel", PI / 2, 0.0)

@@ -30,7 +30,8 @@ var lat := 0.0                  # metres left of the normal line, while passing 
 var _lat_to := 0.0
 var _look := 0.0
 var _tilt := 0.0
-var _served := -1               # bus stop already done
+var _served := []               # bus stops already done on this street; two may lie close together
+var _served_e := -1
 var _rider: CharacterRig = null
 var _trip := 0.0
 var _say: Bubble = null
@@ -134,10 +135,11 @@ func _stop_for(left: float) -> float:
 		if z < 1.6 and q.length() < 9: halted = maxf(halted, 6.0) if fare.state == "act" else halted; if fare.state == "act": var n := fare; n._leave(); n.ride = self; n.state = "board"
 		return maxf(0, z - 1.0) * 0.8 if z < 16 else 99.0
 	if kind == "bus":
+		if _served_e != e * 2 + int(dirn > 0): _served_e = e * 2 + int(dirn > 0); _served.clear()
 		for q in mgr._stops.get(e, []):
-			if q[1] == _served or q[2] != dirn and not World.P.eoneway(e): continue
+			if q[1] in _served or q[2] != dirn and not World.P.eoneway(e): continue
 			var z: float = (q[0] if dirn > 0 else World.P.elen[e] - q[0]) - s; if z < -2 or z > 26: continue
-			if z < 1.2 or left < 1.5 and z < 9: _served = q[1]; halted = 7.0; _lat_to = 0.0; mgr.bus_at(self, global_position); return 0.0
+			if z < 1.2 or left < 1.5 and z < 9: _served.append(q[1]); _served.append_array(mgr._stops[e].filter(func(o): return absf(o[0] - q[0]) < 25.0).map(func(o): return o[1])); halted = 7.0; _lat_to = 0.0; mgr.bus_at(self, global_position); return 0.0
 			return maxf(0.6, z * 0.6)
 	return 99.0
 ## Stuck behind something slow: look left and right for a line that is free, the way drivers here really do.

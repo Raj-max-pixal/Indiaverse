@@ -8,7 +8,7 @@ New: a food cart that grows into a restaurant, an old motorbike to repair, anima
 New: dolphins, turtles, butterflies and a crocodile, each in its own place. Wet evenings with frogs, paper boats and hot bajji. A film set where you begin as an extra. Weddings with a band, a guest book and gifts.
 New: a night lorry job with a dhaba half way. A day with the forest guard in hill towns. Long train rides with a tunnel and a small station with food at the window.
 Changed: shops are open day and night. Bullets and guns cost much less. Sand and grass slow a vehicle down.
-Fixed: getting into a vehicle after a crash, far falls after small touches, street lights that did not break, passengers who ran behind, stalls without E, drinks that did not help against thirst, senseless answers, streets that stood still after a crash, waking up in the wrong house after loading.
+Fixed: getting into a vehicle after a crash, far falls after small touches, street lights that did not break, passengers who ran behind, stalls without E, drinks that did not help against thirst, senseless answers, streets that stood still after a crash, waking up in the wrong house after loading, buses that waited forever where two stops are close together.
 New: towns that change. Prices of homes and shops follow how well the town does, streets are fuller on some days, trees, squares, lamps and pumps get built, your children grow up and find work, people remember what you did in the story.
 
 New: everybody walks in an own way; heavy parcels slow you down. Seven voices for yourself. Photos remember place, day and friends.

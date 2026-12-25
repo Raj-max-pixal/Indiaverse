@@ -245,3 +245,13 @@ func v9_haul() -> void:
 	var a := Vector2(H.run.to.x - P.global_position.x, H.run.to.z - P.global_position.z).length(); ok(a > 250 and is_instance_valid(H.dhaba), "the dhaba is a drive away", a); H.run.sleepy = 0.95; var dark := 0.0; for i in 80: await secs(0.1); dark = maxf(dark, H._fade.color.a)
 	ok(dark > 0.2, "eyes fall shut", dark); var v: Vehicle = P.vehicle; P.leave_vehicle(); var d := H.dhaba.to_global(Vector3(-0.4, 0, 2.4)); await at(near(d)); await secs(1.0); ok(P.is_on_floor() and H._spot.label != "", "at the dhaba", P.global_position.distance_to(d)); GameState.hunger = 0.8; H._use(); await _answer("Dal and hot"); await secs(0.4); ok(H.run.k == 1 and GameState.hunger < 0.5 and H.run.sleepy < 0.6, "eaten, awake", [H.run.k, GameState.hunger, H.run.sleepy])
 	P.enter_vehicle(v); await secs(1.0); v.speed = 0.0; v.global_position = near(H.run.to) + Vector3.UP * 0.4; await secs(1.0); ok(H.run.is_empty() and GameState.coins > c + 1000, "paid before sunrise", GameState.coins - c)
+func v9_buswhy() -> void:
+	Settings.v.npcs = 0; Settings.v.traffic = 0; await _open("nagercoil"); var T: Traffic = main.traffic; var l: Dictionary = T.lines[0]; for x in T.lines: if x.to[1][x.nodes[0]] < l.to[1][l.nodes[0]]: l = x
+	var c := TrafficCar.make("bus", Brain.make(5, World.P.head.state, "driver")); c.mgr = T; c.line = l; c.heading_to = 1; T.add_child(c); var q := -1; for x in World.P.nodes[l.nodes[0]]: if TrafficCar.usable(World.P, x, "bus") and l.to[1].has(World.P.enode(x / 2, 1 - x % 2)): q = x
+	c.start(q / 2, 1 if q % 2 == 0 else -1, 0.5); T.set_physics_process(false)
+	for i in 110:
+		P.teleport(c.global_position + Vector3(12, 0.5, 12)); await secs(0.2)
+		if i == 100: print("NOTE gap ", c._gap, " halted ", c.halted, " wait ", c.waiting, " wreck ", c.wrecked, " curve ", c._curve.size(), " near ", main.vehicles.filter(func(v): return v.global_position.distance_to(c.global_position) < 25).map(func(v): return [v.kind, c.to_local(v.global_position)]), " npc ", get_tree().get_nodes_in_group("npc").filter(func(v): return v.global_position.distance_to(c.global_position) < 15).size(), " units ", main.force.units.size(), " cars ", T.cars.size())
+		if i % 25 == 0 and i < 110: print("NOTE ", i, " e ", c.e, " s ", snappedf(c.s, 0.1), " len ", snappedf(World.P.elen[c.e], 0.1), " v ", snappedf(c.speed, 0.1), " left ", l.to[1].get(World.P.enode(c.e, 1 if c.dirn > 0 else 0), -1), " pos ", c.global_position)
+func v9_moved() -> void:
+	for id in ["puducherry", "warangal"]: await _open(id); ok(World.P.id == id and P.is_on_floor(), id + " opens from the second folder")

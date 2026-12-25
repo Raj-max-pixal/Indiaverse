@@ -25,25 +25,41 @@ static func _wing(s: float, c: Color) -> ArrayMesh:
 	var b := MeshBuilder.new(); var P := [Vector3(0, 0, 0.012), Vector3(s * 0.045, 0, 0.035), Vector3(s * 0.050, 0, 0.0), Vector3(0, 0, -0.008)]; var Q := [Vector3(0, 0, -0.004), Vector3(s * 0.036, 0, -0.004), Vector3(s * 0.030, 0, -0.036), Vector3(0, 0, -0.016)]
 	for q in [[P, c], [Q, c.darkened(0.18)]]: var e: Array = q[0]; b.quad("flat", e[0], e[1], e[2], e[3], q[1]); b.quad("flat", e[3], e[2], e[1], e[0], q[1])
 	b.box("flat", Vector3.ZERO, Vector3(0.005, 0.005, 0.05), Color(0.08, 0.06, 0.05), "fblrtd"); return b.commit()
-static func _body(b: MeshBuilder, mat: String, rings: Array, c: Color, wide := 1.0) -> void:      # a round body along z: rings are [z, radius, height of the middle]
-	for i in rings.size() - 1:
-		for k in 10:
-			var a0 := k * TAU / 10; var a1 := (k + 1) * TAU / 10; var p := func(q: Array, a: float) -> Vector3: return Vector3(cos(a) * float(q[1]) * wide, float(q[2]) + sin(a) * float(q[1]), float(q[0]))
-			var belly := c.lightened(0.55) if sin((a0 + a1) / 2) < -0.45 else c; b.quad(mat, p.call(rings[i], a0), p.call(rings[i], a1), p.call(rings[i + 1], a1), p.call(rings[i + 1], a0), belly); b.quad(mat, p.call(rings[i], a1), p.call(rings[i], a0), p.call(rings[i + 1], a0), p.call(rings[i + 1], a1), belly)
+static func _body(b: MeshBuilder, mat: String, rings: Array, c: Color, wide := 1.0) -> void:      # a smooth round body along z, from the nose back: rings are [z, radius, height of the middle]
+	var s := b.surf(mat); var n := 16; var k0 := s.v.size()
+	for r in rings.size():
+		var q: Array = rings[r]; var a: Array = rings[maxi(r - 1, 0)]; var e: Array = rings[mini(r + 1, rings.size() - 1)]; var da: float = a[0] - e[0]; var dr: float = e[1] - a[1]
+		for i in n + 1:
+			var w := TAU * i / n; var o := Vector3(cos(w) / wide, sin(w), 0); s.v.append(b.xf * Vector3(cos(w) * float(q[1]) * wide, float(q[2]) + sin(w) * float(q[1]), float(q[0]))); s.n.append((b.xf.basis * (o * da + Vector3(0, 0, dr))).normalized()); var tg := b.xf.basis * Vector3(-sin(w), cos(w), 0); s.t.append_array([tg.x, tg.y, tg.z, 1.0]); s.u.append(Vector2(float(i) / n * 2.0, float(q[0]) * 1.5)); s.c.append(c.lerp(c.lightened(0.55), smoothstep(0.35, 0.65, -sin(w))))
+	for r in rings.size() - 1: for i in n: var a := k0 + r * (n + 1) + i; var e := a + n + 1; s.i.append_array([a, a + 1, e, a + 1, e + 1, e])
 static func _fin(b: MeshBuilder, mat: String, e: Array, c: Color) -> void: b.quad(mat, e[0], e[1], e[2], e[3], c); b.quad(mat, e[3], e[2], e[1], e[0], c)
 static func _dolphin() -> ArrayMesh:
 	var b := MeshBuilder.new(); var c := Color(0.30, 0.36, 0.42); _body(b, "gloss", [[1.18, 0.02, -0.04], [1.0, 0.05, -0.03], [0.92, 0.12, 0.0], [0.62, 0.21, 0.02], [0.15, 0.25, 0.02], [-0.45, 0.17, 0.0], [-0.95, 0.06, 0.0], [-1.08, 0.02, 0.0]], c)
 	_fin(b, "gloss", [Vector3(0, 0.24, 0.16), Vector3(0, 0.50, -0.18), Vector3(0, 0.46, -0.24), Vector3(0, 0.22, -0.16)], c); for s in [1.0, -1.0]: _fin(b, "gloss", [Vector3(0, 0, -1.0), Vector3(s * 0.34, 0.0, -1.28), Vector3(s * 0.28, 0.0, -1.34), Vector3(0, 0, -1.14)], c); _fin(b, "gloss", [Vector3(s * 0.18, -0.10, 0.48), Vector3(s * 0.48, -0.26, 0.16), Vector3(s * 0.40, -0.26, 0.10), Vector3(s * 0.18, -0.12, 0.26)], c)
 	return b.commit()
+## A leg or flipper: a round limb from a to b that gets thinner.
+static func _limb(b: MeshBuilder, mat: String, a: Vector3, e: Vector3, r0: float, r1: float, c: Color, flat := 1.0) -> void:
+	var z := (e - a).normalized(); var x := Vector3.UP.cross(z).normalized() if absf(z.y) < 0.95 else Vector3.RIGHT; var keep := b.xf; b.xf = keep * Transform3D(Basis(x, z.cross(x), z), a); var n := a.distance_to(e); _body(b, mat, [[n, r1 * 0.3, 0.0], [n * 0.9, r1, 0.0], [n * 0.4, (r0 + r1) * 0.52, 0.0], [0.0, r0, 0.0]], c, flat); b.xf = keep
 static func turtle_mesh(k := 1.0) -> ArrayMesh:
-	var b := MeshBuilder.new(); var c := Color(0.34, 0.36, 0.22); b.xf = Transform3D(Basis.from_scale(Vector3(0.36, 0.20, 0.46) * k), Vector3(0, 0.05 * k, 0)); b.lathe("gloss", Vector3.ZERO, [Vector2(1, 0), Vector2(0.95, 0.35), Vector2(0.7, 0.75), Vector2(0.35, 0.96), Vector2(0, 1)], 12, c); b.xf = Transform3D()
-	b.box("flat", Vector3(0, 0.05, 0) * k, Vector3(0.60, 0.05, 0.78) * k, Color(0.72, 0.68, 0.46), "fblrd"); _body(b, "flat", [[0.42 * k, 0.05 * k, 0.09 * k], [0.52 * k, 0.075 * k, 0.11 * k], [0.62 * k, 0.05 * k, 0.10 * k], [0.66 * k, 0.01 * k, 0.09 * k]], Color(0.42, 0.44, 0.30))
-	for s in [1.0, -1.0]: _fin(b, "flat", [Vector3(s * 0.26, 0.05, 0.30) * k, Vector3(s * 0.62, 0.02, 0.10) * k, Vector3(s * 0.56, 0.02, -0.02) * k, Vector3(s * 0.26, 0.05, 0.12) * k], Color(0.38, 0.40, 0.28)); _fin(b, "flat", [Vector3(s * 0.22, 0.05, -0.28) * k, Vector3(s * 0.42, 0.02, -0.44) * k, Vector3(s * 0.34, 0.02, -0.52) * k, Vector3(s * 0.16, 0.05, -0.38) * k], Color(0.38, 0.40, 0.28))
+	var b := MeshBuilder.new(); var shell := Color(0.16, 0.13, 0.07); var skin := Color(0.20, 0.22, 0.15); var o := Transform3D(Basis.from_scale(Vector3.ONE * k), Vector3.ZERO)
+	b.xf = o * Transform3D(Basis.from_scale(Vector3(0.34, 0.19, 0.45)), Vector3(0, 0.07, 0)); b.lathe("flat", Vector3.ZERO, [Vector2(1.06, 0), Vector2(1.04, 0.10), Vector2(0.96, 0.32), Vector2(0.76, 0.68), Vector2(0.42, 0.93), Vector2(0, 1)], 18, shell)
+	for q in [[0.0, 0.30, 0.15], [0.0, 0.03, 0.17], [0.0, -0.24, 0.15], [0.18, 0.17, 0.12], [-0.18, 0.17, 0.12], [0.18, -0.10, 0.12], [-0.18, -0.10, 0.12]]:      # the plates of the shell
+		var u := Vector2(q[0] / 0.34, q[1] / 0.45); var h := 0.07 + 0.19 * sqrt(maxf(0.05, 1.0 - u.length_squared() * 0.95)); var nrm := Vector3(u.x / 0.34, 2.6 * maxf(0.2, 1.0 - u.length()) / 0.19 * 0.4, u.y / 0.45).normalized(); var rx := nrm.cross(Vector3(0, 0, 1)).normalized() * -1.0; b.xf = o * Transform3D(Basis(Vector3.UP.cross(Vector3(0, 0, 1)), Vector3.UP, Vector3(0, 0, 1)) if u.length() < 0.1 else Basis(rx * -1.0, nrm, (rx * -1.0).cross(nrm)).orthonormalized(), Vector3(q[0], h - 0.004, q[1])); b.lathe("flat", Vector3.ZERO, [Vector2(q[2] * 0.56, 0), Vector2(q[2] * 0.50, 0.014), Vector2(0, 0.020)], 6, Color(0.30, 0.24, 0.11))
+	b.xf = o; _body(b, "flat", [[0.68, 0.012, 0.085], [0.645, 0.045, 0.09], [0.57, 0.072, 0.105], [0.50, 0.060, 0.095], [0.38, 0.070, 0.085]], skin)
+	for s in [1.0, -1.0]: _limb(b, "flat", Vector3(s * 0.24, 0.06, 0.26), Vector3(s * 0.62, 0.015, 0.02), 0.085, 0.055, skin, 1.0); _limb(b, "flat", Vector3(s * 0.20, 0.06, -0.30), Vector3(s * 0.38, 0.015, -0.52), 0.07, 0.05, skin); b.box("flat", Vector3(s * 0.055, 0.13, 0.60), Vector3(0.018, 0.022, 0.022), Color(0.02, 0.02, 0.02), "fblrt")
 	return b.commit()
+const CROC := [[1.62, 0.035, 0.10], [1.52, 0.085, 0.105], [1.20, 0.095, 0.115], [1.00, 0.115, 0.135], [0.84, 0.165, 0.17], [0.62, 0.170, 0.18], [0.40, 0.225, 0.20], [0.05, 0.255, 0.20], [-0.35, 0.235, 0.19], [-0.75, 0.160, 0.155], [-1.25, 0.095, 0.105], [-1.75, 0.045, 0.06], [-2.15, 0.008, 0.03]]
+static func _croc_top(z: float) -> float:
+	for i in CROC.size() - 1: if z <= CROC[i][0] and z >= CROC[i + 1][0]: var u: float = (CROC[i][0] - z) / (CROC[i][0] - CROC[i + 1][0]); return lerpf(CROC[i][1] + CROC[i][2], CROC[i + 1][1] + CROC[i + 1][2], u)
+	return 0.05
 static func croc_mesh() -> ArrayMesh:
-	var b := MeshBuilder.new(); var c := Color(0.25, 0.27, 0.17); _body(b, "bark", [[1.55, 0.03, 0.12], [1.45, 0.09, 0.12], [1.05, 0.12, 0.13], [0.85, 0.19, 0.17], [0.45, 0.25, 0.20], [-0.25, 0.27, 0.20], [-0.75, 0.17, 0.16], [-1.35, 0.09, 0.10], [-2.0, 0.01, 0.04]], c, 1.25)
-	for i in 11: for s in [0.09, -0.09]: b.box("flat", Vector3(s, 0.40 - absf(i - 4) * 0.028, 0.45 - i * 0.17), Vector3(0.05, 0.06, 0.09), c.darkened(0.25), "fblrt")
-	for s in [1.0, -1.0]: b.box("flat", Vector3(s * 0.12, 0.33, 0.92), Vector3(0.05, 0.05, 0.06), Color(0.80, 0.66, 0.15), "fblrt"); for z in [0.42, -0.42]: b.box("flat", Vector3(s * 0.38, 0.09, z), Vector3(0.26, 0.10, 0.16), c, "fblrt"); b.box("flat", Vector3(s * 0.50, 0.03, z + 0.10), Vector3(0.14, 0.05, 0.24), c, "fblrt")
+	var b := MeshBuilder.new(); var c := Color(0.15, 0.16, 0.09); _body(b, "flat", CROC, c, 1.3)
+	for i in 26: var z := 0.52 - i * 0.095; for s in ([0.13, 0.045, -0.045, -0.13] if z > -0.7 else [0.03, -0.03]): var r := 0.030 if z > -0.7 else 0.040; b.xf = Transform3D(Basis(), Vector3(s * (1.0 if z > -0.5 else 0.8), _croc_top(z) - absf(s) * absf(s) * 1.6 - 0.008, z)); b.lathe("flat", Vector3.ZERO, [Vector2(r, 0), Vector2(r * 0.5, 0.022), Vector2(0, 0.042)], 4, c.darkened(0.3))
+	b.xf = Transform3D(); for s in [1.0, -1.0]:
+		_limb(b, "flat", Vector3(s * 0.085, 0.27, 0.90), Vector3(s * 0.085, 0.33, 0.80), 0.045, 0.035, c); b.box("gloss", Vector3(s * 0.118, 0.318, 0.86), Vector3(0.016, 0.024, 0.03), Color(0.60, 0.48, 0.08), "fblrt"); b.box("flat", Vector3(s * 0.121, 0.318, 0.86), Vector3(0.014, 0.024, 0.007), Color.BLACK, "fblrt")
+		for z in [0.42, -0.42]: _limb(b, "flat", Vector3(s * 0.24, 0.17, z), Vector3(s * 0.50, 0.15, z - 0.08), 0.085, 0.065, c); _limb(b, "flat", Vector3(s * 0.49, 0.17, z - 0.09), Vector3(s * 0.55, 0.04, z + 0.06), 0.062, 0.045, c); for t in [-0.05, 0.0, 0.05]: _limb(b, "flat", Vector3(s * 0.55, 0.03, z + 0.04), Vector3(s * 0.55 + t * 1.6, 0.012, z + 0.20), 0.026, 0.012, c.darkened(0.15))
+		for i in 7: b.xf = Transform3D(Basis(Vector3.RIGHT, PI), Vector3(s * 0.115, 0.112, 1.50 - i * 0.075)); b.lathe("flat", Vector3.ZERO, [Vector2(0.010, 0), Vector2(0, 0.032)], 5, Color(0.88, 0.85, 0.72))
+		b.xf = Transform3D()
 	return b.commit()
 func arrive() -> void:
 	if turtle: turtle.queue_free(); turtle = null

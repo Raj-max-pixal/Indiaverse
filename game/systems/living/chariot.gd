@@ -1,7 +1,7 @@
 class_name Chariot extends Node3D
 ## The temple car: a carved tower on four wheels as high as a man, two ropes, and a crowd of up to two hundred people who pull it down the street.
 ## Most of them are one still picture of a body, drawn many times in one go and rocked by the graphics chip, so a weak laptop can show them. The dozen around you are full people.
-const ROCK := "shader_type spatial; render_mode cull_disabled; instance uniform float dummy = 0.0; void vertex(){ float a = INSTANCE_CUSTOM.x*6.283; float w = sin(TIME*2.6+a); float up = max(VERTEX.y,0.0); VERTEX.z += w*0.10*up; VERTEX.y += abs(w)*0.03; VERTEX.x += sin(TIME*1.3+a*2.0)*0.02*up; COLOR.rgb = mix(COLOR.rgb/12.92, pow((COLOR.rgb+0.055)/1.055, vec3(2.4)), step(0.04045, COLOR.rgb)); } void fragment(){ ALBEDO = COLOR.rgb; ROUGHNESS = 0.8; SPECULAR = 0.4; }"
+const ROCK := "shader_type spatial; render_mode cull_disabled; instance uniform float dummy = 0.0; void vertex(){ float a = INSTANCE_CUSTOM.x*6.283; float w = sin(TIME*2.6+a); float up = max(VERTEX.y,0.0); VERTEX.z += w*0.10*up; VERTEX.y += abs(w)*0.03; VERTEX.x += sin(TIME*1.3+a*2.0)*0.02*up; if (!OUTPUT_IS_SRGB) COLOR.rgb = mix(COLOR.rgb/12.92, pow((COLOR.rgb+0.055)/1.055, vec3(2.4)), step(0.04045, COLOR.rgb)); } void fragment(){ ALBEDO = COLOR.rgb; ROUGHNESS = 0.8; SPECULAR = 0.4; }"
 const LOOKS := ["man_veshti", "man_veshti", "woman_sari", "man_shirt", "man_lungi", "woman_sari"]
 static var _bodies: Array = []
 var main: Node
@@ -69,7 +69,7 @@ func start(f: Fair, way: PackedVector3Array) -> Dictionary:
 		if pulls and q[0] > 5.0 + n * 3 / 16 * 1.05 - 3.3: _person(q, g); continue      # the front rows, where you join, are full people
 		lists[k].append(q); count += 1
 	for k in lists:
-		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = L[k][0]; mm.instance_count = lists[k].size(); for i in lists[k].size(): mm.set_instance_custom_data(i, Color(lists[k][i][3], 0, 0)); mm.set_instance_transform(i, Transform3D(Basis(), Vector3(0, -900, 0)))
+		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.use_colors = true; mm.mesh = L[k][0]; mm.instance_count = lists[k].size(); for i in lists[k].size(): mm.set_instance_color(i, Color.WHITE); mm.set_instance_custom_data(i, Color(lists[k][i][3], 0, 0)); mm.set_instance_transform(i, Transform3D(Basis(), Vector3(0, -900, 0)))
 		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.custom_aabb = AABB(Vector3(-6000, -1000, -6000), Vector3(12000, 5000, 12000)); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.top_level = true; add_child(mi); groups.append([mm, lists[k]])
 	ropes.top_level = true; ropes.custom_aabb = AABB(Vector3(-6000, -1000, -6000), Vector3(12000, 5000, 12000)); add_child(ropes); _spot = Fair.Spot.new(); _spot.label = "Take hold of the rope"; _spot.f = _pull; add_child(_spot); _spot.top_level = true
 	return {"node": self, "way": way, "s": 6.0, "folk": [], "car": c, "len": len_ - front(), "v": 0.45, "big": self}

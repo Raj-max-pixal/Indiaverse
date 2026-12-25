@@ -39,12 +39,18 @@ func start(q: Array) -> void:
 	var r := World.P.nearest(boss.global_position, 6, 3); if r[0] < 0: GameState.toast.emit("No road", "The lorry cannot get here."); return
 	var at := World.P.along(r[0], r[1]); var v := Vehicle.make("lorry", Transform3D(Basis(Vector3.UP, atan2(at[1].x, at[1].z)), at[0] + Vector3.UP * 0.3), Color(0.80, 0.38, 0.05)); v.process_mode = Node.PROCESS_MODE_PAUSABLE; main.add_child(v); main.vehicles.append(v); P.enter_vehicle(v)
 	var mid := _node(at[0], 650.0); run = {"k": 0, "t": 0.0, "lorry": v, "hit": 0.0, "sleepy": 0.25, "load": q, "from": at[0], "to": mid, "rest": false, "v": 0.0, "yawn": 8.0}; _build(mid); main.nav.go(run.to, "Dhaba"); GameState.toast.emit("Night load", "%s. First to the dhaba. Drive softly, and when the eyes get heavy: tea." % q[0])
+## Away from petrol pumps, shop fronts, festival grounds and big buildings.
+func _free(q: Vector3) -> bool:
+	var H := World.P.head; if H.facilities.any(func(f): return Vector2(f.p[0] - q.x, f.p[2] - q.z).length() < (24.0 if f.t in ["fuel", "ev", "charge"] else 9.0)): return false
+	if H.get("civic", []).any(func(b): return Vector2(b[0] - q.x, b[2] - q.z).length() < Vector2(b[5], b[6]).length() + 6.0) or H.get("landmarks", []).any(func(l): return Vector2(l.p[0] - q.x, l.p[2] - q.z).length() < 40.0): return false
+	if main.civic.things.any(func(t): return Vector2(t.p.x - q.x, t.p.z - q.z).length() < 11.0): return false
+	return not main.fair.sites.any(func(s): return s.position.distance_to(q) < s.r + 6.0) and not main.fair.taken.any(func(s): return s[0].distance_to(q) < s[1] + 6.0)
 ## A tin roof, string beds, a stove and a green tube light beside the road.
 func _build(p: Vector3) -> void:
 	if is_instance_valid(dhaba): dhaba.queue_free()
 	dhaba = Node3D.new(); add_child(dhaba); var F: Fair = main.fair; var at := Vector3.INF; for d: float in [9.0, 13.0, 18.0, 26.0, 36.0, 48.0]:
 		for i in 12:
-			var a := i * TAU / 12; var q := p + Vector3(cos(a), 0, sin(a)) * d; if at == Vector3.INF and not World.P.on_road(q, 4.5) and not Arrive.inside(World.P, q) and World.P.corners_near(World.P.chunk_of(q), Vector2(q.x, q.z), 6.0) == 0 and not F._lake(q, 5.0): at = q
+			var a := i * TAU / 12; var q := p + Vector3(cos(a), 0, sin(a)) * d; if at == Vector3.INF and _free(q) and not World.P.on_road(q, 4.5) and not Arrive.inside(World.P, q) and World.P.corners_near(World.P.chunk_of(q), Vector2(q.x, q.z), 6.0) == 0 and not F._lake(q, 5.0): at = q
 	if at == Vector3.INF: at = World.P.roadside(p, 5.0)
 	at.y = World.P.height(at.x, at.z); dhaba.global_position = at; var to := p - at; dhaba.rotation.y = atan2(to.x, to.z); var b := MeshBuilder.new(); var tin := Color(0.46, 0.48, 0.50)
 	var low := at.y; for x in [-3.0, 3.0]: for z in [-2.4, 1.6]: var g := dhaba.to_global(Vector3(x, 0, z)); low = minf(low, World.P.height(g.x, g.z))
