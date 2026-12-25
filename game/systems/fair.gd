@@ -6,7 +6,7 @@ const WISH := {"New Year": "Happy New Year! Everything will be different. Maybe.
 class Spot extends Node3D:
 	var label := ""; var f := Callable(); var hours := []
 	func _ready() -> void: add_to_group("interactable")
-	func prompt() -> String: return label if is_visible_in_tree() and (hours.is_empty() or not DayNight.dark()) else ""
+	func prompt() -> String: return label if is_visible_in_tree() and (hours.is_empty() or not Life.closing() or not DayNight.dark()) else ""
 	func interact(_p: Player) -> void: f.call()
 class Site extends Node3D:
 	var kind := ""; var folk: Array = []; var beasts: Array = []; var r := 10.0; var name_ := ""; var call_ := ""; var _t := randf_range(3, 9); var bub: Bubble; var fair: Fair
@@ -52,8 +52,8 @@ func free_land(r: float, near_: float, far_: float, slope := 0.10) -> Vector3:
 		var a := _r.randf() * TAU; var d := lerpf(near_, far_, float(i) / 260.0) + _r.randf() * 60.0; var p := c + Vector3(cos(a), 0, sin(a)) * d; if maxf(absf(p.x), absf(p.z)) > P.R - r - 20: continue
 		p.y = P.height(p.x, p.z); if p.y < 0.8 and P.sea or sites.any(func(s): return s.position.distance_to(p) < s.r + r + 8) or taken.any(func(q): return q[0].distance_to(p) < q[1] + r + 8): continue
 		var lo := p.y; var hi := p.y; var bad := false
-		for k in 12: var q := p + Vector3(cos(k * TAU / 12), 0, sin(k * TAU / 12)) * r * (1.0 if k % 2 else 0.6); var y := P.height(q.x, q.z); lo = minf(lo, y); hi = maxf(hi, y); if P.on_road(q, 2.5) or Sea.height(Vector3(q.x, y, q.z)) > y - 0.15: bad = true; break
-		if bad or hi - lo > r * slope or P.on_road(p, 3.0): continue
+		for k in 12: var q := p + Vector3(cos(k * TAU / 12), 0, sin(k * TAU / 12)) * r * (1.0 if k % 2 else 0.6); var y := P.height(q.x, q.z); lo = minf(lo, y); hi = maxf(hi, y); if P.on_road(q, 2.5) or Sea.height(Vector3(q.x, y, q.z)) > y - 0.15 or k % 3 == 0 and Arrive.inside(P, q): bad = true; break
+		if bad or Arrive.inside(P, p) or hi - lo > r * slope or P.on_road(p, 3.0): continue
 		var ok := true; for x in [-1, 0, 1]: for z in [-1, 0, 1]: var ck := P.chunk_of(p + Vector3(x, 0, z) * (r + 14.0)); if ok and P.has_chunk(ck) and P.corners_near(ck, Vector2(p.x, p.z), r + 10.0) > 0: ok = false
 		if not ok or P.head.facilities.any(func(f): return Vector2(f.p[0] - p.x, f.p[2] - p.z).length() < r + 12): continue
 		if P.head.get("landmarks", []).any(func(l): return Vector2(l.p[0] - p.x, l.p[2] - p.z).length() < r + 45): continue
@@ -205,7 +205,15 @@ func _make_wedding(s: Site) -> void:
 	b.lathe("metal", Vector3(0, y + 0.2, -2.0), [Vector2(0, 0), Vector2(0.35, 0.0), Vector2(0.40, 0.22), Vector2(0.30, 0.22), Vector2(0, 0.10)], 14, Color(0.72, 0.42, 0.16)); for i in 8: b.box("cloth", Vector3(-4.6 + (i % 4) * 3.0, _y(s, 0, 2.6) + 0.22, 2.2 + int(i / 4) * 1.8), Vector3(1.6, 0.44, 0.44), Color(0.75, 0.10, 0.16), "fblrt")
 	_mesh(s, b); var g := _man(s, -0.5, -3.2, 0, "man_veshti", "", 0, {"top": Color(0.95, 0.88, 0.70), "bottom": Color(0.96, 0.93, 0.84)}); var bride := _man(s, 0.5, -3.2, 0, "woman_sari", "", 0, {"top": Color(0.70, 0.05, 0.10), "bottom": Color(0.75, 0.06, 0.12), "accent": Color(0.90, 0.68, 0.20)}); for q in [g, bride]: q.position.y += 0.2; q.player = null
 	for i in 10: _man(s, -4 + (i % 5) * 2.0, 1.4 + int(i / 5) * 1.8, PI, "", ["clap", "", "film", "talk"][i % 4]); var uncle := _man(s, s.r * 0.6, 4.4, -PI / 2, "man_formal", "greet"); _voice(s, uncle, "Come, come! First eat, then bless them!|Bride side or groom side? Never mind, sit!|More payasam for this table!"); _sign(s, "Subha Muhurtham · all are welcome", 0, s.r * 0.8, 0, 3.6)
-	_spot(s, 0, -0.7, "Bless the couple with a gift · ₹101", func(): if main.life.pay(101, "Wedding gift"): GameState.count("wedding"); GameState.toast.emit("God bless", "She smiles. He forgot your name, and thanks you twice.")); _spot(s, 3.4, 3.2, "Eat the wedding meal", func(): if GameState.more.get("feast", -1) == GameState.day: GameState.toast.emit("Again?", "The uncle laughs: tomorrow there is another wedding.") else: GameState.more["feast"] = GameState.day; main.play.bite("plate", "On a banana leaf", "Eleven things, and the payasam. You cannot stand up."); main.life.eat(1.0, 40), [10, 22])
+	_spot(s, 0, -0.7, "Bless the couple with a gift · ₹101", func(): if main.life.pay(101, "Wedding gift"): GameState.count("wedding"); GameState.toast.emit("God bless", "She smiles. He forgot your name, and thanks you twice."))
+	# the dining table: guests on one side, the servers walk on the other
+	var tb := MeshBuilder.new(); var ty := _y(s, -6.1, 0); tb.box("cloth", Vector3(-6.2, ty + 0.735, 0), Vector3(0.72, 0.03, 6.6), Color(0.94, 0.93, 0.90), "fblrtd"); for z in [-3.0, -1.0, 1.0, 3.0]: tb.box("paint", Vector3(-6.2, ty + 0.36, z), Vector3(0.5, 0.72, 0.05), Color(0.36, 0.37, 0.40), "fblr")
+	tb.box("wood", Vector3(-5.35, ty + 0.42, 0), Vector3(0.32, 0.05, 6.6), Color(0.46, 0.30, 0.17), "fblrtd"); for z in [-3.0, 0.0, 3.0]: tb.box("wood", Vector3(-5.35, ty + 0.2, z), Vector3(0.28, 0.4, 0.05), Color(0.40, 0.26, 0.15), "fblr")
+	_mesh(s, tb); var lm := Feast.leaf_mesh()
+	for i in 6:
+		var z := -2.75 + i * 1.1; if i == 3: continue
+		var gu := _man(s, -5.35, z, -PI / 2, ["woman_sari", "man_shirt", "woman_elder", "", "man_veshti", "woman_kurta"][i], "eat", 1.0); gu.player = null; gu.position.y = ty; var le := MeshInstance3D.new(); le.mesh = lm; le.position = Vector3(-6.0, ty + 0.752, z); le.rotation.y = PI / 2; s.add_child(le); for q in Feast.COURSES[2][2] + Feast.COURSES[3][2]: le.add_child(Feast.heap(q))
+	_spot(s, -4.6, 0.55, "Sit down for the wedding meal · free", func(): main.feast.begin(s.global_position + Vector3(-5.35, ty + 0.02, 0.55), -PI / 2))
 ## Animals wander inside their own ground.
 func roam(_s: Site, b: Array, dt: float) -> void:
 	var a: Animal = b[0]; b[4] -= dt

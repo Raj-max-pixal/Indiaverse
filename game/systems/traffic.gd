@@ -177,14 +177,18 @@ func _physics_process(dt: float) -> void:
 	clock += dt; Talk.clock += dt
 	_t -= dt; if _t > 0 or not player or not World.P or residents.is_empty(): return
 	_t = 0.15; var p := player.global_position; _event -= 0.15
-	for i in range(cars.size() - 1, -1, -1): var d := cars[i].global_position.distance_to(p); if d > 200 or (cars[i].stuck > 5 and d > 60) or cars.size() > Settings.v.traffic: cars[i].queue_free(); cars.remove_at(i)
+	for i in range(cars.size() - 1, -1, -1):      # a wreck is towed when nobody looks, so that a crash never empties the street
+		var w := cars[i]; if not w.wrecked or w.stuck < 20.0: continue
+		if w.stuck > 75.0 and w.global_position.distance_to(p) > 9.0 or not _in_view(w.global_position): stats["towed"] = stats.get("towed", 0) + 1; w.queue_free(); cars.remove_at(i)
+	var dead := cars.filter(func(c): return c.wrecked).size()
+	for i in range(cars.size() - 1, -1, -1): var d := cars[i].global_position.distance_to(p); if d > 200 or (cars[i].stuck > 5 and d > 60) or cars.size() - dead > Settings.v.traffic + 6: cars[i].queue_free(); cars.remove_at(i)
 	for i in range(people.size() - 1, -1, -1):
 		var o := people[i]; var away := o.global_position.distance_to(p); if o.has_meta("wanted") and away < 140: continue
 		if o.has_meta("keep"): continue      # waits at the kerb for you, also far ahead
 		if away > 85 or people.size() > Settings.v.npcs + 3 * law.stars() and (away > 30 or Settings.v.npcs == 0): o._leave(); o.brain.npc = null; citizens.gone(o); o.queue_free(); people.remove_at(i)
 	for k in taken.keys(): if not is_instance_valid(taken[k]): taken.erase(k)
 	if closed: law.clear()
-	elif cars.size() < roundi(Settings.v.traffic * Growth.crowd()) + (6 if _signals.hand.size() > 0 and Settings.v.traffic > 0 else 0): _add_car(p)
+	elif cars.size() - mini(dead, 6) < roundi(Settings.v.traffic * Growth.crowd()) + (6 if _signals.hand.size() > 0 and Settings.v.traffic > 0 else 0): _add_car(p)
 	fresh -= 0.15; for i in (12 if fresh > 0 else 1): if people.size() < roundi(Settings.v.npcs * Growth.crowd()): _add_visitor(p) if law.stars() == 0 and _rng.randf() < 0.5 and people.filter(func(o): return o.brain.visitor).size() < Settings.v.npcs * 0.55 else _add_npc(p)
 	if _event <= 0: _event = 90.0 + 80.0 * _rng.randf(); if law.stars() == 0 and not closed and not player.air and not player.vehicle and GameState.playtime > 60: start_theft()
 	for c in cars:

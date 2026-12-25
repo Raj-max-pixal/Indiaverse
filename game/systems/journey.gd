@@ -77,7 +77,7 @@ func _sold(q: Array) -> void:
 	log_.append("bought " + q[0]); main.player.rig.hold(q[3])
 	if L.busy.size() > 0: L.busy.act = "drink" if q[3] != "food" else "eat"; get_tree().create_timer(5.0, false).timeout.connect(func(): if L.busy.has("ride"): L.busy.act = ""; main.player.rig.hold(""))
 	else: L._do("drink" if q[3] != "food" else "eat", 3.0, func(): main.player.rig.hold(""))
-	L.eat(q[2], 12); GameState.toast.emit(q[0], "Hot. The whole coach smells it now." if q[3] != "bottle" else "Cold.")
+	L.eat(q[2], 12); L.main.living.drink(0.45 if q[3] in ["bottle", "glass", "cup"] or "chai" in str(q[0]).to_lower() or "coffee" in str(q[0]).to_lower() or "tea" in str(q[0]).to_lower() else 0.0); GameState.toast.emit(q[0], "Hot. The whole coach smells it now." if q[3] != "bottle" else "Cold.")
 func _check() -> void:
 	var L: Life = main.life; checked = true
 	match kind:

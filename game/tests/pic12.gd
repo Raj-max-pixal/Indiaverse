@@ -5,7 +5,7 @@ func shot(n: String, yaw: float, pitch := -0.08) -> void:
 	main.cam.yaw = yaw; main.cam.pitch = pitch; main.cam.snap(); main.hud.visible = false; main.sky.running = false; main.sky.update(); get_viewport().disable_3d = false; for i in 5: await get_tree().process_frame
 	await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/p12_%s.png" % [arg("out", "user://"), n]); get_viewport().disable_3d = true; print("view ", n)
 func go() -> void:
-	Settings.use_preset(arg("preset", "MEDIUM")); Settings.v.adaptive = false; Settings.v.show_fps = false; Settings.v.npcs = 0; Settings.v.traffic = 0; Settings.v.hours = false; Settings.apply(); GameState.reset(); GameState.mission = 99; GameState.place = arg("place", "chennai"); GameState.position = Vector3.ZERO; GameState.hour = 9.5; get_viewport().disable_3d = true; main._enter()
+	Settings.use_preset(arg("preset", "MEDIUM")); Settings.v.adaptive = false; Settings.v.show_fps = false; Settings.v.npcs = 0; Settings.v.traffic = 0; Settings.v.night_shut = false; Settings.apply(); GameState.reset(); GameState.mission = 99; GameState.place = arg("place", "chennai"); GameState.position = Vector3.ZERO; GameState.hour = 9.5; get_viewport().disable_3d = true; main._enter()
 	while main.state != 2 or World.P.id != GameState.place: await get_tree().process_frame
 	while main.world.pending() > 0: await get_tree().process_frame
 	await w(1.0); await call(arg("part", "umbrella")); get_tree().quit()

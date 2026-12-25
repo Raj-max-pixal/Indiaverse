@@ -135,7 +135,7 @@ func _text(v: Control, t: String, size := 16, c := Style.CREAM) -> void: var l :
 func _btn(v: Control, t: String, f: Callable, sub := "") -> Button:
 	var b := Style.button(t if sub == "" else "%s\n%s" % [t, sub], 16, f); b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; b.custom_minimum_size.x = W - 56; b.add_theme_stylebox_override("normal", Style.box(Color(0, 0, 0, 0.42), 9, 12)); v.add_child(b); return b
 func _way(p: Vector3, what: String) -> void:
-	main.way = World.P.route(main.player.global_position, p); if main.way.size() < 2 and main.player.global_position.distance_to(p) < 80: main.way = PackedVector3Array([main.player.global_position, p])
+	main.nav.go(p, what)
 	_leave(func(): GameState.toast.emit(what, "Follow the blue line on the map." if main.way.size() > 1 else "No street leads there from here."))
 
 # --- shopping ----------------------------------------------------------------------

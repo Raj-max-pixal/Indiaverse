@@ -18,11 +18,13 @@ func _ready() -> void:
 	var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", Style.box(Color(Style.INK, 0.97), 0, 26)); _root.add_child(p); p.anchor_bottom = 1; p.offset_right = 560; var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 5); p.add_child(v)
 	v.add_child(_head); _sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; v.add_child(_sub); v.add_child(_cash); var sc := ScrollContainer.new(); sc.size_flags_vertical = Control.SIZE_EXPAND_FILL; sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; sc.follow_focus = true; v.add_child(sc); _list.size_flags_horizontal = Control.SIZE_EXPAND_FILL; _list.add_theme_constant_override("separation", 6); sc.add_child(_list)
 	var b := Style.button("Leave the counter", 20, close); v.add_child(b)
+var _bought := 0
 func open(types: Array, name_: String) -> void:
-	_types = types; _t = types[0]; _head.text = name_; on = true; _root.show(); main.busy(true); _was = {"outfit": GameState.outfit, "worn": GameState.worn.duplicate()}; _try = ""; fill()
+	_bought = 0; _types = types; _t = types[0]; _head.text = name_; on = true; _root.show(); main.busy(true); _was = {"outfit": GameState.outfit, "worn": GameState.worn.duplicate()}; _try = ""; fill()
 	var P: Player = main.player; P.cam.side = -0.95; P.cam._want = 2.7; P.cam.yaw = P.heading; P.cam.pitch = -0.08; P.cam.snap(); _spin = P.heading
 func close() -> void:
 	if not on: return
+	if _bought > 0: main.rate.after("food" if _t in ["tea", "drink", "tiffin", "rice", "curry", "sweet", "bakery"] else "shop", _head.text.get_slice(":", 0), "At the counter")
 	_untry(); on = false; _root.hide(); main.player.rig.rotation.y = main.player.heading; main.player.cam.yaw = main.player.heading + PI; main.player.cam.side = 0.42; main.player.cam._want = main.life._reach() if main.life.room else 3.4; main.busy(false)
 func _untry() -> void:
 	if _try == "": return
@@ -70,8 +72,11 @@ func _pick(id: String) -> void:
 			return
 	if main.trade.on: main.trade.add(id); fill(); return
 	var trying := _try == id; _untry(); if not L.pay(Trade.price(id), q.n): fill(); return
-	Goods.give(id); GameState.count("buy"); main.trade.sold(id)
-	if q.slot == "food" and _t in ["bakery", "fuel", "grocery"]: main.hud.toast(q.n, Goods.use(id, main.player))
+	Goods.give(id); GameState.count("buy"); _bought += 1; main.trade.sold(id)
+	if q.slot == "food" and (_t in ["bakery", "fuel", "grocery"] or Living.thirst() > 0.08 and GoodsNew.wets(id) >= 0.2 or GameState.hunger > 0.15 and q.get("eat", 0.0) > 0.0):
+		var t0 := Living.thirst(); var h0 := GameState.hunger; Goods.use(id, main.player); var say := PackedStringArray(); if t0 - Living.thirst() > 0.005: say.append("Water %d%% → %d%%" % [roundi((1 - t0) * 100), roundi((1 - Living.thirst()) * 100)])
+		if h0 - GameState.hunger > 0.005: say.append("Food %d%% → %d%%" % [roundi((1 - h0) * 100), roundi((1 - GameState.hunger) * 100)])
+		main.hud.toast(q.n, "   ".join(say) if say.size() > 0 else "You were full already.")
 	elif trying or q.slot == "phone": main.hud.toast(q.n, Goods.use(id, main.player))
 	else: main.hud.toast("Bought: " + q.n, {"gift": "Give it to somebody while you talk.", "cook": "Cook it in your kitchen.", "read": "Read it from My things on your phone.", "home": "It will be standing in your hall."}.get(q.slot, "It is in My things on your phone."))
 	_was = {"outfit": GameState.outfit, "worn": GameState.worn.duplicate()}; fill()

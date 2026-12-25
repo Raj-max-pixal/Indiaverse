@@ -148,16 +148,18 @@ func _boot() -> void:
 	for r in get_world_3d().direct_space_state.intersect_shape(q, 4): if r.collider is TrafficCar: r.collider.bumped(self, 3.0); Sfx.play("hit", -2, 0.6); return
 var loose: Loose
 ## Knocked off the feet: the body falls by itself, then the player gets up where it came to rest.
-func tumble(v: Vector3, blow := Vector3.ZERO) -> void:
+func tumble(v: Vector3, blow := Vector3.ZERO, lie := 1.1) -> void:
 	if rig.rag or air or DayNight.indoors: return
 	if vehicle: var q := vehicle; vehicle = null; q.driver = null; want_out = false; _col.disabled = false; rig.sit = 0; rig.act = ""; cam.follow_player(); global_position = q.global_position + Vector3.UP * 0.5; rig.position = Vector3.UP * 0.2; rig.basis = Basis(Vector3.UP, q.rotation.y)
-	resting = []; rig.visible = true; rig.hold(""); _emote = ""; _set_crouch(false); velocity = Vector3.ZERO; rig.top_level = true; rig.force_update_transform(); _tumble = 1.1; Ragdoll.start(rig, v, blow)
+	resting = []; rig.visible = true; rig.hold(""); _emote = ""; _set_crouch(false); velocity = Vector3.ZERO; rig.top_level = true; rig.force_update_transform(); _tumble = lie; Ragdoll.start(rig, v, blow)
 func _tumbling(dt: float) -> void:
 	var d := rig.rag; d.tick(dt); var c := d.pelvis(); var y := World.surface(c + Vector3.UP * 0.5, 0.8, 5.0); global_position = Vector3(c.x, y if y != INF else World.ground(c), c.z)
 	if loose and d.time < 0.6 and Engine.get_physics_frames() % 6 == 0: loose.hit(c, 0.6, (d.p[0] - d.o[0]) * 40.0, 1, false)
 	if d.time > 1.0: _tumble -= dt * (1.0 if d.still > 0.1 or d.time > 4.0 else 0.25)
-	if _tumble > 0 and not (d.time > 1.2 and GameInput.just("jump")): return
-	heading = d.facing(); rig.rise(); rig.top_level = false; rig.position = Vector3.ZERO; rig.rotation = Vector3(0, heading, 0); rig.down = 0; rig.crouch = 1.0; _fall_v = 0; global_position += Vector3.UP * 0.08; reset_physics_interpolation()
+	if _tumble > 0 and not (d.time > 0.8 and (GameInput.just("jump") or GameInput.just("vehicle"))): return
+	_get_up()
+func _get_up() -> void:
+	var d := rig.rag; heading = d.facing(); rig.rise(); rig.top_level = false; rig.position = Vector3.ZERO; rig.rotation = Vector3(0, heading, 0); rig.down = 0; rig.crouch = 1.0; _fall_v = 0; global_position += Vector3.UP * 0.08; reset_physics_interpolation()
 
 var sky: Skydive
 var _emote := ""
@@ -184,7 +186,8 @@ var want_out := false      # asked to get out: the vehicle brakes first. Set in 
 func heft() -> float: return (1.0 if load_kg >= 20 else 0.45) if carrying else 0.0
 var load_kg := 6.0
 func enter_vehicle(v: Vehicle) -> void:
-	if v.tipped != 0.0: v.set_right(); v._roll_over = maxf(v._roll_over, 0.01); GameState.toast.emit("Heave!", "It is back on its wheels."); _emote = "kneel"; get_tree().create_timer(0.8, false).timeout.connect(func(): if _emote == "kneel": _emote = ""); return
+	if rig.rag: _get_up()
+	if v.tipped != 0.0: v.set_right(); v._roll_over = maxf(v._roll_over, 0.01); GameState.toast.emit("Heave!", "It is back on its wheels, and you are in.")
 	if carrying and v.kind == "scooter": GameState.toast.emit("Hands full", "You can't ride the scooter with a parcel. Take the auto."); return
 	_prone = 1.0; _flat = 0; _swim = 0; if v is Boat: v.boarded()
 	if rig._held_n == "umbrella": rig.hold("")

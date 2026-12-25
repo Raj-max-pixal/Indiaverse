@@ -57,6 +57,8 @@ func _physics_process(dt: float) -> void:
 ## Before a door you are where you should be, even where the map draws the next house over the door step.
 func _at_door(g: Vector3) -> bool:
 	for f in main.life.facilities() + main.life.homes(): if Vector2(f.p[0] - g.x, f.p[2] - g.z).length() < 2.6: return true
+	for s in World.spots: if s[1].distance_to(g) < 2.6: return true
+	for s in get_tree().get_nodes_in_group("interactable"): if s is Node3D and s.global_position.distance_to(g) < 2.6: return true
 	return false
 func _low(p: Player) -> bool: return p.global_position.y < World.ground(p.global_position) + 1.0
 ## Moves the player out to the closest street spot with room.

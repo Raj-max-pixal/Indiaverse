@@ -156,7 +156,8 @@ func v9_bank() -> void:
 	ok(n > 15 and Town.book().shops.size() > 0, "shops change hands", Town.book().news.map(func(q): return q[0])); ok(main.town._site != null or World.P.head.kind in ["ruins", "island"], "a site is built", Town.floors(int(Town.book().site.get(World.P.id, [0, 0, 0, 0])[3])))
 	var k := ""; for q in Town.book().shops: if Town.book().shops[q].has("shut"): k = q; break
 	if k == "": var f: Dictionary = L.facilities("food")[0]; k = Town.key(f); Town.book().shops[k] = {"shut": GameState.day + 2}
-	for f in L.facilities(): if Town.key(f) == k: ok(Town.shut(f) and not Life.open_now(f), "a closed shop stays closed", k)
+	for f in L.facilities(): if Town.key(f) == k: Settings.v.night_shut = false; ok(Life.open_now(f), "every shop is open by default"); Settings.v.night_shut = true; ok(Town.shut(f) and not Life.open_now(f), "with the old rule a closed shop stays closed", k)
+	Settings.v.night_shut = false
 	main.town.hit(Vector3(road.p) + Vector3(5, 0, 0), Vector3(-1, 0, 0), 20.0); ok(Town.book().hits.size() == 1, "a broken wall is remembered"); await reload_(); ok(Town.book().hits.size() == 1 and Town.book().shops.size() > 0, "town is saved")
 
 

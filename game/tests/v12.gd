@@ -8,7 +8,7 @@ func v9_clock() -> void:
 	for i in 480: GameState.hour = i * 0.05; main.sky.update(); var a := World.night; GameState.hour = fmod(i * 0.05 + 0.05, 24.0); main.sky.update(); jump = maxf(jump, absf(a - World.night))
 	ok(jump < 0.3, "no sudden change of light", jump); var bad := []
 	for t in Life.NIGHT_SHUT: for h in [7.0, 14.0, 23.5, 0.5, 1.9]: GameState.hour = h; if not Life.open_now({"t": t, "p": [1, 0, 1], "n": ""}): bad.append([t, h])
-	ok(bad.is_empty(), "every shop is open by day and in the evening", bad); GameState.hour = 3.0; Settings.v.hours = true; ok(not Life.open_now({"t": "clothes", "p": [1, 0, 1]}) and Life.open_now({"t": "hospital", "p": [1, 0, 1]}), "shut from 2 to 6, the hospital never")
+	ok(bad.is_empty(), "every shop is open by day and in the evening", bad); GameState.hour = 3.0; Settings.v.night_shut = true; ok(not Life.open_now({"t": "clothes", "p": [1, 0, 1]}) and Life.open_now({"t": "hospital", "p": [1, 0, 1]}), "shut from 2 to 6, the hospital never")
 	var C: Citizens = main.traffic.citizens; for h in [0.7, 4.0, 9.0, 13.0, 19.0, 22.0]:
 		GameState.hour = h; var by := {}; for b in C.all: var k: String = b.plan[Citizens.due(b)][2]; k = "asleep" if k == "is asleep" else str(b.plan[Citizens.due(b)][1]); by[k] = int(by.get(k, 0)) + 1
 		print("at %.1f: " % h, by); if h == 4.0: ok(int(by.get("asleep", 0)) > C.all.size() * 0.75, "at 4 people sleep", by)

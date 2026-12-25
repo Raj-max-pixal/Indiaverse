@@ -200,7 +200,7 @@ func _way_to(name_: String, p: Vector3, t: String, lg: int) -> Dictionary:
 	var line := guide(name_, p); t += " " + text("marked" if line else "markonly", lg); if main.life.room: t += " " + text("inroom", lg) + " " + text("outfirst", lg)
 	return {"text": t, "do": [], "pos": p, "marked": true}
 func guide(name_: String, p: Vector3) -> bool:
-	GameState.pin = World.P.latlon(p); GameState.pin_name = name_; main.way = World.P.route(outside(), p); return main.way.size() > 1
+	return main.nav.go(p, name_)
 
 # --- topics --------------------------------------------------------------------------
 func topic(id: String, lg: int) -> Dictionary:

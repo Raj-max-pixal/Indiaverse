@@ -129,13 +129,13 @@ class MiniMap extends Control:
 	var main: Node
 	func _draw() -> void:
 		var R := size.x / 2; var c := Vector2(R, R); var p: Vector3 = main.fly.spot if main.fly.on else main.player.global_position; var yaw: float = main.fly.yaw if main.fly.on else main.cam.yaw; var z := 0.95; var clip := func(q: Vector2) -> Vector2: return q
-		draw_circle(c, R, Color(Style.PLUM, 0.88)); var to := func(x: float, y: float) -> Vector2: return (Vector2(x - p.x, y - p.z) * z).rotated(yaw)
+		draw_circle(c, R, Color(0.93, 0.92, 0.89, 0.95)); var to := func(x: float, y: float) -> Vector2: return (Vector2(x - p.x, y - p.z) * z).rotated(yaw)
 		var seg := func(a: Vector2, b: Vector2, col: Color, w: float) -> void:   # clip a line to the round frame
 			var d := b - a; var A := d.length_squared(); if A < 0.01: return
 			var B := a.dot(d); var C := a.length_squared() - (R - 3) * (R - 3); var disc := B * B - A * C; if disc <= 0: return
 			var s := sqrt(disc); var t0 := maxf(0, (-B - s) / A); var t1 := minf(1, (-B + s) / A); if t1 > t0: draw_line(c + a + d * t0, c + a + d * t1, col, w)
 		if Sea.kind > 0 and Sea.shore(p) > -1:        # blue where there is water
-			var st := 9.0; var k := int(R / z / st) + 1; var ox := floorf(p.x / st) * st; var oz := floorf(p.z / st) * st; var ax := Vector2(st * z, 0).rotated(yaw) / 2 * 1.04; var az := Vector2(0, st * z).rotated(yaw) / 2 * 1.04; var blue := Color(0.16, 0.42, 0.55)
+			var st := 9.0; var k := int(R / z / st) + 1; var ox := floorf(p.x / st) * st; var oz := floorf(p.z / st) * st; var ax := Vector2(st * z, 0).rotated(yaw) / 2 * 1.04; var az := Vector2(0, st * z).rotated(yaw) / 2 * 1.04; var blue := Color("9cd0ee")
 			for i in range(-k, k + 1):
 				var run := 0                                      # neighbouring cells become one strip
 				for j in range(-k, k + 2):
@@ -148,13 +148,14 @@ class MiniMap extends Control:
 				for y in range(cj - 2, cj + 3):
 					for e in P.grid.get(Vector2i(x, y), []):
 						if seen.has(e): continue
-						seen[e] = 1; var o := P.ei[e * 8 + 2]; var k := P.ecls(e); var w := clampf(P.ewidth(e) * z, 1.5, 12.0); var col := Color(Style.CREAM, 0.62) if k <= 3 else Color(Style.DIM, 0.45 if k <= 8 else 0.22)
+						seen[e] = 1; var o := P.ei[e * 8 + 2]; var k := P.ecls(e); var w := clampf(P.ewidth(e) * z, 1.5, 12.0); var col := Color("ffcf66") if k <= 3 else (Color.WHITE if k <= 8 else Color("d8d2c6")); w = maxf(w, 3.0 if k <= 8 else 1.5)
 						var a: Vector2 = to.call(P.ep[o].x, P.ep[o].z)
 						for i in range(o + 1, o + P.ei[e * 8 + 3]): var b: Vector2 = to.call(P.ep[i].x, P.ep[i].z); seg.call(a, b, col, w); a = b
 			var rc: Race = main.race; if rc.active():
 				var a: Vector2 = to.call(rc.c.pts[0].x, rc.c.pts[0].z); for i in range(2, rc.n() + (2 if rc.c.loop else 0), 2): var q: Vector3 = rc.c.pts[i % rc.n()]; var b: Vector2 = to.call(q.x, q.z); seg.call(a, b, Style.MARI, 3.5); a = b
 				for r in rc.racers: var q: Vector2 = to.call(r.global_position.x, r.global_position.z); if q.length() < R - 5: draw_circle(c + q, 4.5, Style.INK); draw_circle(c + q, 3.2, Color(0.4, 0.75, 1.0))
-			var gp: PackedVector3Array = main.way; for i in range(1, gp.size()): seg.call(to.call(gp[i - 1].x, gp[i - 1].z), to.call(gp[i].x, gp[i].z), Color("3fa7ff"), 4.0)
+			var gp: PackedVector3Array = main.way; for i in range(1, gp.size()): seg.call(to.call(gp[i - 1].x, gp[i - 1].z), to.call(gp[i].x, gp[i].z), Signs.EDGE, 7.0)
+			for i in range(1, gp.size()): seg.call(to.call(gp[i - 1].x, gp[i - 1].z), to.call(gp[i].x, gp[i].z), Color("4c9bff"), 4.5)
 			for f in main.life.homes():
 				var mine: bool = main.life.is_mine(f); var q: Vector2 = to.call(f.p[0], f.p[2]); if q.length() > R - 12: if mine: q = q.limit_length(R - 12)
 				if q.length() <= R - 11.9: var hc: Color = Color("3fd07a") if mine else Color("ffb45a"); var hp := c + q; draw_colored_polygon(PackedVector2Array([hp + Vector2(-10, 0), hp + Vector2(0, -10), hp + Vector2(10, 0), hp + Vector2(7, 0), hp + Vector2(7, 8), hp + Vector2(-7, 8), hp + Vector2(-7, 0)]), Style.INK); draw_colored_polygon(PackedVector2Array([hp + Vector2(-7, -1), hp + Vector2(0, -7.5), hp + Vector2(7, -1), hp + Vector2(5, -1), hp + Vector2(5, 6), hp + Vector2(-5, 6), hp + Vector2(-5, -1)]), hc)
@@ -163,7 +164,6 @@ class MiniMap extends Control:
 		for v in main.vehicles: if is_instance_valid(v): var q: Vector2 = to.call(v.global_position.x, v.global_position.z); if q.length() < R - 6 and v != main.player.vehicle: draw_rect(Rect2(c + q - Vector2(3, 3), Vector2(6, 6)), Style.CREAM)
 		var m: Vector3 = main.sky_dive.target if main.player.air else (Vector3.INF if main.race.active() else main.missions.marker)
 		if m != Vector3.INF: var q: Vector2 = to.call(m.x, m.z); q = q.limit_length(R - 9); draw_colored_polygon([c + q + Vector2(0, -9), c + q + Vector2(8, 0), c + q + Vector2(0, 9), c + q + Vector2(-8, 0)], Style.INK); draw_colored_polygon([c + q + Vector2(0, -6), c + q + Vector2(5.5, 0), c + q + Vector2(0, 6), c + q + Vector2(-5.5, 0)], Style.MARI)
-		var h: float = -main.player.heading + yaw + PI; var ar := [Vector2(0, -9), Vector2(6.5, 7), Vector2(0, 3.5), Vector2(-6.5, 7)]; var pts := PackedVector2Array(); for a in ar: pts.append(c + a.rotated(h))
-		draw_colored_polygon(pts, Style.VERM)
-		pts.append(pts[0]); draw_polyline(pts, Style.CREAM, 1.5, true); draw_arc(c, R - 1, 0, TAU, 64, Style.INK, 4, true); draw_arc(c, R - 3.5, 0, TAU, 64, Style.MARI, 1.5, true)
-		var n: Vector2 = Vector2(0, -1).rotated(yaw) * (R - 12); draw_circle(c + n, 9, Style.INK); draw_string(Style.font(false, 800), c + n + Vector2(-5, 5), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Style.CREAM)
+		Signs.me(self, c, -main.player.heading + yaw + PI, 6.0); draw_arc(c, R - 1, 0, TAU, 64, Style.INK, 4, true); draw_arc(c, R - 3.5, 0, TAU, 64, Style.MARI, 1.5, true)
+		var n: Vector2 = Vector2(0, -1).rotated(yaw) * (R - 12); if GameState.pin != Vector2.INF and P and Place.at_latlon(GameState.pin) == P.id: var pn := P.from_latlon(GameState.pin); var pq: Vector2 = to.call(pn.x, pn.z); Signs.pin(self, c + pq.limit_length(R - 14), 8.0)
+		draw_circle(c + n, 9, Style.INK); draw_string(Style.font(false, 800), c + n + Vector2(-5, 5), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Style.CREAM)

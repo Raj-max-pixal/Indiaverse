@@ -41,15 +41,16 @@ func add_stray(k: String, at: Vector3) -> Beast: var b := Beast.make(self, k, _r
 
 # --- what you can do ---------------------------------------------------------------
 func menu(b: Beast) -> void:
-	var n: String = b.title(); var f: Array = FOOD[b.kind]; var o := [["Stroke it", _stroke.bind(b)], ["%s · ₹%d" % f, _feed.bind(b)]]
+	var n: String = b.title(); var f: Array = FOOD[b.kind]; var o := [["Stroke it", _stroke.bind(b)], (["Give pet food · %d meals left" % Goods.count("petfood"), _feed_bag.bind(b)] if Goods.count("petfood") > 0 and b.kind in ["dog", "cat", "goat"] else ["%s · ₹%d" % f, _feed.bind(b)])]
 	if b.own.size() > 0: o.append(["Stay here" if not b.stay else "Come along", func(): b.stay = not b.stay; b.act = "sit" if b.stay else ""])
 	if b.own.size() > 0 and b.kind == "dog": o.append(["Fetch!", b.fetch])
 	if b.own.is_empty() and b.kind != "cow" and b.trust >= 0.6: o.append(["Take %s home" % ("it" if b.kind != "parrot" else "it as a friend"), adopt.bind(b)])
 	o.append(["Bye", func(): pass]); var feel: String = ("It is hungry." if b.own.size() > 0 and b.own.fed < 0.25 else ("It trusts you." if b.trust >= 0.6 else ("It looks at you, curious." if b.trust > 0.2 else "It is not sure about you yet.")))
 	main.life.ask(n, feel, o); b.act = "sit" if b.kind in ["dog", "cat"] and b.trust > 0.2 else ""; b.wait = 6.0; b.voice()
 func _stroke(b: Beast) -> void: player.rig.act = "kneel"; b.trust = minf(1, b.trust + 0.12); b.happy = 4.0; b.wait = 3.0; b.voice(); if b.own.size() > 0: b.own.love = minf(1, b.own.love + 0.04); GameState.health = minf(100, GameState.health + 6)
-func _feed(b: Beast) -> void:
-	if not main.life.pay(FOOD[b.kind][1], FOOD[b.kind][0]): return
+func _feed_bag(b: Beast) -> void: Goods.take("petfood"); _fed(b)
+func _feed(b: Beast) -> void: if main.life.pay(FOOD[b.kind][1], FOOD[b.kind][0]): _fed(b)
+func _fed(b: Beast) -> void:
 	b.trust = minf(1, b.trust + 0.35); b.act = "eat"; b.wait = 3.5; b.happy = 6.0; b.fond = 45.0; if b.own.size() > 0: b.own.fed = 1.0; b.own.love = minf(1, b.own.love + 0.08)
 	GameState.toast.emit(b.title(), "Finished in seconds." if b.trust < 0.6 else ("It trusts you now." if b.own.is_empty() else "%s is happy." % b.own.name))
 func adopt(b: Beast) -> void:
@@ -57,7 +58,7 @@ func adopt(b: Beast) -> void:
 	var used := GameState.pets.map(func(q): return q.name); var n := ""; for q in NAMES[b.kind]: if not q in used: n = q; break
 	if n == "": n = NAMES[b.kind][0] + " II"
 	var d := {"kind": b.kind, "coat": b.coat, "name": n, "love": b.trust, "fed": 1.0}; GameState.pets.append(d); strays.erase(b); if mine: mine.queue_free()
-	mine = b; b.own = d; b.stay = false; b.happy = 8.0; GameState.pet = GameState.pets.size() - 1; Sfx.play("complete", -6); GameState.toast.emit("%s is yours" % n, "Press L to whistle. Change the name under Pets in the menu." if b.kind != "parrot" else "A wild bird: it flies free and comes because it likes you.")
+	mine = b; b.own = d; b.stay = false; b.happy = 8.0; GameState.pet = GameState.pets.size() - 1; Sfx.play("complete", -6); GameState.toast.emit("%s is yours" % n, "Press N to talk to it, L to whistle. Change the name under Pets in the menu." if b.kind != "parrot" else "A wild bird: it flies free and comes because it likes you.")
 
 class Beast extends Node3D:
 	var mgr: Pets
@@ -90,10 +91,14 @@ class Beast extends Node3D:
 		physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_to_group("interactable"); if kind != "parrot": add_to_group("animals")
 		if kind == "cow": var s := AnimatableBody3D.new(); s.sync_to_physics = false; s.collision_layer = 4; s.collision_mask = 0; var c := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = Vector3(0.55, 1.2, 1.9); c.shape = x; c.position = Vector3(0, 0.75, 0); s.add_child(c); add_child(s)
 	func title() -> String: return own.name if own.size() > 0 else {"dog": "Street dog", "cat": "Street cat", "goat": "Goat", "cow": "Cow", "parrot": "Wild parakeet"}.get(kind, String(rig.k.name).capitalize())
-	func prompt() -> String: return "" if not visible or mgr.player.vehicle or act == "fly" and own.is_empty() else title()
+	func prompt() -> String: return "" if not visible or own.size() > 0 or mgr.player.vehicle or act == "fly" and own.is_empty() else title()
 	func interact(_p: Player) -> void: mgr.menu(self)
 	func voice() -> void: Sfx.at(rig.k.sound, global_position, -4, randf_range(0.92, 1.1)); rig.mouth = 1.0
 	func put(p: Vector3) -> void: var y := World.surface(p, 1.5, 6.0); _y = y if y != INF else World.ground(p); global_position = Vector3(p.x, _y, p.z)
+	var ride: Vehicle = null         # it rides along: in front of you on two wheels, on the seat beside you in a car
+	func _aboard(w: Vehicle) -> void: ride = w; goal = Vector3.INF; Seats.put(w, rig, true, true); happy = 3.0
+	func _down() -> void: ride = null; Seats.off(rig, self); act = ""; rig.act = ""; beside()
+	func _exit_tree() -> void: if is_instance_valid(rig) and rig.get_parent() != self: rig.queue_free()
 	func beside() -> void: var p := mgr.player; var b := Vector3(sin(p.heading), 0, cos(p.heading)); put(p.global_position - b * 1.3 + b.cross(Vector3.UP) * 0.8); goal = Vector3.INF; _stuck = 0
 	func fetch() -> void:
 		var p := mgr.player; var d := Vector3(sin(p.heading), 0, cos(p.heading)); _ball = p.global_position + d * 11; var r := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p.global_position + Vector3.UP, _ball + Vector3.UP, 16)); if r: _ball = r.position - d * 0.8
@@ -102,6 +107,11 @@ class Beast extends Node3D:
 		var p := mgr.player; var pp := p.global_position; var gap := (pp - global_position) * Vector3(1, 0, 1); var d := gap.length(); _n += 1; wait -= dt; happy = maxf(0, happy - dt); fond = maxf(0, fond - dt); rig.mouth = move_toward(rig.mouth, 0, dt * 3)
 		if wait > 0.4 and act != "eat" and own.size() > 0 and not mgr.main.life.asking(): wait = 0.4
 		if own.size() > 0:
+			if p.vehicle and not stay and not ride and Seats.open(p.vehicle) and (visible and d < 25.0): _aboard(p.vehicle)
+			if ride:
+				if not is_instance_valid(rig): rig = Animal.make(kind, coat); add_child(rig); ride = null; beside(); return
+				if not is_instance_valid(ride) or p.vehicle != ride: _down(); return
+				global_position = ride.global_position; visible = true; rig.act = "sit"; rig.speed = 0.0; rig.wag = 1.0; rig.turn = sin(_n * 0.011) * 0.7; rig.mouth = maxf(rig.mouth, 0.25 if kind == "dog" and absf(ride.speed) > 4 else 0.0); rig.animate(dt); return
 			var away: bool = p.vehicle != null or p.air != null or mgr.main.fly.on or Sea.wade(pp) > 0.9 or mgr.main.life.room and mgr.main.life.room.f.t != "home" or mgr.main.race.active()
 			if away: visible = false; return
 			if not visible or absf(pp.y - global_position.y) > 60: visible = true; beside(); d = 1.5

@@ -4,7 +4,7 @@ var _said := []
 func _ready() -> void:
 	GameState.toast.connect(func(a, b): _said = [a, b])
 	main = get_parent(); await secs(0.5); var part := "chennai"; for q in OS.get_cmdline_user_args(): if q.begins_with("--part="): part = q.get_slice("=", 1)
-	Settings.v.npcs = 0; Settings.v.traffic = 0; for q in ["hours", "events", "attacks"]: Settings.v[q] = false
+	Settings.v.npcs = 0; Settings.v.traffic = 0; for q in ["night_shut", "events", "attacks"]: Settings.v[q] = false
 	main.new_game(part); while main.state != 2: await get_tree().process_frame
 	P = main.player; GameState.hour = 11.0; var L: Array = main.life.facilities().filter(func(f): return f.t != "atm"); var step := maxi(1, L.size() / 14); var seen := {}
 	for i in L.size():

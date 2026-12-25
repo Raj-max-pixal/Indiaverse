@@ -81,7 +81,8 @@ func _name(f: Font, s: Vector2, t: String, fs: int, c: Color, taken: Array[Rect2
 	var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x; var o := s + (Vector2(-w / 2, fs * 0.35) if centre else Vector2(9, fs * 0.35)); var r := Rect2(o - Vector2(3, fs), Vector2(w + 6, fs + 7)); if not force: for q in taken: if q.intersects(r): return false
 	taken.append(r); over.draw_string_outline(f, o, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, Color(Style.INK, 0.92)); over.draw_string(f, o, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, c); return true
 func _badge(s: Vector2, t: String, big := false) -> void:
-	var q: Array = FAC[t]; var r := 10.0 if big else 8.0; over.draw_circle(s, r + 1.5, Style.CREAM); over.draw_circle(s, r, q[1]); var f := Style.font(false, 800)
+	var r := 13.0 if big else 11.0; over.draw_circle(s, r + 1.5, Color(0, 0, 0, 0.30)); over.draw_circle(s, r, Color.WHITE); if Signs.has(t): over.draw_texture_rect(Signs.pic(t), Rect2(s - Vector2.ONE * r * 0.78, Vector2.ONE * r * 1.56), false); return
+	var q: Array = FAC[t]; over.draw_circle(s, r - 2, q[1]); var f := Style.font(false, 800)
 	if t == "airport": _plane(s, r / 10.0, 0.0, Style.CREAM); return
 	var w := f.get_string_size(q[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x; over.draw_string(f, s + Vector2(-w / 2, 4.6), q[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Style.CREAM)
 func _plane(s: Vector2, k: float, a: float, c: Color) -> void:
@@ -89,16 +90,16 @@ func _plane(s: Vector2, k: float, a: float, c: Color) -> void:
 	for p in half: pts.append(s + Vector2(p[0], p[1]).rotated(a) * k)
 	for i in range(half.size() - 2, 0, -1): pts.append(s + Vector2(-half[i][0], half[i][1]).rotated(a) * k)
 	over.draw_colored_polygon(pts, c)
-const SITES := {"farm": "Paddy farm", "fishmarket": "Fish market", "cricket": "Playground", "zoo": "Zoo", "stage": "Concert stage", "wedding": "Wedding", "club": "Club", "stable": "Riding school", "camp": "Camp and climbing", "yard": "Recycling yard"}
-func _open_air() -> Array: return main.fair.sites.map(func(s): return {"t": s.kind, "n": SITES.get(s.kind, Customs.NAME.get(main.customs.what, "Playground")) if s.kind != "custom" or main.customs.what != "" else "Meadow", "p": [s.position.x, s.position.y, s.position.z]}) + main.shade.signs()
+const SITES := {"exercise": "Morning exercise", "stop": "Bus stop", "park": "Park", "beach": "Beach", "temple": "Temple", "church": "Church", "mosque": "Mosque", "sight": "Sight", "farm": "Paddy farm", "fishmarket": "Fish market", "cricket": "Playground", "zoo": "Zoo", "stage": "Concert stage", "wedding": "Wedding", "club": "Club", "stable": "Riding school", "camp": "Camp and climbing", "yard": "Recycling yard"}
+func _open_air() -> Array: return main.fair.sites.map(func(s): return {"t": s.kind, "n": SITES.get(s.kind, Customs.NAME.get(main.customs.what, "Playground")) if s.kind != "custom" or main.customs.what != "" else "Meadow", "p": [s.position.x, s.position.y, s.position.z]}) + main.shade.signs() + ([{"t": "exercise", "n": "Morning exercise", "p": [main.morning.site.position.x, 0.0, main.morning.site.position.z]}] if is_instance_valid(main.morning.site) else []) + World.P.head.get("pois", []).filter(func(q): return q[3] in ["park", "beach", "temple", "church", "mosque"]).map(func(q): return {"t": q[3], "n": q[2], "p": [q[0], 0.0, q[1]]})
 func _over() -> void:
 	var view := Rect2(Vector2(-10, -10), size + Vector2(20, 20)); var taken: Array[Rect2] = []; var f := Style.font(false, 700); _hits.clear(); var lo := from(Vector2.ZERO); var hi := from(size); var ix := Place.index()
-	var gp: PackedVector3Array = main.way; if gp.size() > 1 and streets.visible: var pts := PackedVector2Array(); for q in gp: pts.append(to(_home + Vector2(q.x, q.z) / _sc)); over.draw_polyline(pts, Style.INK, 8); over.draw_polyline(pts, Color("3fa7ff"), 5)
+	var gp: PackedVector3Array = main.way; if gp.size() > 1 and streets.visible: var pts := PackedVector2Array(); for q in gp: pts.append(to(_home + Vector2(q.x, q.z) / _sc)); over.draw_polyline(pts, Signs.EDGE, 9, true); over.draw_polyline(pts, Color("4c9bff"), 6, true)
 	if streets.visible and z > 260:
 		for q in World.P.head.get("facilities", []) + main.life.homes() + _open_air():
-			if not FAC.has(q.t) or q.t == "atm" and z < 900: continue
+			if not FAC.has(q.t) and not Signs.has(q.t) or q.t == "atm" and z < 900: continue
 			var k := _home + Vector2(q.p[0], q.p[2]) / _sc; var s := to(k); if not view.has_point(s): continue
-			var r := Rect2(s - Vector2(9, 9), Vector2(18, 18)); if taken.any(func(o): return o.intersects(r)): continue
+			var r := Rect2(s - Vector2(11, 11), Vector2(22, 22)); if taken.any(func(o): return o.intersects(r)): continue
 			var n: String = q.n if q.n != "" else Life.TITLE.get(q.t, q.t.capitalize()); taken.append(r); _badge(s, q.t); _hits.append([s, n, k]); if q.n != "" and (z > 420 or q.t in ["rail", "bus", "airport", "metro"]): _name(f, s + Vector2(4, 0), q.n, 14, Style.CREAM, taken)
 	if z < 0.7:      # the states, in words
 		for st in Atlas.states().filter(func(x): return x.length() < 28 and x != "Chandigarh"):
@@ -118,10 +119,10 @@ func _over() -> void:
 	else: for i in 120: _town(i, 0, f, taken, view, cnt)
 	if pin != Vector2.INF:
 		var s := to(pin); var a := here(); if not inside(pin): over.draw_dashed_line(to(a), s, Color(Style.CREAM, 0.8), 2.0, 9.0)
-		if absf(s.x) + absf(s.y) < 20000.0: over.draw_circle(s, 5, Color(0, 0, 0, 0.35)); over.draw_colored_polygon(PackedVector2Array([s, s + Vector2(-9, -20), s + Vector2(9, -20)]), Style.VERM); over.draw_circle(s + Vector2(0, -24), 11, Style.VERM); over.draw_circle(s + Vector2(0, -24), 5, Style.CREAM); _name(Style.font(true, 800), s + Vector2(8, -25), pin_name, 19, Style.CREAM, taken, false, true)
+		if absf(s.x) + absf(s.y) < 20000.0: Signs.pin(over, s, 13.0); _name(Style.font(true, 800), s + Vector2(8, -25), pin_name, 19, Style.CREAM, taken, false, true)
 	var m: Vector3 = main.missions.marker; if m != Vector3.INF: over.draw_circle(to(_home + Vector2(m.x, m.z) / _sc), 9, Style.VERM, false, 3)
-	var c := to(here()); var fly: bool = main.player.vehicle is Aeroplane; over.draw_circle(c, 11, Style.INK); over.draw_circle(c, 9, Style.CREAM); if fly: _plane(c, 1.0, PI - main.player.vehicle.rotation.y, Style.VERM)
-	else: over.draw_circle(c, 6, Style.VERM)
+	var c := to(here()); var fly: bool = main.player.vehicle is Aeroplane; if fly: over.draw_circle(c, 11, Style.INK); over.draw_circle(c, 9, Style.CREAM); _plane(c, 1.0, PI - main.player.vehicle.rotation.y, Style.VERM)
+	else: Signs.me(over, c, PI - main.player.heading)
 	var bar := 120.0; var real := bar / z * _sc / 1000.0; var step := pow(10, floorf(log(real) / log(10))); step *= 5.0 if real / step >= 5 else (2.0 if real / step >= 2 else 1.0); var w := bar * step / real; var o := Vector2(20, size.y - 20); over.draw_line(o, o + Vector2(w, 0), Style.INK, 7); over.draw_line(o, o + Vector2(w, 0), Style.CREAM, 3); _name(f, o + Vector2(w, 0), "%d km" % step if step >= 1 else "%d m" % (step * 1000), 15, Style.CREAM, taken, false, true)
 func _hub(i: int, lim: int, f: Font, taken: Array[Rect2], view: Rect2) -> bool:
 	if Geo.hk[i] > lim: return false

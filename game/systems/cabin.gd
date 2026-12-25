@@ -117,9 +117,9 @@ func reversing() -> bool: return last != null and is_instance_valid(last) and la
 static func ground(v: Vehicle, off: bool) -> Array:
 	if not off: return [1.0, 1.0, "road"]
 	var P := World.P; var l := P.land_at(v.global_position.x, v.global_position.z); var big: bool = v.kind in ["suv", "tractor", "digger", "tipper", "police"]
-	if Sea.kind > 0 and absf(Sea.shore(v.global_position)) < 70.0: return [0.80, 0.85 if big else 0.55, "sand"]
-	if Weather.rain > 0.3: return [0.72, 0.85 if big else 0.6, "mud"]
-	return [0.86, 0.95 if big else 0.85, "gravel" if l > 0 else "earth"]
+	if Sea.kind > 0 and absf(Sea.shore(v.global_position)) < 70.0: return [0.72, 0.62 if big else (0.30 if v.size.x < 1.0 else 0.40), "sand"]
+	if Weather.rain > 0.3: return [0.66, 0.68 if big else 0.44, "mud"]
+	return [0.80, 0.82 if big else 0.60, "grass"] if l in [1, 2, 4, 9] else [0.84, 0.88 if big else 0.70, "earth"]
 # --- rain on the glass -----------------------------------------------------------------
 ## The windscreen of a model: half its width, where it begins and ends, and how long it is along the slope.
 static func screen(v: Vehicle) -> Vector4:

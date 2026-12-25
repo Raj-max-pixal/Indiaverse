@@ -51,7 +51,7 @@ func begin(k: String, q := [], done := Callable()) -> void:
 	on = true; id = k; got = 0; turn = 0; _done = done; _wait = 0.6; needle = 0.0; _next(); var P: Player = main.player
 	if q.size() > 4 and L.room: P.global_position = L.room.position + q[0] + Vector3.UP * 0.02; P.heading = q[4]
 	L.busy = {"act": G.act if G.act != "run" else "", "left": INF, "at": P.global_position, "yaw": P.heading, "line": " ", "play": true}; L._hold_player(); P.rig.hold(G.get("hold", "")); _c.show(); main.hud.set_prompt("")
-	if G.get("radio", false): GameState.more["aired"] = GameState.day; main.hud.set_dialogue("You, on air", "Vanakkam %s! You are listening to %s, and it is %d o'clock." % [World.P.head.name, Life.title(L.room.f) if L.room else "the radio", int(GameState.hour)])
+	if G.get("radio", false): GameState.more["aired"] = GameState.day; main.hud.set_dialogue("You, on air", "Vanakkam %s! You are listening to %s, and it is %s." % [World.P.head.name, Life.title(L.room.f) if L.room else "the radio", Brain.clock_word(floorf(GameState.hour))])
 func _next() -> void: var w := maxf(0.10, 0.24 - 0.012 * turn); var a := randf_range(0.12, 0.88 - w); zone = Vector2(a, a + w)
 func stop() -> void:
 	if not on: return
@@ -104,7 +104,7 @@ func order(f: Dictionary, x: Array) -> void:
 	var L: Life = main.life; if not L.pay(x[2], x[1]): return
 	L.close(); served = x[1]; var seat := []; if L.room: for s in L.room.spots: if s[1] == "sit": seat = s; break
 	var act := "drink" if x[4] == "drink" else "eat"; main.player.rig.hold("glass" if act == "drink" else "plate")
-	var done := func(): main.player.rig.hold(""); L.eat(x[3], 25 + 40 * x[3]); main.living.drink(GoodsNew.wets("f_" + str(x[0]))); GameState.count("eat"); Seen.add("food", x[1]); _wash_after(act); GameState.toast.emit(x[1], ["Eaten to the last grain. They bring more sambar without asking.", "You lick your fingers. Nobody minds.", "The cook looks out from the kitchen and nods."][randi() % 3] if act == "eat" else "Hot, sweet, and gone in four sips.")
+	var done := func(): main.player.rig.hold(""); L.eat(x[3], 25 + 40 * x[3]); main.living.drink(maxf(GoodsNew.wets("f_" + str(x[0])), 0.25)); GameState.count("eat"); main.rate.after("food", Life.title(L.room.f) if L.room else "Food", "The waiter"); Seen.add("food", x[1]); _wash_after(act); GameState.toast.emit(x[1], ["Eaten to the last grain. They bring more sambar without asking.", "You lick your fingers. Nobody minds.", "The cook looks out from the kitchen and nods."][randi() % 3] if act == "eat" else "Hot, sweet, and gone in four sips.")
 	if seat.size() > 0 and seat.size() > 3 and seat[3] is Array: L.busy = {"act": act, "sit": 1.0, "left": 7.0, "done": done, "at": L.room.position + seat[3][0], "yaw": seat[3][1], "line": x[1], "back": main.player.global_position}; L._hold_player()
 	else: L._do(act, 5.0, done, Vector3.INF, INF, x[1])
 func _wash_after(act: String) -> void: if act == "eat": Body.book().dirt = maxf(0, Body.book().dirt - 0.02)

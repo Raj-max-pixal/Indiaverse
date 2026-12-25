@@ -3,7 +3,6 @@ class_name Buddy extends Node3D
 ## keeps a lookout and carries a second bag on a big job. A person with an own will: some things are done together, some never.
 ## Dates at real places belong here too: cafe, beach, park, film, dinner and a long ride.
 const PLACES := {"coffee": ["coffee", "bakery", "tea"], "film": ["cinema", "mall"], "dinner": ["food", "hotel"]}
-const PILLION := {"scooter": Vector3(0, 0.02, -0.80), "bike": Vector3(0, 0.12, -0.78), "auto": Vector3(0.18, -0.12, -0.92)}
 const RIDE := 1400.0                  # metres of a long ride
 const CHAT := ["Is that a mango tree? In the middle of town?", "My mother asks what you eat. I said: standing up.", "You walk fast when you think.", "Look at that dog. He owns this street.", "If we win the lottery, we buy that corner house.", "Drink some water, you."]
 var main: Node
@@ -119,20 +118,16 @@ func _physics_process(dt: float) -> void:
 	if out.size() > 0: _dating(dt)
 	_t -= dt; if _t <= 0.0: _t = 0.5; _mind()
 func _get_on(v: Vehicle) -> void:
-	riding = v; body.get_meta("spot").position = Vector3(0, -50, 0); rig.reparent(v, false); rig.act = ""; rig.speed = 0.0; var s = Vehicle.SPECS[v.kind].seat; rig.visible = s != null; rig.scale = Vector3.ONE; rig.rotation = Vector3.ZERO
-	if s == null: rig.position = Vector3.ZERO
-	elif PILLION.has(v.kind): rig.position = PILLION[v.kind]
-	elif v.size.x < 1.0: rig.position = s + Vector3(0, 0.06, -0.42)
-	else: var x := Vehicle.seat_xf(v.kind); x.origin.x = -x.origin.x; rig.transform = x
+	riding = v; body.get_meta("spot").position = Vector3(0, -50, 0); rig.scale = Vector3.ONE; Seats.put(v, rig)
 	Sfx.at("click", v.global_position, -8, 0.6)
 func _get_off() -> void:
 	var at: Vector3 = main.player.global_position; if is_instance_valid(riding): at = riding.to_global(Vector3(-(riding.size.x / 2 + 0.7), 0, -0.3))
 	riding = null; if not is_instance_valid(rig): return
-	rig.reparent(body, false); rig.transform = Transform3D(); rig.visible = true; rig.sit = 0.0; at.y = World.surface(at + Vector3.UP * 0.5, 1.0, 4.0); if at.y == INF: at.y = World.ground(at)
+	Seats.off(rig, body); rig.sit = 0.0; at.y = World.surface(at + Vector3.UP * 0.5, 1.0, 4.0); if at.y == INF: at.y = World.ground(at)
 	body.global_position = at; body.get_meta("spot").position = Vector3(0, 0, 0.5); _crumbs.clear()
 func _walk(dt: float) -> void:
 	var P: Player = main.player; var me := P.global_position; var d := body.global_position.distance_to(me); var v := P.vehicle
-	if v and not v is Boat and not v is Aeroplane and not v is Horse and not v.kind in ["digger", "cycle"]: if d < 6.0 + v.size.z / 2: _get_on(v); return
+	if v and Seats.open(v): if d < 14.0 + v.size.z / 2: _get_on(v); return
 	if d > 55.0 and (v == null or absf(v.speed) < 1.0):      # took an auto and is there again
 		var q := _beside(); body.global_position = Vector3(q.x, World.ground(q), q.z); _crumbs.clear(); if v == null: say("I took an auto. You owe me forty rupees.")
 		return

@@ -168,6 +168,7 @@ func hold(n: String) -> void:
 		match n:
 			"phone": b.box("flat", Vector3(0, 0.03, 0), Vector3(0.076, 0.155, 0.010), phone_col); b.box("interior", Vector3(0, 0.03, 0.006), Vector3(0.068, 0.142, 0.002), Color(0.55, 0.75, 1.0), "f")
 			"glass": b.lathe("metal", Vector3(0, -0.05, 0), [Vector2(0.0, 0), Vector2(0.028, 0.0), Vector2(0.036, 0.10), Vector2(0.032, 0.10), Vector2(0.0, 0.085)], 10, Color(0.80, 0.80, 0.78))
+			"bucket": b.lathe("metal", Vector3(0, -0.34, 0), [Vector2(0.0, 0), Vector2(0.10, 0.0), Vector2(0.13, 0.22), Vector2(0.12, 0.22), Vector2(0.10, 0.17), Vector2(0.0, 0.17)], 14, Color(0.74, 0.75, 0.77)); for s in [-1, 1]: b.box("wire", Vector3(s * 0.062, -0.06, 0), Vector3(0.13, 0.008, 0.008), Color(0.6, 0.6, 0.62), "fblrtd")
 			"plate": b.lathe("metal", Vector3(0, -0.01, 0), [Vector2(0.0, 0), Vector2(0.085, 0.0), Vector2(0.11, 0.02), Vector2(0.09, 0.012), Vector2(0.0, 0.03)], 14, Color(0.78, 0.76, 0.70))
 			"paper": for s in [-1, 1]: b.quad("wire", Vector3(minf(0, s * 0.30), -0.16, 0.06 * (1 if s < 0 else 0)), Vector3(maxf(0, s * 0.30), -0.16, 0.06 * (1 if s > 0 else 0)), Vector3(maxf(0, s * 0.30), 0.26, 0.06 * (1 if s > 0 else 0)), Vector3(minf(0, s * 0.30), 0.26, 0.06 * (1 if s < 0 else 0)), f)
 			"broom": b.lathe("flat", Vector3(0, -0.95, 0), [Vector2(0.10, 0), Vector2(0.05, 0.42), Vector2(0.016, 0.5), Vector2(0.016, 1.15)], 8, Color(0.66, 0.50, 0.25))

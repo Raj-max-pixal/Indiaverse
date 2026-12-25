@@ -167,11 +167,14 @@ func line() -> String:
 	elif h > 16.5: g.append("Best time of the day, this light.")
 	return pick(L) if r.randf() < 0.6 else pick(g)
 ## Their own day, in their own words.
+## The hour as people say it: "5 in the evening".
+static func clock_word(h: float) -> String:
+	var n := posmod(roundi(h), 24); return "midnight" if n == 0 else ("noon" if n == 12 else "%d %s" % [(n + 11) % 12 + 1, "at night" if n < 4 or n >= 20 else ("in the morning" if n < 12 else ("in the afternoon" if n < 16 else "in the evening"))])
 func today() -> String:
 	var k := Citizens.due(self); var s := ""
-	for i in range(k + 1, plan.size()): var q: Array = plan[i]; if q[0] > GameState.hour and (q[4] != plan[k][4]): s = ("Later I go %s, around %d o'clock." if q[1] == "home" else "Later I go to %s, around %d o'clock.") % ["home" if q[1] == "home" else q[4], roundi(q[0])]; break
+	for i in range(k + 1, plan.size()): var q: Array = plan[i]; if q[0] > GameState.hour and (q[4] != plan[k][4]) and (q[1] == "home" or str(q[4]).strip_edges() != ""): s = ("Later I go %s, around %s." if q[1] == "home" else "Later I go to %s, around %s.") % ["home" if q[1] == "home" else q[4], clock_word(q[0])]; break
 	var f := ""; if family.size() > 0: var id: int = family.keys()[r.randi() % family.size()]; f = " My %s %s." % [family[id], ["is waiting at home", "keeps calling me", "asked me to bring vegetables"][r.randi() % 3]]
-	return ("I'm a %s. " % job if r.randf() < 0.5 else "") + (s if s != "" else "My day is over. Time to rest.") + f
+	return ("I'm %s %s. " % ["an" if job.left(1) in "aeiou" else "a", "police officer" if job == "police" else job] if r.randf() < 0.5 else "") + (s if s != "" else "My day is over. Time to rest.") + f
 func know(o: Brain) -> float: return friends.get(o.id, 0.45 if (id * 7 + o.id * 7) % 5 < 2 else 0.0)      # some have been neighbours for years
 func learn(n: Dictionary) -> void:
 	for q in news: if q.text == n.text: return

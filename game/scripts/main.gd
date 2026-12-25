@@ -61,6 +61,13 @@ var trade := Trade.new()                # prices, trolley, tailor, own shops
 var board := Board.new()                # pages of cards
 var house := House.new()                # switches, bell, keys, water, bills, repairs
 var living := Living.new()              # needs, wounds, bathroom, kitchen
+var rate := Rate.new()                  # stars both ways
+var petcare := PetCare.new()            # the pet key, its corner at home
+var sealife := SeaLife.new()            # fish to see, catch, grill and sell
+var morning := Morning.new()            # exercise in the open
+var busrun := BusRun.new()              # passengers of the bus you drive
+var feast := Feast.new()                # the wedding meal
+var nav := Compass.new()                # leads the way, finds places
 var way := PackedVector3Array()          # directions somebody gave you, drawn on the map
 var partner: Npc = null                  # who you are talking with
 var _ask: Array = []                     # the places on offer after "Which way to..."
@@ -94,7 +101,8 @@ func _ready() -> void:
 	arrive.main = self; guide.main = self; warm.main = self; arrive.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(arrive); add_child(guide); add_child(warm)
 	add_child(reply); bag.main = self; typing.main = self; add_child(bag); add_child(typing); Profiles.use()
 	add_child(Picture.new()); add_child(maker); player.sky = sky_dive; var ls := Loose.new(self); ls.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(ls); player.loose = ls; wreck = Wreck.new(self); wreck.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(wreck); weather.sky = sky; add_child(weather)
-	hud.main = self; menu.main = self; add_child(hud); add_child(menu); store.main = self; phone.main = self; add_child(store); add_child(phone); touch.main = self; add_child(touch); helper.main = self; add_child(helper); helper.ui = HelperUi.new(helper); add_child(helper.ui)
+	hud.main = self; menu.main = self; add_child(hud); add_child(menu); for n in [rate, petcare, sealife, morning, feast, busrun]: n.main = self; n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n)
+	nav.main = self; nav.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(nav); store.main = self; phone.main = self; add_child(store); add_child(phone); touch.main = self; add_child(touch); helper.main = self; add_child(helper); helper.ui = HelperUi.new(helper); add_child(helper.ui)
 	Settings.picked.connect(func(p): hud.toast("Graphics: " + p.capitalize(), "Chosen by itself for this computer. Settings, Graphics can switch that off.")); missions.objective.connect(hud.set_objective); missions.dialogue.connect(hud.set_dialogue); missions.dialogue.connect(_speak); missions.completed.connect(hud.mission_done); GameState.toast.connect(hud.toast)
 	traffic.law.changed.connect(hud.set_stars); if GameState.has_save(): GameState.load_game()
 	maker.finished.connect(menu.built)
@@ -105,7 +113,7 @@ func _ready() -> void:
 
 ## Opens the saved place if it is not the current one, then runs f when the streets around the player are ready.
 func _load_then(f: Callable) -> void:
-	state = LOADING; _after_load = Callable(); menu.show_loading(true, Place.index()[GameState.place]); get_tree().paused = false; GameInput.enabled = false; hud.hide(); kids.clear(); town.clear(); season.clear(); street.clear(); race.stop(); sky_dive.stop(); fly.stop(); end_talk(); way = PackedVector3Array(); life.leave_place(); pets.clear(); player.leave_vehicle(); player.set_physics_process(false)
+	state = LOADING; _after_load = Callable(); menu.show_loading(true, Place.index()[GameState.place]); get_tree().paused = false; GameInput.enabled = false; hud.hide(); kids.clear(); town.clear(); season.clear(); street.clear(); race.stop(); sky_dive.stop(); fly.stop(); end_talk(); way = PackedVector3Array(); nav.leave_place(); life.leave_place(); pets.clear(); player.leave_vehicle(); player.set_physics_process(false)
 	if Web.on(): menu.add_note("Building the streets. The first time can take a minute: please wait.")
 	await get_tree().process_frame; await get_tree().process_frame
 	if Web.on() and (not World.P or World.P.id != GameState.place):
@@ -115,7 +123,7 @@ func _load_then(f: Callable) -> void:
 			_load_then(open_menu); return
 	if not World.P or World.P.id != GameState.place:
 		for v in vehicles: if is_instance_valid(v): v.queue_free()
-		tasks.leave(); vehicles.clear(); traffic.clear(); force.clear(); world.open(GameState.place); Venues.add(World.P, life); Shops.find(World.P); hubs.open(World.P); fair.open(World.P); identity.open(World.P); stands.open(World.P); traffic.settle(World.P); _park(); missions.people_here()
+		tasks.leave(); vehicles.clear(); traffic.clear(); force.clear(); world.open(GameState.place); Venues.add(World.P, life); Shops.find(World.P); hubs.open(World.P); fair.open(World.P); identity.open(World.P); morning.open(World.P); stands.open(World.P); traffic.settle(World.P); _park(); missions.people_here()
 	life.arrive(); town.arrive(); season.arrive(); street.arrive(); civic.arrive(); growth.arrive(); outdoors.arrive(); shade.arrive(); pairs.arrive(); buddy.arrive(); rounds.arrive(); politics.arrive(); whispers.arrive(); customs.arrive(); if go_to != Vector2.INF: _at_pin()
 	if GameState.position == Vector3.ZERO: GameState.position = spawn_point(); GameState.yaw = PI - deg_to_rad(World.P.head.look)
 	player.respawn = spawn_point(); player.teleport(GameState.position, GameState.yaw); focus.position = GameState.position; world.focus = focus; _t = 0; traffic.fresh = 2.5; _after_load = f
@@ -259,9 +267,9 @@ func _process(dt: float) -> void:
 			if GameInput.just("map"): pause(); menu.open("map"); return
 			if GameInput.just("fly"): toggle_fly(); return
 			if GameInput.just("whistle"): pets.whistle()
+			if GameInput.just("pet"): petcare.key()
 			if GameInput.just("watch"): body.watch()
 			if GameInput.just("radio") and player.vehicle: phone.radio()
-			if way.size() > 1 and Vector2(way[-1].x - player.global_position.x, way[-1].z - player.global_position.z).length() < 18: way = PackedVector3Array(); GameState.toast.emit("You have arrived", World.place_name(player.global_position))
 			_interact()
 func _interact() -> void:
 	if missions.talking():
@@ -282,15 +290,19 @@ func _interact() -> void:
 	else:
 		var best := 2.0; _near = null; var p := player.global_position; var offer := {}
 		for n in get_tree().get_nodes_in_group("interactable"): var d: float = n.global_position.distance_to(p); if d < best and n.prompt() != "": best = d; _near = n
-		if not _near:
-			for q in World.spots: if q[0] in ["tea", "stall", "shop", "bench"] and q[1].distance_to(p) < 1.7: offer = _offer(q); break
-		var veh: Vehicle = null; var vb := 1.7; var jack: TrafficCar = null
+		if not _near: offer = sealife.offer()
+		if not _near and offer.is_empty():
+			for q in World.spots: if q[0] in ["tea", "stall", "shop", "trade", "bench"] and q[1].distance_to(p) < 1.7: offer = _offer(q); break
+		var veh: Vehicle = null; var vb := 2.6; var jack: TrafficCar = null
 		for v in vehicles: if is_instance_valid(v): var d := _gap(v, p); if d < vb: vb = d; veh = v
 		if not veh: for c in traffic.cars: if c.speed < 7: var d := _gap(c, p); if d < vb: vb = d; jack = c
 		var say := ""
 		if veh: say = ({"scooter": "Ride ", "moped": "Ride ", "bike": "Ride ", "police_bike": "Ride ", "surf": "Take the ", "jetski": "Ride ", "cycle": "Ride ", "horse": "Ride ", "escooter": "Ride ", "cruiser": "Ride ", "streetbike": "Ride ", "racer": "Ride "}.get(veh.kind, "Drive ")) + veh.spec.name
 		elif jack: say = "Take the " + jack.prompt_name()
-		hud.set_prompt(_near.prompt() if _near else offer.get("label", ""), say); if player.resting.size() > 0: hud.set_prompt("")
+		if say == "" and not _near and offer.is_empty() and pets.mine and pets.mine.visible and pets.mine.global_position.distance_to(p) < 1.6 and player.pace() < 0.3: say = "[N]  " + String(pets.mine.own.name)
+		if say.begins_with("[N]"): hud.set_prompt(""); hud.say_prompt(say)
+		else: hud.set_prompt(_near.prompt() if _near else offer.get("label", ""), say)
+		if player.resting.size() > 0: hud.set_prompt("")
 		if GameInput.just("vehicle") and (veh or jack):
 			if jack: veh = traffic.hijack(jack); vehicles.append(veh)
 			player.enter_vehicle(veh)
@@ -305,12 +317,17 @@ func _offer(q: Array) -> Dictionary:
 	var f: Array = FOOD.get(World.P.head.state, ["Masala chai", "Samosa"])
 	match q[0]:
 		"bench": return {"label": "Sit down", "bench": q}
-		"tea": return {"label": "%s · ₹10" % f[0], "price": 10, "heal": 40, "name": f[0], "reply": "Strong, sweet and boiling hot. You feel better.", "tea": true}
-		"stall": return {"label": "%s · ₹20" % f[1], "price": 20, "heal": 55, "name": f[1], "reply": "Straight from the pan."}
-	return {"label": "Cold drink · ₹25", "price": 25, "heal": 60, "name": "Cold drink", "reply": "Ice cold. Exactly what you needed."}
+		"tea": return {"label": "%s · ₹10" % f[0], "price": 10, "wet": 0.4, "heal": 40, "name": f[0], "reply": "Strong, sweet and boiling hot. You feel better.", "tea": true}
+		"stall": return {"label": "%s · ₹20" % f[1], "price": 20, "heal": 55, "name": f[1], "reply": "Straight from the pan, with a glass of water.", "wet": 0.15}
+		"shop", "trade": if q.size() > 3 and COUNTERS.has(q[3]): return {"label": COUNTERS[q[3]][0], "store": COUNTERS[q[3]][1], "price": 0}
+	return {"label": "Cold drink · ₹25", "price": 25, "wet": 0.5, "heal": 60, "name": "Cold drink", "reply": "Ice cold. Exactly what you needed."}
+## The shops along the street sell over the counter, each its own things.
+const COUNTERS := {"tea": ["Tea shop: tea, coffee, snacks", ["tea", "drink"]], "mess": ["Mess: tiffin, rice, curry", ["tiffin", "rice", "curry", "drink"]], "grocery": ["Buy groceries", ["grocery"]], "books": ["Buy books", ["books"]], "medical": ["Buy medicine", ["pharmacy"]], "icecream": ["Ice cream and cold drinks", ["snacks", "drink"]], "silks": ["Buy clothes", ["clothes"]], "mobile": ["Look at the phones", ["mobile"]], "cycle": ["Sports and cycle things", ["sports"]], "flower": ["Buy flowers", ["flower"]], "bakery": ["Buy bread and cakes", ["bakery"]], "tailor": ["Buy clothes", ["clothes"]], "xerox": ["Books and paper", ["books"]], "hardware": ["Lamps and electric things", ["electric"]], "rice": ["Buy rice, dal and spices", ["spices", "grocery"]], "fish": ["Buy fresh fish", ["fishshop"]], "vegetables": ["Buy vegetables and fruit", ["vegetables"]], "jewel": ["Look at the jewellery", ["jewel"]], "salon": ["Hair colour and salon", ["salon"]], "electronics": ["Look at the electronics", ["electric"]], "footwear": ["Try on shoes", ["shoes"]], "sweets": ["Buy sweets", ["sweet"]], "toys": ["Toys and gifts", ["gift"]], "juice": ["Fresh juice and cold drinks", ["drink"]], "vessels": ["Things for the house", ["gift", "electric"]], "chicken": ["Buy meat and eggs", ["meat"]], "sports": ["Buy sports things", ["sports"]], "computers": ["Look at the laptops", ["laptops"]], "readymade": ["Try on clothes", ["clothes"]], "bags": ["Bags, caps and glasses", ["access"]], "coffee": ["Coffee and snacks", ["coffee"]], "fastfood": ["Burger, pizza, momos", ["burger", "pizza", "momo"]]}
 func _buy(o: Dictionary) -> void:
+	if o.has("call"): o.call.call(); return
+	if o.has("store"): store.open(o.store, String(o.label)); return
 	if GameState.coins < o.price: GameState.toast.emit("Not enough money", "You need ₹%d. Finish a mission to earn more." % o.price); Sfx.play("fail", -10); return
-	GameState.coins -= o.price; life.eat(0.12 if o.price < 20 else 0.3, o.heal); Sfx.play("coin", -6); GameState.toast.emit(o.name, o.reply); Seen.add("food", o.name)
+	GameState.coins -= o.price; life.eat(0.12 if o.price < 20 else 0.3, o.heal); living.drink(o.get("wet", 0.0)); Sfx.play("coin", -6); GameState.toast.emit(o.name, o.reply); rate.after("food", String(o.name) + " stall", "The seller"); Seen.add("food", o.name)
 	if o.get("tea", false): whispers.tea(player.global_position)
 func _air_prompt() -> void:
 	var h := sky_dive.height(); hud.air_line(h, -player.velocity.y if sky_dive.state != Skydive.PLANE else 0.0, Vector2(player.global_position.x - sky_dive.target.x, player.global_position.z - sky_dive.target.z).length() if sky_dive.target != Vector3.INF else -1.0)

@@ -121,9 +121,29 @@ class Mate extends Node3D:
 			m.rig = CharacterRig.make("man_shirt" if k == "kid" else k, tints if k != "kid" else {"skin": Npc.SKINS[1], "top": Color(0.95, 0.75, 0.08), "bottom": Color(0.15, 0.2, 0.45)}); m.add_child(m.rig); if k == "kid": Kin.small(m.rig, size)
 		return m
 	func put(p: Vector3) -> void: global_position = Vector3(p.x, World.ground(p + Vector3.UP) + 0.02, p.z); trail = PackedVector3Array()
+	var ride: Vehicle = null
+	func fig() -> Node3D: return rig if rig else dog
+	## Gets in with you: nobody has to run behind a vehicle.
+	func _aboard(w: Vehicle) -> void:
+		ride = w; trail = PackedVector3Array(); v = 0.0; var small := dog != null or rig.scale.x < 0.9; Seats.put(w, fig(), small, dog != null); if rig and small and Seats.two(w): Seats.helmet(rig, true)
+		Sfx.at("click", w.global_position, -8, 0.6)
+	func _down() -> void:
+		var at := P.global_position; if is_instance_valid(ride): at = ride.to_global(Vector3(ride.size.x / 2 + 0.7, 0, -0.4))
+		ride = null; if not is_instance_valid(fig()): return
+		Seats.off(fig(), self); if rig: rig.sit = 0.0; Seats.helmet(rig, false)
+		put(at)
+	func _exit_tree() -> void: if is_instance_valid(ride) and is_instance_valid(fig()) and fig().get_parent() == ride: fig().queue_free()
 	func near() -> bool: return global_position.distance_to(P.global_position) < 9.0
 	func _physics_process(dt: float) -> void:
+		if ride:
+			if not is_instance_valid(ride) or P.vehicle != ride: _down(); return
+			if not is_instance_valid(fig()): return
+			global_position = ride.global_position
+			if rig: rig.sit = 1.0; rig.speed = 0.0; rig.animate(dt)
+			else: dog.act = "sit"; dog.speed = 0.0; dog.wag = 1.0; dog.animate(dt)
+			return
 		var to := P.global_position; var d := global_position.distance_to(to); var want := 0.0
+		if not waits and P.vehicle and Seats.open(P.vehicle) and d < 14.0 + P.vehicle.size.z / 2: _aboard(P.vehicle); return
 		if waits: rotation.y = lerp_angle(rotation.y, atan2(to.x - global_position.x, to.z - global_position.z), 1 - exp(-3 * dt))
 		else:
 			if trail.is_empty() or trail[-1].distance_to(to) > 0.7: trail.append(to)

@@ -35,7 +35,7 @@ func state() -> String:
 	return ", ".join(o) if o.size() > 0 else "clean and well"
 func watch() -> void:
 	var w: String = GameState.worn.get("wrist", ""); if player.vehicle == null and main.life.busy.is_empty(): player._emote = "watch"; get_tree().create_timer(1.6, false).timeout.connect(func(): if player._emote == "watch": player._emote = "")
-	GameState.toast.emit("%d:%02d" % [int(GameState.hour), int(fmod(GameState.hour, 1.0) * 60)] if w != "" else ("About %d o'clock" % roundi(GameState.hour)), "Day %d. You: %s." % [GameState.day, state()])
+	GameState.toast.emit("%d:%02d" % [int(GameState.hour), int(fmod(GameState.hour, 1.0) * 60)] if w != "" else ("About " + Brain.clock_word(GameState.hour)), "Day %d. You: %s." % [GameState.day, state()])
 func _physics_process(dt: float) -> void:
 	if main.state != main.PLAY or not World.P: return
 	_t += dt; var p := player.global_position; var out: bool = main.life.room == null; var B := book(); var v := player.pace() if not player.vehicle else 0.0; limp = maxf(0, limp - dt)

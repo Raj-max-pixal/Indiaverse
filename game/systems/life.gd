@@ -29,8 +29,9 @@ func _ready() -> void:
 static func shop_name(f: Dictionary) -> String: var a: Array = SHOP.get(f.t, []); return a[absi(hash(Vector2i(int(f.p[0]), int(f.p[2])))) % a.size()] if a.size() > 0 else TITLE.get(f.t, "")
 static func title(f: Dictionary) -> String: return Town.state(f).n if Town.state(f).has("n") else f.n if f.get("n", "") != "" else shop_name(f)
 const NIGHT_SHUT := ["motors", "coffee", "pizza", "burger", "cakes", "laptops", "vegetables", "fishshop", "meat", "tea", "momo", "tailor", "clothes", "shoes", "jewel", "mobile", "electric", "books", "access", "gift", "sports", "salon", "bank", "govt", "library", "arms", "bakery", "flower", "mall", "gym"]
-## Shops are open all the time and closed only in the four dark hours.
-static func open_now(f: Dictionary) -> bool: return not Town.shut(f) and (not f.t in NIGHT_SHUT or not Settings.v.get("hours", true) or not DayNight.dark())
+## Everything is open every day at every hour. Who wants shops that close at night switches it on under Settings, Life.
+static func closing() -> bool: return Settings.v.get("night_shut", false)
+static func open_now(f: Dictionary) -> bool: return not closing() or not Town.shut(f) and (not f.t in NIGHT_SHUT or not DayNight.dark())
 static func at(f: Dictionary) -> Vector3: return Vector3(f.p[0], World.P.height(f.p[0], f.p[2]) + 0.15, f.p[2])
 static func front(f: Dictionary, d := 1.3) -> Vector3: var p := at(f) + Vector3(sin(f.yaw), 0, cos(f.yaw)) * d; p.y = World.P.height(p.x, p.z) + 0.25; return p
 func facilities(t := "") -> Array: return (World.P.head.get("facilities", []) as Array).filter(func(f): return t == "" or f.t == t)
@@ -48,7 +49,7 @@ func pay(n: int, why: String) -> bool:
 	Sfx.play("coin", -6); return true
 func eat(food: float, heal := 25.0) -> void: GameState.count("eat"); GameState.hunger = maxf(0, GameState.hunger - food); main.living.heal(heal); main.living.ate()
 func skip(hours: float, asleep := false) -> void:
-	main.living.hours(hours, asleep)
+	main.living.hours(hours, asleep); main.petcare.hours(hours)
 	GameState.hour += hours; while GameState.hour >= 24.0: GameState.hour -= 24.0; _new_day()
 	main.body.hours(hours); _last_h = GameState.hour; GameState.hunger = minf(1, GameState.hunger + hours * float(main.living.rules.hunger_awake)); main.sky.update()
 func _new_day() -> void:
@@ -168,7 +169,7 @@ func _inside() -> bool:
 		"study":
 			if main.learn.at_desk(): return true
 			_do("read", 3.0, func(): player.rig.hold(""); skip(1.0); GameState.skill += 1; GameState.toast.emit("One hour of study", "Study level %d. Each level adds 2%% to every salary, up to 20%%." % GameState.skill), best[0], PI); player.rig.hold("paper")
-		_: main.civic.at_spot(best) or main.living.at_spot(best) or main.dwell.at_spot(best) or main.trade.at_spot(best) or main.shows.at_spot(best) or main.motors.at_spot(best) or main.learn.at_spot(best) or main.kin.at_spot(best) or main.vault.use(best)
+		_: main.petcare.at_spot(best) or main.civic.at_spot(best) or main.living.at_spot(best) or main.dwell.at_spot(best) or main.trade.at_spot(best) or main.shows.at_spot(best) or main.motors.at_spot(best) or main.learn.at_spot(best) or main.kin.at_spot(best) or main.vault.use(best)
 	return true
 func _barber() -> void:
 	ask(title(room.f), "Sit, sit. Your %s. What shall we do?" % ("beard has its own opinions" if Body.book().beard > 0.4 else "hair is winning"), [["Shave · ₹40", _cut.bind(40, "Shave", main.body.shave)], ["Haircut · ₹90", _cut.bind(90, "Haircut", main.body.trim)], ["Shave, cut and head massage · ₹180", _cut.bind(180, "The full service", func(): main.body.shave(); main.body.trim(); player.stamina = 1; GameState.energy = minf(1, GameState.energy + 0.1))], ["Show me the styles", _shop.bind(room.spots.filter(func(q): return q[1] == "shop")[0])], ["Not today", close]])
@@ -186,7 +187,7 @@ func _counter(f: Dictionary) -> void:
 			if v: main.garage.service(v)
 			else: ask(n, "Bring the vehicle to the door, then we will see.", [["All right", close]])
 			return
-		"gym": ask(n, "First day? Slowly, slowly. Do ten good ones, not fifty bad ones.", [["Day pass and a protein drink · ₹80", func(): if pay(80, "Gym"): eat(0.15, 15)], ["I know what I am doing", close]]); return
+		"gym": ask(n, "First day? Slowly, slowly. Do ten good ones, not fifty bad ones.", [["Day pass and a protein drink · ₹80", func(): if pay(80, "Gym"): eat(0.15, 15); main.living.drink(0.4)], ["I know what I am doing", close]]); return
 		"radio": ask(n, "We need voices. Sit at the desk when the red light is on.", [["Go to the desk", close], ["Ask for a job", _job_menu.bind(f)]]); return
 		"hospital": ask(n, "How are you feeling? Consultation is ₹50.", [["I want to see the doctor", main.living.doctor], ["Medicines, please", func(): for q in room.spots: if q[1] == "pharm": main.living.at_spot(q); return], ["Check-up and treatment · ₹50", func(): if pay(50, "Hospital"): heal_all(); skip(0.5); GameState.toast.emit("All better", "Rest well and drink water.")], ["Just visiting", close]])
 		"college": main.learn.office(f); return
@@ -442,17 +443,20 @@ func _start_route(j: Dictionary, f: Dictionary) -> void:
 		pts.append(at_)
 	if pts.size() < 2: _end_shift(false, "No route could be made here."); return
 	shift["pts"] = pts; shift.of = pts.size(); shift["i"] = 0; var L := 0.0; var a := from; for q in pts: L += _len(P.route(a, q)); a = q
-	shift["left"] = 60.0 + L / (1.9 if foot else (6.5 if j.vehicle == "bus" else 7.5)); if not foot: _spawn(j.vehicle, from)
+	shift["left"] = 60.0 + L / (1.9 if foot else (5.0 if j.vehicle == "bus" else 7.5)) + (12.0 * pts.size() if j.vehicle == "bus" else 0.0); if not foot: _spawn(j.vehicle, from)
 	_next_stop(); GameState.toast.emit(j.title, "%d stops. Follow the blue line on the map." % pts.size())
 func _len(r: PackedVector3Array) -> float:
 	var l := 0.0; for i in range(1, r.size()): l += r[i].distance_to(r[i - 1])
 	return l
 func _spawn(k: String, from: Vector3) -> void:
-	var P := World.P; var b := P.nearest(from, 5 if k == "bus" else 8, 4); if b[0] < 0: return
+	var P := World.P; var b := P.nearest(from, 5 if k == "bus" else 8, 4); if b[0] < 0: b = P.nearest(from, 8, 8)
+	if b[0] < 0: _end_shift(false, "No road near here for the bus."); return
 	var q := P.along(b[0], clampf(b[1], minf(8, P.elen[b[0]] / 2), P.elen[b[0]] - minf(8, P.elen[b[0]] / 2))); var t: Vector3 = q[1]; var p: Vector3 = q[0] + Vector3.UP.cross(t).normalized() * maxf(0, P.ewidth(b[0]) / 2 - Vehicle.SPECS[k].size.x / 2 - 0.3); p.y = World.ground(p) + 0.1; for c in main.traffic.cars.duplicate(): if c.global_position.distance_to(p) < 14: main.traffic.cars.erase(c); c.queue_free()
 	for v in main.vehicles.duplicate(): if is_instance_valid(v) and v.global_position.distance_to(p) < Vehicle.SPECS[k].size.z / 2 + 4 and v != player.vehicle: v.queue_free(); main.vehicles.erase(v)
 	var v := Vehicle.make(k, Transform3D(Basis(Vector3.UP, atan2(t.x, t.z)), p)); v.process_mode = Node.PROCESS_MODE_PAUSABLE; main.add_child(v); main.vehicles.append(v); shift["v"] = v; player.teleport(p + Vector3.UP.cross(t).normalized() * (v.size.x / 2 + 0.8) + Vector3.UP * 0.2, atan2(t.x, t.z)); player.enter_vehicle(v); v.reset_physics_interpolation()
-func _next_stop() -> void: shift["beam"] = shift.pts[shift.i]; main.way = World.P.route(player.global_position, shift.beam); main.missions.objective.emit("Stop %d of %d. Halt inside the blue light." % [shift.i + 1, shift.of], jobs.jobs[shift.id].title)
+func _next_stop() -> void:
+	shift["beam"] = shift.pts[shift.i]; if shift.id == "bus": main.busrun.stop(shift)
+	main.way = World.P.route(player.global_position, shift.beam); main.missions.objective.emit("Stop %d of %d. Halt inside the blue light." % [shift.i + 1, shift.of], jobs.jobs[shift.id].title)
 func _route() -> bool:
 	var j: Dictionary = jobs.jobs[shift.id]
 	if shift.k == "flight": return false
@@ -463,6 +467,7 @@ func _route() -> bool:
 		return false
 	var p := player.global_position; var d := Vector2(p.x - shift.beam.x, p.z - shift.beam.z).length(); var ok: bool = d < 3.5 if j.vehicle == "" else d < 11 and player.vehicle != null and player.vehicle == shift.get("v") and absf(player.vehicle.speed) < 1.2
 	if j.vehicle != "" and d < 30 and player.vehicle != null and not ok: main.hud.set_prompt("", "Get out" if absf(player.vehicle.speed) < 6 else ""); 
+	if ok and shift.id == "bus" and not main.busrun.served(shift): return false
 	if ok:
 		shift.good += 1; shift.i += 1; Sfx.play("coin", -6); if shift.i >= shift.pts.size(): main.missions.time_left = -1; _end_shift(true, "")
 		else: _next_stop()
@@ -540,7 +545,7 @@ func leave_place() -> void: busy = {}; main.store.close(); main.phone.close(); m
 # --- what the phone asks for -------------------------------------------------------------
 func cab(to: Vector3, hours: float, name_: String) -> void:
 	if room: go_out()
-	player.leave_vehicle(); _blink(); skip(hours); main.traffic.fresh = 2.5; player.teleport(to, player.heading); main.arrive.soon(); main.world._tick = 0; GameState.toast.emit("You are here", name_)
+	player.leave_vehicle(); _blink(); skip(hours); main.traffic.fresh = 2.5; player.teleport(to, player.heading); main.arrive.soon(); main.world._tick = 0; GameState.toast.emit("You are here", name_); main.rate.after("ride", "Cab", ["Selvam, driver", "Bala, driver", "Imran, driver", "Devi, driver"].pick_random())
 ## A hired vehicle at the side of the nearest road.
 func bring(k: String) -> Vehicle:
 	var P := World.P; var b := P.nearest(player.global_position, 4 if k == "bus" else 8, 4); if b[0] < 0: return null

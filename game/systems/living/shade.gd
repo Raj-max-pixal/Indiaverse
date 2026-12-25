@@ -147,11 +147,26 @@ const WHO := "Kuruvi Mama"
 static func trust() -> int: return int(book().trust)
 func dealer() -> void:
 	var L: Life = main.life; var H: Heist = main.heist; if H.job.size() > 0 or H.plan.size() > 0: H.boss(); return
-	var o := [["Sell small things", sell], ["Sell a vehicle", vehicles_], ["Work for me?", work]]; if range(holes.size()).any(func(i): return not knows(i)): o.append(["Where does nobody look? · ₹250", tip])
+	var o := [["Buy something", buy], ["Sell small things", sell], ["Sell a vehicle", vehicles_], ["Work for me?", work]]; if range(holes.size()).any(func(i): return not knows(i)): o.append(["Where does nobody look? · ₹250", tip])
 	o.append(["Only looking", L.close]); L._list(WHO, ["Old things, odd things, things that fell off a lorry. I ask nothing.", "You again! Wipe your feet. What fell off the lorry today?", "My favourite pair of eyes. Tea is coming."][clampi(trust() / 2, 0, 2)], o)
-static func price(id: String) -> int: return int(Goods.info(id).p * (1.0 + 0.04 * mini(trust(), 5)))
+static func price(id: String) -> int: return int(Goods.info(id).p * (0.4 if Goods.info(id).get("slot", "") == "weapon" else 1.0) * (1.0 + 0.04 * mini(trust(), 5)))
+## Under the counter: a little dearer than the arms shop, and nobody asks for a paper. What he has changes from day to day.
+const STOCK := ["country", "pistol", "revolver", "smg", "ammo_9", "ammo_12", "ammo_303", "lathi", "rod", "vest", "gloves", "crackers", "phone_a"]
+static func cost(id: String) -> int: return int(ceilf(Goods.info(id).p * (1.15 - 0.02 * mini(trust(), 5)) / 5.0)) * 5
+func stock() -> Array:
+	var o := []; for id in STOCK: if not Goods.info(id).is_empty() and int(Goods.info(id).p) > 0 and (id.begins_with("ammo") or absi(hash([id, GameState.day, World.P.id])) % 10 < 7): o.append(id)
+	return o
+func buy() -> void:
+	var o := []; for id in stock(): o.append(["%s · ₹%s%s" % [Goods.info(id).n, Store.money(cost(id)), "  (you have one)" if Goods.one_time(id) and Goods.count(id) > 0 else ""], buy_one.bind(id)])
+	o.append(["Back", dealer]); main.life._list(WHO, "No bill, no name, no questions. What is on the table is on the table.", o)
+func buy_one(id: String) -> void:
+	if Goods.one_time(id) and Goods.count(id) > 0: main.life.ask(WHO, "You have one of these already. One pair of hands, one gun.", [["True", buy]]); return
+	if not main.life.pay(cost(id), Goods.info(id).n): return
+	Goods.give(id); GameState.count("shady"); Sfx.play("click", -6); GameState.toast.emit(Goods.info(id).n, "Wrapped in newspaper. Do not open it in the street."); buy()
+static func loot() -> Array:      # what he takes from you: finds, and weapons at forty percent
+	return FIND.keys() + GameState.bag.keys().filter(func(id): return Goods.info(id).get("slot", "") == "weapon" and int(Goods.info(id).get("p", 0)) > 0)
 func sell() -> void:
-	var o := []; var b := today(); for id in FIND:
+	var o := []; var b := today(); for id in loot():
 		var n := Goods.count(id); if n <= 0: continue
 		o.append(["%s, %d in your pocket · ₹%d each" % [Goods.info(id).n, n, price(id)], sell_one.bind(id)])
 	if o.is_empty(): main.life.ask(WHO, "Your pockets are as empty as my tea glass. Look at the roadside, people lose everything.", [["I will look", main.life.close]]); return
@@ -159,7 +174,8 @@ func sell() -> void:
 func sell_one(id: String) -> void:
 	var b := today(); var p := price(id); if int(b.paid) + p > PAY_A_DAY: main.life.ask(WHO, "My tin box is empty for today. Come tomorrow.", [["Tomorrow, then", main.life.close]]); return
 	if Goods.count(id) <= 0: return
-	Goods.take(id); b.paid = int(b.paid) + p; GameState.coins += p; GameState.count("fence"); main.life.note("Old things", p); Sfx.play("coin", -4); sell()
+	Goods.take(id); if Goods.count(id) <= 0 and Goods.info(id).get("slot", "") == "weapon" and main.arms.id == id: main.arms.take("")
+	b.paid = int(b.paid) + p; GameState.coins += p; GameState.count("fence"); main.life.note("Old things", p); Sfx.play("coin", -4); sell()
 ## Vehicles you took, standing near his door.
 func hot() -> Array:
 	var at: Vector3 = main.life.out_at if main.life.room else main.player.global_position; return main.vehicles.filter(func(v): return is_instance_valid(v) and v.stolen and v.global_position.distance_to(at) < 40.0)

@@ -115,7 +115,7 @@ func v9_beasts() -> void:
 
 ## Everything at once for some minutes, with all settings on: nothing may crash, and the player must always get back to the street. --part=soak1..9
 func _soak(sd: int) -> void:
-	seed(sd); await street(); for q in ["rides", "hours", "events", "attacks"]: Settings.v[q] = true
+	seed(sd); await street(); for q in ["rides", "night_shut", "events", "attacks"]: Settings.v[q] = true
 	Settings.v.npcs = 24; Settings.v.traffic = 10; GameState.coins = 60000; GameState.hour = [9.0, 13.0, 18.5, 22.0][sd % 4]; for x in ["licence", "pistol", "smg", "ammo_9", "lathi", "vest", "f_mdosa", "umbrella"]: Goods.give(x, 3)
 	Weather.rain = float(sd % 3) * 0.5; var did := {}; var L: Life = main.life; var acts := ["shoot", "punch", "talk", "shop", "drive", "burn", "beast", "bag", "phone", "parade", "ride", "day", "weapon", "run", "crash", "bust", "case", "far"]
 	for i in 45:

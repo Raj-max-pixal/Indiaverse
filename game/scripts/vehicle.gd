@@ -55,12 +55,17 @@ var tune := 0              # 0..3, worked on in the garage
 var bumped_ := false       # hit something since somebody last looked
 ## Kilograms, ready to drive. Every crash is worked out from these.
 const MASS := {"auto": 450.0, "car": 1150.0, "sport": 1400.0, "bike": 250.0, "scooter": 190.0, "moped": 180.0, "bus": 9500.0, "hatch": 980.0, "suv": 1900.0, "taxi": 1150.0, "police": 1800.0, "police_bike": 270.0, "ambulance": 2800.0, "lorry": 9000.0, "fire_engine": 11000.0, "digger": 7500.0, "tractor": 2300.0, "pickup": 1250.0, "cycle": 85.0, "escooter": 190.0, "cruiser": 290.0, "streetbike": 235.0, "racer": 240.0, "sedan": 1350.0, "luxury": 1950.0, "van": 1700.0, "tipper": 9500.0, "coach": 11500.0}
+## A change of speed in m/s: below SLIP a rider on two wheels only wobbles, below THROW they fall over beside it, above it they fly.
+const SLIP := 9.0
+const THROW := 15.0
 const HOLD := {"sport": 1.15, "bus": 0.72, "lorry": 0.70, "fire_engine": 0.68, "digger": 0.65, "tractor": 0.7, "auto": 0.82, "bike": 0.95, "scooter": 0.85, "moped": 0.85, "cycle": 0.75, "escooter": 0.85, "cruiser": 0.9, "racer": 1.02, "luxury": 1.0, "van": 0.85, "tipper": 0.68, "coach": 0.7}      # tyre grip on dry tar
 const TIP := {"auto": 5.0, "bus": 9.0, "lorry": 9.0, "suv": 8.5, "digger": 8.0, "tractor": 6.5, "ambulance": 8.5, "pickup": 7.5, "van": 8.0, "tipper": 8.5, "coach": 8.8}      # sideways push, in m/s, that puts it on its side
 var push := Vector3.ZERO   # sliding left over from a blow, not along the wheels
 var spin_ := 0.0           # and turning
 var tipped := 0.0          # -1 or 1 while it lies on its side
 var _roll_over := 0.0
+var _bump := 0.0
+var soft_ := 1.0           # share of the top speed that the ground under the wheels allows
 ## A roof over the driver: not on two wheels and not on a tractor.
 func roofed() -> bool: return spec.size.x > 1.0 and kind != "tractor"
 var _lean := Vector2.ZERO  # body on its springs: nose, side
@@ -132,7 +137,7 @@ func _physics_process(dt: float) -> void:
 		_engine.pitch_scale = 0.75 + absf(speed) / spec.top * 1.25 + absf(th) * 0.12; _lamp.visible = Cabin.lit(self)
 		if GameInput.just("horn"): Sfx.play(Cabin.horn(self), -6); get_tree().call_group("npc", "scare", global_position, 9.0)
 	var gr := 1.0; if driver and not frozen and not water_() and get_parent().get("garage"):
-		var G: Garage = get_parent().garage; th *= G.strength(self); st = clampf(st + G.pull(self) * clampf(absf(speed) / 6.0, 0, 1), -1, 1); gr = G.grip(self)
+		var G: Garage = get_parent().garage; th *= G.strength(self); st = clampf(st + G.pull(self) * clampf(absf(speed) / 6.0, 0, 1), -1, 1); gr = G.grip(self); soft_ = G.soft(self)
 	if tipped != 0.0: th = 0.0; st = 0.0; speed = move_toward(speed, 0, 7.0 * dt)
 	var mu: float = HOLD.get(kind, 0.95) * gr; var stop: float = minf(spec.brake, 12.5 * mu) if not water_() else spec.brake      # tyres hold only so much, less in rain
 	var hand := driver != null and (GameInput.held("jump") or driver.want_out)
@@ -143,6 +148,7 @@ func _physics_process(dt: float) -> void:
 	elif th > 0.05: speed = move_toward(speed, spec.top * th * (1.0 + 0.07 * tune), (spec.acc * (1.0 + 0.16 * tune) * (1.15 - absf(speed) / spec.top) if speed >= 0 else stop) * dt)
 	elif th < -0.05: speed = move_toward(speed, spec.top * 0.28 * maxf(th, -1.0), (stop if speed > 0 else spec.acc) * dt)
 	else: speed = move_toward(speed, 0, (1.6 if driver else 6.0) * dt)
+	if soft_ < 0.99 and boost <= 0 and absf(speed) > spec.top * soft_: speed = move_toward(speed, spec.top * soft_ * signf(speed), (2.0 + (absf(speed) - spec.top * soft_) * 1.4) * dt)      # sand and grass hold the wheels
 	_steer = lerpf(_steer, -st * spec.steer / (1.0 + absf(speed) * 0.085), 1 - exp(-7 * dt))
 	var yaw: float = speed / spec.base * tan(_steer) * (1.35 if drift else 1.0); var most := 9.8 * mu * (1.7 if drift else 1.45) / maxf(absf(speed), 1.0)
 	var wide := 0.0; if not water_() and absf(yaw) > most: wide = absf(yaw) - most; yaw = signf(yaw) * most      # too fast for the bend: it runs wide
@@ -188,6 +194,7 @@ static func spin(w: Node3D, moved: float, st: float) -> void:
 ## The body sinks at the nose when braking, squats when pulling away and leans out of a bend.
 func _springs(dt: float, yaw: float) -> void:
 	var acc := clampf((speed - _was_speed) / maxf(dt, 0.001), -40, 40); _was_speed = speed; var soft: float = {"sport": 0.55, "suv": 1.25, "bus": 1.3, "auto": 1.3, "lorry": 1.2}.get(kind, 1.0); var to := Vector2(-acc * 0.0055, 0.0 if size.x < 1.0 else yaw * speed * 0.0062) * soft
+	if soft_ < 0.95 and absf(speed) > 1.0: to += Vector2(sin(_bump * 1.9), sin(_bump * 1.3 + 1.0)) * 0.016 * minf(absf(speed) / 5.0, 1.0); _bump += absf(speed) * dt
 	_lean_v += ((to - _lean) * 95.0 - _lean_v * 9.0) * dt; _lean = (_lean + _lean_v * dt).limit_length(0.16)
 	for c in _model.get_children():
 		if not c is Node3D or c.name.begins_with("wheel"): continue
@@ -230,7 +237,11 @@ func _topple(s: Vector3) -> void:
 func set_right() -> void: tipped = 0.0; push = Vector3.ZERO; speed = 0.0; spin_ = 0.0
 func _hurt_by(dv: float, come: Vector3) -> void:
 	var d := driver; if dv > 7.5: d.damage((dv - 7.5) * 2.4 * Cabin.soft(self))
-	if d.vehicle == self and GameState.health > 0 and size.x < 1.0 and dv > 6.5: tipped = 1.0 if randf() < 0.5 else -1.0; d.tumble(come * 0.72 + Vector3.UP * clampf(dv * 0.2, 1.4, 3.4))      # the machine stops, the rider does not
+	if d.vehicle != self or GameState.health <= 0 or size.x >= 1.0: return
+	if dv < SLIP: _lean_v.y += (1.0 if randf() < 0.5 else -1.0) * dv * 0.35; d.rig.flinch(); return      # the knees and the handlebar take it
+	var way := (come * Vector3(1, 0, 1)).normalized(); tipped = 1.0 if randf() < 0.5 else -1.0
+	if dv < THROW: d.tumble(way * minf(dv * 0.16, 2.2) + Vector3.UP * 0.5, Vector3.ZERO, 0.45)      # it falls over, and the rider lies beside it
+	else: d.tumble(way * clampf((dv - THROW) * 0.5 + 3.5, 3.5, 9.0) + Vector3.UP * clampf(dv * 0.12, 1.4, 2.6))      # the machine stops, the rider does not
 ## A hard stop hurts; on two wheels the rider goes over the handlebar.
 func water_() -> bool: return spec.has("water") or spec.has("fly")
 func _crash(f: Vector3) -> void:

@@ -76,7 +76,7 @@ func _mill(nm: String) -> void:
 	for i in 5: _b.lathe("cloth", Vector3(-9 + i * 1.6, 0, 6 + (i % 2)), [Vector2(0, 0), Vector2(0.62, 0.05), Vector2(0.66, 0.6), Vector2(0.5, 1.05), Vector2(0, 1.1)], 14, Color(0.93, 0.92, 0.88))
 	for i in 6: _x("cloth", Vector3(3.5 + i * 1.1, 1.3, 7), Vector3(0.95, 1.7, 0.03), Color.from_hsv(i / 6.0, 0.6, 0.75), false, "fblr")
 	_x("rail", Vector3(6.3, 2.2, 7), Vector3(7, 0.04, 0.04), Color(0.4, 0.4, 0.4)); for x in [2.8, 9.8]: _x("wood", Vector3(x, 1.1, 7), Vector3(0.1, 2.2, 0.1), Color(0.42, 0.29, 0.17))
-	_who(Vector3(-5, 0, 7.5), 2.6, "woman_sari", "carry_load"); _who(Vector3(4, 0, 8), PI, "woman_kurta", "point"); _who(Vector3(-1.2, 0, 3.2), 0, "man_shirt", "akimbo"); _use(Vector3(6, 0.3, 8.6), "Buy clothes from the mill", func(): main.store.open("clothes", "From the mill"), [8, 20])
+	_who(Vector3(-5, 0, 7.5), 2.6, "woman_sari", "carry_load"); _who(Vector3(4, 0, 8), PI, "woman_kurta", "point"); _who(Vector3(-1.2, 0, 3.2), 0, "man_shirt", "akimbo"); _use(Vector3(6, 0.3, 8.6), "Buy clothes from the mill", func(): main.store.open(["clothes"], "From the mill"), [8, 20])
 func _ware(k: int, p: Vector3, a: int, z: int) -> void:
 	match k:
 		0: _b.lathe("flat", p, [Vector2(0.17, 0), Vector2(0, 0.24)], 8, Color.from_hsv(fmod(a * 0.09 + z * 0.02, 1.0), 0.85, 0.80))
@@ -90,7 +90,7 @@ func _bazaar(nm: String) -> void:
 		for k in 6: _b.quad("cloth", c + Vector3(s * 1.1, 2.7, -1.8 + k * 0.6), c + Vector3(s * 1.1, 2.7, -1.2 + k * 0.6), c + Vector3(-s * 1.5, 2.25, -1.2 + k * 0.6), c + Vector3(-s * 1.5, 2.25, -1.8 + k * 0.6), col if k % 2 else Color(0.93, 0.90, 0.84)); _b.quad("cloth", c + Vector3(s * 1.1, 2.69, -1.2 + k * 0.6), c + Vector3(s * 1.1, 2.69, -1.8 + k * 0.6), c + Vector3(-s * 1.5, 2.24, -1.8 + k * 0.6), c + Vector3(-s * 1.5, 2.24, -1.2 + k * 0.6), col * 0.6)
 		for a in 3: for z in 7: _ware(i % 4, c + Vector3(-0.5 + a * 0.5, 0.92, -1.25 + z * 0.42), a, z)
 		_b.lathe("bulb", c + Vector3(-s * 1.2, 2.05, 0), [Vector2(0, 0), Vector2(0.09, 0.09), Vector2(0.03, 0.2), Vector2(0, 0.2)], 10, Color(1, 0.80, 0.42)); _who(c + Vector3(s * 1.35, 0, 0), -s * PI / 2, ["man_shirt", "woman_sari", "man_veshti", "woman_elder"][i % 4], ["", "fold", "talk", "clap"][i % 4])
-		_use(c + Vector3(-s * 1.7, 0.3, 0), ["Spices", "Cloth", "Brass and gifts", "Fruit"][i % 4], func(): main.store.open(["grocery", "clothes", "gift", "vegetables"][i % 4], nm), [9, 23])
+		_use(c + Vector3(-s * 1.7, 0.3, 0), ["Spices", "Cloth", "Brass and gifts", "Fruit"][i % 4], func(): main.store.open([["spices", "grocery"], ["clothes"], ["gift", "electric"], ["vegetables"]][i % 4], nm), [9, 23])
 	for z in [-9.4, 8.6]: _x("wood", Vector3(-2.8, 1.9, z), Vector3(0.14, 3.8, 0.14), Color(0.42, 0.29, 0.17)); _x("wood", Vector3(2.8, 1.9, z), Vector3(0.14, 3.8, 0.14), Color(0.42, 0.29, 0.17)); _x("signpaint", Vector3(0, 3.6, z), Vector3(5.8, 0.7, 0.1), Color(0.62, 0.10, 0.10), false, "fblrtd")
 	_word(nm, Vector3(0, 3.6, 8.67), 0, 0.0075, Color(1, 0.88, 0.45)); _who(Vector3(-0.6, 0, 1.5), PI, "woman_kurta", "point"); _who(Vector3(0.9, 0, -3), 1.4, "man_tee", "look")
 func _boatyard(nm: String) -> void:

@@ -14,7 +14,7 @@ func _ready() -> void:
 	_find_road(); var show := ""
 	for q in OS.get_cmdline_user_args(): if q.begins_with("--out="): out = q.get_slice("=", 1)
 	for q in OS.get_cmdline_user_args(): if q.begins_with("--show="): show = q.get_slice("=", 1)
-	Settings.v.traffic = 0; Settings.v.npcs = 8 if show in ["hero", "seg:npc"] else 0; for q in ["hours", "events", "attacks"]: Settings.v[q] = false
+	Settings.v.traffic = 0; Settings.v.npcs = 8 if show in ["hero", "seg:npc"] else 0; for q in ["night_shut", "events", "attacks"]: Settings.v[q] = false
 	GameState.hour = 11.0; await secs(0.5); main.hud.hide(); var w := show.split(":"); await call("s_" + w[0], w[1].split(",") if w.size() > 1 else PackedStringArray()); get_tree().quit()
 func s_rooms(L: PackedStringArray) -> void:
 	for t in L:

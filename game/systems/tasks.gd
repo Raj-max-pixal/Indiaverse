@@ -81,8 +81,10 @@ func _end(ok: bool, why: String) -> void:
 	if is_instance_valid(job.get("n")): job.n.set_meta("keep", null)
 	var j := job; job = {}; deeds.stop(); if j.k == "deed" and is_instance_valid(j.get("n")): j.n.rig.show(); j.n._t = 0
 	if ok and j.k != "deed" and j.k != "fare": Deeds.add(2)
-	_beam.hide(); main.way = PackedVector3Array(); main.missions.time_left = -1; main.missions._clear(); player.carrying = false; if _rider: _rider.queue_free(); _rider = null
+	_beam.hide(); main.way = PackedVector3Array(); main.missions.time_left = -1; main.missions._clear(); player.carrying = false; if is_instance_valid(_rider): _rider.queue_free()
+	_rider = null
 	_next = randf_range(70, 130); asker = null; _sign.hide()
+	if ok and j.k == "fare" and j.has("full"): j.pay = int(j.pay) + main.rate.ridden(j.who.name, int(j.pay), int(j.get("bumps", 0)), clampf(float(j.left) / maxf(1.0, float(j.full)), 0.0, 1.0))
 	if ok: GameState.coins += int(j.pay); GameState.count("fare" if j.k == "fare" else "favour"); Sfx.play("coin" if j.k == "fare" else "complete", -5); GameState.toast.emit(j.title, "%s   +₹%d" % [why, j.pay])
 	elif why != "": GameState.toast.emit(j.title, why); Sfx.play("fail", -8)
 	if ok and j.get("who") is Brain: j.who.opinion = minf(1.0, j.who.opinion + 0.5); j.who.learn({"what": "helped", "text": "Somebody helped me near %s, just like that. Good people still exist." % World.place_name(player.global_position), "you": true, "bad": false, "seen": true, "t": Talk.clock})
@@ -169,14 +171,16 @@ func _lift(n: Npc) -> void:
 			job.erase("wait"); job["from"] = v; var to := Life.front(job.f, 1.0); var b := World.P.nearest(to, 6, 4); if b[0] >= 0: to = World.P.along(b[0], b[1])[0]
 			var r := World.P.route(v.global_position, to); var d := 0.0; for i in range(1, r.size()): d += r[i].distance_to(r[i - 1])
 			job["d"] = d; job["left"] = 35.0 + d / 6.5; job["full"] = job.left; job["bumps"] = 0; _point(to); main.way = r; job.erase("n"); _say("Drive to %s" % Life.title(job.f)); GameState.toast.emit(job.who.name, "%s, please. And slowly, slowly!" % Life.title(job.f)); Sfx.play("click", -4, 0.6)
-			_rider = CharacterRig.make(n.brain.look, n.rig.tints); v.add_child(_rider); var S: Dictionary = {"auto": Vector3(0.18, -0.12, -0.92), "scooter": Vector3(0, 0.02, -0.80), "bike": Vector3(0, 0.12, -0.78)}; _rider.sit = 1; if S.has(v.kind): _rider.position = S[v.kind]
-			else: _rider.position = Vehicle.SPECS[v.kind].seat * Vector3(-1, 1, 1) if Vehicle.SPECS[v.kind].seat != null else Vector3.ZERO; _rider.visible = Vehicle.SPECS[v.kind].seat != null
-			_rider.animate(0.25); n._leave(); n.brain.npc = null; main.traffic.people.erase(n); n.queue_free(); asker = null
+			_rider = CharacterRig.make(n.brain.look, n.rig.tints); Seats.put(v, _rider)
+			n._leave(); n.brain.npc = null; main.traffic.people.erase(n); n.queue_free(); asker = null
 		return
 	if v != job.from:
 		job["out"] = job.get("out", 0.0) + get_physics_process_delta_time(); if job.out > 20 or not is_instance_valid(job.from): _end(false, "The passenger got out and walked.")
 		return
-	job["out"] = 0.0; if v.get("bumped_") == true: v.bumped_ = false; job.bumps += 1; GameState.tally["clean"] = 0.0; _rider.flinch(); if job.bumps == 3: GameState.toast.emit(job.who.name, "Aiyo! My back!")
+	job["out"] = 0.0
+	if v.get("bumped_") == true:
+		v.bumped_ = false; job.bumps += 1; GameState.tally["clean"] = 0.0; if is_instance_valid(_rider): _rider.flinch()
+		if job.bumps == 3: GameState.toast.emit(job.who.name, "Aiyo! My back!")
 	if _gap(job.to) < 9 and absf(v.speed) < 0.8:
 		var quick: float = clampf(job.left / job.full, 0, 1); job.pay = maxi(25, int((35 + job.d * 0.11) * (1.0 + 0.5 * quick) - job.bumps * 12)); if job.k == "lift": job.pay += 50
 		_let_out(v); _end(true, "Thank you. %s" % ("Smooth ride!" if job.bumps == 0 else "Next time, use the brakes."))

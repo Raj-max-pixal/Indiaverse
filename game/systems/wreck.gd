@@ -2,7 +2,7 @@ class_name Wreck extends Node3D
 ## Controlled destruction. A crash has an energy; each kind of street object takes a certain amount before it bends or breaks.
 ## Nothing here is simulated until something is hit, and there is a fixed limit on moving pieces. What broke stays broken until the repair people came.
 const KINDS := {
-	"lamp": {"m": 110.0, "bend": 3.0e3, "break": 5.5e4, "r": 0.45, "h": 6.4, "mat": "metal"},
+	"lamp": {"m": 110.0, "bend": 2.0e3, "break": 1.3e4, "r": 0.45, "h": 6.4, "mat": "metal"},
 	"pole": {"m": 750.0, "bend": 4.5e4, "break": 4.0e5, "r": 0.55, "h": 8.2, "mat": "concrete"},
 	"palm": {"m": 900.0, "bend": 1e12, "break": 1e12, "r": 0.8, "h": 8.6, "mat": "wood"}, "neem": {"m": 1500.0, "bend": 1e12, "break": 1e12, "r": 0.8, "h": 6.0, "mat": "wood"},
 	"rain": {"m": 2500.0, "bend": 1e12, "break": 1e12, "r": 0.9, "h": 7.0, "mat": "wood"}, "oak": {"m": 1500.0, "bend": 1e12, "break": 1e12, "r": 0.9, "h": 6.0, "mat": "wood"}, "jack": {"m": 1200.0, "bend": 1e12, "break": 1e12, "r": 0.8, "h": 6.0, "mat": "wood"}}

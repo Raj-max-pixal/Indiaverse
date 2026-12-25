@@ -188,7 +188,7 @@ func _front(a: Vector3, b: Vector3, L: float, ref: float, top: float, flags: int
 			var mine: Dictionary = {}; for f in own: if f.front.k == i: mine = f
 			if not shop and mine.is_empty(): continue
 			base.xf = keep.translated_local(Vector3(-L / 2 + w * (i + 0.5), 0, 0)); detail.xf = base.xf; var t := _shop(w, sd + i * 5, col, minf(1.5, depth * 0.5), mine)
-			if i == 0 or not mine.is_empty() or r.randf() < 0.4: var p := base.xf * Vector3(0, 0, 1.0); spots.append(["shop", O + Vector3(p.x, H(p.x, p.z) + 0.15, p.z), atan2(-n.x, -n.z), t])
+			var main_: bool = i == 0 or not mine.is_empty() or r.randf() < 0.4; var p := base.xf * Vector3(0, 0, 1.0); spots.append(["shop" if main_ else "trade", O + Vector3(p.x, H(p.x, p.z) + 0.15, p.z), atan2(-n.x, -n.z), t])
 		base.xf = keep; detail.xf = keep
 	if sd % 3 == 0: var g := _near_at(base.xf.origin); g.xf = base.xf; var sx := (L / 2 - 0.25) * (1 if sd % 2 else -1); var hy := minf(FH, top - ref) - 0.12 + (0.0 if not shop else 0.35); g.box("concrete", Vector3(sx, hy + 0.05, 0.16), Vector3(0.10, 0.07, 0.42), trim, "flrd"); WaterFx.jet(g, Vector3(sx, hy + 0.04, 0.36), Vector3(0, 0, 0.75), sqrt(2 * hy / 9.8), 0.035, 0.11, true); WaterFx.pool(g, Vector3(sx, 0.10, 0.36 + 0.75 * sqrt(2 * hy / 9.8)), 0.42, 0.9, false, true)      # rain runs off the roof through a spout
 	if flags & 3 == 0: base.xf = Transform3D(); detail.xf = base.xf; return

@@ -91,6 +91,8 @@ static func scar(model: Node3D, tint: Color, d: float, broken: bool) -> void:
 			elif n == "glass": mi.set_surface_override_material(i, g)
 func pull(v: Vehicle) -> float:      # how much a flat tyre turns the wheel
 	var t: Array = state(v).tyres; return (0.0 if t[0] > 0 else 0.10) - (0.0 if t[1] > 0 else 0.10) + (0.0 if t[2] > 0 else 0.05) - (0.0 if t[3] > 0 else 0.05)
+## How much of its top speed a vehicle reaches here: all of it on a road, less on grass, little in sand.
+func soft(v: Vehicle) -> float: return float(Cabin.ground(v, off_road)[1])
 func grip(_v: Vehicle) -> float: return 1.0 - 0.28 * Weather.rain - (1.0 - float(Cabin.ground(_v, off_road)[0]) if off_road else 0.0) - (0.10 if float(state(_v).get("psi", 100)) < 55 else 0.0)
 var off_road := false
 func strength(v: Vehicle) -> float:
