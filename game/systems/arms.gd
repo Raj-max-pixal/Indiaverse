@@ -8,7 +8,7 @@ const GUNS := {
 	"rifle": {"dmg": 70.0, "gap": 1.1, "mag": 5, "ammo": "ammo_303", "spread": 0.003, "reach": 220.0, "rays": 1, "auto": false, "two": true, "snd": "shot_big", "kick": 0.035},
 	"sniper": {"dmg": 120.0, "gap": 1.9, "mag": 4, "ammo": "ammo_sn", "spread": 0.0008, "reach": 420.0, "rays": 1, "auto": false, "two": true, "snd": "shot_big", "kick": 0.05, "zoom": 22.0},
 	"country": {"dmg": 30.0, "gap": 1.3, "mag": 1, "ammo": "ammo_12", "spread": 0.03, "reach": 40.0, "rays": 1, "auto": false, "two": false, "snd": "shot_big", "kick": 0.03}}
-const CLUBS := {"lathi": 1.6, "bat": 1.8, "rod": 1.9}
+const CLUBS := {"lathi": 1.6, "bat": 1.8, "rod": 1.9, "golf": 1.7, "chair": 2.2}
 var main: Node
 var player: Player
 var id := ""                       # what is in the hand
@@ -38,6 +38,11 @@ func take(what: String) -> void:
 	if what != "" and Goods.count(what) <= 0: what = ""
 	id = what; book()["id"] = id; reload = 0; aiming = false; player.rig.hold(id); Sfx.play("click", -8, 0.7)
 	if id == "": player._stance = 0
+## A plastic chair does not last: after four hits it is only pieces.
+func used() -> void:
+	if id != "chair": return
+	var B := book(); B["chair"] = int(B.get("chair", 0)) + 1; if B.chair < 4: return
+	B["chair"] = 0; Goods.take("chair"); take(""); Sfx.play("hit", 0, 0.5); GameState.toast.emit("The chair is gone", "Only the legs are left in your hand.")
 func list() -> Array: return (GUNS.keys() + CLUBS.keys()).filter(func(k): return Goods.count(k) > 0)
 func next() -> void:
 	var l := [""] + list(); take(l[(l.find(id) + 1) % l.size()])
@@ -187,6 +192,12 @@ static func shape(b: MeshBuilder, n: String) -> void:
 			var L := {"shotgun": 0.62, "rifle": 0.78, "sniper": 1.0}[n] as float; b.box("metal", Vector3(0, 0.06, -0.10 - L / 2), Vector3(0.022, 0.026, L), K); b.box("flat", Vector3(0, 0.035, -0.32), Vector3(0.036, 0.036, 0.34), W); b.box("metal", Vector3(0, 0.05, -0.04), Vector3(0.036, 0.056, 0.22), K); b.box("flat", Vector3(0, 0.005, 0.20), Vector3(0.034, 0.09, 0.30), W); if n == "sniper": b.lathe("metal", Vector3(0, 0.105, -0.12), [Vector2(0.0, 0), Vector2(0.024, 0), Vector2(0.024, 0.02), Vector2(0, 0.02)], 10, K); b.box("metal", Vector3(0, 0.12, -0.08), Vector3(0.036, 0.036, 0.30), K); b.box("metal", Vector3(0.05, 0.0, -0.62), Vector3(0.012, 0.16, 0.012), S); b.box("metal", Vector3(-0.05, 0.0, -0.62), Vector3(0.012, 0.16, 0.012), S)
 			if n == "rifle": b.box("metal", Vector3(0, 0.115, -0.05), Vector3(0.030, 0.030, 0.20), K)
 		"bat": b.box("flat", Vector3(0, 0.12, 0), Vector3(0.030, 0.30, 0.030), Color(0.75, 0.10, 0.08)); b.box("flat", Vector3(0, 0.52, 0), Vector3(0.105, 0.54, 0.045), Color(0.82, 0.66, 0.42))
+		"golf": b.lathe("metal", Vector3(0, -0.10, 0), [Vector2(0.013, 0), Vector2(0.014, 0.28), Vector2(0.007, 0.30), Vector2(0.006, 0.98)], 7, S); b.lathe("flat", Vector3(0, -0.11, 0), [Vector2(0.015, 0), Vector2(0.014, 0.26)], 7, K); b.box("metal", Vector3(0, 0.90, -0.045), Vector3(0.030, 0.055, 0.115), S.lightened(0.2), "fblrtd", true)
+		"chair":
+			var c := Color(0.70, 0.10, 0.08); b.xf = Transform3D(Basis(Vector3.RIGHT, 0.4), Vector3(0, 0.30, -0.10)); b.box("gloss", Vector3(0, 0, 0), Vector3(0.42, 0.03, 0.42), c, "fblrtd"); for x in [-0.19, 0.19]: for z in [-0.18, 0.18]: b.box("gloss", Vector3(x, 0.21, z), Vector3(0.035, 0.42, 0.035), c, "fblrtd")
+			for k in 4: b.box("gloss", Vector3(0, -0.10 - k * 0.10, 0.20), Vector3(0.42, 0.055, 0.025), c, "fblrtd")
+			for x in [-0.20, 0.20]: b.box("gloss", Vector3(x, -0.22, 0.20), Vector3(0.03, 0.44, 0.035), c, "fblrtd")
+			b.xf = Transform3D()
 		"rod": b.box("metal", Vector3(0, 0.22, 0), Vector3(0.022, 0.75, 0.022), S.darkened(0.3))
 		"book": b.box("flat", Vector3(0, 0.05, 0), Vector3(0.18, 0.24, 0.03), Color(0.15, 0.30, 0.50))
 		"bottle": b.lathe("glass", Vector3(0, -0.08, 0), [Vector2(0, 0), Vector2(0.032, 0), Vector2(0.032, 0.13), Vector2(0.012, 0.17), Vector2(0.012, 0.20), Vector2(0, 0.20)], 10, Color(0.6, 0.8, 0.9))

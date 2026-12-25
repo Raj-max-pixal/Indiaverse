@@ -9,9 +9,11 @@ var _sub := Style.label("", 16, Style.DIM)
 var _cash := Style.label("", 20, Style.CREAM, false, 700)
 var _types: Array = []
 var _t := ""
+var _kind := "Everyday"
 var _try := ""                       # shown on you, not paid for
 var _was := {}
-var _spin := 0.0
+var _spin := 0.0                      # how far you have turned yourself in front of the counter
+var _view := 0
 
 func _ready() -> void:
 	layer = 6; process_mode = Node.PROCESS_MODE_ALWAYS; add_child(_root); _root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); _root.hide(); _root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -20,27 +22,45 @@ func _ready() -> void:
 	var b := Style.button("Leave the counter", 20, close); v.add_child(b)
 var _bought := 0
 func open(types: Array, name_: String) -> void:
-	_bought = 0; _types = types.duplicate(); _t = types[0]; _head.text = name_; on = true; _root.show(); main.busy(true); _was = {"outfit": GameState.outfit, "worn": GameState.worn.duplicate()}; _try = ""; fill()
-	var P: Player = main.player; P.cam.side = -0.95; P.cam._want = 2.7; P.cam.yaw = P.heading; P.cam.pitch = -0.08; P.cam.snap(); _spin = P.heading
+	_bought = 0; _types = types.duplicate(); _t = types[0]; _head.text = name_; on = true; _root.show(); main.busy(true); _was = {"outfit": GameState.outfit, "worn": GameState.worn.duplicate()}; _try = ""; if _t == "salon": Salon.start()
+	fill()
+	var P: Player = main.player; P.cam.side = -0.95; P.cam._want = 2.7 if _t != "salon" else 1.25; P.cam.yaw = P.heading; P.cam.pitch = -0.08; _view = P.cam.view; P.cam.view = 0; P.cam.snap(); _spin = 0.0; P.posing = P.vehicle == null
 func close() -> void:
 	if not on: return
 	if _bought > 0: main.rate.after("food" if _t in ["tea", "drink", "tiffin", "rice", "curry", "sweet", "bakery"] else "shop", _head.text.get_slice(":", 0), "At the counter")
-	_untry(); on = false; _root.hide(); main.player.rig.rotation.y = main.player.heading; main.player.cam.yaw = main.player.heading + PI; main.player.cam.side = 0.42; main.player.cam._want = main.life._reach() if main.life.room else 3.4; main.busy(false)
+	if _t == "salon": Salon.back(main.player)
+	_untry(); on = false; _soon.clear(); _root.hide(); main.player.posing = false; main.player.rig.rotation.y = main.player.heading; main.player.cam.view = _view; main.player.cam.yaw = main.player.heading + PI; main.player.cam.side = 0.42; main.player.cam._want = main.life._reach() if main.life.room else 3.4; main.busy(false)
 func _untry() -> void:
 	if _try == "": return
 	GameState.outfit = _was.outfit; GameState.worn = _was.worn.duplicate(); _try = ""; Goods.dress(main.player)
 func _process(dt: float) -> void:
 	if not on: return
 	if Input.is_action_just_pressed("pause"): close(); return
-	_spin += dt * 0.5; var P: Player = main.player; if P.vehicle == null: P.rig.rotation.y = P.heading + sin(_spin) * 0.75
+	if _soon.size() > 0: _wait -= dt; if _wait <= 0: _wait = 0.12; var L := _soon.duplicate(); _soon.clear(); for f in L: f.call()      # a slider moves faster than a body can be sewn
+	var P: Player = main.player; if not P.posing: return
+	var k := float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A)) + Input.get_joy_axis(0, JOY_AXIS_RIGHT_X) * float(absf(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X)) > 0.25); _spin += k * dt * 2.4; P.pose_turn = lerp_angle(P.pose_turn, _spin, 1.0 - exp(-12.0 * dt))
+## Turning is for the player alone: hold A or D, or pull the picture round with the mouse or a finger.
+func _unhandled_input(e: InputEvent) -> void:
+	if not on: return
+	if e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_LEFT and e.position.x > 560 or e is InputEventScreenDrag and e.position.x > 560: _spin += e.relative.x * 0.010
+var _soon: Array = []
+var _wait := 0.0
+func later(f: Callable) -> void:
+	if _soon.size() > 0 and _soon[-1].get_method() == f.get_method(): _soon.pop_back()
+	_soon.append(f)
 func fill() -> void:
 	for c in _list.get_children(): _list.remove_child(c); c.queue_free()
 	_sub.text = Goods.HELLO.get(_t, GoodsNew.HELLO.get(_t, "")); _cash.text = main.trade.line() if main.trade.on else "₹%s in hand,  ₹%s in the bank" % [money(GameState.coins), money(GameState.bank.balance)]
+	if _t == "salon": Salon.fill(self, _list); return
 	if _types.any(func(t): return t in BUYS) and not "sell" in _types: _types = _types + ["sell"]
 	if _types.size() > 1:
-		var h := HFlowContainer.new(); _list.add_child(h); for t in _types: var b := Style.button(Goods.LABEL.get(t, GoodsNew.LABEL.get(t, "Sell from your bag" if t == "sell" else t)), 17, func(): _t = t; _untry(); fill()); h.add_child(b); if t == _t: b.add_theme_stylebox_override("normal", Style.box(Style.VERM, 5, 14))
+		var h := HFlowContainer.new(); _list.add_child(h); for t in _types: var b := Style.button("Mirror" if t == "salon" else Goods.LABEL.get(t, GoodsNew.LABEL.get(t, "Sell from your bag" if t == "sell" else t)), 17, func(): _t = t; _untry(); fill()); h.add_child(b); if t == _t: b.add_theme_stylebox_override("normal", Style.box(Style.VERM, 5, 14))
 	if _t == "sell": _selling(); return
-	rows(_list, Goods.ids(_t), _pick); for c in _list.find_children("*", "Button", true, false): c.grab_focus(); break
+	var L: Array = Goods.ids(_t)
+	if _t == "clothes":      # a wall of clothes: one kind at a time
+		var h := HFlowContainer.new(); _list.add_child(h); for t in Wardrobe.kinds(): var b := Style.button(t, 15, func(): _kind = t; _untry(); fill()); h.add_child(b); if t == _kind: b.add_theme_stylebox_override("normal", Style.box(Style.VERM, 5, 10))
+		L = L.filter(func(id): return Wardrobe.kind(int(id.substr(1))) == _kind)
+	rows(_list, L, _pick); for c in _list.find_children("*", "Button", true, false): c.grab_focus(); break
 ## Fish shops, meat shops and markets also buy: your catch at its full price, other fresh things at half.
 const BUYS := {"fishshop": ["f_"], "meat": ["m_"], "market": ["f_", "m_"]}
 func sellable() -> Array:
@@ -85,7 +105,7 @@ func _pick(id: String) -> void:
 		if _try != id:
 			_untry(); _try = id; if q.slot == "outfit": GameState.outfit = int(id.substr(1))
 			else: GameState.worn[q.slot] = id
-			Goods.dress(main.player); fill(); _sub.text = "This is how it looks. Press it again to buy for ₹%s." % money(Trade.price(id)); for b in _list.find_children("*", "Button", true, false): if b.get_meta("id", "") == id: b.add_theme_stylebox_override("normal", Style.box(Style.VERM, 6, 12)); b.grab_focus()
+			Goods.dress(main.player); fill(); _sub.text = "This is how it looks. Press it again to buy for ₹%s. A and D turn you round." % money(Trade.price(id)); for b in _list.find_children("*", "Button", true, false): if b.get_meta("id", "") == id: b.add_theme_stylebox_override("normal", Style.box(Style.VERM, 6, 12)); b.grab_focus()
 			return
 	if main.trade.on: main.trade.add(id); fill(); return
 	var trying := _try == id; _untry(); if not L.pay(Trade.price(id), q.n): fill(); return

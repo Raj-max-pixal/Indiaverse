@@ -22,7 +22,7 @@ var _amb := 0.0
 func _ready() -> void: player.arms = main.arms
 func clear() -> void:
 	for u in units: u.queue_free()
-	units.clear(); bodies.clear(); for f in fires: f.queue_free()
+	units.clear(); bodies.clear(); main.aid.clear(); main.fight.clear(); main.scenes.arrive(); for f in fires: f.queue_free()
 	fires.clear(); if heli: heli.queue_free(); heli = null
 func law() -> Law: return main.traffic.law
 func _physics_process(dt: float) -> void:
@@ -91,8 +91,9 @@ func _on_site(u: Responder, dt: float) -> void:
 	u.job.t = float(u.job.get("t", 0.0)) + dt; var done := false
 	match u.kind:
 		"ambulance":
-			done = u.job.t > 9.0; if done and is_instance_valid(u.job.get("body")): var n: Npc = u.job.body; bodies.erase(n); stats.rescued += 1; if n.dead: main.traffic.people.erase(n); n.queue_free()
-			elif done and is_instance_valid(u.job.get("body")): u.job.body.brain.health = 90
+			var n: Npc = u.job.body if is_instance_valid(u.job.get("body")) else null; done = u.job.t > 9.0 and (n == null or not main.aid.carrying(n))
+			if done and n and not u.job.has("up"): u.job["up"] = true; bodies.erase(n); stats.rescued += 1; if main.aid.load_up(u, n): done = false      # treated, now onto the stretcher and away
+			if u.job.t > 60.0: done = true
 		"towing": done = u.job.t > 12.0
 		"fire_engine": for f in fires: if f.global_position.distance_to(u.global_position) < 30: f.heat -= dt * 0.09
 		_: done = u.job.t > 26.0 and (u.job.has("case") or u.job.has("nab") or u.job.has("report"))
@@ -103,9 +104,9 @@ func _on_site(u: Responder, dt: float) -> void:
 # --- the hurt and the dead --------------------------------------------------------------
 func fallen(n: Npc) -> void: if not n in bodies: bodies.append(n)
 func _care() -> void:
-	bodies = bodies.filter(func(n): return is_instance_valid(n) and (n.dead or n.state == "down"))
+	bodies = bodies.filter(func(n): return is_instance_valid(n) and (n.dead or n.state in ["down", "hurt"]))
 	if bodies.is_empty() or units.any(func(u): return u.kind == "ambulance"): return
-	var n := bodies[0]; if n.global_position.distance_to(player.global_position) > 90: bodies.erase(n); return
+	var n := bodies[0]; if n.global_position.distance_to(player.global_position) > 140: bodies.erase(n); n.remove_meta("called"); return
 	var u := send("ambulance", n.global_position); if u: u.job["body"] = n; _amb = 30.0
 # --- fires ------------------------------------------------------------------------------
 func burn(at: Vector3, big := 1.0) -> Fire:

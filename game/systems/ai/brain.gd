@@ -54,6 +54,7 @@ var name := ""
 var full := ""                       # with the initial the household shares
 var job := "walker"
 var look := ""
+var folk := PackedStringArray()      # faith and way of life, see Folk
 var tints := {}                      # colours, face and hair, see People: theirs for good
 var brave := 0.5
 var temper := 0.5
@@ -105,7 +106,7 @@ static func make(seed_: int, state: String, job_ := "") -> Brain:
 	elif b.look == "man_shirt" and b.job in ["electrician", "mason", "plumber", "painter", "mechanic", "worker"] and k3 < 40: b.look = "man_work"
 	elif b.look == "man_shirt" and b.job in ["labourer", "street vendor", "farmer", "fisher", "driver"] and k3 < (30 if state in ["Tamil Nadu", "Kerala"] else 8): b.look = "man_lungi"
 	elif b.look == "man_shirt" and k3 > (70 if hindi or state in ["Telangana", "Maharashtra"] else 90): b.look = "man_kurta"
-	var n: Array = NAMES.get(state, NORTH[REGION.get(state, 0)]); b.name = n[[3, 4, 5, 7, 9][b.r.randi() % 5] if fem else [0, 1, 2, 6, 8][b.r.randi() % 5]]; return b
+	var n: Array = NAMES.get(state, NORTH[REGION.get(state, 0)]); b.name = n[[3, 4, 5, 7, 9][b.r.randi() % 5] if fem else [0, 1, 2, 6, 8][b.r.randi() % 5]]; Folk.settle(b, state); return b
 func tick(dt: float) -> void: for k in needs: needs[k] = minf(1.0, needs[k] + dt * {"hunger": 0.0030, "thirst": 0.0050, "tired": 0.0040, "social": 0.0050, "fun": 0.0050, "faith": 0.0015}[k])
 
 ## Everything this person could do now, scored. Only real places nearby are offered.
@@ -140,6 +141,10 @@ func choose(spots: Dictionary, partner: bool) -> String:
 func satisfied(a: String) -> void: var d: Array = DO.get(a, []); if d.size() > 0 and d[6] != "": needs[d[6]] = maxf(0.0, needs[d[6]] - d[7])
 
 ## What to do about something that just happened. ev: punch, crash, theft, scream, fight, horn, hurt
+## Not everybody runs: about half the men and a third of the women hit back when somebody hits them.
+func fights() -> bool:
+	if job in ["police", "goon", "security guard"]: return true
+	var g := absi(hash([id, "grit"])) % 100; return brave > 0.22 and g < (12 if look == "woman_elder" or job == "retired" else (32 if look.begins_with("woman") else 58))
 func react(ev: String, dist: float, mine: bool) -> String:
 	var near := clampf(1.0 - dist / 30.0, 0.0, 1.0); var danger: float = {"punch": 0.55, "fight": 0.7, "crash": 0.6, "theft": 0.5, "scream": 0.45, "horn": 0.1, "hurt": 0.2, "shot": 0.95, "fire": 0.35}.get(ev, 0.3); var fear := danger * near * (1.35 - brave) * (1.6 if mine else 1.0); var s := {}
 	if job == "police": return "arrest" if ev != "horn" else "ignore"
