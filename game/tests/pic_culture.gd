@@ -38,3 +38,11 @@ func culturefarewell() -> void:
 		F.s = F.long - 3.5; for i in 60: if F.state != "rest": await w(0.2)
 		X = F._ground.global_transform; P_at(X * Vector3(0.6, 0, 2.8), F._ground.rotation.y + PI); await settle(2.0); if mode == 0: F._light()
 		await w(1.5); await look("f_ground%d" % mode, X * Vector3(-3.6, 2.0, 5.6), X * Vector3(0, 0.9, 0), 58); F.clear()
+func culturewalk() -> void:
+	GameState.hour = 10.0; GameState.day = 6; var F: Farewell = K.farewell; for i in 10: if F.state == "": F.start()
+	F.carry(); await w(3.0); await settle(0.5); F.s = 14.0; F._walk(0.02); for i in 40: F._walk(0.1)
+	var c := F._bier.global_position; var d := (F._bier.global_transform.basis.z * Vector3(1, 0, 1)).normalized(); await look("f_walk", c + d * 5.5 + d.cross(Vector3.UP) * 3.0 + Vector3.UP * 0.4, c - Vector3.UP * 0.4, 55)
+	F.s = F.long - 3.5; for i in 60: if F.state != "rest": await w(0.1)
+	var X := F._ground.global_transform; P_at(X * Vector3(0.6, 0, 2.8), F._ground.rotation.y + PI); await settle(0.5); F._light(); await w(1.2); await look("f_ground0", X * Vector3(-3.6, 2.0, 5.6), X * Vector3(0, 0.9, 0), 58)
+func cultureshrine() -> void:
+	GameState.hour = 9.5; var T := await _temple_up(); T.wear(false); main.player.teleport(T.at(0.35, -4.2, 0.1), T.face(PI)); await settle(0.4); T._start_aarti(); await w(1.2); await look("t_shrine", T.at(0.3, -5.6, 1.6), T.at(0, -11, 1.25), 52); await look("t_hall", T.at(0.75, 3.6, 1.65), T.at(-0.1, -7, 1.7), 66)
