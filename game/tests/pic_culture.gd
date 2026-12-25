@@ -21,3 +21,6 @@ func _temple_up() -> TempleSite:
 func culturetemple() -> void:
 	GameState.hour = 9.5; var T := await _temple_up(); P_at(T.at(0, 22)); await settle(1.0); main.hud.visible = false; await look("t_front", T.at(-7, 27, 3.0), T.at(0, 11, 6.0), 62); await look("t_gate", T.at(1.8, 19.0, 1.5), T.at(-0.6, 12, 2.7), 60); T.wear(false); main.player.teleport(T.at(0, 8.0, 0.1), T.face(PI)); await settle(0.6); await look("t_yard", T.at(-7.4, 9.4, 1.9), T.at(1.0, 0, 2.2), 66)
 	await look("t_hall", T.at(0.75, 3.6, 1.65), T.at(-0.1, -7, 1.7), 66); T._start_aarti(); await w(1.2); await look("t_shrine", T.at(0.3, -5.6, 1.6), T.at(0, -11, 1.25), 52)
+func culturefood() -> void:
+	GameState.hour = 12.5; GameState.coins = 5000; var L: Life = main.life; var f := L.nearest("food", main.player.global_position); L.go_in(f); await w(0.6); var q: Array = L.room.spots.filter(func(x): return x[1] == "dine")[0]; K.dining.sit(q[3][0], q[3][1], q[3][2]); main.play.order(f, GoodsMore.FOOD[3]); for i in 80: if K.dining.got < 0.3: await w(0.1)
+	main.hud.visible = true; await snap("food1"); L.close(); await look("food2", main.player.global_position + Vector3(1.5, 1.6, -1.3), main.player.global_position + Vector3(0, 0.8, 0), 60)

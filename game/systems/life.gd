@@ -169,7 +169,7 @@ func _inside() -> bool:
 		"study":
 			if main.learn.at_desk(): return true
 			_do("read", 3.0, func(): player.rig.hold(""); skip(1.0); GameState.skill += 1; GameState.toast.emit("One hour of study", "Study level %d. Each level adds 2%% to every salary, up to 20%%." % GameState.skill), best[0], PI); player.rig.hold("paper")
-		_: main.petcare.at_spot(best) or main.civic.at_spot(best) or main.living.at_spot(best) or main.dwell.at_spot(best) or main.trade.at_spot(best) or main.shows.at_spot(best) or main.motors.at_spot(best) or main.learn.at_spot(best) or main.kin.at_spot(best) or main.vault.use(best)
+		_: main.culture.dining.at_spot(best) or main.petcare.at_spot(best) or main.civic.at_spot(best) or main.living.at_spot(best) or main.dwell.at_spot(best) or main.trade.at_spot(best) or main.shows.at_spot(best) or main.motors.at_spot(best) or main.learn.at_spot(best) or main.kin.at_spot(best) or main.vault.use(best)
 	return true
 func _barber() -> void:
 	ask(title(room.f), "Sit, sit. Your %s. What shall we do?" % ("beard has its own opinions" if Body.book().beard > 0.4 else "hair is winning"), [["Shave · ₹40", _cut.bind(40, "Shave", main.body.shave)], ["Haircut · ₹90", _cut.bind(90, "Haircut", main.body.trim)], ["Shave, cut and head massage · ₹180", _cut.bind(180, "The full service", func(): main.body.shave(); main.body.trim(); player.stamina = 1; GameState.energy = minf(1, GameState.energy + 0.1))], ["Show me the styles", _shop.bind(room.spots.filter(func(q): return q[1] == "shop")[0])], ["Not today", close]])
@@ -323,7 +323,7 @@ func _cook() -> void:
 	if not main.rounds.flame(): return
 	var own := "fish" if Goods.count("fish") > 0 else ("groceries" if Goods.count("groceries") > 0 else ""); if own == "" and not pay(30, "Vegetables"): return
 	if own != "": Goods.take(own)
-	main.rounds.cooked(); _do("sweep", 4.0, func(): _do("eat", 3.0, func(): player.rig.hold(""); eat(1.0 if own != "" else 0.8, 45); skip(0.6); GameState.toast.emit("Meen kuzhambu and rice" if own == "fish" else "Rice, sambar and poriyal", "Nothing beats home food.")); player.rig.hold("plate"), Vector3.INF, PI / 2, "Cooking"); Sfx.play("rain", -26, 1.6)
+	main.rounds.cooked(); _do("sweep", 4.0, func(): _do("eat", 3.0, func(): player.rig.hold(""); eat(1.0 if own != "" else 0.8, 45); skip(0.6); GameState.toast.emit("Meen kuzhambu and rice" if own == "fish" else "Rice, sambar and poriyal", "Nothing beats home food.")); player.rig.hold("plate"); Dining.floor_(main), Vector3.INF, PI / 2, "Cooking"); Sfx.play("rain", -26, 1.6)
 func _shop(q: Array) -> void:
 	player.teleport(room.position + q[0] + Vector3.UP * 0.03, q[4]); main.store.open(q[3], q[2].trim_prefix("Shop at ") if q[2].begins_with("Shop at ") else (title(room.f) if q[3][0] != "snacks" else "Snack counter"))
 func _hotel(f: Dictionary) -> void: main.dwell.desk(f)
