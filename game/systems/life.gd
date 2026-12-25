@@ -302,9 +302,9 @@ func _busy_line() -> void:
 	elif busy.has("ride"): main.journey.seated()
 	elif busy.get("line", "") != "": main.hud.say_prompt(busy.line)
 func _busy(dt: float) -> void:
-	var r := player.rig; busy.left -= dt; r.act = busy.act; r.speed = 0; r.sit = busy.get("sit", 0.0); r.position = Vector3(0, -0.36 * r.sit, 0); r.rotation = Vector3(0, busy.yaw, 0); if busy.has("lie"): r.position = Vector3(0, 0.02, 0); r.down = 1.0; r.rotation.x = -PI / 2
+	var r := player.rig; busy.left -= dt; r.act = busy.act; r.speed = busy.get("pace", 0.0); r.sit = busy.get("sit", 0.0); r.cross = r.sit if busy.has("cross") else 0.0; r.position = Vector3(0, (-0.80 if busy.has("cross") else -0.36) * r.sit, 0); r.rotation = Vector3(0, busy.yaw, 0); if busy.has("lie"): r.position = Vector3(0, 0.02, 0); r.down = 1.0; r.rotation.x = -PI / 2
 	r.animate(dt); if busy.left > 0: return
-	var b := busy; busy = {}; r.act = ""; r.sit = 0.0; r.down = 0; r.position = Vector3.ZERO; r.rotation = Vector3(0, player.heading, 0); player.set_physics_process(true); player.cam.follow_player(); main.hud.say_prompt(""); if room: player.cam._want = _reach()
+	var b := busy; busy = {}; r.act = ""; r.sit = 0.0; r.cross = 0.0; r.down = 0; r.position = Vector3.ZERO; r.rotation = Vector3(0, player.heading, 0); player.set_physics_process(true); player.cam.follow_player(); main.hud.say_prompt(""); if room: player.cam._want = _reach()
 	if b.has("back"): player.teleport(b.back, b.back_yaw)
 	if b.has("done"): b.done.call()
 func _reach() -> float: return 2.5 if room and room.kind in ["home", "store", "flat", "hotelroom"] else 3.2       # the camera stands closer in small rooms

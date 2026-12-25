@@ -89,8 +89,8 @@ static func dress(player: Player) -> void:
 	if _none == null: _none = Mats.shader("shader_type spatial; render_mode unshaded, shadows_disabled; void vertex(){ POSITION=vec4(0.0,0.0,-9.0,1.0); } void fragment(){ ALBEDO=vec3(0.0); }")
 	for i in rig.mesh.mesh.get_surface_count():
 		var src: StandardMaterial3D = rig.mesh.mesh.surface_get_material(i); var n := src.resource_name; var m: Material = _none
-		var show := true; if n in ["sandals", "shoes01", "shoes02", "shoes03"]: show = n == sh.m
-		elif n == "feet": show = sh.m == "sandals"
+		var show := true; if n in ["sandals", "shoes01", "shoes02", "shoes03"]: show = n == sh.m and not TempleSite.bare()
+		elif n == "feet": show = sh.m == "sandals" or TempleSite.bare()
 		if show: var q: StandardMaterial3D = src.duplicate(); q.vertex_color_use_as_albedo = true; q.vertex_color_is_srgb = true; q.albedo_color = sh.c if n == sh.m else tint.get(n, Color.WHITE); m = q
 		rig.mesh.set_surface_override_material(i, m)
 	for c in rig.skel.get_children(): if c.has_meta("worn"): rig.skel.remove_child(c); c.queue_free()

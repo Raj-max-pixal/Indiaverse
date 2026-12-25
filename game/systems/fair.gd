@@ -70,17 +70,23 @@ func free_land(r: float, near_: float, far_: float, slope := 0.10) -> Vector3:
 		p.y = hi; return p
 	return Vector3.INF
 func open(P: Place) -> void:
-	clear(); _r.seed = hash(P.id) + 31; if P.head.kind in ["ruins", "island"]: return
+	clear(); _r.seed = hash(P.id) + 31; if P.head.kind in ["ruins", "island"]: _temple(); return
 	for q in [["farm", 13.0], ["fishmarket", 7.0], ["cricket", 14.0], ["zoo", 17.0], ["stage", 9.0], ["wedding", 8.0], ["club", 12.0], ["stable", 11.0], ["camp", 11.0], ["yard", 9.0], ["custom", 10.0], ["love", 8.0], ["court", 7.0], ["cart", 6.0], ["shed", 5.0], ["shoot", 7.0], ["colony", 15.0]]:
 		var at := free_land(q[1], 60, 900, 0.05 if q[0] == "colony" else 0.10); if at == Vector3.INF: at = free_land(q[1] * (1.0 if q[0] == "colony" else 0.75), 60, 1300)
 		if q[0] == "colony" and (at == Vector3.INF or P.head.kind == "village"): at = Vector3.INF; continue
 		if at == Vector3.INF and q[0] in ["stable", "camp"]: at = free_land(q[1], 60, 1300, 0.34)      # hill towns have no level ground, and a camp needs none
 		if at == Vector3.INF: continue
 		var s := Site.new(); s.kind = q[0]; s.r = q[1]; s.fair = self; s.position = at; s.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(s); sites.append(s); _level(s); call("_make_" + q[0], s)
+	_temple()
+## Every city has a temple. It looks for its land last, so that everything else keeps the place it had.
+func _temple() -> void:
+	_r.seed = hash(World.P.id) + 777; var at := Vector3.INF; for q in [[50.0, 600.0, 0.10], [50.0, 700.0, 0.24], [60.0, 1500.0, 0.14], [60.0, 2600.0, 0.24], [40.0, 4000.0, 0.40]]: if at == Vector3.INF: at = free_land(17.5, q[0], q[1], q[2])
+	if at == Vector3.INF: print("no land for a temple in ", World.P.id); return
+	var s := Site.new(); s.kind = "temple"; s.r = 17.5; s.fair = self; s.position = at; s.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(s); sites.append(s); _level(s); TempleSite.make(self, s)
 ## No tree stands in the middle of what we build, and where the floor is laid no grass comes through.
 func _level(s: Site) -> void:
 	var P := World.P; var o := s.position; var r := s.r - 0.5; for i in range(0, P.trees.size(), 5): if absf(P.trees[i] - o.x) < r and absf(P.trees[i + 2] - o.z) < r and Vector2(P.trees[i] - o.x, P.trees[i + 2] - o.z).length() < r: P.trees[i + 4] = 0.0
-	if not s.kind in ["love", "court", "custom", "shed", "colony"] and not (s.kind == "cart" and Ventures.level() >= 2): return
+	if not s.kind in ["love", "court", "custom", "shed", "colony", "temple"] and not (s.kind == "cart" and Ventures.level() >= 2): return
 	var n := int(s.r / P.G) + 1; var cx := roundi((o.x + P.R) / P.G); var cz := roundi((o.z + P.R) / P.G); for x in range(-n, n + 1): for z in range(-n, n + 1): if Vector2(x, z).length() * P.G < s.r and cx + x >= 0 and cz + z >= 0 and cx + x < P.N and cz + z < P.N: P.hard[(cz + z) * P.N + cx + x] = 16
 func _make_love(s: Site) -> void: Around.make_love(self, s)
 func _make_colony(s: Site) -> void: Colony.make(self, s)
@@ -260,11 +266,11 @@ func new_day() -> void:
 	cut = false; var F := field() if World.P else {}; if F.size() > 0 and int(F.st) in [1, 2] and GameState.day > int(F.day): F.st = int(F.st) + 1; F.day = GameState.day; var s := site("farm"); if s: _grow(s)
 	if today() != "": GameState.toast.emit("Today is " + today(), WISH[today()]); Phone.msg("News", "%s today: a procession walks through %s this evening." % [today(), World.P.head.area])
 	if works: works.queue_free(); works = null
-func start_parade() -> bool:
+func start_parade(car := false) -> bool:
 	_stop_parade(); var p: Vector3 = main.player.global_position; var P := World.P; var e := P.nearest(p, 6, 3); if e[0] < 0 or P.ebridge(e[0]): return false
 	var a := P.along(e[0], e[1]); var far := World.clamp_pos(a[0] + a[1] * 260.0); var way := P.route(World.clamp_pos(a[0] - a[1] * 60.0), far); if way.size() < 3: way = P.route(a[0], World.clamp_pos(a[0] - a[1] * 260.0))
 	if way.size() < 3: return false
-	if today() == "Temple car festival": var tc := Chariot.new(); tc.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(tc); parade = tc.start(self, way); _drum.stream = Sfx.stream("procession"); _drum.play(); _parade_day = GameState.day; GameState.toast.emit("The temple car is coming", "Hundreds of hands on two ropes. There is still room for yours."); return true
+	if car or today() == "Temple car festival": var tc := Chariot.new(); tc.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(tc); parade = tc.start(self, way); _drum.stream = Sfx.stream("procession"); _drum.play(); _parade_day = GameState.day; GameState.toast.emit("The temple car is coming", "Hundreds of hands on two ropes. There is still room for yours."); return true
 	var n := Node3D.new(); n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n); parade = {"node": n, "way": way, "s": 6.0, "folk": [], "car": null, "len": 0.0}; for i in range(1, way.size()): parade.len += way[i].distance_to(way[i - 1])
 	var c := AnimatableBody3D.new(); c.sync_to_physics = false; c.collision_layer = 16; c.collision_mask = 0; var cs := CollisionShape3D.new(); var bx := BoxShape3D.new(); bx.size = Vector3(1.8, 3, 2.2); cs.shape = bx; cs.position.y = 1.5; c.add_child(cs); var b := MeshBuilder.new(); b.box("wood", Vector3(0, 0.65, 0), Vector3(1.8, 0.5, 2.2), Color(0.42, 0.20, 0.10), "fblrtd")
 	for sx in [-1, 1]: for sz in [-0.75, 0.75]: b.xf = Transform3D(Basis(Vector3.BACK, PI / 2), Vector3(sx * 0.95 + 0.06, 0.42, sz)); b.lathe("wood", Vector3.ZERO, [Vector2(0, 0), Vector2(0.42, 0), Vector2(0.42, 0.12), Vector2(0, 0.12)], 18, Color(0.55, 0.30, 0.14)); b.xf = Transform3D()
