@@ -60,7 +60,7 @@ func fill() -> void:
 	if _t == "clothes":      # a wall of clothes: one kind at a time
 		var h := HFlowContainer.new(); _list.add_child(h); for t in Wardrobe.kinds(): var b := Style.button(t, 15, func(): _kind = t; _untry(); fill()); h.add_child(b); if t == _kind: b.add_theme_stylebox_override("normal", Style.box(Style.VERM, 5, 10))
 		L = L.filter(func(id): return Wardrobe.kind(int(id.substr(1))) == _kind)
-	rows(_list, L, _pick); for c in _list.find_children("*", "Button", true, false): c.grab_focus(); break
+	rows(_list, L, _touch); for c in _list.find_children("*", "Button", true, false): c.grab_focus(); break
 ## Fish shops, meat shops and markets also buy: your catch at its full price, other fresh things at half.
 const BUYS := {"fishshop": ["f_"], "meat": ["m_"], "market": ["f_", "m_"]}
 func sellable() -> Array:
@@ -95,7 +95,13 @@ static func _swatch(q: Dictionary) -> Color:
 	if q.has("m"): return {"hero_stripe": Color(0.45, 0.10, 0.16), "hero_jacket": Color(0.36, 0.40, 0.34), "hero_suit": Color(0.30, 0.31, 0.34) * (q.c if q.c != Color.WHITE else Color.WHITE), "shoes01": Color(0.45, 0.22, 0.10), "shoes03": Color(0.05, 0.05, 0.05), "sandals": Color(0.35, 0.22, 0.14)}.get(q.m, q.get("c", Color.WHITE))
 	return q.get("c", {"food": Color(0.85, 0.55, 0.20), "gift": Color(0.85, 0.30, 0.42), "cook": Color(0.35, 0.60, 0.25), "read": Color(0.30, 0.42, 0.62), "home": Color(0.10, 0.12, 0.16)}.get(q.get("slot", ""), Color(0.6, 0.6, 0.6)))
 ## First touch: try it on. Second touch: pay. Things that cannot be worn are bought at once.
-func _pick(id: String) -> void:
+func _touch(id: String) -> void:
+	if Goods.info(id).slot != "food" or main.trade.on: _pick(id); return
+	for c in _list.get_children(): _list.remove_child(c); c.queue_free()
+	_sub.text = "Eat here or parcel?"; _list.add_child(Style.label(Goods.info(id).n, 26, Style.MARI, true, 800)); var p := money(Trade.price(id))
+	for q in [["Eat here · ₹" + p, func(): _pick(id)], ["Parcel, into my bag · ₹" + p, func(): _pick(id, true)], ["Something else", fill]]: _list.add_child(Style.button(q[0], 20, q[1]))
+	(_list.get_child(1) as Button).grab_focus()
+func _pick(id: String, parcel := false) -> void:
 	var q := Goods.info(id); var own := Goods.owned(id) and Goods.one_time(id); var L: Life = main.life
 	if own:
 		_untry()
@@ -110,7 +116,8 @@ func _pick(id: String) -> void:
 	if main.trade.on: main.trade.add(id); fill(); return
 	var trying := _try == id; _untry(); if not L.pay(Trade.price(id), q.n): fill(); return
 	Goods.give(id); GameState.count("buy"); _bought += 1; main.trade.sold(id)
-	if q.slot == "food" and (_t in ["bakery", "fuel", "grocery"] or Living.thirst() > 0.08 and GoodsNew.wets(id) >= 0.2 or GameState.hunger > 0.15 and q.get("eat", 0.0) > 0.0):
+	if parcel: main.hud.toast("Parcel: " + q.n, "Packed. It is in your bag.")
+	elif q.slot == "food" and (_t in ["bakery", "fuel", "grocery"] or Living.thirst() > 0.08 and GoodsNew.wets(id) >= 0.2 or GameState.hunger > 0.15 and q.get("eat", 0.0) > 0.0):
 		var t0 := Living.thirst(); var h0 := GameState.hunger; Goods.use(id, main.player); var say := PackedStringArray(); if t0 - Living.thirst() > 0.005: say.append("Water %d%% → %d%%" % [roundi((1 - t0) * 100), roundi((1 - Living.thirst()) * 100)])
 		if h0 - GameState.hunger > 0.005: say.append("Food %d%% → %d%%" % [roundi((1 - h0) * 100), roundi((1 - GameState.hunger) * 100)])
 		main.hud.toast(q.n, "   ".join(say) if say.size() > 0 else "You were full already.")

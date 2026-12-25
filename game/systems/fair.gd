@@ -53,16 +53,16 @@ func _busy_ground(p: Vector3, r: float) -> bool:
 		for i in range(1, l.pts.size()): if Geometry2D.get_closest_point_to_segment(c, Vector2(l.pts[i - 1].x, l.pts[i - 1].z), Vector2(l.pts[i].x, l.pts[i].z)).distance_to(c) < r + 7.0: return true
 	for w in World.P.head.get("runways", []): if Geometry2D.get_closest_point_to_segment(c, Vector2(w.a[0], w.a[2]), Vector2(w.b[0], w.b[2])).distance_to(c) < r + float(w.w) / 2 + 12.0: return true
 	return false
-func free_land(r: float, near_: float, far_: float, slope := 0.10) -> Vector3:
+func free_land(r: float, near_: float, far_: float, slope := 0.10, tight := false) -> Vector3:
 	var P := World.P; var c: Vector3 = main.spawn_point()
-	for i in 260:
-		var a := _r.randf() * TAU; var d := lerpf(near_, far_, float(i) / 260.0) + _r.randf() * 60.0; var p := c + Vector3(cos(a), 0, sin(a)) * d; if maxf(absf(p.x), absf(p.z)) > P.R - r - 20: continue
-		p.y = P.height(p.x, p.z); if p.y < 0.8 and P.sea or sites.any(func(s): return s.position.distance_to(p) < s.r + r + 8) or taken.any(func(q): return q[0].distance_to(p) < q[1] + r + 8): continue
+	var gap := 2.0 if tight else 8.0; var tries := 2600 if tight else 260; for i in tries:
+		var a := _r.randf() * TAU; var d := lerpf(near_, far_, float(i) / tries) + _r.randf() * 60.0; var p := c + Vector3(cos(a), 0, sin(a)) * d; if maxf(absf(p.x), absf(p.z)) > P.R - r - 20: continue
+		p.y = P.height(p.x, p.z); if p.y < 0.8 and P.sea or sites.any(func(s): return s.position.distance_to(p) < s.r + r + gap) or taken.any(func(q): return q[0].distance_to(p) < q[1] + r + gap): continue
 		var lo := p.y; var hi := p.y; var bad := false
 		for k in 12: var q := p + Vector3(cos(k * TAU / 12), 0, sin(k * TAU / 12)) * r * (1.0 if k % 2 else 0.6); var y := P.height(q.x, q.z); lo = minf(lo, y); hi = maxf(hi, y); if P.on_road(q, 2.5) or Sea.height(Vector3(q.x, y, q.z)) > y - 0.15 or k % 3 == 0 and Arrive.inside(P, q): bad = true; break
 		if bad or Arrive.inside(P, p) or hi - lo > r * slope or P.on_road(p, 3.0) or _busy_ground(p, r): continue
-		var ok := true; for x in [-1, 0, 1]: for z in [-1, 0, 1]: var ck := P.chunk_of(p + Vector3(x, 0, z) * (r + 14.0)); if ok and P.has_chunk(ck) and P.corners_near(ck, Vector2(p.x, p.z), r + 10.0) > 0: ok = false
-		if not ok or P.head.facilities.any(func(f): return Vector2(f.p[0] - p.x, f.p[2] - p.z).length() < r + 12): continue
+		var ok := true; for x in [-1, 0, 1]: for z in [-1, 0, 1]: var ck := P.chunk_of(p + Vector3(x, 0, z) * (r + 14.0)); if ok and P.has_chunk(ck) and P.corners_near(ck, Vector2(p.x, p.z), r + (1.0 if tight else 10.0)) > 0: ok = false
+		if not ok or P.head.facilities.any(func(f): return Vector2(f.p[0] - p.x, f.p[2] - p.z).length() < r + (6.0 if tight else 12.0)): continue
 		if P.head.get("landmarks", []).any(func(l): return Vector2(l.p[0] - p.x, l.p[2] - p.z).length() < r + 45): continue
 		if (P.head.get("civic", []) + P.head.get("own", [])).any(func(b): return Vector2(b[0] - p.x, b[2] - p.z).length() < r + Vector2(b[5], b[6]).length() + 2.0): continue
 		var e := P.nearest(p, 8, 2); if e[0] < 0 or e[2] > 90: continue
@@ -79,10 +79,19 @@ func open(P: Place) -> void:
 		if at == Vector3.INF: continue
 		var s := Site.new(); s.kind = q[0]; s.r = q[1]; s.fair = self; s.position = at; s.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(s); sites.append(s); _level(s); call("_make_" + q[0], s)
 	Palace.place(self); Terminus.place(self); Bazaar.place(self)
+## Every city has a temple. It is called when all others have their land (Culture.arrive), and it leaves the dice as they were: everything else keeps the place it had.
+func _temple() -> void:
+	if World.P == null or site("temple"): return
+	var dice := _r.state; _place_temple(); _r.state = dice
+func _place_temple() -> void:
+	_r.seed = hash(World.P.id) + 777; var at := Vector3.INF; for q in [[50.0, 600.0, 0.10], [50.0, 700.0, 0.24], [60.0, 1500.0, 0.14], [60.0, 2600.0, 0.24], [40.0, 4000.0, 0.40]]: if at == Vector3.INF: at = free_land(17.5, q[0], q[1], q[2])
+	for q in [[1300.0, 0.14], [2600.0, 0.30]]: if at == Vector3.INF: at = free_land(17.5, 40.0, q[0], q[1], true)      # a crowded old town: between the houses, wall to wall
+	if at == Vector3.INF: print("no land for a temple in ", World.P.id); return
+	var s := Site.new(); s.kind = "temple"; s.r = 17.5; s.fair = self; s.position = at; s.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(s); sites.append(s); _level(s); TempleSite.make(self, s)
 ## No tree stands in the middle of what we build, and where the floor is laid no grass comes through.
 func _level(s: Site) -> void:
 	var P := World.P; var o := s.position; var r := s.r - 0.5; for i in range(0, P.trees.size(), 5): if absf(P.trees[i] - o.x) < r and absf(P.trees[i + 2] - o.z) < r and Vector2(P.trees[i] - o.x, P.trees[i + 2] - o.z).length() < r: P.trees[i + 4] = 0.0
-	if not s.kind in ["love", "court", "custom", "shed", "colony", "auction", "palace", "broker", "bazaar", "terminus"] and not (s.kind == "cart" and Ventures.level() >= 2): return
+	if not s.kind in ["love", "court", "custom", "shed", "colony", "auction", "palace", "broker", "bazaar", "terminus", "temple"] and not (s.kind == "cart" and Ventures.level() >= 2): return
 	var n := int(s.r / P.G) + 1; var cx := roundi((o.x + P.R) / P.G); var cz := roundi((o.z + P.R) / P.G); for x in range(-n, n + 1): for z in range(-n, n + 1): if Vector2(x, z).length() * P.G < s.r and cx + x >= 0 and cz + z >= 0 and cx + x < P.N and cz + z < P.N: P.hard[(cz + z) * P.N + cx + x] = 16
 func _make_love(s: Site) -> void: Around.make_love(self, s)
 func _make_colony(s: Site) -> void: Colony.make(self, s)
@@ -267,11 +276,11 @@ func new_day() -> void:
 	cut = false; var F := field() if World.P else {}; if F.size() > 0 and int(F.st) in [1, 2] and GameState.day > int(F.day): F.st = int(F.st) + 1; F.day = GameState.day; var s := site("farm"); if s: _grow(s)
 	if today() != "": GameState.toast.emit("Today is " + today(), WISH[today()]); Phone.msg("News", "%s today: a procession walks through %s this evening." % [today(), World.P.head.area])
 	if works: works.queue_free(); works = null
-func start_parade() -> bool:
+func start_parade(car := false) -> bool:
 	_stop_parade(); var p: Vector3 = main.player.global_position; var P := World.P; var e := P.nearest(p, 6, 3); if e[0] < 0 or P.ebridge(e[0]): return false
 	var a := P.along(e[0], e[1]); var far := World.clamp_pos(a[0] + a[1] * 260.0); var way := P.route(World.clamp_pos(a[0] - a[1] * 60.0), far); if way.size() < 3: way = P.route(a[0], World.clamp_pos(a[0] - a[1] * 260.0))
 	if way.size() < 3: return false
-	if today() == "Temple car festival": var tc := Chariot.new(); tc.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(tc); parade = tc.start(self, way); _drum.stream = Sfx.stream("procession"); _drum.play(); _parade_day = GameState.day; GameState.toast.emit("The temple car is coming", "Hundreds of hands on two ropes. There is still room for yours."); return true
+	if car or today() == "Temple car festival": var tc := Chariot.new(); tc.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(tc); parade = tc.start(self, way); _drum.stream = Sfx.stream("procession"); _drum.play(); _parade_day = GameState.day; GameState.toast.emit("The temple car is coming", "Hundreds of hands on two ropes. There is still room for yours."); return true
 	var n := Node3D.new(); n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n); parade = {"node": n, "way": way, "s": 6.0, "folk": [], "car": null, "len": 0.0}; for i in range(1, way.size()): parade.len += way[i].distance_to(way[i - 1])
 	var c := AnimatableBody3D.new(); c.sync_to_physics = false; c.collision_layer = 16; c.collision_mask = 0; var cs := CollisionShape3D.new(); var bx := BoxShape3D.new(); bx.size = Vector3(1.8, 3, 2.2); cs.shape = bx; cs.position.y = 1.5; c.add_child(cs); var b := MeshBuilder.new(); b.box("wood", Vector3(0, 0.65, 0), Vector3(1.8, 0.5, 2.2), Color(0.42, 0.20, 0.10), "fblrtd")
 	for sx in [-1, 1]: for sz in [-0.75, 0.75]: b.xf = Transform3D(Basis(Vector3.BACK, PI / 2), Vector3(sx * 0.95 + 0.06, 0.42, sz)); b.lathe("wood", Vector3.ZERO, [Vector2(0, 0), Vector2(0.42, 0), Vector2(0.42, 0.12), Vector2(0, 0.12)], 18, Color(0.55, 0.30, 0.14)); b.xf = Transform3D()

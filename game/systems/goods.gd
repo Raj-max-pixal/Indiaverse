@@ -84,7 +84,7 @@ static func dress(player: Player) -> void:
 	if o[4] == "hero_formal": tint.accent = Color(0.10, 0.07, 0.05)      # the belt
 	var hc: Color = ITEMS.get(GameState.worn.get("hair", "hair_black"), ITEMS.hair_black).c; tint["hair"] = hc; tint["brow"] = hc if hc.r < 5 else Color(2, 1.5, 1.2)
 	if player.look != o[4]: player.set_look(o[4], tint)
-	var rig := player.rig; var sh: Dictionary = ITEMS.get(GameState.worn.get("shoes", "sneaker"), ITEMS.sneaker); rig.mesh.mesh = Wardrobe.hero_mesh(o[4], R, sh.m, GameState.worn.get("cap", "") != ""); rig.skirt = o[4] == "hero_veshti" or String(R.get("bottom", "")) == "man_lungi"
+	var rig := player.rig; var sh: Dictionary = ITEMS.get(GameState.worn.get("shoes", "sneaker"), ITEMS.sneaker); rig.mesh.mesh = Wardrobe.hero_mesh(o[4], R, "bare" if TempleSite.bare() else String(sh.m), GameState.worn.get("cap", "") != ""); rig.skirt = o[4] == "hero_veshti" or String(R.get("bottom", "")) == "man_lungi"
 	for i in rig.mesh.mesh.get_surface_count():
 		var src: StandardMaterial3D = rig.mesh.mesh.surface_get_material(i); var n := src.resource_name; var q: StandardMaterial3D = src.duplicate(); q.vertex_color_use_as_albedo = true; q.vertex_color_is_srgb = true; q.albedo_color = sh.c if n == sh.m else tint.get(n, Color.WHITE)
 		if n in ["top", "bottom", "accent", "inner", "shin"] and not R.is_empty(): Wardrobe.cloth_(q, n, R, o)

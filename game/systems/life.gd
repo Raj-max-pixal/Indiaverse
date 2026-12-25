@@ -169,7 +169,7 @@ func _inside() -> bool:
 		"study":
 			if main.learn.at_desk(): return true
 			_do("read", 3.0, func(): player.rig.hold(""); skip(1.0); GameState.skill += 1; GameState.toast.emit("One hour of study", "Study level %d. Each level adds 2%% to every salary, up to 20%%." % GameState.skill), best[0], PI); player.rig.hold("paper")
-		_: main.petcare.at_spot(best) or main.civic.at_spot(best) or main.living.at_spot(best) or main.dwell.at_spot(best) or main.trade.at_spot(best) or main.shows.at_spot(best) or main.motors.at_spot(best) or main.learn.at_spot(best) or main.kin.at_spot(best) or main.vault.use(best)
+		_: main.culture.dining.at_spot(best) or main.petcare.at_spot(best) or main.civic.at_spot(best) or main.living.at_spot(best) or main.dwell.at_spot(best) or main.trade.at_spot(best) or main.shows.at_spot(best) or main.motors.at_spot(best) or main.learn.at_spot(best) or main.kin.at_spot(best) or main.vault.use(best)
 	return true
 func _barber() -> void:
 	ask(title(room.f), "Sit, sit. Your %s. What shall we do?" % ("beard has its own opinions" if Body.book().beard > 0.4 else "hair is winning"), [["Change face, hair or beard", _mirror], ["Shave · ₹40", _cut.bind(40, "Shave", main.body.shave)], ["Haircut · ₹90", _cut.bind(90, "Haircut", main.body.trim)], ["Shave, cut and head massage · ₹180", _cut.bind(180, "The full service", func(): main.body.shave(); main.body.trim(); player.stamina = 1; GameState.energy = minf(1, GameState.energy + 0.1))], ["Not today", close]])
@@ -305,9 +305,9 @@ func _busy_line() -> void:
 	elif busy.has("ride"): main.journey.seated()
 	elif busy.get("line", "") != "": main.hud.say_prompt(busy.line)
 func _busy(dt: float) -> void:
-	var r := player.rig; busy.left -= dt; r.act = busy.act; r.speed = 0; r.sit = busy.get("sit", 0.0); r.position = Vector3(0, -0.36 * r.sit, 0); r.rotation = Vector3(0, busy.yaw, 0); if busy.has("lie"): r.position = Vector3(0, 0.02, 0); r.down = 1.0; r.rotation.x = -PI / 2
+	var r := player.rig; busy.left -= dt; r.act = busy.act; r.speed = busy.get("pace", 0.0); r.sit = busy.get("sit", 0.0); r.cross = r.sit if busy.has("cross") else 0.0; r.position = Vector3(0, (-0.80 if busy.has("cross") else -0.36) * r.sit, 0); r.rotation = Vector3(0, busy.yaw, 0); if busy.has("lie"): r.position = Vector3(0, 0.02, 0); r.down = 1.0; r.rotation.x = -PI / 2
 	r.animate(dt); if busy.left > 0: return
-	var b := busy; busy = {}; r.act = ""; r.sit = 0.0; r.down = 0; r.position = Vector3.ZERO; r.rotation = Vector3(0, player.heading, 0); player.set_physics_process(true); player.cam.follow_player(); main.hud.say_prompt(""); if room: player.cam._want = _reach()
+	var b := busy; busy = {}; r.act = ""; r.sit = 0.0; r.cross = 0.0; r.down = 0; r.position = Vector3.ZERO; r.rotation = Vector3(0, player.heading, 0); player.set_physics_process(true); player.cam.follow_player(); main.hud.say_prompt(""); if room: player.cam._want = _reach()
 	if b.has("back"): player.teleport(b.back, b.back_yaw)
 	if b.has("done"): b.done.call()
 func _reach() -> float: return 2.5 if room and room.kind in ["home", "store", "flat", "hotelroom"] else 3.2       # the camera stands closer in small rooms
@@ -326,7 +326,7 @@ func _cook() -> void:
 	if not main.rounds.flame(): return
 	var own := "fish" if Goods.count("fish") > 0 else ("groceries" if Goods.count("groceries") > 0 else SeaLife.first()); if own == "" and not pay(30, "Vegetables"): return
 	if own != "": Goods.take(own)
-	main.rounds.cooked(); _do("sweep", 4.0, func(): _do("eat", 3.0, func(): player.rig.hold(""); eat(1.0 if own != "" else 0.8, 45); skip(0.6); GameState.toast.emit("Meen kuzhambu and rice" if own == "fish" or own.begins_with("f_") else "Forest curry and rice" if own.begins_with("m_") else "Rice, sambar and poriyal", "Nothing beats home food.")); player.rig.hold("plate"), Vector3.INF, PI / 2, "Cooking"); Sfx.play("rain", -26, 1.6)
+	main.rounds.cooked(); _do("sweep", 4.0, func(): _do("eat", 3.0, func(): player.rig.hold(""); eat(1.0 if own != "" else 0.8, 45); skip(0.6); GameState.toast.emit("Meen kuzhambu and rice" if own == "fish" or own.begins_with("f_") else "Forest curry and rice" if own.begins_with("m_") else "Rice, sambar and poriyal", "Nothing beats home food.")); player.rig.hold("plate"); Dining.floor_(main), Vector3.INF, PI / 2, "Cooking"); Sfx.play("rain", -26, 1.6)
 func _shop(q: Array) -> void:
 	player.teleport(room.position + q[0] + Vector3.UP * 0.03, q[4]); main.store.open(q[3], q[2].trim_prefix("Shop at ") if q[2].begins_with("Shop at ") else (title(room.f) if q[3][0] != "snacks" else "Snack counter"))
 func _hotel(f: Dictionary) -> void: main.dwell.desk(f)
@@ -340,7 +340,7 @@ func hospital(why: String) -> void:
 	main.race.stop(); main.sky_dive.stop(); main.fly.stop(); main.end_talk(); main.tasks.leave(); main.missions._clear(); close(); flight = null; if shift.size() > 0: _end_shift(false, "")
 	player.air = null; player.leave_vehicle(); GameState.health = 55; main.living.restore("hospital"); main.living.book().wounds = []; main.traffic.law.clear(); main.force.clear(); main.traffic.closed = false
 	var h := nearest("hospital", player.global_position); if h.is_empty(): var s: Vector3 = main.spawn_point(); h = {"t": "hospital", "n": "First-aid post", "p": [s.x, s.y, s.z], "yaw": PI - deg_to_rad(World.P.head.look), "guess": 1}
-	var fee := mini(have(), 120); var c := mini(fee, GameState.coins); GameState.coins -= c; if fee > c: GameState.bank.balance -= fee - c; note("Hospital bill", c - fee)
+	var fee := 0 if int(PhoneCalls.book().policy) >= GameState.day else mini(have(), 120); var c := mini(fee, GameState.coins); GameState.coins -= c; if fee > c: GameState.bank.balance -= fee - c; note("Hospital bill", c - fee)
 	skip(3.0); go_in(h); player.set_physics_process(false); player.global_position = room.position + room.bed + Vector3(0, 0, 0.92); player.velocity = Vector3.ZERO; player.heading = 0.0; player.reset_physics_interpolation(); player.cam.yaw = 0.55; player.cam.pitch = -0.35; player.cam.snap(); _wake = 3.6; Sfx.play("fail", -8)
 	GameState.toast.emit(title(h), "%s You were brought here and treated. Bill: ₹%d." % [why, fee])
 

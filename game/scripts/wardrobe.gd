@@ -159,7 +159,7 @@ static func hero_mesh(model: String, R: Dictionary, shoes: String, hat := false)
 	var key := "%s|%s|%s|%s|%s" % [model, str(R), shoes, fit_key() + hair_style(), hat]; if _done.has(key): return _done[key]
 	var B := Body.book(); var own := float((GameState.more.get("face", {}) as Dictionary).get("body", 0.0)); var m := clampf(0.42 + 0.68 * float(B.fit) + 0.32 * own, 0, 1.25); var f := clampf(float(B.fat) * 0.9 - 0.05 + 0.10 * maxf(0.0, own), 0, 1); var S := body(model); var J: PackedVector3Array = S.joints; var o := ArrayMesh.new(); var L := []; var F: Dictionary = GameState.more.get("face", {})
 	for n in S.at:
-		if n in ["shoes01", "shoes02", "shoes03", "sandals"] and n != shoes or n == "feet" and shoes != "sandals": continue
+		if n in ["shoes01", "shoes02", "shoes03", "sandals"] and n != shoes or n == "feet" and not shoes in ["sandals", "bare"]: continue
 		if n == "top" and R.has("top") or n == "bottom" and R.has("bottom") or n == "accent" and (R.has("top") or R.has("bottom")) or n == "hair" and hair_style() != "": continue
 		L.append([n, model, n])
 	for n in ["top", "bottom", "accent"]: if R.has(n) and R[n] != "": L.append([n, String(R[n]).get_slice(":", 0), String(R[n]).get_slice(":", 1) if ":" in String(R[n]) else n])

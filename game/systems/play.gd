@@ -23,6 +23,8 @@ const GAMES := {
 	"drums": {"n": "Procession drum", "act": "drum", "of": 8, "speed": 1.7, "win": 80, "good": "Dhum dhaka dhum!", "bad": "The others turned to look."},
 	"kabaddi": {"n": "The raid", "act": "ready", "of": 5, "speed": 1.7, "fit": 0.02, "tired": 0.05, "good": "Touched! Kabaddi, kabaddi...", "bad": "Somebody has your ankle. Pull!"},
 	"kites": {"n": "Kite fight", "act": "lookup", "of": 5, "speed": 1.5, "good": "Cut! It sails away over the roofs.", "bad": "Too much string. It hangs."},
+	"balloon": {"n": "Balloon shooting", "act": "point", "hold": "rifle", "of": 6, "speed": 1.7, "price": 30, "good": "Pop!", "bad": "A hole in the sea breeze."},
+	"rings": {"n": "Ring toss", "act": "bowl", "of": 5, "speed": 1.6, "price": 20, "good": "It turns, it falls... over the bottle!", "bad": "It rolls away on the sand."},
 	"bull": {"n": "Hold the hump", "act": "hang", "of": 3, "speed": 2.2, "fit": 0.02, "tired": 0.06, "good": "It jumps, and you are still there!", "bad": "You sit in the straw. It looks at you kindly."},
 	"row": {"n": "Snake boat", "act": "hands", "hold": "rod", "of": 12, "speed": 1.8, "fit": 0.03, "tired": 0.07, "good": "Thi thi thara, thi thi thai!", "bad": "Your oar hits the one in front."},
 	"rope": {"n": "Pull the temple car", "act": "haul", "of": 8, "speed": 1.5, "fit": 0.02, "tired": 0.05, "good": "Ho! It rolls!", "bad": "You pulled when nobody else did."},
@@ -101,21 +103,28 @@ func menu_card(f: Dictionary) -> void:
 	if L.job_here(f.t).size() > 0: o.append(["Ask for work", L._job_menu.bind(f)])
 	L._list(Life.title(f), "Come, sit! What will you have?" if f.t != "hotel" else "Welcome. A table, or a room?", o)
 func dishes(f: Dictionary, k: String) -> void:
-	var st: String = World.P.head.state; var q: Array = GoodsMore.FOOD.filter(func(x): return x[4] == k); q.sort_custom(func(a, b): return _near(a, st) > _near(b, st)); main.life._list(WHEN[k][2], "From %s first. All of it hot." % st, q.map(func(x): return ["%s · ₹%d" % [x[1], x[2]], order.bind(f, x)]))
+	var st: String = World.P.head.state; var q: Array = GoodsMore.FOOD.filter(func(x): return x[4] == k); q.sort_custom(func(a, b): return _near(a, st) > _near(b, st)); main.life._list(WHEN[k][2], "From %s first. All of it hot." % st, q.map(func(x): return ["%s · ₹%d" % [x[1], x[2]], _where.bind(f, x)]))
 static func _near(x: Array, st: String) -> int: return 3 if x[5] == st else (2 if x[5] in ["South", "Coast"] and st in ["Tamil Nadu", "Kerala", "Karnataka", "Andhra Pradesh", "Telangana", "Puducherry", "Goa"] else 0)
 var served := ""
+## Every place asks it.
+func _where(f: Dictionary, x: Array) -> void: main.life.ask(x[1], "Eat here or parcel?", [["Eat here · ₹%d" % x[2], order.bind(f, x)], ["Parcel, into my bag · ₹%d" % x[2], parcel.bind(x)], ["Something else", menu_card.bind(f)]])
+func parcel(x: Array) -> void:
+	if not main.life.pay(x[2], x[1]): return
+	main.life.close(); Goods.give("f_" + str(x[0])); GameState.count("parcel"); GameState.toast.emit("Parcel: " + str(x[1]), "Packed in a banana leaf and newspaper. It is in your bag.")
 func order(f: Dictionary, x: Array) -> void:
 	var L: Life = main.life; if not L.pay(x[2], x[1]): return
-	L.close(); served = x[1]; var seat := []; if L.room: for s in L.room.spots: if s[1] == "sit": seat = s; break
+	L.close(); served = x[1]; if main.culture.dining.serve(f, x, _served_.bind(x)): return
+	var seat := []; if L.room: for s in L.room.spots: if s[1] == "sit": seat = s; break
 	var act := "drink" if x[4] == "drink" else "eat"; main.player.rig.hold("glass" if act == "drink" else "plate")
 	var done := func(): main.player.rig.hold(""); L.eat(x[3], 25 + 40 * x[3]); main.living.drink(maxf(GoodsNew.wets("f_" + str(x[0])), 0.25)); GameState.count("eat"); main.rate.after("food", Life.title(L.room.f) if L.room else "Food", "The waiter"); Seen.add("food", x[1]); _wash_after(act); GameState.toast.emit(x[1], ["Eaten to the last grain. They bring more sambar without asking.", "You lick your fingers. Nobody minds.", "The cook looks out from the kitchen and nods."][randi() % 3] if act == "eat" else "Hot, sweet, and gone in four sips.")
 	if seat.size() > 0 and seat.size() > 3 and seat[3] is Array: L.busy = {"act": act, "sit": 1.0, "left": 7.0, "done": done, "at": L.room.position + seat[3][0], "yaw": seat[3][1], "line": x[1], "back": main.player.global_position}; L._hold_player()
 	else: L._do(act, 5.0, done, Vector3.INF, INF, x[1])
+func _served_(x: Array) -> void: main.living.heal(25 + 40 * x[3]); main.living.ate(); GameState.count("eat"); main.living.drink(maxf(GoodsNew.wets("f_" + str(x[0])), 0.25)); main.rate.after("food", Life.title(main.life.room.f) if main.life.room else "Food", "The waiter"); Seen.add("food", x[1]); GameState.toast.emit(x[1], ["Eaten to the last grain. They bring more sambar without asking.", "You lick your fingers. Nobody minds.", "The cook looks out from the kitchen and nods."][randi() % 3] if x[4] != "drink" else "Hot, sweet, and gone in four sips.")
 func _wash_after(act: String) -> void: if act == "eat": Body.book().dirt = maxf(0, Body.book().dirt - 0.02)
 ## Eating or drinking what came out of the bag.
 func bite(held: String, name_: String, line: String) -> void:
 	if main.player.vehicle or not main.life.busy.is_empty(): GameState.toast.emit(name_, line); return
-	main.player.rig.hold(held); main.life._do("drink" if held in ["glass", "bottle"] else "eat", 2.6, func(): main.player.rig.hold(""); GameState.toast.emit(name_, line), Vector3.INF, INF, name_)
+	main.player.rig.hold(held); main.life._do("drink" if held in ["glass", "bottle"] else "eat", 2.6, func(): main.player.rig.hold(""); GameState.toast.emit(name_, line), Vector3.INF, INF, name_); Dining.floor_(main)
 
 # --- tools --------------------------------------------------------------------------------------
 func use_tool(what: String) -> String:

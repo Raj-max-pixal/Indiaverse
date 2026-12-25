@@ -159,7 +159,7 @@ func _box_item(where: String, id: String, q: Array) -> void:
 	o.append(["Put one in the bag", func(): take_out(where, id); _box_menu(where, q)]); o.append(["Back", _box_menu.bind(where, q)]); L.ask(i.n, "%d left." % int(book()[where].get(id, 0)), o)
 func _eat(id: String, warm: bool) -> void:
 	var i := Goods.info(id); var P: Player = main.player; P.rig.hold("glass" if i.get("k", "") == "drink" else "plate"); if Goods.count(id) <= 0: return
-	Goods.take(id); main.life._do("drink" if i.get("k", "") == "drink" else "eat", 3.2, func(): P.rig.hold(""); main.life.eat(i.get("eat", 0.2) * (1.15 if warm else 1.0), i.get("heal", 15)); drink(GoodsNew.wets(id)); GameState.toast.emit(i.n, "Hot and good." if warm else "Eaten."), Vector3.INF, INF, i.n)
+	Goods.take(id); main.life._do("drink" if i.get("k", "") == "drink" else "eat", 3.2, func(): P.rig.hold(""); main.life.eat(i.get("eat", 0.2) * (1.15 if warm else 1.0), i.get("heal", 15)); drink(GoodsNew.wets(id)); GameState.toast.emit(i.n, "Hot and good." if warm else "Eaten."), Vector3.INF, INF, i.n); Dining.floor_(main)
 func _warm(id: String) -> void:
 	var L: Life = main.life
 	for s in L.room.spots: if s[1] == "micro": L._do("sweep", 2.4, func(): Sfx.play("coin", -10, 1.6); _eat(id, true), s[0], PI / 2, "Microwave: two minutes"); return
@@ -169,9 +169,14 @@ func can_cook(r: Array) -> Array:      # what is missing
 func _stove(q: Array) -> void:
 	var L: Life = main.life; var o := []; var ready := Recipes.ALL.filter(func(r): return can_cook(r).is_empty()); var near := Recipes.ALL.filter(func(r): return can_cook(r).size() == 1)
 	o.append(["Rice and vegetables, quickly" + ("" if Goods.count("groceries") + Goods.count("fish") > 0 else " · ₹30"), L._cook])
+	o.append(["Make tea or coffee", _brew.bind(q)])
 	for r in ready: o.append([r[0], cook.bind(r, q)])
 	for r in near: o.append(["%s  (needs %s)" % [r[0], str(Goods.info(can_cook(r)[0]).n).get_slice(",", 0).to_lower()], func(): GameState.toast.emit(r[0], "Still missing: %s." % Goods.info(can_cook(r)[0]).n)])
 	L._list("Stove", "%d dishes possible with what is in the house." % ready.size(), o)
+## A cup at home: what is missing is said, and the shop that has it.
+func _brew(q: Array) -> void:
+	var o := []; for r in Recipes.ALL: if r[2] in ["f_chai", "f_fcoffee"]: var need: Array = can_cook(r); o.append([r[0] if need.is_empty() else "%s  (needs %s)" % [r[0], ", ".join(need.map(func(id): return str(Goods.info(id).n).get_slice(",", 0).to_lower()))], cook.bind(r, q) if need.is_empty() else func(): GameState.toast.emit(r[0], "The grocery has tea powder, coffee powder, milk and sugar.")])
+	o.append(["Back", _stove.bind(q)]); main.life.ask("Tea or coffee", "Boil the milk, watch it, do not look at the phone.", o)
 func cook(r: Array, q: Array) -> void:
 	var L: Life = main.life; if not can_cook(r).is_empty() or not main.rounds.flame(): return
 	main.rounds.cooked()

@@ -3,7 +3,7 @@ class_name Phone extends CanvasLayer
 const W := 330.0
 const H := 660.0
 const APPS := [["map", "Maps", Color(0.16, 0.55, 0.30)], ["shop", "Shop", Color(0.89, 0.26, 0.18)], ["food", "Food", Color(0.92, 0.45, 0.10)], ["cab", "Cab", Color(0.95, 0.72, 0.12)], ["bank", "Bank", Color(0.10, 0.35, 0.62)], ["mail", "Messages", Color(0.20, 0.62, 0.85)], ["call", "Phone", Color(0.18, 0.66, 0.32)], ["cam", "Camera", Color(0.28, 0.28, 0.32)], ["pics", "Photos", Color(0.72, 0.30, 0.62)],
-	["music", "Music", Color(0.85, 0.18, 0.42)], ["sky", "Weather", Color(0.28, 0.52, 0.86)], ["things", "My things", Color(0.55, 0.36, 0.20)], ["jobs", "Jobs", Color(0.36, 0.30, 0.68)], ["tasks", "Tasks", Color(0.85, 0.55, 0.08)], ["biz", "Business", Color(0.10, 0.42, 0.30)], ["garage", "Garage", Color(0.32, 0.34, 0.40)], ["home", "Homes", Color(0.12, 0.56, 0.54)], ["trip", "Travel", Color(0.20, 0.42, 0.72)], ["race", "Events", Color(0.14, 0.14, 0.17)], ["snake", "Snake", Color(0.40, 0.62, 0.14)], ["set", "Settings", Color(0.45, 0.46, 0.50)], ["folk", "People", Color(0.70, 0.28, 0.46)], ["kin", "Family", Color(0.78, 0.22, 0.36)], ["wall", "Wall", Color(0.90, 0.36, 0.30)], ["news", "News", Color(0.62, 0.10, 0.12)], ["feed", "Paaru", Color(0.52, 0.16, 0.62)], ["times", "Timetable", Color(0.08, 0.38, 0.50)], ["seen", "Collection", Color(0.58, 0.44, 0.10)], ["me", "Me", Color(0.16, 0.50, 0.60)], ["help", "Help", Color(0.80, 0.55, 0.05)]]
+	["music", "Music", Color(0.85, 0.18, 0.42)], ["sky", "Weather", Color(0.28, 0.52, 0.86)], ["things", "My things", Color(0.55, 0.36, 0.20)], ["jobs", "Jobs", Color(0.36, 0.30, 0.68)], ["tasks", "Tasks", Color(0.85, 0.55, 0.08)], ["biz", "Business", Color(0.10, 0.42, 0.30)], ["garage", "Garage", Color(0.32, 0.34, 0.40)], ["home", "Homes", Color(0.12, 0.56, 0.54)], ["trip", "Travel", Color(0.20, 0.42, 0.72)], ["race", "Events", Color(0.14, 0.14, 0.17)], ["snake", "Snake", Color(0.40, 0.62, 0.14)], ["set", "Settings", Color(0.45, 0.46, 0.50)], ["folk", "People", Color(0.70, 0.28, 0.46)], ["kin", "Family", Color(0.78, 0.22, 0.36)], ["wall", "Wall", Color(0.90, 0.36, 0.30)], ["news", "News", Color(0.62, 0.10, 0.12)], ["feed", "Paaru", Color(0.52, 0.16, 0.62)], ["times", "Timetable", Color(0.08, 0.38, 0.50)], ["seen", "Collection", Color(0.58, 0.44, 0.10)], ["me", "Me", Color(0.16, 0.50, 0.60)], ["inai", "Inai", Color(0.80, 0.16, 0.36)], ["help", "Help", Color(0.80, 0.55, 0.05)]]
 const PHOTOS := "user://photos/"
 var main: Node
 var on := false
@@ -41,18 +41,17 @@ const NOTES := ["Did you eat?", "Saw somebody who walks exactly like you. It was
 const CALLS := ["Nothing, nothing. I just called to hear if you are alive.", "Guess who got the corner seat in the bus? Me!", "Are you free on Sunday? We need one more for cricket.", "I made too much sambar. Bring a vessel."]
 func _friends(dt: float) -> void:
 	if ringing.size() > 0:
-		_ring_t -= dt; if fmod(_ring_t, 3.0) < dt: Sfx.play("ring", -8)
-		if _ring_t <= 0: msg(ringing.name, "Missed call. I tried you, nanba."); ringing = {}
+		_ring_t -= dt; if _ring_t <= 0: msg(ringing.name, "Missed call. I tried you, nanba."); main.culture.calls.missed(ringing); ringing = {}
 		return
 	var h := int(GameState.hour); if h == _hr or main.state != main.PLAY: return
-	_hr = h; var c := Reply.contacts(); if h < 8 or h > 21 or c.is_empty() or randf() > 0.12 or main.race.active() or main.life.room and main.life.room.kind == "station": return
-	hail(c.pick_random(), randf() < 0.45)
+	_hr = h; var c := Reply.contacts(); if h < 8 or h > 21 or c.is_empty() or randf() > 0.12 or not main.culture.calls.free_() or main.race.active() or main.life.room and main.life.room.kind == "station": return
+	hail(c.pick_random(), false)      # calls come from systems/culture/calls.gd
 func hail(c: Dictionary, call_: bool) -> void:
-	if call_: ringing = c; _ring_t = 15.0; GameState.toast.emit("%s is calling" % c.name, "O answers the phone")
+	if call_: ringing = c; _ring_t = 15.0; GameState.toast.emit("%s is calling" % c.name, "Enter answers, Backspace refuses")
 	else: var t: String = NOTES.pick_random(); msg(c.name, t); Sfx.play("coin", -14, 1.6); GameState.toast.emit("Message from " + c.name, t)
 var _since := 0
 func open(a := "") -> void:
-	main.living.did("phone")
+	main.living.did("phone"); if a == "" and ringing.has("tree"): main.culture.calls.answer(); return
 	if on: return
 	var P: Player = main.player; if P.vehicle and absf(P.vehicle.speed) > 3: GameState.toast.emit("Not while driving", "Stop first, then take out the phone."); return
 	on = true; _since = Engine.get_process_frames(); main.busy(true); _root.show(); _slide = 0; Sfx.play("click", -10, 1.3); _hand(true); show_app(a)
@@ -125,6 +124,7 @@ func _icon(c: Control, k: String, col: Color) -> void:
 		"news": c.draw_rect(Rect2(10, 11, 30, 29), w); c.draw_rect(Rect2(14, 15, 22, 5), col); c.draw_rect(Rect2(14, 24, 9, 11), col); for y in [25, 29, 33]: c.draw_line(Vector2(26, y), Vector2(36, y), col, 2)
 		"kin": c.draw_circle(Vector2(19, 20), 7, w); c.draw_circle(Vector2(31, 20), 7, w); c.draw_colored_polygon(PackedVector2Array([Vector2(12.5, 23), Vector2(37.5, 23), Vector2(25, 38)]), w)
 		"feed": c.draw_arc(o, 15, 0, TAU, 28, w, 3); c.draw_circle(o, 7, w); c.draw_circle(o, 3, col); c.draw_circle(Vector2(38, 12), 4, Style.MARI)
+		"inai": for s in [-1, 1]: c.draw_colored_polygon(PackedVector2Array([Vector2(25, 40), Vector2(25 + s * 11, 30), Vector2(25 + s * 15, 19), Vector2(25 + s * 10, 11), Vector2(25 + s * 3, 14), Vector2(25 + s, 20)]), w if s < 0 else Color("ffd0dc")); c.draw_line(Vector2(25, 38), Vector2(25 + s * 9, 18), col, 1.5)
 		"times": c.draw_arc(o, 15, 0, TAU, 28, w, 3); c.draw_line(o, Vector2(25, 15), w, 3); c.draw_line(o, Vector2(33, 29), w, 3)
 		"seen": for q in [[11, 11], [27, 11], [11, 27]]: c.draw_rect(Rect2(q[0], q[1], 13, 13), w)
 		"help": c.draw_circle(o, 15, w); c.draw_string(Style.font(true, 800), Vector2(10, 35), "?", HORIZONTAL_ALIGNMENT_CENTER, 30, 27, col)
@@ -184,6 +184,7 @@ func _app_call() -> void:
 	var v := _title("Phone"); var L: Life = main.life; var law = main.traffic.law
 	_btn(v, "Police  100", func(): close(); _police(), "Report a person who hit you, or pay a fine" if law.stars() == 0 else "Settle this for ₹%d" % (150 * law.stars()))
 	_btn(v, "Fire  101", func(): close(); (func(): if main.force.fires.is_empty(): GameState.toast.emit("Fire service", "No fire near you. Do not call for fun.") else: main.force.send("fire_engine", main.force.fires[0].global_position); GameState.toast.emit("Fire service", "The engine is on its way.")).call(), "When something burns")
+	main.culture.calls.rows(self, v)
 	for q in Reply.contacts(): _btn(v, "%s" % q.name, _ring.bind(q), "%s, %s    %s" % [q.job, Place.index().get(q.place, {"name": ""}).name, q.num])
 	_btn(v, "Ambulance  108", func(): close(); L.hospital("The ambulance came in six minutes."), "Takes you to the nearest hospital")
 	for q in [["scooter", 150], ["bike", 300], ["car", 700], ["auto", 250], ["sport", 4000], ["bus", 1200]]: _btn(v, "Rent: " + Vehicle.SPECS[q[0]].name, func(): _bring(q[0], q[1]), "Brought beside you    ₹%d" % q[1])
@@ -219,6 +220,7 @@ func _invite(c: Dictionary, b: Brain) -> void:
 # --- the wall, the news, and you -------------------------------------------------------
 const POSTS := ["First rain! Whole street smells like childhood.", "Whoever parked in front of my gate: I have your number plate and a lot of time.", "Filter coffee count today: 5. Regrets: 0.", "Lost: one brown slipper, left foot. Near the temple. Sentimental value.", "My son scored 91. I am not shouting. I AM NOT SHOUTING.", "Is there power in your house? Asking from the dark.", "The new flyover saves four minutes. I waited nine to get on it.", "Selling: treadmill. Used once. As a clothes stand, two years.", "Good morning friends. Have a blessed day. (forwarded many times)", "Today I said sorry first. Growth.", "The dosa at %s today. No words. Only butter."]
 func _app_feed() -> void: main.feed.app(self)
+func _app_inai() -> void: main.culture.dating.app(self)
 func _app_times() -> void: main.times.app(self)
 func _app_seen() -> void: main.seen.app(self)
 func _app_wall() -> void:
