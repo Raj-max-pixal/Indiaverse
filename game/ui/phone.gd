@@ -121,6 +121,7 @@ func _icon(c: Control, k: String, col: Color) -> void:
 		"folk": for q in [[17, 21, 5], [33, 21, 5], [25, 17, 6]]: c.draw_circle(Vector2(q[0], q[1]), q[2], w); c.draw_circle(Vector2(q[0], q[1] + 17), q[2] * 1.7, w)
 		"wall": c.draw_rect(Rect2(10, 12, 30, 27), w); c.draw_circle(Vector2(17, 19), 4, col); c.draw_line(Vector2(24, 19), Vector2(36, 19), col, 2.5); for y in [27, 33]: c.draw_line(Vector2(14, y), Vector2(36, y), col, 2)
 		"news": c.draw_rect(Rect2(10, 11, 30, 29), w); c.draw_rect(Rect2(14, 15, 22, 5), col); c.draw_rect(Rect2(14, 24, 9, 11), col); for y in [25, 29, 33]: c.draw_line(Vector2(26, y), Vector2(36, y), col, 2)
+		"kin": c.draw_circle(Vector2(19, 20), 7, w); c.draw_circle(Vector2(31, 20), 7, w); c.draw_colored_polygon(PackedVector2Array([Vector2(12.5, 23), Vector2(37.5, 23), Vector2(25, 38)]), w)
 		"feed": c.draw_arc(o, 15, 0, TAU, 28, w, 3); c.draw_circle(o, 7, w); c.draw_circle(o, 3, col); c.draw_circle(Vector2(38, 12), 4, Style.MARI)
 		"times": c.draw_arc(o, 15, 0, TAU, 28, w, 3); c.draw_line(o, Vector2(25, 15), w, 3); c.draw_line(o, Vector2(33, 29), w, 3)
 		"seen": for q in [[11, 11], [27, 11], [11, 27]]: c.draw_rect(Rect2(q[0], q[1], 13, 13), w)

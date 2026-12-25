@@ -1,7 +1,7 @@
 class_name Seen extends Node
 ## The collection: every town, dish, festival and animal you have met. It fills by itself while you play and remembers the day and the place.
 const KIND := {"city": "Towns", "food": "Food", "feast": "Festivals", "animal": "Animals"}
-const GOAL := {"city": [3, 8, 15, 30, 60], "food": [5, 12, 25, 45], "feast": [2, 5, 10], "animal": [3, 7, 12, 18]}
+const GOAL := {"city": [3, 8, 15, 30, 60], "food": [5, 12, 25, 45], "feast": [2, 5, 10], "animal": [3, 7, 12, 16]}
 const GIFT := 150                       # rupees for the first step of a page, more for each further one
 var main: Node
 var _t := 0.0
