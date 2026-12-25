@@ -64,11 +64,11 @@ func _tick(dt: float) -> void:
 func choose_call() -> Array:
 	var B := book(); var n := int(B.n); if n == 0: return [AMMA, _first]
 	if n == 1: return [APPA, _appa]
-	if n > 2 and int(AmmaTemple.book().n) == 0 and main.culture.way_home.free_(): return [AMMA, main.culture.way_home.call_]
 	var o: Array = []; var H := House.book(); var D: Dictionary = B.day
 	var today := func(k: String) -> bool: return int(D.get(k, -1)) == GameState.day
 	if int(H.owe) > 0 and not today.call("bill"): return [OFFICE, _bill]
 	if B.loan.size() > 0 and GameState.day >= int(B.loan.due) and not today.call("back"): return [ADS[1][1], _payback]
+	if n > 2 and int(AmmaTemple.book().n) == 0 and main.culture.way_home.free_(): return [AMMA, main.culture.way_home.call_]
 	o.append([AMMA, _amma]); o.append([AMMA, _amma]); o.append([APPA, _appa]); o.append([NILA, _nila])
 	var m := Kin.mate(); if m.size() > 0: for i in 2: o.append([{"n": m.n, "r": "You are married" if Kin.wed() else "You are seeing each other", "look": m.look, "c": Color("d0406a"), "id": absi(hash(m.n)) % 90 + 20}, _mate])
 	for c in Reply.contacts().slice(-4): o.append([_friend_of(c), _friend.bind(c)])
