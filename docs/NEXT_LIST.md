@@ -735,9 +735,9 @@ Written down as told. The work on it starts after the player's next list. Pictur
 Written down as told. The work starts when the player says so.
 
 **Bugs first**
-- [ ] Bug: "Exit" in the main menu is too low and out of the screen. Everything in the menu must be seen and clickable on every screen size, with Exit in easy reach
-- [ ] Bug: the parachute opens inside the shopping mall and in houses. It must never open in a room
-- [ ] Bug: there is no way to drop the parachute. One key lets it go, and the key is shown on the screen
+- [x] Bug: "Exit" in the main menu is too low and out of the screen. Everything in the menu must be seen and clickable on every screen size, with Exit in easy reach **Exit is red, fixed at the bottom of the start menu and the Escape menu; it saves and closes. Checked on seven screen sizes.**
+- [x] Bug: the parachute opens inside the shopping mall and in houses. It must never open in a room **The cause: rooms stand high above the map, so a small fall looked like a fall from 3 km. No parachute in rooms or from low balconies any more.**
+- [x] Bug: there is no way to drop the parachute. One key lets it go, and the key is shown on the screen **F lets it go; the key is on the screen. High up it can be opened again.**
 - [ ] Bug: the marked gym in Chennai (name begins with B or V) stands inside another building and nobody can get in. Check the door of every gym, shop and office in every city, and move what cannot be reached
 - [ ] Bug: flyovers and bridges over roads seem to float. The ramp must meet the ground, with pillars, side walls and earth below; the bend at the start is good. Bridges over rivers are fine
 - [ ] Bug: a stolen vehicle cannot be brought in to be sold. A yard with a wide gate: drive in, get an offer, sell

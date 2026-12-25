@@ -29,6 +29,8 @@ func open(p: String) -> void:
 	root.show(); var shade := TextureRect.new(); var g := Gradient.new(); g.set_color(0, Color(Style.INK, 0.96)); g.set_color(1, Color(Style.INK, 0.05 if p == "main" else (1.0 if p == "map" else 0.55))); g.set_offset(0, 0.18); g.set_offset(1, 0.72 if p == "main" else 1.0); var gt := GradientTexture2D.new(); gt.gradient = g; gt.width = 512; gt.height = 4; shade.texture = gt; shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; root.add_child(shade); shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var stripe := ColorRect.new(); stripe.color = Style.MARI; root.add_child(stripe); stripe.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE); stripe.offset_right = 10; var st2 := ColorRect.new(); st2.color = Style.INK; root.add_child(st2); st2.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE); st2.offset_left = 10; st2.offset_right = 14
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 2); root.add_child(v); v.position = Vector2(64, 0); v.anchor_bottom = 1; v.offset_left = 64; v.offset_right = 1190; v.offset_top = 36; v.offset_bottom = -28
+	var outer := v; if p in ["main", "pause"]:      # the list scrolls when it is too long; Exit stands below it and is always seen
+		var sc := _scrolled(outer); v = VBoxContainer.new(); v.add_theme_constant_override("separation", 2); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL; sc.add_child(v)
 	match p:
 		"main": _main(v)
 		"pause":
@@ -37,7 +39,7 @@ func open(p: String) -> void:
 			h1.add_child(Style.button("Ask the helper", 23, func(): main.helper.ui.open()))
 			if not Touch.on: h1.add_child(Style.button("Photo mode", 23, func(): main.photo.open(main)))
 			_btn(v, "Save game", _save); _btn(v, "Settings", open.bind("settings")); _btn(v, "Controls", open.bind("controls")); if not Web.on(): _btn(v, "Webcam setup", open.bind("webcam"))
-			_btn(v, "Save and quit to menu", main.to_menu)
+			_foot(outer, "Save and go to the main menu", main.to_menu)
 		"settings": _settings(v)
 		"players": _players(v)
 		"travel": _travel(v)
@@ -56,6 +58,12 @@ func open(p: String) -> void:
 	for c in v.get_children(): if c is Button and not c.disabled: c.grab_focus(); break
 func _btn(v: Control, t: String, f: Callable, size := 23) -> Button: var b := Style.button(t, size, f); b.custom_minimum_size.x = 320; b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; v.add_child(b); return b
 func _head(v: Control, t: String, sub := "") -> void: v.add_child(Style.label(t, 50, Style.MARI, true, 800)); if sub != "": v.add_child(Style.label(sub, 17, Style.DIM)); _gap(v, 12)
+## The row that never leaves the screen: Exit, and beside it one more way out.
+func _foot(v: Control, more := "", f := Callable()) -> void:
+	var h := HBoxContainer.new(); h.name = "foot"; h.add_theme_constant_override("separation", 14); v.add_child(h)
+	if more != "": h.add_child(Style.button(more, 23, f))
+	if Web.on(): return
+	var b := Style.button("Exit game", 23, main.quit_game); b.name = "exit"; b.add_theme_stylebox_override("normal", Style.box(Style.VERM, 5, 16)); h.add_child(b)
 func _gap(v: Control, h: float) -> void: var c := Control.new(); c.custom_minimum_size.y = h; v.add_child(c)
 func _save() -> void: main.hud.toast("Saved", "Your progress is safe.") if main.save() else main.hud.toast("Could not save", "Check that your disk is not full.")
 ## Normal runs on every laptop. Premium is the same game with film light, for a PC with a graphics card.
@@ -79,9 +87,9 @@ func _main(v: VBoxContainer) -> void:
 	var has := GameState.has_save(); if has: _btn(v, "Continue", main.continue_game)
 	if not has and Saves.has_any(): _btn(v, "Continue", main.continue_game)
 	_btn(v, "Start game" if not has else "New game", main.new_game); _btn(v, "Travel to a place", open.bind("travel")); _btn(v, "Map of India", open.bind("map")); _btn(v, "Player: " + (str(Profiles.current().name) if Profiles.current().size() > 0 else "guest"), open.bind("players")); _btn(v, "Settings", open.bind("settings")); if not Web.on(): _btn(v, "Webcam setup", open.bind("webcam"))
-	var h := HBoxContainer.new(); v.add_child(h); var two: Array[Button] = [_btn(h, "Controls", open.bind("controls")), _btn(h, "Saves", open.bind("saves")), _btn(h, "Credits", open.bind("credits"))]; if not Web.on(): two.append(_btn(h, "Exit", func(): get_tree().quit()))
+	var h := HBoxContainer.new(); v.add_child(h); var two: Array[Button] = [_btn(h, "Controls", open.bind("controls")), _btn(h, "Saves", open.bind("saves")), _btn(h, "Credits", open.bind("credits"))]
 	for q in two: q.custom_minimum_size.x = 0      # one row: with a saved game the list must still fit the screen
-	var s := Control.new(); s.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(s); v.add_child(Style.label("v%s prototype   ·   %s" % [ProjectSettings.get_setting("application/config/version"), RenderingServer.get_video_adapter_name()], 14, Style.DIM))
+	var out: Control = v.get_parent().get_parent(); _foot(out); out.add_child(Style.label("v%s prototype   ·   %s" % [ProjectSettings.get_setting("application/config/version"), RenderingServer.get_video_adapter_name()], 14, Style.DIM))
 func _row(v: Control, name_: String, w: Control, note := "") -> void:
 	var h := HBoxContainer.new(); var l := Style.label(name_, 19, Style.CREAM, false, 500); l.custom_minimum_size.x = 300; h.add_child(l); h.add_child(w); if note != "": var n := Style.label("   " + note, 15, Style.DIM); h.add_child(n)
 	h.custom_minimum_size.y = 40; v.add_child(h)

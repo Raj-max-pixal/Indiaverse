@@ -182,6 +182,10 @@ var shade := Shade.new()                # hideouts, the dealer in old things, lo
 var sport := Sport.new()
 var contest := Contest.new()
 var teach := false
+## Saves what is being played and closes the game.
+func quit_game() -> void:
+	if state != MENU: save()
+	get_tree().quit()
 func to_menu() -> void: save(); _load_then(open_menu)
 func new_game(at := "chennai") -> void:
 	if Saves.ok(GameState.PATH): DirAccess.copy_absolute(GameState.PATH, GameState.PATH + ".bak2")
@@ -339,7 +343,7 @@ func _buy(o: Dictionary) -> void:
 	if o.get("tea", false): whispers.tea(player.global_position)
 func _air_prompt() -> void:
 	var h := sky_dive.height(); hud.air_line(h, -player.velocity.y if sky_dive.state != Skydive.PLANE else 0.0, Vector2(player.global_position.x - sky_dive.target.x, player.global_position.z - sky_dive.target.z).length() if sky_dive.target != Vector3.INF else -1.0)
-	hud.say_prompt({Skydive.PLANE: "[SPACE]  Jump out", Skydive.FALL: "[SPACE]  Open the parachute" if h < 500 or sky_dive.target == Vector3.INF else "[W] dive   [S] slow down   [A] [D] turn", Skydive.CHUTE: "[S]  Pull both brakes now for a soft landing" if h < 14 else "[A] [D] steer   [W] faster   [S] brake"}.get(sky_dive.state, ""))
+	hud.say_prompt({Skydive.PLANE: "[SPACE]  Jump out", Skydive.FALL: "[SPACE]  Open the parachute" if h < 500 or sky_dive.target == Vector3.INF else "[W] dive   [S] slow down   [A] [D] turn", Skydive.CHUTE: "[S]  Pull both brakes now for a soft landing     [F]  Let go" if h < 14 else "[A] [D] steer   [W] faster   [S] brake   [F] let go of the parachute"}.get(sky_dive.state, ""))
 ## Gives up a jump: back to the start of the place, safe on the ground.
 func quit_dive() -> void: if player.air: sky_dive.stop(); player.teleport(spawn_point())
 func _surf_line(b: Boat) -> void:

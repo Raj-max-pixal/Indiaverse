@@ -58,10 +58,23 @@ func jump() -> void:
 	state = FALL; _t = 0; open = 0; player.air = self; player._col.disabled = false; player.rig.visible = true; player.cam.fly(4.6, 0.6); player.heading = atan2(_dir.x, _dir.z); player.rig.hold("")
 	if _plane: player.global_position = _plane.global_transform * Vector3(1.7, 1.2, -0.95); player.velocity = _dir * V_PLANE * 0.8
 	Sfx.play("swing", -4, 0.6)
-## Called by the player after stepping off something high.
-func drop() -> void: target = Vector3.INF; _mark.hide(); player.cam.fly(4.6, 0.6); state = FALL; _t = 0; open = 0; player.air = self
+## Called by the player after stepping off something high. Rooms stand far above the map, so in a room the height means nothing: no parachute there.
+func drop() -> void:
+	if player.air or indoors() or height() < 24.0: return
+	target = Vector3.INF; _mark.hide(); player.cam.fly(4.6, 0.6); state = FALL; _t = 0; open = 0; player.air = self
+func indoors() -> bool: return get_parent().life.room != null
+## Lets go of the open parachute: the hero falls on, and near the ground simply drops the last bit. High up it can be opened again.
+func cut() -> void:
+	if state != CHUTE: return
+	if _chute: _drift(_chute); _chute = null
+	Sfx.play("chute", -8, 1.4); player.cam.fly(4.6, 0.6)
+	if height() < 14.0: var v := player.velocity; stop(); player.velocity = v
+	else: state = FALL; _t = 0; open = 0
+## The empty canopy sails away and folds up.
+func _drift(c: Node3D) -> void:
+	c.reparent(get_parent()); var t := c.create_tween().set_parallel(); t.tween_property(c, "global_position", c.global_position + Vector3(6, 9, 4), 2.2); t.tween_property(c, "scale", Vector3(0.3, 0.15, 0.3), 2.2); t.chain().tween_callback(c.queue_free)
 func deploy() -> void:
-	if state != FALL or height() < 14: return
+	if state != FALL or height() < 14 or indoors(): return
 	state = CHUTE; _t = 0; open = 0; _flare = 1; _brake = 0; _chute = Vehicle.model("chute"); player.add_child(_chute); _chute.position = Vector3(0, 1.35, 0); player.cam.fly(9.5, 3.4); Sfx.play("chute", 0)
 func stop() -> void:
 	if _plane: _plane.queue_free(); _plane = null
@@ -76,6 +89,8 @@ func _physics_process(dt: float) -> void:
 		if state != PLANE and _plane.global_position.distance_to(player.global_position) > 1500: _plane.queue_free(); _plane = null; _engine.stop()
 ## One step of flight; the player hands over its own physics step while in the air.
 func tick(dt: float) -> void:
+	if indoors(): stop(); return
+	if state == CHUTE and GameInput.just("vehicle"): cut(); return
 	_t += dt; var g := GameInput; var mv := g.move_vector()
 	if state == PLANE:
 		_seat(); player.velocity = _dir * V_PLANE; var past := (_plane.global_position - target).dot(_dir)
