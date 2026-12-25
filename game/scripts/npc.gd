@@ -221,7 +221,7 @@ func on_shot(by: Node3D, dmg: float, dir: Vector3) -> void:
 	if dead or state == "carried": return
 	if by is Player: player = by
 	if named != "": rig.flinch(); return
-	if has_meta("child"): _start("flee", by, by.global_position); return
+	if not Fight.adult(self): _start("flee", by, by.global_position); return      # children are never hurt
 	var same := Engine.get_physics_frames() - _shot_at < 4; _shot_at = Engine.get_physics_frames()
 	rig.flinch(); Sfx.at("hit", global_position, -2, 0.7); if not same: wound += 1
 	brain.health = brain.health - dmg if wound > 1 else maxf(brain.health - dmg, 14.0)      # the first bullet always injures, the next ones can kill
@@ -239,7 +239,7 @@ func die(by: Node3D, dir: Vector3) -> void:
 	_fall(dir * 3.0, 1e9); collision_layer = 0; mgr.killed(self, by)
 func on_punched(p: Node3D, power := 1.0, down_ := false) -> void:
 	if dead or state == "carried": return
-	if has_meta("child"): return
+	if not Fight.adult(self): return
 	if state == "down" and brain.health <= 0 and p is Player and named == "": brain.health -= 25 * power; if brain.health < -70: die(p, (global_position - p.global_position).normalized()); return
 	rig.flinch(); Sfx.at("hit", global_position, -4, 1.0); if p is Player: player = p
 	if named != "": GameState.toast.emit(named, "Aiyo! What was that for?"); return

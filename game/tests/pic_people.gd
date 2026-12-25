@@ -1,12 +1,13 @@
 extends "res://tests/pic12.gd"
 ## Pictures of the people: shot and helped, fights, the street, scenes, the shop and the salon. --script=pic_people --part=fight --out=folder
 var road := []
+func go() -> void: get_viewport().disable_3d = true; await super.go()
 func snap(n: String) -> void:
-	for i in 4: await get_tree().process_frame
-	await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/pp_%s.png" % [arg("out", "user://"), n]); print("view ", n)
+	get_viewport().disable_3d = false; for i in 4: await get_tree().process_frame
+	await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/pp_%s.png" % [arg("out", "user://"), n]); get_viewport().disable_3d = true; print("view ", n)
 func to_(p: Vector3, yaw := 0.0) -> void: main.player.teleport(Vector3(p.x, World.ground(p + Vector3.UP * 0.2) + 0.1, p.z), yaw)
 func start(hour := 10.0) -> void:
-	GameState.hour = hour; Settings.v.traffic = 0; road = World.P.along(World.P.nearest(main.player.global_position, 5, 2)[0], 12.0); to_(road[0], atan2(road[1].x, road[1].z)); await w(2.0)
+	get_viewport().disable_3d = true; GameState.hour = hour; Settings.v.npcs = 1; Settings.v.traffic = 0; road = World.P.along(World.P.nearest(main.player.global_position, 5, 2)[0], 12.0); to_(road[0], atan2(road[1].x, road[1].z)); await w(2.0)
 func one(p: Vector3, id := 0, job := "worker") -> Npc:
 	var b := Brain.make(id if id else randi() % 99999, World.P.head.state, job); b.pos = p; b.brave = 0.9; b.temper = 0.8; var n := Npc.make(b); n.mgr = main.traffic; main.traffic.add_child(n); main.traffic.people.append(n); n.global_position = Vector3(p.x, World.ground(p + Vector3.UP * 0.3) + 0.03, p.z); n.state = "stand"; n._t = 999.0; return n
 func look(from: Vector3, to: Vector3, fov := 45.0) -> void: var c := Camera3D.new(); add_child(c); c.fov = fov; c.global_position = from; c.look_at(to); c.current = true

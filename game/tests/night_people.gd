@@ -123,3 +123,9 @@ func v9_scenes() -> void:
 		if not main.play.on: break
 		main.play.needle = (main.play.zone.x + main.play.zone.y) / 2; await tap("interact"); await secs(0.4)
 	ok(not main.play.on and GameState.more.scenes.prize == GameState.day, "first prize", GameState.more.get("scenes"))
+
+func v9_child() -> void:      # nothing in the game can hurt or grab a child
+	Settings.v.traffic = 0; Settings.v.npcs = 1; await street(); var n := npc(road.p + road.d * 1.2); await secs(0.2); calm([n]); n.rig.scale = Vector3.ONE * 0.7; var h := n.brain.health
+	for i in 3: n.on_shot(P, 60.0, road.d); n.on_punched(P, 1.9, true)
+	await secs(0.3); ok(not n.dead and n.brain.health == h and n.state != "down" and n.state != "hurt", "shots and blows do nothing to a child", [n.brain.health, n.state]); main.fight.grab(n); ok(main.fight.got.is_empty(), "cannot be grabbed")
+	var g := Kids.Walker.new(); ok(not g is CollisionObject3D and not g.has_method("on_shot") and not g.has_method("on_punched"), "the children of the street have no body to hit"); g.free()

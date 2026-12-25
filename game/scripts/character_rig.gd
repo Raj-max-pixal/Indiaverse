@@ -34,6 +34,7 @@ var _rest := {}
 var _dir := {}
 var _punch := -1.0
 var _punch_side := "R"
+var _fists := 0.0
 var _flinch := 0.0
 var _kick := -1.0
 var style := ""                # which blow: jab, hook, upper, heavy, swing, knee
@@ -106,7 +107,7 @@ func _setup() -> void:
 	_hips0 = skel.get_bone_rest(_b.hips).origin
 	for s in ["L", "R"]:
 		_dir["u" + s] = (g.call("forearm_" + s) - g.call("upperarm_" + s)).normalized(); _dir["f" + s] = (g.call("hand_" + s) - g.call("forearm_" + s)).normalized()
-		var F: Vector3 = (g.call("fingersB_" + s) - g.call("fingersA_" + s)).normalized(); var T: Vector3 = g.call("thumb_" + s) - g.call("hand_" + s); T = T - F * T.dot(F); _dir["c" + s] = T.normalized() * (-1.0 if s == "L" else 1.0) if T.length() > 0.005 else Vector3(0, 0, -1.0 if s == "L" else 1.0); _dir["t" + s] = F      # the line of the knuckles: fingers close round it
+		var F: Vector3 = (g.call("fingersB_" + s) - g.call("fingersA_" + s)).normalized(); var T: Vector3 = g.call("thumb_" + s) - g.call("hand_" + s); T = T - F * T.dot(F); T = _knuckles(s, F, T); _dir["c" + s] = T.normalized() * (-1.0 if s == "L" else 1.0) if T.length() > 0.005 else Vector3(0, 0, -1.0 if s == "L" else 1.0); _dir["t" + s] = F      # the line of the knuckles: fingers close round it
 	_thigh = g.call("thigh_L").y - g.call("shin_L").y; _shin = g.call("shin_L").y - g.call("foot_L").y; _ankle = g.call("foot_L").y; _splay = atan2(g.call("foot_L").x - g.call("thigh_L").x, g.call("thigh_L").y - g.call("foot_L").y); _foot = g.call("toe_L") - g.call("foot_L")
 
 ## Arms [upper, forearm, grip] for right and left, spine bend, head (turn, nod) and crouch for every street gesture.
@@ -229,8 +230,22 @@ func _arm(s: String, up: Vector3, fo: Vector3, fi: float) -> void:
 	var gu := _arc(_dir["u" + s], up.normalized()); var gf := _arc(_dir["f" + s], fo.normalized())
 	_q("upperarm_" + s, gu); _q("forearm_" + s, gu.inverse() * gf)
 	var sx := 1.0 if s == "L" else -1.0; var ax: Vector3 = _dir["c" + s]
-	_q("fingersA_" + s, Quaternion(ax, 0.22 + fi * 1.5)); _q("fingersB_" + s, Quaternion(ax, 0.3 + fi * 1.75)); _q("thumb_" + s, Quaternion(_dir["t" + s], -sx * 1.1 * fi) * Quaternion(ax, 0.5 * fi))
+	_q("fingersA_" + s, Quaternion(ax, 0.22 + fi * 1.2)); _q("fingersB_" + s, Quaternion(ax, 0.3 + fi * 1.25)); _q("thumb_" + s, Quaternion(_dir["t" + s], sx * (2.0 * _fists - 1.0) * fi) * Quaternion(ax, (0.5 + 0.5 * _fists) * fi)); _q("hand_" + s, Quaternion(_dir["f" + s], sx * -1.3 * _fists))      # fists: the backs of the hands turn outwards
 
+## The line across the knuckles, measured on the mesh: the widest direction of the first finger bones across the fingers.
+static var _kn := {}
+func _knuckles(s: String, F: Vector3, T: Vector3) -> Vector3:
+	var m: Mesh = mesh.mesh; var key := [m.get_rid().get_id(), s]; if _kn.has(key): return _kn[key]
+	var b := skel.find_bone("fingersA_" + s); var P := PackedVector3Array(); var c := Vector3.ZERO
+	for i in m.get_surface_count():
+		var a := m.surface_get_arrays(i); if a[Mesh.ARRAY_BONES] == null or a[Mesh.ARRAY_BONES].is_empty(): continue
+		var v: PackedVector3Array = a[0]; var B: PackedInt32Array = a[Mesh.ARRAY_BONES]; var W: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]; var n := B.size() / v.size()
+		for k in v.size(): for j in n: if B[k * n + j] == b and W[k * n + j] > 0.6: P.append(v[k]); c += v[k]
+	if P.size() < 8: _kn[key] = T; return T
+	c /= P.size(); var x := T.normalized() if T.length() > 0.005 else F.cross(Vector3.RIGHT).normalized(); var y := F.cross(x); var xx := 0.0; var yy := 0.0; var xy := 0.0
+	for p in P: var d := p - c; var u := d.dot(x); var w := d.dot(y); xx += u * u; yy += w * w; xy += u * w
+	var g := 0.5 * atan2(2.0 * xy, xx - yy); var k := x * cos(g) + y * sin(g); if k.dot(T) < 0: k = -k
+	_kn[key] = k * 0.03; return _kn[key]
 func animate(dt: float) -> void:
 	if rag: return
 	_t += dt; var run := smoothstep(2.4, 4.6, speed); var mv := smoothstep(0.05, 0.9, speed); var spr := smoothstep(4.5, 6.5, speed)
@@ -272,7 +287,7 @@ func animate(dt: float) -> void:
 	if airborne > 0: hy *= 1.0 - airborne
 	hy += (0.05 * run + gait[4]) * mv * absf(c)
 	skel.set_bone_pose_position(_b.hips, _hips0 + Vector3(0, lerpf(hy, 0.0, sit) + float(G.get("bob", 0.0)) * gw - lame * mv * 0.035 * maxf(0.0, s), float(G.get("fwd", 0.0)) * gw))
-	_flinch = maxf(0.0, _flinch - dt * 2.0)
+	_flinch = maxf(0.0, _flinch - dt * 2.0); _fists = move_toward(_fists, 1.0 if (stance > 0.5 or guard > 0.5 or _punch >= 0 or wind > 0.1) and _held_n == "" else 0.0, dt * 6)
 	var tw := s * lerpf(0.10, 0.20, run) * mv; var fwd: float = lerpf(0.03, 0.20, run) * mv + 0.12 * spr + float(gait[3]) * (1.0 - run) * (1.0 - sit) - 0.15 * burden + 0.55 * cr + 0.12 * stance - 0.5 * _flinch - 0.42 * (sin(clampf(_kick, 0, 1) * PI) if _kick >= 0 else 0.0) + br + G.get("bend", 0.0) * gw
 	var gt: float = G.get("twist", 0.0) * gw; var gs: float = G.get("side", 0.0) * gw; var gh: Vector2 = G.get("head", Vector2.ZERO) * gw
 	if _punch >= 0:

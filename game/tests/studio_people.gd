@@ -43,11 +43,12 @@ func moves() -> void:
 		var n := q.get_slice(":", 0); var u := float(q.get_slice(":", 1)) if ":" in q else -1.0; var r := _hero(Vector3((i % 7 - 3) * 1.05, -2.3 * (i / 7), 0), float(arg("yaw", "0.7"))); i += 1
 		if n in ["jab", "hook", "upper", "heavy", "swing", "knee"]:
 			if n == "swing": r.hold(arg("club", "bat"))
-			r.stance = 1.0; r.punch("L" if n in ["jab", "hook"] else "R", n); r._punch = u; r.animate(0.0001)
+			r.stance = 1.0; for z in 12: r.animate(1 / 30.0)
+			r.punch("L" if n in ["jab", "hook"] else "R", n); r._punch = u; r.animate(0.0001)
 		elif n in ["stagger", "doubled", "reel", "throw", "shove"]: r.play(n); r._mv_t = u; r.animate(0.0001)
 		elif n == "wind": r.stance = 1.0; r.wind = u; r.animate(0.0001)
 		else: r.act = n; r._t = maxf(u, 0.0); for k in 20: r.animate(1 / 60.0)
-	await _snap(float(arg("wide", "7.6")), 0.2 if arg("wide", "") != "" else 4.3, 1.2 if arg("wide", "") != "" else -0.15, "moves_" + arg("name", "a"))
+	await _snap(float(arg("wide", "7.6")), 0.2 if arg("wide", "") != "" else 4.3, float(arg("y", "1.2")) if arg("wide", "") != "" else -0.15, "moves_" + arg("name", "a"))
 
 ## --show=folk --list=muslim,burqa;christian;...   --kind=woman_salwar
 func folk() -> void:

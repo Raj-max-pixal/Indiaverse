@@ -50,7 +50,7 @@ func _ready() -> void:
 	_parcel = MeshInstance3D.new(); var b := BoxMesh.new(); b.size = Vector3(0.34, 0.24, 0.26); var m := StandardMaterial3D.new(); m.albedo_color = Color(0.72, 0.50, 0.28); b.material = m; _parcel.mesh = b; _parcel.position = Vector3(0, 1.12, 0.42); _parcel.hide(); Goods.dress(self)
 ## Another set of clothes is another model of the same person.
 func set_look(k: String, tint: Dictionary) -> void:
-	var old := rig; look = k; rig = CharacterRig.make(k, tint); add_child(rig); rig.footstep = func(): Sfx.play("step%d" % (randi() % 3), -14 if _crouch else -8, randf_range(0.9, 1.1))
+	var old := rig; look = k; rig = CharacterRig.make(k, tint); rig.gait = [1.05, 1.15, 0.012, -0.055, 0.0]; add_child(rig); rig.footstep = func(): Sfx.play("step%d" % (randi() % 3), -14 if _crouch else -8, randf_range(0.9, 1.1))
 	if old: rig.transform = old.transform; rig.visible = old.visible; rig.take_over(old); old.remove_child(_parcel); old.queue_free()
 	rig.add_child(_parcel)
 
@@ -234,7 +234,7 @@ func teleport_near(v: Vehicle) -> void:
 func _ride() -> void:
 	global_position = vehicle.global_position; heading = vehicle.rotation.y; rig.visible = vehicle.spec.seat != null
 	if rig.visible:
-		var dt := get_physics_process_delta_time(); var b := vehicle as Boat; var sx := b.seat() if b else Vehicle.seat_xf(vehicle.kind); var stand: bool = vehicle.spec.has("stand"); rig.position = vehicle.basis * sx.origin; rig.basis = vehicle.basis * sx.basis; rig.act = "helm" if stand else ("rein" if vehicle is Horse else ""); rig.astride = 1.0 if vehicle is Horse else 0.0; rig.sit = 0 if stand else 1
+		var dt := get_physics_process_delta_time(); var b := vehicle as Boat; var sx := b.seat() if b else Vehicle.seat_xf(vehicle.kind); var stand: bool = vehicle.spec.has("stand"); rig.position = vehicle.basis * sx.origin; rig.basis = vehicle.basis * sx.basis; rig.act = "helm" if stand else ("rein" if vehicle is Horse else ("lean_ride" if vehicle.kind in ["bike", "scooter", "moped"] else "")); rig.astride = 1.0 if vehicle is Horse else 0.0; rig.sit = 0 if stand else 1
 		if vehicle is Horse: rig.position.y += vehicle.bob
 		if vehicle.kind == "surf": _prone = move_toward(_prone, 0.0 if b.riding else 1.0, dt * 3.5); rig.sit = 0; rig.act = "surf" if b.riding else "paddle"; rig.position += rig.basis * Vector3(0, 0.13, -0.98) * _prone; rig.basis = rig.basis * Basis(Vector3.RIGHT, _prone * PI / 2) * Basis(Vector3.UP, -1.05 * (1 - _prone))
 		rig.speed = 0; rig.airborne = 0; rig.crouch = 0; rig.stance = 0; rig.carry = 0; rig.override_w = 0; rig.lean = 0; rig.animate(dt)
