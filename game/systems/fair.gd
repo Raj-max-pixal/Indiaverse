@@ -78,7 +78,7 @@ func open(P: Place) -> void:
 		if at == Vector3.INF and q[0] in ["stable", "camp"]: at = free_land(q[1], 60, 1300, 0.34)      # hill towns have no level ground, and a camp needs none
 		if at == Vector3.INF: continue
 		var s := Site.new(); s.kind = q[0]; s.r = q[1]; s.fair = self; s.position = at; s.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(s); sites.append(s); _level(s); call("_make_" + q[0], s)
-	Palace.place(self); Terminus.place(self); Bazaar.place(self)
+	Palace.place(self); Terminus.place(self); Bazaar.place(self); Hire.place(self)
 ## Every city has a temple. It is called when all others have their land (Culture.arrive), and it leaves the dice as they were: everything else keeps the place it had.
 func _temple() -> void:
 	if World.P == null or site("temple"): return
@@ -91,7 +91,7 @@ func _place_temple() -> void:
 ## No tree stands in the middle of what we build, and where the floor is laid no grass comes through.
 func _level(s: Site) -> void:
 	var P := World.P; var o := s.position; var r := s.r - 0.5; for i in range(0, P.trees.size(), 5): if absf(P.trees[i] - o.x) < r and absf(P.trees[i + 2] - o.z) < r and Vector2(P.trees[i] - o.x, P.trees[i + 2] - o.z).length() < r: P.trees[i + 4] = 0.0
-	if not s.kind in ["love", "court", "custom", "shed", "colony", "auction", "palace", "broker", "bazaar", "terminus", "temple"] and not (s.kind == "cart" and Ventures.level() >= 2): return
+	if not s.kind in ["love", "court", "custom", "shed", "colony", "auction", "palace", "broker", "bazaar", "terminus", "temple", "cycles"] and not (s.kind == "cart" and Ventures.level() >= 2): return
 	var n := int(s.r / P.G) + 1; var cx := roundi((o.x + P.R) / P.G); var cz := roundi((o.z + P.R) / P.G); for x in range(-n, n + 1): for z in range(-n, n + 1): if Vector2(x, z).length() * P.G < s.r and cx + x >= 0 and cz + z >= 0 and cx + x < P.N and cz + z < P.N: P.hard[(cz + z) * P.N + cx + x] = 16
 func _make_love(s: Site) -> void: Around.make_love(self, s)
 func _make_colony(s: Site) -> void: Colony.make(self, s)

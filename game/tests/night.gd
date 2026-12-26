@@ -189,7 +189,10 @@ func v9_tamil() -> void:
 	await _town("madurai"); var D: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/tamil.json")); var none := []
 	for t in D: if Voice.tamil(t, true) == null: none.append(t)
 	ok(none.is_empty() and D.size() > 140, "all lines are recorded", [D.size(), none.slice(0, 3)]); var miss := []
-	for m in main.missions.data.missions: for s in m.steps: for l in s.get("lines", []): if not D.has(l): miss.append(l)
+	for m in main.missions.data.missions:
+		for s in m.steps:
+			if Place.index().get(str(s.get("place", "chennai")), {}).get("state", "Tamil Nadu") != "Tamil Nadu": continue      # nobody speaks Tamil there
+			for l in s.get("lines", []): if not D.has(l): miss.append(l)
 	ok(miss.size() <= 0, "every line of the story", miss.slice(0, 4)); Voice.say("Are you mad?", 5, true, 1.0, true); ok(Voice._pl[0].playing, "it plays"); Voice.hush(); ok(not Voice._pl[0].playing, "and stops"); ok(Voice.tamil("வணக்கம்!|Vanakkam!|Hello!", false) != null, "everyday talk too")
 	World.P.head.state = "Kerala"; ok(Voice.tamil("Are you mad?", true) == null, "not in Kerala")
 func v9_myplace() -> void:

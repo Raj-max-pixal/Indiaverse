@@ -164,6 +164,7 @@ func _inside() -> bool:
 		"bath": _bath()
 		"complaint": _complaint()
 		"pool", "carrom", "bowling": main.sport.begin(best[1], ["Selvam", "Mani", "Bala", "Ritu"][randi() % 4], randf_range(0.35, 0.7))
+		"skywheel": main.sky_wheel.start()
 		"gym_run", "gym_lift", "gym_push", "golf", "dance", "sing", "air": main.play.begin(best[1], best)
 		"boss": main.shade.dealer() if room.f.t == "dealer" else main.heist.boss()
 		"study":

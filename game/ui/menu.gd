@@ -34,7 +34,7 @@ func open(p: String) -> void:
 	match p:
 		"main": _main(v)
 		"pause":
-			_head(v, "Paused", World.place_name(main.player.global_position)); _btn(v, "Resume", main.resume); _btn(v, "Travel", open.bind("travel")); _btn(v, "Races, flying, sea", open.bind("events")); if main.race.active() or main.player.air: _btn(v, "Leave this event", func(): main.resume(); main.race.stop(); main.quit_dive())
+			_head(v, "Paused", World.place_name(main.player.global_position)); _btn(v, "Resume", main.resume); _btn(v, "Travel", open.bind("globes")); _btn(v, "Races, flying, sea", open.bind("events")); if main.race.active() or main.player.air: _btn(v, "Leave this event", func(): main.resume(); main.race.stop(); main.quit_dive())
 			var h1 := HBoxContainer.new(); h1.add_theme_constant_override("separation", 14); v.add_child(h1); for q in [["Map", "map"], ["Pets", "pets"], ["Test robot", "robot"], ["Saves", "saves"], ["Play a mission again", "again"], ["Numbers", "numbers"]]: h1.add_child(Style.button(q[0], 23, open.bind(q[1])))
 			h1.add_child(Style.button("Ask the helper", 23, func(): main.helper.ui.open()))
 			if not Touch.on: h1.add_child(Style.button("Photo mode", 23, func(): main.photo.open(main)))
@@ -44,6 +44,7 @@ func open(p: String) -> void:
 		"settings": _settings(v)
 		"players": _players(v)
 		"travel": _travel(v)
+		"globes": _globes(v)
 		"map": _map(v)
 		"events": _events(v)
 		"pets": _pets(v)
@@ -87,7 +88,7 @@ func _main(v: VBoxContainer) -> void:
 	if not Web.on(): _quality(v)
 	var has := GameState.has_save(); if has: _btn(v, "Continue", main.continue_game)
 	if not has and Saves.has_any(): _btn(v, "Continue", main.continue_game)
-	_btn(v, "Start game" if not has else "New game", main.new_game); _btn(v, "Travel to a place", open.bind("travel")); _btn(v, "Map of India", open.bind("map")); _btn(v, "Player: " + (str(Profiles.current().name) if Profiles.current().size() > 0 else "guest"), open.bind("players")); _btn(v, "Settings", open.bind("settings")); if not Web.on(): _btn(v, "Webcam setup", open.bind("webcam"))
+	_btn(v, "Start game" if not has else "New game", main.new_game); _btn(v, "Travel to a place", open.bind("globes")); _btn(v, "Map of India", open.bind("map")); _btn(v, "Player: " + (str(Profiles.current().name) if Profiles.current().size() > 0 else "guest"), open.bind("players")); _btn(v, "Settings", open.bind("settings")); if not Web.on(): _btn(v, "Webcam setup", open.bind("webcam"))
 	var h := HBoxContainer.new(); v.add_child(h); var two: Array[Button] = [_btn(h, "Controls", open.bind("controls")), _btn(h, "Saves", open.bind("saves")), _btn(h, "Credits", open.bind("credits"))]
 	for q in two: q.custom_minimum_size.x = 0      # one row: with a saved game the list must still fit the screen
 	var out: Control = v.get_parent().get_parent(); _foot(out); out.add_child(Style.label("v%s prototype   ·   %s" % [ProjectSettings.get_setting("application/config/version"), RenderingServer.get_video_adapter_name()], 14, Style.DIM))
@@ -103,6 +104,10 @@ func _toggle(v: Control, name_: String, key: String, note := "", after := Callab
 func _slide(v: Control, name_: String, key: String, lo: float, hi: float, st: float, fmt: String, mul := 1.0, after := Callable()) -> void:
 	var h := HBoxContainer.new(); var s := HSlider.new(); s.min_value = lo; s.max_value = hi; s.step = st; s.value = Settings.v[key]; s.custom_minimum_size = Vector2(280, 34); s.add_theme_stylebox_override("slider", Style.box(Color(Style.CREAM, 0.25), 3, 3)); s.add_theme_stylebox_override("grabber_area", Style.box(Style.MARI, 3, 3)); s.add_theme_stylebox_override("grabber_area_highlight", Style.box(Style.MARI, 3, 3)); var l := Style.label("  " + fmt % (s.value * mul), 17, Style.CREAM, false, 600)
 	s.value_changed.connect(func(x): Settings.put(key, int(x) if Settings.v[key] is int else x); l.text = "  " + fmt % (x * mul); if after.is_valid(): after.call()); h.add_child(s); h.add_child(l); _row(v, name_, h)
+## The towns as glass globes; the pictures of all of them are one button away.
+func _globes(v: VBoxContainer) -> void:
+	_head(v, "Travel", "Turn the wheel or press A and D, then click the globe in the middle to go in."); var g := Globes.new(); g.main = main; g.size_flags_vertical = Control.SIZE_EXPAND_FILL; g.size_flags_horizontal = Control.SIZE_EXPAND_FILL; g.custom_minimum_size.y = 380; v.add_child(g); _gap(v, 6)
+	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 14); v.add_child(h); for q in [["Go in", g.enter], ["All places as pictures", open.bind("travel")], ["Back", _back]]: h.add_child(Style.button(q[0], 20, q[1]))
 func _travel(v: VBoxContainer) -> void:
 	_head(v, "Travel", "%d real places, built from open map data: the mapped streets and houses, one and a half to seven kilometres across." % Place.index().size()); var sc := ScrollContainer.new(); sc.size_flags_vertical = Control.SIZE_EXPAND_FILL; sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; v.add_child(sc); var g := GridContainer.new(); g.columns = 5; g.add_theme_constant_override("h_separation", 12); g.add_theme_constant_override("v_separation", 12); g.size_flags_horizontal = Control.SIZE_EXPAND_FILL; sc.add_child(g); var ix := Place.index()
 	for id in ix:

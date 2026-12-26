@@ -25,6 +25,7 @@ var _cam := Camera3D.new()
 var _show: Node3D = null           # the model of the showroom on the plate
 var _go: Button
 var _drag := false
+var _in: Inside = null             # the body is lifted, the parts are seen
 var _came := false                 # drove in with it
 const TABS := ["My garage", "Showroom", "Repair"]
 const CATS := [["car", "Vehicles"], ["paint", "Colour"], ["wheel", "Wheels"], ["lamp", "Lamps"], ["bumper", "Bumper"], ["spoiler", "Spoiler"], ["tint", "Glass"], ["seat", "Seats"], ["horn", "Horn"], ["engine", "Engine"], ["brake", "Brakes"], ["plate", "Number plate"]]
@@ -91,6 +92,7 @@ func pick(i: int, quiet := false) -> void:
 	_fill_side()
 ## Back to what is really paid for.
 func _undo() -> void:
+	_shut()
 	var v := car(); if v == null: return
 	var g := own(); var c: Color = Tasks.PAINT[int(g.c)][1] if not g.is_empty() else v.get_meta("true_tint", v.tint); if not v.has_meta("true_tint"): v.set_meta("true_tint", v.tint)
 	v.repaint(c); Tuning.fit(v)
@@ -123,7 +125,15 @@ func _fill_side() -> void:
 		if have or free or word == "": _side.add_child(Style.label("On your vehicle now" if have and not q.has("own") else ("Nothing to do here" if free else "It stands on the plate"), 16, Color(0.6, 0.9, 0.6)))
 		else:
 			_side.add_child(Style.label("₹" + Store.money(price) if price > 0 else "free", 30, Color("ffe27a"), false, 800)); _go = Style.button(word, 26, buy); _go.add_theme_stylebox_override("normal", Style.box(Style.VERM, 8, 14)); _go.add_theme_stylebox_override("hover", Style.box(Style.VERM.lightened(0.15), 8, 14)); _go.alignment = HORIZONTAL_ALIGNMENT_CENTER; _side.add_child(_go)
+	if tab != 1 and Inside.can(v): var see := Style.button("Lower the body" if is_instance_valid(_in) and _in.want > 0 else "Lift the body, see inside", 16, look_in); see.alignment = HORIZONTAL_ALIGNMENT_CENTER; _side.add_child(see)
 	var out := Style.button("Drive out" if v and _came else "Leave", 20, close); out.alignment = HORIZONTAL_ALIGNMENT_CENTER; out.add_theme_stylebox_override("normal", Style.box(Style.TEAL, 8, 10)); _side.add_child(out)
+func look_in() -> void:
+	if is_instance_valid(_in): _in.want = 0.0 if _in.want > 0 else 1.0
+	elif Inside.can(car()): _in = Inside.open(car()); GameState.count("lookinside")
+	Sfx.play("door", -10, 0.7); _fill_side()
+func _shut() -> void:
+	if is_instance_valid(_in): _in.done()
+	_in = null
 func _gauge(n: String, x: float) -> Control:
 	var h := HBoxContainer.new(); var l := Style.label(n, 14); l.custom_minimum_size.x = 66; h.add_child(l); var b := ProgressBar.new(); b.value = x; b.show_percentage = false; b.custom_minimum_size = Vector2(120, 12); b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.size_flags_vertical = Control.SIZE_SHRINK_CENTER; b.add_theme_stylebox_override("background", Style.box(Color(1, 1, 1, 0.12), 4, 0)); b.add_theme_stylebox_override("fill", Style.box(Color(0.35, 0.8, 0.4) if x > 70 else (Color(0.95, 0.7, 0.2) if x > 35 else Color(0.9, 0.25, 0.2)), 4, 0)); h.add_child(b)
 	var t := Style.label("%d%%" % int(x), 14, Style.CREAM, false, 700); t.custom_minimum_size.x = 44; t.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; h.add_child(t); return h

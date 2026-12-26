@@ -145,7 +145,7 @@ func open_menu(v: Vehicle) -> void:
 	o.append_array(main.cabin.rows(v))
 	if v.spec.engine != "": o.append(["Pour water into the radiator" + ("" if s.get("heat", 0.3) < 0.9 else " (hot!)"), func(): L._do("wipe", 2.5, func(): s["cool"] = 100.0; s["heat"] = minf(s.get("heat", 0.3), 0.55); s["boil"] = false; GameState.toast.emit("Cooled down", "The needle goes back to the middle."), Vector3.INF, INF, "Filling water")])
 	if v.kind in ROOFS: o.append(["Close the sunroof" if v.get_meta("roof", false) else "Open the sunroof", sunroof.bind(v)])
-	if v.spec.engine != "": o.append(["Rear-view mirror: " + ("switch off" if main.mirror.on() else "switch on"), func(): GameState.more["mirror"] = not main.mirror.on(); GameState.toast.emit("Rear-view mirror", "It costs some graphics power; switch it off if the game gets slow." if main.mirror.on() else "Off.")])
+	if v.spec.engine != "": o.append(["Mirrors: " + ("switch off" if main.mirror.on() else "switch on"), func(): GameState.more["mirror"] = not main.mirror.on(); GameState.toast.emit("Rear-view mirror", "It costs some graphics power; switch it off if the game gets slow." if main.mirror.on() else "Off.")])
 	o.append(["Unlock" if s.locked else "Lock", func(): s.locked = not s.locked; close_all(v); Sfx.at("lock", v.global_position, 2); _sig = 2; get_tree().create_timer(1.3, false).timeout.connect(func(): _sig = 0)])
 	o.append(["Look it over", func(): L.ask(s.plate, report(v), [["Close", L.close]])])
 	if v.size.x > 0.9: o.append(["Luggage: put away or take out", trunk.bind(v)])

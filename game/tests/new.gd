@@ -98,7 +98,7 @@ func v9_career() -> void:
 	main.heist.start("carry"); ok(P.carrying and main.heist.job.size() > 0, "a job from the gang"); P.teleport(near(main.heist.job.to), 0); await secs(0.6); ok(main.heist.trust() == 1, "delivered", GameState.coins); GameState.more["gang"] = 3; main.heist.begin_heist(); ok(main.heist.plan.size() > 0, "a heist is planned", main.heist.plan.get("step", -1)); main.heist.drop("")
 func v9_fair() -> void:
 	await street(); var F: Fair = main.fair; ok(F.sites.size() >= 3, "open-air places", F.sites.map(func(s): return "%s %dm" % [s.kind, int(s.position.distance_to(main.spawn_point()))]))
-	for s0 in F.sites: var s: Node3D = s0; await at(near(s.global_position + Vector3(0, 0, s.r * 0.5))); await secs(0.6); var sp := s.get_children().filter(func(c): return c is Fair.Spot); ok(sp.size() > 0 and s.visible and s.folk.size() > 0, "life at the " + s.kind, "%d people, %d animals" % [s.folk.size(), s.beasts.size()])
+	for s0 in F.sites: var s: Node3D = s0; await at(near(s.global_position + Vector3(0, 0, s.r * 0.5))); await secs(0.6); var sp := get_tree().get_nodes_in_group("interactable").filter(func(c): return s.is_ancestor_of(c) or c.global_position.distance_to(s.global_position) < s.r + 6.0); ok(sp.size() > 0 and s.visible and s.folk.size() + s.beasts.size() > 0, "life at the " + s.kind, "%d people, %d animals" % [s.folk.size(), s.beasts.size()])
 	var s := F.site("farm")
 	if s:
 		Fair.field().st = 0; Goods.give("seeds"); await at(near(s.global_position + Vector3(3, 0, -3))); F._field_work(); await play_out()

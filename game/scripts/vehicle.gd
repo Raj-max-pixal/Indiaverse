@@ -87,7 +87,7 @@ var _lamp: SpotLight3D
 static var _paint := {}
 
 static func model(k: String, tint := Color.WHITE, glow := true) -> Node3D:
-	var m: Node3D = load("res://assets/vehicles/%s.glb" % Livery.file(k)).instantiate(); Livery.paint(m, k, tint); var tag := Livery.tag(k, tint); tint = Livery.over(k, tint)
+	var m: Node3D = load("res://assets/vehicles/%s.glb" % Livery.file(k)).instantiate(); Livery.paint(m, k, tint); var tag := Livery.tag(k, tint); var own := tint; tint = Livery.over(k, tint)
 	for mi: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false):
 		for i in mi.mesh.get_surface_count():
 			var n: String = mi.mesh.surface_get_material(i).resource_name
@@ -103,7 +103,9 @@ static func model(k: String, tint := Color.WHITE, glow := true) -> Node3D:
 		var z: float = SPECS[k].size.z; var x: float = SPECS[k].size.x
 		for q in [[z / 2 + 3.6, 7.2, maxf(x * 1.5, 1.6), Color(1.0, 0.86, 0.60), 0.0], [-z / 2 - 1.7, 3.4, maxf(x * 1.05, 0.7), Color(1.0, 0.07, 0.03), 1.0]]:
 			var g := MeshInstance3D.new(); var p := PlaneMesh.new(); p.size = Vector2(q[2], q[1]); g.mesh = p; g.position = Vector3(0, 0.10, q[0]); g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; g.material_override = _pool(q[3], q[4], 2.0 if x > 1.0 else 1.0); g.visibility_range_end = 120; g.name = "pool"; m.add_child(g)
+	if glow: BusDress.put(m, k, own, hash(own) + _buses); _buses += int(k == "bus")
 	return m
+static var _buses := 0
 static var _pools := {}
 static func _pool(c: Color, back: float, n: float) -> Material:
 	var k := "%s%d" % [back, n]; if not _pools.has(k): _pools[k] = Mats.shader("shader_type spatial; render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled; global uniform float night; global uniform float rain; uniform vec3 col; uniform float back; uniform float lamps; void vertex(){ if(night<0.05) VERTEX=vec3(0.0,-90.0,0.0); } void fragment(){ float near=back>0.5?UV.y:1.0-UV.y; float u=UV.x*2.0-1.0; float s=lamps>1.5?min(abs(u-0.55),abs(u+0.55)):abs(u); float beam=exp(-s*s*mix(7.0,16.0,rain))*smoothstep(0.0,0.10,1.0-near)*pow(near,mix(1.6,0.8,rain)); beam*=smoothstep(1.0,0.75,abs(u)); ALBEDO=col*beam*night*mix(back>0.5?0.10:0.22,back>0.5?0.75:0.60,rain); }", {"col": Vector3(c.r, c.g, c.b), "back": back, "lamps": n})

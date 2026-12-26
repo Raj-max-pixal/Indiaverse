@@ -67,7 +67,7 @@ func _pick() -> void:
 		if P.enode(e, 1 if dirn > 0 else 0) == hk: set_meta("over", true)
 		else: o.sort_custom(func(a, b): return P.npos[P.enode(a / 2, 1 - a % 2)].distance_to(P.npos[hk]) < P.npos[P.enode(b / 2, 1 - b % 2)].distance_to(P.npos[hk])); nxt = o[0]
 	if line.is_empty() or o.is_empty(): return
-	var at_ := P.enode(e, 1 if dirn > 0 else 0); if at_ == line.nodes[heading_to]: heading_to = 1 - heading_to; mgr.stats["terminus"] = mgr.stats.get("terminus", 0) + 1
+	var at_ := P.enode(e, 1 if dirn > 0 else 0); if at_ == line.nodes[heading_to]: heading_to = 1 - heading_to; BusDress.tell(_model, line.name, line.ends[heading_to]); mgr.stats["terminus"] = mgr.stats.get("terminus", 0) + 1
 	var to: Dictionary = line.to[heading_to]; var bd := INF; for q in o: var d: float = to.get(P.enode(q / 2, 1 - q % 2), INF) + P.elen[q / 2]; if d < bd: bd = d; nxt = q
 func _physics_process(dt: float) -> void:
 	if _kv != Vector3.ZERO or wrecked:

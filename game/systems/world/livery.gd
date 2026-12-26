@@ -12,17 +12,17 @@ static func state() -> String: return World.P.head.state if World.P else "Tamil 
 const GREEN := Color(0.03, 0.35, 0.14)
 const BLUE := Color(0.07, 0.24, 0.55)
 static func same(a: Color, b: Color) -> bool: return absf(a.r - b.r) + absf(a.g - b.g) + absf(a.b - b.b) < 0.012
-static func special(k: String, t: Color) -> bool: return k == "auto" and same(t, GREEN) or k == "bus" and same(t, BLUE)
+static func special(k: String, t: Color) -> bool: return k == "auto" and same(t, GREEN) or k == "bus" and (same(t, BLUE) or BusDress.private_(t))
 static func over(k: String, t: Color) -> Color: return Color.WHITE if special(k, t) else t      # the colour the paint shader still has to lay on
 static func key(k: String) -> String: return state() if k == "auto" and AUTO.has(state()) or k == "bus" and BUS.has(state()) else ""
-static func tag(k: String, t: Color) -> String: return "special" if special(k, t) else ("jeep" if file(k) != k else key(k))
+static func tag(k: String, t: Color) -> String: return ("private" if BusDress.private_(t) else "special") if special(k, t) else ("jeep" if file(k) != k else key(k))
 ## Police drive the open jeep outside the big cities.
 static func file(k: String) -> String: return "police_jeep" if k == "police" and World.P and World.P.head.kind != "city" else k
 ## What colour one of them is likely to have on the street.
 static func common(k: String, r: RandomNumberGenerator, other: Color) -> Color:
 	match k:
 		"auto": return GREEN if r.randf() < 0.35 else Color.WHITE
-		"bus": return BLUE if r.randf() < 0.45 else Color.WHITE
+		"bus": var x := r.randf(); return BLUE if x < 0.36 else (BusDress.BODY if x > 0.74 else Color.WHITE)
 		"kutti": return Color(0.90, 0.90, 0.88) if r.randf() < 0.7 else other
 		"rani": return Color(0.60, 0.03, 0.03) if r.randf() < 0.6 else other
 		"raja": return [Color(0.88, 0.86, 0.78), Color(0.90, 0.90, 0.88), Color(0.05, 0.05, 0.06), Color(0.42, 0.55, 0.60)][r.randi() % 4]
@@ -31,7 +31,7 @@ static func common(k: String, r: RandomNumberGenerator, other: Color) -> Color:
 	return other
 static func paint(m: Node3D, k: String, t := Color.WHITE) -> void:
 	var s := key(k); var to: Array
-	if special(k, t): s = "special"; to = [GREEN, Y, K] if k == "auto" else [BLUE, Color(0.93, 0.94, 0.94)]
+	if special(k, t): s = "private" if BusDress.private_(t) else "special"; to = [GREEN, Y, K] if k == "auto" else ([BusDress.BODY, Color(0.94, 0.95, 0.92)] if s == "private" else [BLUE, Color(0.93, 0.94, 0.94)])
 	elif s == "": return
 	else: to = AUTO[s] if k == "auto" else BUS[s]
 	for mi: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false):
