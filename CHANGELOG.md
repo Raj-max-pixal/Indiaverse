@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.14.0 (being made)
+## 0.14.0
 New: a housing colony with a gate and watchman, two blocks of flats with washing on the balconies, a small shrine, a play area. In the morning there are flower sellers, a milkman, a fruit cart, a sweeper, a wet car, children on the way to school and pigeons. Six newspapers wait to be thrown onto balconies.
 Changed: people who meet in the street stop for a word more often.
 New: **the players make their own place**. Stand before your real house or shop and make it yours: your name on the board, your colour, your own photo (pause menu).
@@ -14,6 +14,18 @@ New: talking scenes like in a film: black bars, soft background, the Tamil line 
 New: potholes with and without water; wheels drop in and the vehicle rocks. Dust in the sunlight, falling leaves, trees in flower, light beams, blur at high speed.
 Fixed: the painted lines and zebra crossings of all roads were there but could not be seen.
 New: trees with single painted leaves, near and far. F9 makes a film with sound.
+New: a real garage. Drive in through the wide door; the vehicle stands on a turning plate, workers weld and paint, you change colour, wheels, lamps, bumper, wing, engine and more, repair it, and drive out.
+New: the map opens where you stand. A blue button brings you back, a filter chooses city and kind, the small map shows signs. Every town has an own mall, theatre, park, water side, dealer, garage and vehicle yard with special signs.
+New: take the metro. Token, platform, ride, order from the trolley, get out at any station. Fill petrol yourself with the hose.
+New: old saloon cars, a small white car, jeeps, a scooter, state buses and autos, and a yellow digger to drive. Bikes: front wheel up, back wheel up, firm hands on the bars. A yard buys vehicles, whatever their story.
+New: people hit back. Punch, heavy punch, kick, block, dodge, grab, throw; use a stick, a bat or a chair. Who is hurt limps and calls; the ambulance comes with a stretcher. Children cannot be hurt.
+New: 34 outfits, 45 caps, glasses and shoes, stronger bodies, visitors from abroad, neighbours of every faith, people with sacks, baskets, pots and suitcases. The salon changes your face with 15 sliders.
+New: street quarrels, a proposal with an angry mother, street dance, and a school stage where you dance for a prize.
+New: Amma and Appa call you. Friends, offices and advertisers too. The phone rings at the side while you walk. A dating app for grown-ups, "Inai", where a no is a no.
+New: a temple with an entrance tower, pillared hall, shoe rack, queue, lamp, bells and a festival rope. Morning hymn from the loudspeaker. Meet Amma there and pray together.
+New: sit down in a restaurant, the waiter comes, neighbours talk. Eat here or parcel. Farewell of a neighbour, with respect. A beach with a giant wheel, rides, horses, games and sellers.
+New: rice-flour patterns, slippers, flower pots and water pots before the doors. A second sung song on the radio.
+Fixed: caps and glasses sit right on every head, the hero stands still in the dress shop, doors that could not be reached in any of the 65 towns, flyovers that seemed to float.
 
 ## 0.13.1
 Fixed: in 0.13.0 you stood in every vehicle instead of sitting. You sit again on bikes, in cars and in the auto.

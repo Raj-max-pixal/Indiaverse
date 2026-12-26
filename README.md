@@ -8,7 +8,7 @@
 <a href="CHANGELOG.md"><img src="assets%202/button-new.svg" height="52" alt="What is new"></a>
 <a href="docs/PLAY.txt"><img src="assets%202/button-keys.svg" height="52" alt="How to play"></a>
 
-Version 0.13.1 for Windows, 0.11.0 in the browser · made with Godot 4.7.2
+Version 0.14.0 for Windows, 0.11.0 in the browser · made with Godot 4.7.2
 
 **[Play now](https://rajasaranya.me/MazIndi/)** · [See it move](#see-it-move) · [What you can do](#what-you-can-do) · [Keys](#keys) · [Pictures](#pictures) · [Build it](#build-it-yourself) · [What is missing](#what-is-missing)
 
@@ -118,6 +118,9 @@ These are recordings of the running game, not trailers.
 <tr><td><img src="assets%202/new/passenger-in-the-auto.jpg" alt="Passenger in the auto"></td><td><img src="assets%202/new/passenger-in-the-car.jpg" alt="Passenger beside the driver"></td><td><img src="assets%202/new/family-on-the-scooter.jpg" alt="Friend and dog on the scooter"></td></tr>
 <tr><td><img src="assets%202/new/child-on-the-motorbike.jpg" alt="Child with a helmet on the motorbike"></td><td><img src="assets%202/new/map-hospital-search.jpg" alt="Hospitals found on the map"></td><td><img src="assets%202/new/map-red-pin.jpg" alt="Red pin and blue way"></td></tr>
 <tr><td><img src="assets%202/new/colony-gate.jpg" alt="Gate of the housing colony"></td><td><img src="assets%202/new/colony-exercise.jpg" alt="Morning exercise in the colony"></td><td><img src="assets%202/new/colony-flower-sellers.jpg" alt="Flower sellers in the colony"></td></tr>
+<tr><td><img src="assets%202/new/temple-tower.jpg" alt="Temple entrance tower"></td><td><img src="assets%202/new/temple-hall.jpg" alt="Queue in the pillared hall"></td><td><img src="assets%202/new/temple-shrine.jpg" alt="Inner room of the temple"></td></tr>
+<tr><td><img src="assets%202/new/beach-sellers.jpg" alt="Beach with sellers"></td><td><img src="assets%202/new/beach-wheel.jpg" alt="Giant wheel at the beach"></td><td><img src="assets%202/new/amma-calls.jpg" alt="Amma calls"></td></tr>
+<tr><td><img src="assets%202/new/garage-drive-in.jpg" alt="Drive onto the turning plate in the garage"></td><td><img src="assets%202/new/garage-repair.jpg" alt="Garage, repair page"></td><td><img src="assets%202/new/rider.jpg" alt="Rider on a motorbike"></td></tr>
 <tr><td colspan="3"><img src="assets%202/new/map-chennai-3d.jpg" alt="Chennai on the map with a 3D view"></td></tr>
 </table>
 </details>

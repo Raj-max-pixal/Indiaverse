@@ -40,7 +40,7 @@ func _pick(L: Array) -> String:      # nobody says the same thing twice in a row
 	_seen[k] = i; return L[i]
 func _say(g: CharacterRig, L: Array, quiet: float) -> void:
 	if _on != g or not is_instance_valid(_bub): _bub = Bubble.on(g, 1.5); _on = g
-	var t := _pick(L); _bub.put(t, 3.2); said += 1; _quiet = quiet; Voice.say(t, absi(g.get_instance_id()) % 97, false, 0.9, true)
+	var t := _pick(L); _bub.put(t, 3.2); said += 1; _quiet = quiet; Voice.say(t, absi(g.get_instance_id()) % 97, String((g.tints.get("who", {}) as Dictionary).get("k", "")).begins_with("woman"), 0.9, true)
 ## The nearest two people who stand by and are not hurt call out.
 func _street(v: Vehicle, L: Array, r: float) -> void:
 	var o: Array = main.traffic.people.filter(func(n): return is_instance_valid(n) and n.state != "down" and n.global_position.distance_to(v.global_position) < r); o.sort_custom(func(a, b): return a.global_position.distance_to(v.global_position) < b.global_position.distance_to(v.global_position))

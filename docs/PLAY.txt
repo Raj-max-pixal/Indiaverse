@@ -1,4 +1,4 @@
-MAZINDI v0.13.1
+MAZINDI v0.14.0
 
 START
 1. Put MAZINDI-FIX.bat, part 1 and part 2 into one folder and double-click MAZINDI-FIX.bat.
@@ -21,7 +21,7 @@ TAB or O phone, F1 the helper, V view through your eyes, F2 keyboard or webcam, 
 Full list: Controls in the menu.
 
 STORY AND STREET TASKS
-Yellow light: the next step of the story, 16 missions in all. After the first three the story of the Blue Ledger
+Yellow light: the next step of the story, 24 missions in all. After the first three the story of the Blue Ledger
 begins in Chennai and goes on to Nagercoil and Kanyakumari. You can leave it any time and come back.
 Orange sign over somebody: they need a hand. Press E. Parcels, a lost wallet, the way, a photo, a race, bullies, a lift.
 Z in any vehicle: people wave, take them where they want to go. Bumps cost money, quick rides pay more.
