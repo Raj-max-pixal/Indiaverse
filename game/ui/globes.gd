@@ -39,7 +39,7 @@ func _fill() -> void:
 		if _g.has(id): continue
 		var n := Node3D.new(); _vp.add_child(n); var b := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = RADIUS; sm.height = RADIUS * 2; sm.radial_segments = 40; sm.rings = 20; b.mesh = sm; b.material_override = glass(); n.add_child(b)
 		var f := MeshBuilder.new(); f.lathe("wood", Vector3(0, -1.26, 0), [Vector2(0.78, 0), Vector2(0.80, 0.08), Vector2(0.62, 0.20), Vector2(0.58, 0.34)], 32, Color(0.30, 0.15, 0.08)); f.lathe("gloss", Vector3(0, -1.10, 0), [Vector2(0.70, 0), Vector2(0.70, 0.03)], 32, Color(0.85, 0.62, 0.18)); var fm := MeshInstance3D.new(); fm.mesh = f.commit(); n.add_child(fm)
-		var c := Node3D.new(); c.position.y = -0.30; n.add_child(c); var disc := MeshInstance3D.new(); var cy := CylinderMesh.new(); cy.top_radius = 0.93; cy.bottom_radius = 0.60; cy.height = 0.50; cy.radial_segments = 40; disc.mesh = cy; var dm := StandardMaterial3D.new(); dm.albedo_color = Color(0.40, 0.37, 0.27); dm.roughness = 1.0; disc.material_override = dm; disc.position.y = -0.255; c.add_child(disc)
+		var c := Node3D.new(); c.position.y = -0.34; n.add_child(c); var disc := MeshInstance3D.new(); var cy := CylinderMesh.new(); cy.top_radius = 0.93; cy.bottom_radius = 0.74; cy.height = 0.30; cy.radial_segments = 40; disc.mesh = cy; var dm := StandardMaterial3D.new(); dm.albedo_color = Color(0.30, 0.24, 0.16); dm.roughness = 1.0; disc.material_override = dm; disc.position.y = -0.155; c.add_child(disc)
 		_g[id] = {"node": n, "city": c, "cars": [], "asked": false, "st": 0}
 	_ask(); _tell()
 func _ask() -> void:      # towns are read one after the other, the one in the middle first
@@ -53,18 +53,18 @@ var took := 0
 func _read(id: String, P: Place) -> void:
 	var t0 := Time.get_ticks_msec(); if P == null: P = Place.load_place(id)
 	var out := {"id": id, "b": [], "ways": [], "y": 0.0}; if P == null: _give(out); return
-	var sp: Vector3 = Vector3(P.head.spawn[0], 0, P.head.spawn[2]) if P.head.has("spawn") else Vector3.ZERO; var c := P.chunk_of(sp); var O := Vector3.ZERO
+	var sp: Vector3 = Vector3(P.head.spawn[0], 0, P.head.spawn[2]) if P.head.has("spawn") else Vector3.ZERO; var c := P.chunk_of(sp - Vector3(P.CH / 2, 0, P.CH / 2)); var O := Vector3.ZERO
 	for x in [0, 1]: for z in [0, 1]: if P.has_chunk(c + Vector2i(x, z)): out.b.append(ChunkBuilder.new().build(P, c + Vector2i(x, z)))
 	if out.b.size() > 0: O = out.b[0].O + Vector3(P.CH / 2, 0, P.CH / 2)
 	out["mid"] = O; out.y = P.height(O.x, O.z); var seen := {}
 	for x in range(-2, 3): for z in range(-2, 3): for e: int in P.grid.get(Vector2i(floori(O.x / 50) + x, floori(O.z / 50) + z), []):
 		if seen.has(e) or P.ecls(e) == 0 or P.ecls(e) > 7: continue
 		seen[e] = true; var w := []; var n := int(P.elen[e] / 6.0) + 1
-		for i in n: var p: Vector3 = P.along(e, minf(i * 6.0, P.elen[e]))[0]; if Vector2(p.x - O.x, p.z - O.z).length() < 96.0: w.append(p)
+		for i in n: var p: Vector3 = P.along(e, minf(i * 6.0, P.elen[e]))[0]; if Vector2(p.x - O.x, p.z - O.z).length() < 58.0: w.append(p)
 		if w.size() > 3: out.ways.append(w)
 	took = Time.get_ticks_msec() - t0; _give(out)
 func _give(o: Dictionary) -> void: _mx.lock(); _q.append(o); _mx.unlock()
-const K := 0.0088                  # metres of the town to one unit in the globe
+const K := 0.0150                  # metres of the town to one unit in the globe
 func _stand(o: Dictionary) -> void:
 	_busy = false
 	if _g.has(o.id) and o.b.size() > 0:
@@ -82,11 +82,11 @@ func _commit(b: ChunkBuilder, r: Node3D, mid: Vector3, y: float) -> void:
 	var wm := ArrayMesh.new(); World._surf(wm, b.walls, "wall", false); World._surf(wm, b.roofs, "roof", false); if wm.get_surface_count() > 0: var w := MeshInstance3D.new(); w.mesh = _round(wm, o); n.add_child(w)
 	for p in b.inst:
 		if not p.begins_with("far_"): continue
-		var L := []; for i in b.inst[p].size(): var t: Transform3D = b.inst[p][i]; if Vector2(t.origin.x + o.x, t.origin.z + o.z).length() < 92.0: L.append(i)
+		var L := []; for i in b.inst[p].size(): var t: Transform3D = b.inst[p][i]; if Vector2(t.origin.x + o.x, t.origin.z + o.z).length() < 56.0: L.append(i)
 		if L.is_empty(): continue
 		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.mesh = Props.mesh(p); mm.instance_count = L.size(); for i in L.size(): mm.set_instance_transform(i, b.inst[p][L[i]]); mm.set_instance_color(i, b.tint[p][L[i]])
 		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; n.add_child(mi)
-static func _in(p: Vector3, o: Vector3) -> bool: return Vector2(p.x + o.x, p.z + o.z).length() < 98.0
+static func _in(p: Vector3, o: Vector3) -> bool: return Vector2(p.x + o.x, p.z + o.z).length() < 60.0
 static func _cut(v: PackedVector3Array, o: Vector3) -> PackedVector3Array:
 	var r := PackedVector3Array(); for i in range(0, v.size() - 2, 3): if _in(v[i], o) and _in(v[i + 1], o) and _in(v[i + 2], o): r.append_array([v[i], v[i + 1], v[i + 2]])
 	return r
@@ -115,7 +115,7 @@ func _process(dt: float) -> void:
 			var W: Array = c[1]; c[2] += dt * c[3] / (6.0 * W.size()); if c[2] >= 1.0: c[2] = 0.0
 			var f: float = c[2] * (W.size() - 1); var k := mini(int(f), W.size() - 2); var a: Vector3 = W[k]; var b: Vector3 = W[k + 1]; c[0].position = a.lerp(b, f - k); if a.distance_squared_to(b) > 0.1: c[0].rotation.y = atan2(b.x - a.x, b.z - a.z)
 	if inside >= 0.0: inside = minf(1.0, inside + dt * 0.9); if inside >= 1.0: inside = -1.0; main.travel(ids[at]); return
-	var z := smoothstep(0.0, 1.0, maxf(0.0, inside)); _cam.position = Vector3(0, 0.55, 5.2).lerp(Vector3(0, 0.02, 0.75), z); _cam.look_at(Vector3(0, lerpf(-0.12, -0.22, z), 0)); _name.modulate.a = 1.0 - z; _sub.modulate.a = 1.0 - z
+	var z := smoothstep(0.0, 1.0, maxf(0.0, inside)); _cam.position = Vector3(0, 1.75, 4.7).lerp(Vector3(0, 0.12, 0.80), z); _cam.look_at(Vector3(0, lerpf(-0.16, -0.24, z), 0)); _name.modulate.a = 1.0 - z; _sub.modulate.a = 1.0 - z
 func _gui_input(e: InputEvent) -> void:
 	if not (e is InputEventMouseButton) or not e.pressed: return
 	if e.button_index == MOUSE_BUTTON_WHEEL_UP: go(-1)

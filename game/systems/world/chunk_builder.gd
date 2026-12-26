@@ -297,6 +297,7 @@ func _streets() -> void:
 				var n := int(w / 0.95); for k in n: _dash(e, (5.6 if end == 0 else L - 8.2), 2.6, -w / 2 + (k + 0.5) * w / n, 0.23, Color(0.80, 0.79, 0.74), detail)
 		if P.ebridge(e) or cls > 6: continue
 		if city: Civic.drains(self, e, L, w, cls, paved)
+		StreetMore.dress(self, e, L, w, cls, paved, city)
 		var lamp := cls <= 5 and (paved or city); var s0 := rr.randf_range(3, 16); var k := 0
 		while s0 < L - 3 and (lamp or cls <= 5):         # lamps on one side, power poles with sagging wires on the other
 			var a := P.along(e, s0); var t: Vector3 = a[1]; var n := t.cross(Vector3.UP).normalized(); var q: Vector3 = a[0] + n * (w / 2 + 0.55) - O; k += 1

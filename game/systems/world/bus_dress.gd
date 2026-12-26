@@ -18,7 +18,7 @@ static func _board(m: Node3D, w: float, h: float, at: Vector3, yaw: float, size 
 	var l := Label3D.new(); l.font = Style.font(false, 800); l.font_size = size; l.pixel_size = h * 0.72 / size; l.modulate = Color(1.0, 0.66, 0.10); l.outline_size = 0; l.position.z = 0.022; l.visibility_range_end = 75; l.set_meta("w", w - 0.10); n.add_child(l); return l
 static func put(m: Node3D, k: String, t: Color, sd: int) -> void:
 	if not has(k): return
-	var S: Vector3 = Vehicle.SPECS[k].size; var z := S.z / 2; var L := [_board(m, 1.7, 0.27, Vector3(0, 2.47 if k == "bus" else S.y - 0.42, z + 0.02), 0.0), _board(m, 1.2, 0.22, Vector3(0, 2.47 if k == "bus" else S.y - 0.42, -z - 0.02), PI), _board(m, 1.05, 0.20, Vector3(S.x / 2 + 0.04, 1.27 if k == "bus" else 1.35, z - 2.6), PI / 2)]
+	var S: Vector3 = Vehicle.SPECS[k].size; var z := S.z / 2; var L := [_board(m, 1.7, 0.27, Vector3(0, 2.47 if k == "bus" else S.y - 0.42, z + 0.075), 0.0), _board(m, 1.2, 0.22, Vector3(0, 2.47 if k == "bus" else S.y - 0.42, -z - 0.075), PI), _board(m, 1.05, 0.20, Vector3(S.x / 2 + 0.04, 1.27 if k == "bus" else 1.35, z - 2.6), PI / 2)]
 	m.set_meta("boards", L); m.add_child(_lit(k)); for q in [-1.0, 1.0]: m.add_child(_pane(k, q))
 	tell(m, "", ""); if private_(t): _private(m, k, sd)
 ## Number and place: called when the bus gets its route and when it turns round at the end.

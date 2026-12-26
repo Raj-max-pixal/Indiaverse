@@ -49,3 +49,23 @@ func v9_bus() -> void:
 	var L: Label3D = c._model.get_meta("boards")[0]; var w: float = L.font.get_string_size(L.text, HORIZONTAL_ALIGNMENT_LEFT, -1, L.font_size).x * L.pixel_size * L.scale.x; ok(w <= 1.62, "the words stay on the board", w); c.queue_free()
 	var m := Vehicle.model("bus", BusDress.BODY); var names := m.find_children("*", "Label3D", true, false).map(func(x): return x.text); ok(names.size() >= 5 and names.any(func(t): return t in BusDress.NAMES["Tamil Nadu"]), "a private bus has its name on the glass", names); m.free(); var seen := {}; var r := RandomNumberGenerator.new(); for i in 60: seen[Livery.common("bus", r, Color.WHITE)] = 1
 	ok(seen.size() == 3, "three kinds of buses on the street", seen.size())
+## Counts what the new street dressing builds in some towns and whether the gates and poles keep clear of road and houses.
+func v9_street() -> void:
+	for id in ["chennai", "madurai", "nagercoil"]:
+		var Q := Place.load_place(id); var n := {}; var t0 := Time.get_ticks_usec(); var gates := {}; var made := 0
+		for f in StreetMore.temples(Q): var e := StreetMore._first(Q, f); if e >= 0: gates[e] = 1
+		print("NOTE ", id, " temples with a lane ", gates.size(), " us ", Time.get_ticks_usec() - t0); var c0 := Q.chunk_of(Vector3(Q.head.spawn[0], 0, Q.head.spawn[2])); var ms := []
+		for x in range(-2, 3): for z in range(-2, 3):
+			var b := ChunkBuilder.new(); b.P = Q; b.C = c0 + Vector2i(x, z); if not Q.has_chunk(b.C): continue
+			b.O = Vector3((b.C.x + 0.5) * Q.CH - Q.R, 0, (b.C.y + 0.5) * Q.CH - Q.R); b._ground(); b._buildings(true); var seen := {}; var t1 := Time.get_ticks_usec(); for gx in range(-2, 3): for gz in range(-2, 3): for e: int in Q.grid.get(Vector2i(floori(b.O.x / 50) + gx, floori(b.O.z / 50) + gz), []):
+				if seen.has(e): continue
+				seen[e] = 1; var s0 := b.solids.size(); StreetMore.dress(b, e, Q.elen[e], Q.ewidth(e), Q.ecls(e), Q.epaved(e), Q.head.kind in ["city", "town"]); made += b.solids.size() - s0
+			ms.append((Time.get_ticks_usec() - t1) / 1000.0)
+		print("NOTE ", id, " solid things ", made, " ms a block at most ", ms.max()); ok(ms.max() < 60.0, id + ": dressing costs little", ms.max()); ok(made > 0, id + ": something stands there", made)
+func v9_storm() -> void:
+	await street(); var S: Storm = main.storm; Settings.v.weather = 2; main.weather.set_rain(true, true); GameState.hour = 10.0; S._next = 0.1; await secs(0.3); ok(S.strikes == 1 and S._late.size() == 1, "lightning in heavy rain", S._late); var e0: float = main.sky.env.ambient_light_energy; await secs(6.0); ok(S._late.is_empty() and not S._bolt.visible and main.sky.env.background_energy_multiplier == 1.0, "thunder came, the light is as before")
+	Settings.v.weather = 1; main.weather.set_rain(false, true); await secs(6.0); ok(S.bow > 0.4 and S._arc.visible, "a rainbow after the rain", S.bow); var c := get_viewport().get_camera_3d(); var s := DayNight.sun_angle(10.0); ok((S._arc.global_position - c.global_position).normalized().dot(Vector3(cos(s), 0, 0.42).normalized()) < -0.8, "opposite the sun"); GameState.hour = 3.0; await secs(9.0); ok(S.bow < 0.05, "none at night", S.bow)
+	var n := S.strikes; Weather.rain = 0.4; await secs(4.0); ok(S.strikes == n, "light rain has no lightning"); ok(not S.dusty(), "no dust wind by the sea")
+func v9_revel() -> void:
+	var s: Fair.Site = main.fair.site("stage"); ok(s != null, "a stage in " + World.P.id); if s == null: return
+	await at(near(s.global_position + Vector3(0, 0, s.r * 0.6))); await secs(1.5); var f: Array = s.get_meta("friends"); ok(f[0].rig.act == "dance" and absf(f[0].rig._t - f[1].rig._t) < 0.02, "the two friends dance in step", f[0].rig._t - f[1].rig._t); ok(s.folk.filter(func(q): return q.act == "pray").size() == 5, "five women at the fire pot"); ok(s.find_children("*", "Label3D", true, false).any(func(l): return l.text.contains("அம்மன்")), "the banner in Tamil")

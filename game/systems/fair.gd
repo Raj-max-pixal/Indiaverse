@@ -235,6 +235,7 @@ func _make_stage(s: Site) -> void:
 	var sing := _man(s, 0, z + 0.6, 0, "woman_sari", "mic"); sing.position.y = y + 1.0; sing.rig.hold("mic"); for q in [[-2.4, "man_shirt", "drum"], [2.4, "man_tee", "dance"]]: var m := _man(s, q[0], z, 0, q[1], q[2]); m.position.y = y + 1.0
 	for i in 12: _man(s, -4 + (i % 6) * 1.6 + 0.3 * sin(i), s.r * 0.15 + int(i / 6) * 1.5, PI, "", ["clap", "wave", "dance", "film"][i % 4]); _sign(s, "Open-air concert, every evening", -s.r * 0.7, s.r * 0.7, 0.4, 3.4)
 	_voice(s, sing, "Thank you, %s! One more song!|Everybody, hands up!|This one is for the back row!" % World.P.head.name); _spot(s, 0, s.r * 0.55, "Join the crowd", func(): main.play.begin("concert", []), [17, 24]); _spot(s, 3.4, z + 2.9, "Ask to sing one song", func(): main.play.begin("sing", []), [17, 24])
+	Revel.dress(self, s)
 ## The plastic chair of every function in this country, looking to -z.
 func _chair(b: MeshBuilder, p: Vector3, c: Color) -> void:
 	b.box("gloss", p + Vector3(0, 0.42, 0), Vector3(0.44, 0.03, 0.42), c, "fblrtd"); for x in [-0.19, 0.19]: b.box("gloss", p + Vector3(x, 0.21, -0.17), Vector3(0.045, 0.42, 0.045), c, "fblr"); b.box("gloss", p + Vector3(x, 0.42, 0.19), Vector3(0.045, 0.84, 0.045), c, "fblr"); b.box("gloss", p + Vector3(x, 0.62, 0.0), Vector3(0.05, 0.03, 0.40), c, "fblrtd"); b.box("gloss", p + Vector3(x, 0.52, -0.17), Vector3(0.04, 0.20, 0.04), c, "fblr")

@@ -146,7 +146,7 @@ static func _site(n: Npc, J: Dictionary) -> Array:
 	var there: bool = J.n % 2 == 1; if J.n % 12 == 0: n.break_ = 30.0; J.erase("a"); return [n.global_position, "stretch", "", "", 4.0, _pick(n, ["", "Tea! My back is finished."]), n._heading]
 	return [J.b if there else J.a, "kneel", "load" if there else "", "", 3.0, "", J.yaw]
 static func _waste(n: Npc, J: Dictionary) -> Array:
-	var q := _beside(n, "bin", 60.0) if J.n % 3 == 1 else Vector3.INF
+	var q := _beside(n, "bin", 30.0) if J.n % 3 == 1 else Vector3.INF
 	if q != Vector3.INF: n.goal = q; return [q, "kneel", "load", "", 5.0, "", _to(n, J.look)]
 	return [_on(n, 9.0), "kneel" if J.n % 2 else "shout", "load", "" if J.n % 2 else "load", 3.0, "" if J.n % 2 else "Kuppai! Bring out the waste!", _house(n)]
 static func _cans(n: Npc, J: Dictionary) -> Array:

@@ -13,7 +13,7 @@ func p_wheel() -> void:
 func p_globes() -> void:
 	await _start("chennai", 9.0); main.pause(); main.menu.open("globes"); var g: Globes = main.menu.root.find_children("*", "SubViewportContainer", true, false)[0]
 	for i in 200: await get_tree().create_timer(0.2).timeout; if g._g.values().filter(func(q): return q.st == 1).size() >= 3: break
-	await shot("globes"); g.inside = 0.62; await get_tree().process_frame; await shot("globes_in")
+	await shot("globes"); g.set_process(false); g._cam.position = Vector3(0, 0.12, 0.80); g._cam.look_at(Vector3(0, -0.24, 0)); await shot("globes_in")
 func p_bus() -> void:
 	await _start("chennai", 9.0); await _buses("bus")
 	GameState.hour = 21.0; await get_tree().create_timer(1.5).timeout; await shot("bus_night")
@@ -27,4 +27,28 @@ func p_studio() -> void:
 	var r := Node3D.new(); add_child(r); r.position = Vector3(0, 600, 0); var g := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(80, 80); g.mesh = pm; var m := StandardMaterial3D.new(); m.albedo_color = Color(0.35, 0.35, 0.36); g.material_override = m; r.add_child(g); var i := 0
 	for t in [BusDress.BODY, Color.WHITE, Livery.BLUE]: var v := Vehicle.model("bus", t); r.add_child(v); v.position = Vector3(i * 4.2 - 4.2, 0, -i * 1.5); v.rotation.y = 0.35; BusDress.tell(v, ["", "27B", "12"][i], ["Nagercoil - Kanyakumari", "Marina Beach", "Central Station"][i]); i += 1
 	for c in main.get_children(): if c is CanvasLayer: c.hide()
-	_look(r.position + Vector3(7.5, 2.6, 12.5), r.position + Vector3(0, 1.4, 1.0), 50); await get_tree().create_timer(1.0).timeout; await shot("studio_day"); RenderingServer.global_shader_parameter_set("night", 1.0); await shot("studio_night")
+	_look(r.position + Vector3(7.5, 2.6, 12.5), r.position + Vector3(0, 1.4, 1.0), 50); await get_tree().create_timer(1.0).timeout; await shot("studio_day"); GameState.hour = 21.0; main.sky.update(); await get_tree().create_timer(1.0).timeout; await shot("studio_night")
+## Every gate that is really built: read back from the finished blocks. --only=town
+func gates(P: Place) -> Array:
+	var o := []
+	for at in StreetMore.temples(P):
+		var e := StreetMore._first(P, at); if e < 0: continue
+		var a := P.along(e, minf(9.0, P.elen[e] * 0.4)); var b := ChunkBuilder.new(); b.P = P; b.C = P.chunk_of(a[0]); b.O = Vector3((b.C.x + 0.5) * P.CH - P.R, 0, (b.C.y + 0.5) * P.CH - P.R); b._ground(); b._buildings(true); var n := b.solids.size()
+		StreetMore._gate(b, e, P.elen[e], P.ewidth(e)); if b.solids.size() > n: o.append(a)
+	return o
+func p_gate() -> void:
+	var id := "nagercoil"; await _start(id, 8.5); var G := gates(World.P); print("GATES ", G.size(), " of ", StreetMore.temples(World.P).size()); if G.is_empty(): return
+	var a: Array = G[0]; main.player.teleport(a[0] + a[1] * 6.0 + Vector3.UP * 0.5, 0.0); await get_tree().create_timer(6.0).timeout; for c in main.get_children(): if c is CanvasLayer: c.hide()
+	_look(a[0] - a[1] * 9.0 + Vector3.UP * 2.0, a[0] + Vector3.UP * 3.4, 62); await shot("gate")
+func p_busnight() -> void:
+	await _start("chennai", 3.0); var P := World.P; var e := P.nearest(main.player.global_position, 6, 0); var a := P.along(e[0], e[1]); var d: Vector3 = a[1]; var o: Vector3 = a[0]; var i := 0
+	for t in [BusDress.BODY, Color.WHITE]: var v := Vehicle.make("bus", Transform3D(Basis(Vector3.UP, atan2(d.x, d.z) + 0.2), o + d * (i * 11.0) + Vector3.UP * 0.1), t); main.add_child(v); v.set_physics_process(false); BusDress.tell(v._model, ["", "27B"][i], ["Nagercoil - Kanyakumari", "Marina Beach"][i]); i += 1
+	await get_tree().create_timer(2.0).timeout; for c in main.get_children(): if c is CanvasLayer: c.hide()
+	_look(o + d * 22.0 + d.cross(Vector3.UP) * 1.5 + Vector3.UP * 2.0, o + d * 8.0 + Vector3.UP * 1.5, 50); await shot("bus_night")
+func p_storm() -> void:
+	await _start("chennai", 9.0); var o: Vector3 = main.player.global_position + Vector3.UP * 8.0; for c in main.get_children(): if c is CanvasLayer: c.hide()
+	var s := DayNight.sun_angle(9.0); main.storm._wet = 0.9; main.storm.bow = 1.0; _look(o, o - Vector3(cos(s), -0.15, 0.42) * 50.0, 80); await get_tree().create_timer(1.0).timeout; main.storm.bow = 1.0; main.storm._wet = 0.9; await shot("rainbow")
+	Settings.v.weather = 2; main.weather.set_rain(true, true); await get_tree().create_timer(1.5).timeout; main.storm.strike(420.0); main.storm.set_process(false); main.storm._bolt.show(); main.sky.env.ambient_light_energy *= 2.6; await get_tree().process_frame; await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/n_storm.png" % out); print("view storm")
+func p_revel() -> void:
+	await _start("chennai", 18.0); var s: Fair.Site = main.fair.site("stage"); main.player.teleport(s.global_transform * Vector3(0, 0.5, 12), PI); await get_tree().create_timer(5.0).timeout; for c in main.get_children(): if c is CanvasLayer: c.hide()
+	_look(s.global_transform * Vector3(1.0, 2.4, 13.0), s.global_transform * Vector3(0, 2.6, -4), 62); await shot("revel")
