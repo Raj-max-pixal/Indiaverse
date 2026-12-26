@@ -509,11 +509,13 @@ func _shopping() -> void:
 	for t in Goods.SOLD:
 		if t in ["snacks", "gang"]: continue
 		await _fake(t); if L.room == null or L.room.kind != "store": bad.append([t, "no shop"]); continue
-		await _use("shop"); if t == "salon": await tap("opt4")
+		await _use("shop"); if t == "salon": await tap("opt1"); await secs(0.3); if not main.store.on: bad.append([t, "counter"])
+		if t == "salon": main.store.close(); await secs(0.4); continue      # what the mirror sells: night_people, salon
 		if not main.store.on: bad.append([t, "counter"]); continue
 		for id in Goods.ids(t).slice(0, 3):
 			var q := Goods.info(id); if Goods.owned(id) and Goods.one_time(id): continue
 			var had: int = GameState.coins; var pr: int = Trade.price(id); if not await _press(main.store, q.n): bad.append([t, id, "no button"]); continue
+			if q.slot == "food": if not await _press(main.store, "Eat here"): bad.append([id, "not asked"])
 			if Goods.one_time(id) and not q.slot in ["phone", "home"] or q.slot == "hair": if GameState.coins != had: bad.append([id, "paid for trying"])
 			if GameState.coins == had: await _press(main.store, q.n)
 			if had - GameState.coins != pr: bad.append([id, "paid", had - GameState.coins, q.p])
