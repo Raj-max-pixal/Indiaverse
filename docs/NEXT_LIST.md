@@ -64,8 +64,8 @@ Many people in India and all over the world cannot buy a PS5 or a strong compute
 - [x] "I love <city>" sign with a plaza, benches, lamps and play area **Done, with benches and lamps.**
 - [ ] Detailed houses and flats: brick, stains, posters, tangled wires
 - [x] Shop boards in the language of each state **Shops, buses of nine states, and now street name plates in five scripts**
-- [ ] Green flyovers, yellow-black barriers, zebra crossings, arrows, wet shining roads
-- [ ] Town buses with destination boards, better bus stands
+- [~] Green flyovers, yellow-black barriers, zebra crossings, arrows, wet shining roads **Barriers, arrows and crossings are there. Flyovers still to look at.**
+- [~] Town buses with destination boards, better bus stands **Boards with number and place. Bus stands still to improve.**
 - [ ] Lakeside walk, hills, large statue, village street with small temples
 - [ ] Cloudy skies; night with neon and lit bus windows
 - [ ] Better faces, hair, printed clothes and checked shirts
@@ -124,14 +124,14 @@ Many people in India and all over the world cannot buy a PS5 or a strong compute
 - [ ] Run into the water, swing a leg over, stand, sit, then ride off with spray and wake; others riding far out
 - [ ] Hero 3: thick black hair, beard, black shirt with grey palm trees, black cargo trousers, white shoes, watch
 **Bus**
-- [ ] Private bus, green with white, yellow and purple waves; big white Tamil name on the glass (invented name), stickers, red and green route boards, yellow number plate, garland, large mirrors
+- [~] Private bus, green with white, yellow and purple waves; big white Tamil name on the glass (invented name), stickers, red and green route boards, yellow number plate, garland, large mirrors **Waves, name, garland, stickers and boards. Large mirrors still to check.**
 - [ ] Running beside the coming bus, mission line "Reach the bus"
 - [ ] Crowd: men in white shirts and dhotis, yellow shirt, women in saris, students with bags; fruit cart with a red umbrella, blue umbrella, tea stalls
 - [ ] Banner with many invented faces on a stall roof, tall mast light, large tree, metal barriers
 - [ ] Hero 4: grey flowered shirt with rolled sleeves, green backpack that bounces, blue jeans, watch
 **Temple**
-- [ ] Gate on two carved pillars painted green, pink, blue; statue on each pillar with joined hands
-- [ ] On top: goddess seated in an arch, many arms, red dress, crown; a golden lion on each side; row of coloured leaf carving
+- [x] Gate on two carved pillars painted green, pink, blue; statue on each pillar with joined hands **Before some temples, where the road has room.**
+- [~] On top: goddess seated in an arch, many arms, red dress, crown; a golden lion on each side; row of coloured leaf carving **Goddess, lions and arch; the leaf carving is simple.**
 - [ ] Behind: temple hall with a row of small shrines and statues, bell, brass pot, Tamil name board, notice board, collection box
 - [ ] Bend, take off the shoes, leave them beside, walk on barefoot, join the hands at the face and bow
 - [ ] Bare ground with stones and dust, cloudy bright sky, sun from behind the tree, long shadows, wires, people in lungis and saris
@@ -152,12 +152,12 @@ Many people in India and all over the world cannot buy a PS5 or a strong compute
 
 ## Video 5: Village festival and auto (a friend, Unreal)
 **Festival**
-- [ ] Stage cloth roof in red, green and purple stripes with wavy edge, printed round orange cloth inside, red-yellow poles
-- [ ] Pink pleated side cloth with cream-gold top, banana leaves and mango leaves tied on, wooden box speakers
-- [ ] Pink goddess banner in Tamil with small lamps; large yellow-red festival poster with garlands and rows of invented faces
+- [x] Stage cloth roof in red, green and purple stripes with wavy edge, printed round orange cloth inside, red-yellow poles **On the festival stage.**
+- [x] Pink pleated side cloth with cream-gold top, banana leaves and mango leaves tied on, wooden box speakers **Done.**
+- [~] Pink goddess banner in Tamil with small lamps; large yellow-red festival poster with garlands and rows of invented faces **Banner and poster with invented faces; one garland only.**
 - [ ] Temple tower in blue, red, gold with rows of statues, steps, blue painted side walls
-- [ ] Burning fire pot on an orange three-leg stand with flower garlands and yellow cloth
-- [ ] Women with joined hands: green, cream, red, yellow saris, blue churidar, long hair with flowers
+- [x] Burning fire pot on an orange three-leg stand with flower garlands and yellow cloth **Done.**
+- [~] Women with joined hands: green, cream, red, yellow saris, blue churidar, long hair with flowers **Five women at the fire pot. Flowers in the hair not checked.**
 - [ ] Friend 1: shaved head, beard, blue-white flower shirt, light jeans. Friend 2: beard, white T-shirt, folded green checked lungi, barefoot
 - [ ] Dance in time together: arm swings, knee bends, low steps, arms wide; lungi cloth moves
 - [ ] Film camera: from inside the drain, very low, circling, close on faces, over the fire, through a window, through palm leaves, past a trunk
@@ -237,7 +237,7 @@ The post says Opus 5.6 made them. How strong the computers were is not told.
 - [ ] Rider leans, cuts, jumps off the top of the wave, falls and comes up; camera far, then close; green hills and big clouds behind
 **City by bike (post: over 100 helpers coded Manhattan)**
 - [~] Start of the game, after dying, and after travel: camera begins high in the clouds, sees the whole city, dives down between the houses and stops behind the player **Done for start and travel. After dying: still to do.**
-- [ ] Take a cycle from a hire stand: hold the handle, pull it out, swing a leg over, ride, front wheel up
+- [~] Take a cycle from a hire stand: hold the handle, pull it out, swing a leg over, ride, front wheel up **Cycle stand in the towns: deposit, price for each hour, take and give back. Pulling it out of the rack is not shown yet.**
 - [~] Rider's view: hands, handlebar, speed number; own shadow on the road; wind and speed blur **Handlebar with hands, speed, wind blur at speed**
 - [~] Close things in every street: doors, flower pots, steps, railings, window boxes, lamps, name boards, roof tanks, street trees, crossing lights **Kolams, slippers, flower pots, tulsi stands and water pots before the doors**
 - [ ] Famous places shown from the air between the rides, then ridden through: for us arches, bridges, temples, markets
@@ -245,17 +245,17 @@ The post says Opus 5.6 made them. How strong the computers were is not told.
 - [ ] Rajasthan desert: dunes, red rocks, sand cloud behind, red cloth in the wind, long shadows. Ride a camel or jeep; a dream mission with an own giant creature, rope hook and big fight (no Dune names)
 **Rally car (post: every 3D model and its own engine)**
 - [ ] Driver's seat: helmet, gloves on a turning wheel, gear number, switches, moving wipers that clear the drops from the glass
-- [ ] Rain road: puddles, water spray from the wheels, wet shine, mist, headlights in the haze, yellow trees; car slides in bends; side, front, back and high camera
-- [ ] Garage show: car turns in a dark hall, body lifts off, frame, engine, springs, tyres and seat are seen one by one
+- [~] Rain road: puddles, water spray from the wheels, wet shine, mist, headlights in the haze, yellow trees; car slides in bends; side, front, back and high camera **Spray behind the wheels, wipers, lightning, thunder and rainbow. Sliding in the wet still to check.**
+- [x] Garage show: car turns in a dark hall, body lifts off, frame, engine, springs, tyres and seat are seen one by one **In the garage: "Lift the body, see inside".**
 - [~] Car modification with real parts seen on the car: paint, stickers, number, lamps, wing, wheels, tyres, springs, engine, seat, wheel, dashboard; each changes the driving
 **500 cities (post: cities inside snow globes)**
 - [ ] Streets as rich as this: every shop has a name board, lit window with goods inside, awning, wall painting, plants, lights on strings, steep road down to the sea
-- [ ] City picker as glass globes: a small living city in each globe, go in through the glass
+- [x] City picker as glass globes: a small living city in each globe, go in through the glass **Pause menu, Travel.**
 **War of the old kings (post: medieval battle)**
 - [ ] Indian kings of long ago, own story: hundreds of soldiers, elephants, horses, archers, stone throwers, flags, smoke, evening sun
 - [ ] Fighting: sword and shield, block, push, hits with weight, slow motion on the last blow, camera inside the crowd. No flood of blood
 **Mouse on a cheese wheel**
-- [ ] Small arcade game in the games hall: balance on a rolling wheel over planks in the sky. Funny faces of the player's hero while playing
+- [~] Small arcade game in the games hall: balance on a rolling wheel over planks in the sky. Funny faces of the player's hero while playing **"Sky wheel". The funny faces are missing.**
 **Kyoto opening (post: 5 line prompt and real map data)**
 - [x] Opening film each time the game starts, 30 to 60 seconds, can be skipped: a hand fan or palm leaf opens, the map of the place grows out of it like a wood model, buildings rise, seasons change **34 seconds, any key skips it.**
 - [~] The film is about where the player is; another day, another place of that state. Tamil Nadu: Kanyakumari rock and statue, Chepauk ground, Marina beach, Meenakshi and Thanjavur temples, Pamban bridge **It shows the town where the player is, with its sights. Another place each day: not made.**
@@ -437,7 +437,7 @@ Every point has its own line. The mark `[~]` comes from reading the code, not fr
 
 ## 1. Player realism
 - [x] Character voice selection and different voice styles **Done: seven voices, from Windows voices; heard when you type a sentence.**
-- [ ] Character grows older over long play
+- [x] Character grows older over long play **You start at 22; pace can be chosen under Numbers; grey hair, shorter breath.**
 - [x] Different walking styles by personality and fitness **Done: from age, courage, hurry and build.**
 - [~] Reactions to heat, cold and heavy rain
 - [~] Sitting in different positions: cross-legged, on steps, on the floor
@@ -615,7 +615,7 @@ Every point has its own line. The mark `[~]` comes from reading the code, not fr
 - [x] Different camera angles at important story moments **Done: over the shoulder, close, from the side, low.**
 - [~] Camera shake from driving and crashes
 - [~] Depth of field like a real lens
-- [ ] Film-like changes of weather
+- [~] Film-like changes of weather **Lightning, thunder, rainbow after rain, dust wind in Rajasthan, Gujarat and Delhi.**
 - [x] Faces show feelings during talk **Done for the person you talk to.**
 - [x] Lips move with the spoken words **Done: they follow the letters, not a recorded voice.**
 - [x] Different cameras indoors and outdoors **Done: nearer and wider inside.**
