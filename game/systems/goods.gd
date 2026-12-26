@@ -82,7 +82,7 @@ static func use(id: String, player: Player) -> String:
 static func dress(player: Player) -> void:
 	var o: Array = OUTFITS[clampi(GameState.outfit, 0, OUTFITS.size() - 1)]; var R: Dictionary = o[5] if o.size() > 5 else {}; var skin: Color = Wardrobe.tone(); var tint := {"skin": skin, "feet": skin, "top": o[1], "bottom": o[2], "accent": Color(0.80, 0.62, 0.25)}
 	if o[4] == "hero_formal": tint.accent = Color(0.10, 0.07, 0.05)      # the belt
-	var hc: Color = ITEMS.get(GameState.worn.get("hair", "hair_black"), ITEMS.hair_black).c; tint["hair"] = hc; tint["brow"] = hc if hc.r < 5 else Color(2, 1.5, 1.2)
+	var hc: Color = ITEMS.get(GameState.worn.get("hair", "hair_black"), ITEMS.hair_black).c; hc = Ageing.hair(hc); tint["hair"] = hc; tint["brow"] = hc if hc.r < 5 else Color(2, 1.5, 1.2)
 	if player.look != o[4]: player.set_look(o[4], tint)
 	var rig := player.rig; var sh: Dictionary = ITEMS.get(GameState.worn.get("shoes", "sneaker"), ITEMS.sneaker); rig.mesh.mesh = Wardrobe.hero_mesh(o[4], R, "bare" if TempleSite.bare() else String(sh.m), GameState.worn.get("cap", "") != ""); rig.skirt = o[4] == "hero_veshti" or String(R.get("bottom", "")) == "man_lungi"
 	for i in rig.mesh.mesh.get_surface_count():

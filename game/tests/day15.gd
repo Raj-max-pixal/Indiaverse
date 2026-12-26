@@ -69,3 +69,7 @@ func v9_storm() -> void:
 func v9_revel() -> void:
 	var s: Fair.Site = main.fair.site("stage"); ok(s != null, "a stage in " + World.P.id); if s == null: return
 	await at(near(s.global_position + Vector3(0, 0, s.r * 0.6))); await secs(1.5); var f: Array = s.get_meta("friends"); ok(f[0].rig.act == "dance" and absf(f[0].rig._t - f[1].rig._t) < 0.02, "the two friends dance in step", f[0].rig._t - f[1].rig._t); ok(s.folk.filter(func(q): return q.act == "pray").size() == 5, "five women at the fire pot"); ok(s.find_children("*", "Label3D", true, false).any(func(l): return l.text.contains("அம்மன்")), "the banner in Tamil")
+func v9_ageing() -> void:
+	ok(Ageing.years() == 22.0 and Ageing.grey() == 0.0, "young at the start"); GameState.more["ageing"] = 2; for i in 40: Ageing.new_day(P)
+	ok(absf(Ageing.years() - 32.0) < 0.01, "four days are a year", Ageing.years()); GameState.more["ageing"] = 0; Ageing.new_day(P); ok(absf(Ageing.years() - 32.0) < 0.01, "or none"); GameState.more["years"] = 45.0; var c := Ageing.hair(Goods.ITEMS.hair_black.c); ok(c.r > Goods.ITEMS.hair_black.c.r + 0.3, "grey at 67", c); ok(Ageing.breath() < 1.0 and Ageing.breath() > 0.6, "shorter breath", Ageing.breath())
+	Goods.dress(P); ok(P.rig != null, "dressed again"); GameState.worn["hair"] = "hair_red"; ok(Ageing.hair(Color(0.4, 0.1, 0.1)) == Color(0.4, 0.1, 0.1), "colour from the barber covers it"); main.menu.open("numbers"); ok(main.menu.page == "numbers", "the page opens")

@@ -393,7 +393,7 @@ func converse(n: Npc) -> void:
 	player.cam.side = 1.15; player.cam._want = 2.7; partner = n; _ask = []; Sfx.play("talk", -6, 1.0); var b := n.brain; var hi: String = Brain.HELLO.get(World.P.head.state, "Namaste")
 	var first := social.opening(n); _said(first if first != "" else b.line() if absf(b.opinion) > 0.5 else "%s! I'm %s." % [hi, b.name]); _choices()
 ## Midnight has passed.
-func new_day() -> void: force.morning(); cabin.morning(); firms.morning(); social.morning(); fair.new_day(); dwell.morning(); trade.morning(); kin.morning(); vault.morning(); town.morning(); growth.morning(); rounds.morning(); politics.morning(); whispers.morning(); season.morning(); ventures.new_day(); feast.new_day(); Deeds.new_day()
+func new_day() -> void: Ageing.new_day(player); force.morning(); cabin.morning(); firms.morning(); social.morning(); fair.new_day(); dwell.morning(); trade.morning(); kin.morning(); vault.morning(); town.morning(); growth.morning(); rounds.morning(); politics.morning(); whispers.morning(); season.morning(); ventures.new_day(); feast.new_day(); Deeds.new_day()
 ## The story is spoken, each person with one voice, while two black bars close in.
 func _speak(who: String, t: String) -> void: hud.film(t != ""); if t != "": var n: Npc = missions.people.get(who); Voice.say(t, absi(hash(who.get_slice(",", 0))) % 97, n.brain.look.begins_with("woman") if n else who.begins_with("Lakshmi"), 1.0, true)
 func _said(t: String) -> void: hud.set_dialogue("%s, %s" % [partner.brain.full if partner.brain.full != "" else partner.brain.name, partner.brain.job], t); film.chat(partner, t); Voice.say(t, partner.brain.id, partner.brain.look.begins_with("woman"), 1.0, true)

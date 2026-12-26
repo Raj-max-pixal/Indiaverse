@@ -1,7 +1,7 @@
 class_name StreetMore
 ## More of an Indian street, built together with the houses and seeded by the street: cloth banners and washing over the road, rolls of cable on the poles,
 ## black and yellow blocks where a road divides, arrows before crossings, a painted gate over the lane that leads to a temple. No node of its own: everything goes into the block's own meshes.
-const GATE := [Color(0.16, 0.50, 0.34), Color(0.88, 0.40, 0.55), Color(0.20, 0.42, 0.72), Color(0.95, 0.78, 0.25)]
+const GATE := [Color(0.14, 0.38, 0.27), Color(0.72, 0.36, 0.44), Color(0.18, 0.33, 0.54), Color(0.80, 0.62, 0.22)]
 const CLOTH := [Color(0.80, 0.16, 0.12), Color(0.95, 0.76, 0.12), Color(0.12, 0.36, 0.60), Color(0.90, 0.88, 0.82), Color(0.62, 0.14, 0.42), Color(0.14, 0.46, 0.30)]
 static func dress(b: ChunkBuilder, e: int, L: float, w: float, cls: int, paved: bool, city: bool) -> void:
 	if b.P.ebridge(e) or L < 14.0 or cls < 1: return
@@ -67,7 +67,8 @@ static func _gate(b: ChunkBuilder, e: int, L: float, w: float) -> void:
 			B.box("plaster", Vector3(sd * h, 4.5, 0), Vector3(1.0, 0.22, 1.0), GATE[3], "fblrtd"); _guard(B, Vector3(sd * h, 4.61, 0), 0.75, GATE[1]); b.solid(Vector3(sd * h, 2.2, 0), Vector3(0.95, 4.4, 0.95))
 		B.box("plaster", Vector3(0, 5.05, 0), Vector3(h * 2 - 0.9, 0.34, 0.6), GATE[1], "fblrtd"); B.box("plaster", Vector3(0, 5.32, 0), Vector3(h * 2 - 1.1, 0.2, 0.7), GATE[3], "fblrtd"); var k := int((h * 2 - 1.2) / 0.42)
 		for i in k: B.lathe("plaster", Vector3((i + 0.5 - k / 2.0) * 0.42, 4.78, 0.32), [Vector2(0.0, 0), Vector2(0.12, 0.08), Vector2(0.0, 0.22)], 6, GATE[i % 4])
-		for i in 9: var t := (i + 0.5) / 9.0 * PI; B.box("plaster", Vector3(cos(t) * 0.95, 5.42 + sin(t) * 1.45, -0.12), Vector3(0.34, 0.34, 0.3), GATE[i % 4], "fblrtd")
+		var x0 := B.xf; for i in 26: var t := (i + 0.5) / 26.0 * PI; B.xf = x0 * Transform3D(Basis(Vector3.BACK, t), Vector3(cos(t) * 1.0, 5.42 + sin(t) * 1.5, -0.10)); B.box("plaster", Vector3.ZERO, Vector3(0.16, 0.19, 0.22), GATE[0], "fblrtd"); B.box("plaster", Vector3(0.12, 0, 0), Vector3(0.09, 0.19, 0.16), GATE[3], "fblrtd"); if i % 2 == 0: B.lathe("gloss", Vector3(0.18, -0.06, 0), [Vector2(0.0, 0), Vector2(0.07, 0.06), Vector2(0.0, 0.14)], 6, GATE[1])
+		B.xf = x0
 		_guard(B, Vector3(0, 5.42, 0.05), 0.95, Color(0.78, 0.08, 0.10), 6)
 		for sd in [-1.0, 1.0]:      # the lions, golden
 			var c := Vector3(sd * 1.6, 5.42, 0); var gold := Color(0.92, 0.66, 0.12); if h < 2.6: c.x = sd * (h - 1.1)

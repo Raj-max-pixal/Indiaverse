@@ -92,7 +92,7 @@ func _physics_process(dt: float) -> void:
 	if GameInput.move_vector().length() > 0.2 and _emote != "": _emote = ""; rig.hold("")
 	var g := GameInput; var mv := g.move_vector(); var dir := Vector3(mv.x, 0, mv.y).rotated(Vector3.UP, cam.yaw)
 	_set_crouch(g.held("crouch") and _swim < 0.5); var sprinting := g.running() and mv.length() > 0.3 and not _crouch and not carrying
-	stamina = clampf(stamina + (-0.02 if sprinting else 0.10) * dt, 0, 1)
+	stamina = clampf(stamina + (-0.02 if sprinting else 0.10 * Ageing.breath()) * dt, 0, 1)
 	var top := lerpf(RUN + 0.7, SPRINT, smoothstep(0.0, 0.45, stamina)) if sprinting else (WALK if g.held("walk") or _crouch else RUN)
 	if body: top *= body.slow()
 	top *= 1.0 - 0.30 * rig.burden
